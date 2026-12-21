@@ -128,6 +128,7 @@ def test_session_overrides_on_top(make_lib, colour_neg):
     lib = make_lib(colour_neg)
     r = lib.resolve("generic-colour-neg-400", overrides={"box_iso": 1600}, override_label="session:x")
     assert r.data["box_iso"] == 1600
+    assert r.ok and r.data["id"] == "generic-colour-neg-400"  # envelope from the preset, not overrides
     assert r.provenance(("box_iso",)) == "session:x"
     assert r.provenance(("kind",)) == "generic-colour-neg-400"
 

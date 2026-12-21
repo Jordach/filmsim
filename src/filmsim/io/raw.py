@@ -1,0 +1,132 @@
+"""Image loading: RAW → linear float32 preview (§5.4 step 1), or TIFF/PNG."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from ..render.interface import LinearImage
+
+RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
+RASTER_EXTS = {".tif", ".tiff", ".png", ".jpg", ".jpeg"}
+
+
+class ImageLoadError(Exception):
+    pass
+
+
+def srgb_to_linear(v: np.ndarray) -> np.ndarray:
+    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4).astype(np.float32)
+
+
+def linear_to_srgb(v: np.ndarray) -> np.ndarray:
+    v = np.clip(v, 0.0, 1.0)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055).astype(np.float32)
+
+
+def load_image(path: str | Path, white_balance: str = "none", custom_wb: tuple[float, float, float] | None = None) -> LinearImage:
+    p = Path(path)
+    if not p.is_file():
+        raise ImageLoadError(f"file not found: {p}")
+    ext = p.suffix.lower()
+    if ext in RAW_EXTS:
+        return _load_raw(p, white_balance, custom_wb)
+    if ext in RASTER_EXTS:
+        return _load_raster(p, white_balance, custom_wb)
+    raise ImageLoadError(f"unsupported file type {ext!r}")
+
+
+def _load_raw(p: Path, wb: str, custom_wb) -> LinearImage:
+    import rawpy
+
+    try:
+        with rawpy.imread(str(p)) as raw:
+            kwargs = dict(
+                half_size=True, gamma=(1, 1), no_auto_bright=True, output_bps=16,
+                output_color=rawpy.ColorSpace.sRGB, user_flip=None,
+            )
+            if wb == "as_shot":
+                kwargs["use_camera_wb"] = True
+            elif wb == "custom" and custom_wb:
+                r, g, b = custom_wb
+                kwargs["user_wb"] = [float(r), float(g), float(b), float(g)]
+            else:  # none: unit multipliers — the film sees scene light
+                kwargs["user_wb"] = [1.0, 1.0, 1.0, 1.0]
+            rgb = raw.postprocess(**kwargs)
+            vis = raw.raw_image_visible
+            white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
+            clip_full = vis >= 0.98 * white
+    except Exception as e:  # rawpy raises several LibRaw error types
+        raise ImageLoadError(f"cannot decode RAW {p.name}: {e}") from e
+    data = rgb.astype(np.float32) / 65535.0
+    h, w = data.shape[:2]
+    clip = _block_any(clip_full, h, w)
+    return LinearImage(data, clip, str(p), wb, True)
+
+
+def _block_any(mask: np.ndarray, h: int, w: int) -> np.ndarray:
+    """Downsample a full-res clip mask to (h, w) with 'any' pooling."""
+    fy, fx = max(1, mask.shape[0] // h), max(1, mask.shape[1] // w)
+    m = mask[: h * fy, : w * fx].reshape(h, fy, w, fx).any(axis=(1, 3)) if mask.shape[0] >= h * fy and mask.shape[1] >= w * fx else np.zeros((h, w), bool)
+    if m.shape != (h, w):  # orientation differs (rotated output)
+        m = np.zeros((h, w), bool)
+    return m
+
+
+def _load_raster(p: Path, wb: str, custom_wb) -> LinearImage:
+    ext = p.suffix.lower()
+    if ext in (".tif", ".tiff"):
+        import tifffile
+
+        arr = tifffile.imread(str(p))
+    else:
+        from PIL import Image
+
+        with Image.open(p) as im:
+            arr = np.asarray(im.convert("RGB"))
+    if arr.ndim == 2:
+        arr = np.stack([arr] * 3, axis=-1)
+    arr = arr[..., :3]
+    if arr.dtype == np.uint8:
+        data, maxv, linear = arr.astype(np.float32) / 255.0, 1.0, False
+    elif arr.dtype == np.uint16:
+        data, maxv, linear = arr.astype(np.float32) / 65535.0, 1.0, False
+    else:
+        data, maxv, linear = arr.astype(np.float32), None, True  # float TIFF: scene-linear
+    clipped = (data >= 0.999).any(axis=-1) if maxv is not None else np.zeros(data.shape[:2], bool)
+    if not linear:
+        data = srgb_to_linear(np.clip(data, 0, 1))
+    if wb == "custom" and custom_wb:
+        data = data * np.asarray(custom_wb, np.float32)
+    return LinearImage(np.ascontiguousarray(data, dtype=np.float32), clipped, str(p), wb, False)
+
+
+def synthetic_test_image(h: int = 360, w: int = 540) -> LinearImage:
+    """A built-in test chart, so the app shows something before a file is opened."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    data = np.zeros((h, w, 3), np.float32)
+    # top: grey step wedge (log steps around mid-grey)
+    steps = 12
+    band = h // 3
+    idx = np.minimum((x / w * steps).astype(int), steps - 1)
+    wedge = 0.18 * 2.0 ** (idx - 6.0)
+    data[:band] = wedge[:band, :, None]
+    # middle: hue sweep at mid exposure
+    hue = x / w * 6.0
+    r = np.clip(np.abs(hue - 3) - 1, 0, 1)
+    g = np.clip(2 - np.abs(hue - 2), 0, 1)
+    b = np.clip(2 - np.abs(hue - 4), 0, 1)
+    sweep = np.stack([r, g, b], -1) * 0.35 + 0.02
+    data[band : 2 * band] = sweep[band : 2 * band]
+    # bottom: smooth luminance ramp with a few colour patches
+    ramp = (x / w) ** 2 * 1.5
+    data[2 * band :] = ramp[2 * band :, :, None]
+    patches = [(0.40, 0.08, 0.05), (0.08, 0.30, 0.08), (0.05, 0.08, 0.40), (0.45, 0.35, 0.25), (0.60, 0.50, 0.10)]
+    pw = w // (len(patches) * 2)
+    for i, c in enumerate(patches):
+        x0 = pw // 2 + i * 2 * pw
+        data[2 * band + band // 4 : 2 * band + 3 * band // 4, x0 : x0 + pw] = c
+    data[h - 6 :, : w // 4] = 2.0  # deliberately clipped strip
+    clipped = (data >= 1.0).any(-1)
+    return LinearImage(np.minimum(data, 1.0).astype(np.float32), clipped, "<test chart>", "none", False)

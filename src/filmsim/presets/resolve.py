@@ -140,8 +140,10 @@ def merge_chain(chain_root_first: list[tuple[str, dict]]) -> tuple[dict, list[Is
         issues += m.issues
         if "layer_order" in local:
             issues += apply_layer_order(merged, local["layer_order"], label)
-    if chain_root_first:
-        last = chain_root_first[-1][1]
+    # envelope from the nearest real preset file (session overrides have none)
+    files = [local for _, local in chain_root_first if "id" in local]
+    if files:
+        last = files[-1]
         env = {k: copy.deepcopy(last[k]) for k in ENVELOPE_KEYS if k in last}
         merged = {**env, **merged}
     return merged, issues

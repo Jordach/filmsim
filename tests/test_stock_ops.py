@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+from conftest import child
+from filmsim.presets import stock_ops
+from filmsim.presets.paths import Ident
+
+
+def ids(res):
+    return [lay["id"] for lay in res.data["layers"]]
+
+
+def _child_env(make_lib, colour_neg):
+    lib = make_lib(colour_neg, child("c", "generic-colour-neg-400"))
+    return lib, lib.get("c").data, lib.resolve("generic-colour-neg-400").data
+
+
+def test_child_add_move_delete_layers(make_lib, colour_neg):
+    lib, local, parent = _child_env(make_lib, colour_neg)
+    lid = stock_ops.add_layer(local, parent, lib.resolve("c").data, "interlayer", 1)
+    assert ids(lib.resolve("c")) == ["blue", lid, "yellow_filter", "green", "red"]
+    stock_ops.move_layer(local, parent, lib.resolve("c").data, "red", 0)
+    assert ids(lib.resolve("c"))[0] == "red"
+    stock_ops.delete_layer(local, parent, lib.resolve("c").data, "yellow_filter")
+    r = lib.resolve("c")
+    assert "yellow_filter" not in ids(r) and r.ok, [i.format() for i in r.issues]
+    assert {"id": "yellow_filter", "remove": True} in local["layers"]
+
+
+def test_child_delete_emulsion_removes_couplers(make_lib, colour_neg):
+    lib, local, parent = _child_env(make_lib, colour_neg)
+    stock_ops.delete_layer(local, parent, lib.resolve("c").data, "green")
+    r = lib.resolve("c")
+    assert all("green" not in (e["from"], e["to"]) for e in r.data["couplers"]["dir"])
+    assert not [i for i in r.issues if i.is_error]
+
+
+def test_root_ops(make_lib, colour_neg):
+    lib = make_lib(colour_neg)
+    local = lib.get("generic-colour-neg-400").data
+    res = lambda: lib.resolve("generic-colour-neg-400")  # noqa: E731
+    lid = stock_ops.duplicate_layer(local, None, res().data, "red")
+    assert ids(res()) == ["blue", "yellow_filter", "green", "red", lid]
+    stock_ops.move_layer(local, None, res().data, lid, 0)
+    assert ids(res())[0] == lid and "layer_order" not in local
+    stock_ops.delete_layer(local, None, res().data, lid)
+    assert ids(res()) == ["blue", "yellow_filter", "green", "red"]
+
+
+def test_couplers_and_populations_in_child(make_lib, colour_neg):
+    lib, local, parent = _child_env(make_lib, colour_neg)
+    stock_ops.set_coupler(local, parent, "red", "red", 0.2, 5)
+    stock_ops.remove_coupler(local, parent, "green", "red")
+    edges = {(e["from"], e["to"]) for e in lib.resolve("c").data["couplers"]["dir"]}
+    assert ("red", "red") in edges and ("green", "red") not in edges
+    pid = stock_ops.add_population(local, parent, lib.resolve("c").data, "red")
+    stock_ops.remove_population(local, parent, "red", "slow")
+    pops = [p["id"] for p in lib.resolve("c").data["layers"][3]["grain"]["populations"]]
+    assert pops == ["fast", pid]
+    assert lib.resolve("c").ok
+
+
+def test_estimate_curve_monotonic():
+    import numpy as np
+
+    from filmsim.presets.library import Library
+    from filmsim.render.estimate import estimate_curve
+
+    lay = Library().resolve("generic-bw-pan-400").data["layers"][0]
+    x, d = estimate_curve(lay)
+    assert np.all(np.diff(d) >= -1e-9) and d[-1] > 2.0 and d[0] < 0.2
+    narrow = {**lay, "grain": {**lay["grain"], "populations": [{**p, "log_sigma": 0.1} for p in lay["grain"]["populations"]]}}
+    _, d2 = estimate_curve(narrow)
+    assert np.max(np.diff(d2)) > np.max(np.diff(d))  # narrow spread → steeper
+
+
+def test_placeholder_render_all_builtin_stocks():
+    from filmsim.io.raw import synthetic_test_image
+    from filmsim.presets.library import Library
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken
+    from filmsim.render.placeholder import PlaceholderRenderer
+
+    lib = Library()
+    img = synthetic_test_image(120, 180)
+    r = PlaceholderRenderer(lib.curve_roots)
+    sess = lib.get("session-example").data
+    outs = {}
+    for e in lib.by_type("stock"):
+        sess["film"]["stock"] = e.id
+        rs = resolve_session(lib, "session-example").resolved
+        assert rs is not None, e.id
+        outs[e.id] = r.render(rs, img, None, 1.0, CancelToken()).data
+    assert not (outs["generic-colour-neg-400"] == outs["impossible-no-yellow-filter"]).all()
+    # every control must change the preview: spot check a few
+    base = outs["generic-colour-neg-400"]
+    sess["film"]["stock"] = "generic-colour-neg-400"
+    sess["overrides"]["output"] = {"scan": {"invert": "never"}}
+    rs = resolve_session(lib, "session-example").resolved
+    neg = r.render(rs, img, None, 1.0, CancelToken()).data
+    assert abs(neg.mean() - base.mean()) > 0.05
+    assert Ident("x") == Ident("x")
