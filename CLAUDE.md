@@ -1,0 +1,1 @@
+Read the plan docs/filmsim-brief.md before continuing with the user request
