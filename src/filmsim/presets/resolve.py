@@ -56,29 +56,39 @@ class Merger:
     def _issue(self, sev: str, msg: str, path: IdPath) -> None:
         self.issues.append(Issue(sev, msg, paths.to_json_path({}, path), path, self.label))  # type: ignore[arg-type]
 
+    @staticmethod
+    def _is_patch(path: IdPath) -> bool:
+        # session overrides are themselves partial presets: keep their
+        # `remove` entries so they still apply when merged onto the preset
+        return len(path) >= 1 and path[0] == "overrides"
+
+    def _strip(self, v: Any, field_name: str | None, path: IdPath) -> Any:
+        return copy.deepcopy(v) if self._is_patch(path) else _strip_removes(v, field_name)
+
     def merge(self, parent: Any, child: Any, path: IdPath = ()) -> Any:
         if isinstance(parent, dict) and isinstance(child, dict):
             if path and _disc_changed(parent, child):
-                return _strip_removes(child)
+                return self._strip(child, None, path)
             out = dict(parent)
             for k, cv in child.items():
+                kp = (*path, k)
                 if k in out:
                     pv = out[k]
                     if isinstance(pv, list) and isinstance(cv, list) and k in IDENTITY_KEYS:
-                        out[k] = self.merge_identity(pv, cv, k, (*path, k))
+                        out[k] = self.merge_identity(pv, cv, k, kp)
                     elif isinstance(pv, dict) and isinstance(cv, dict):
-                        out[k] = self.merge(pv, cv, (*path, k))
+                        out[k] = self.merge(pv, cv, kp)
                     else:
-                        out[k] = _strip_removes(cv, k)
+                        out[k] = self._strip(cv, k, kp)
                 else:
-                    if isinstance(cv, list) and k in IDENTITY_KEYS:
+                    if isinstance(cv, list) and k in IDENTITY_KEYS and not self._is_patch(kp):
                         for e in cv:
                             if isinstance(e, dict) and e.get("remove"):
                                 key = paths.entry_key(k, e)
-                                self._issue("warning", f"removes {key!r}, which is not inherited", (*path, k))
-                    out[k] = _strip_removes(cv, k)
+                                self._issue("warning", f"removes {key!r}, which is not inherited", kp)
+                    out[k] = self._strip(cv, k, kp)
             return out
-        return _strip_removes(child)
+        return self._strip(child, None, path)
 
     def merge_identity(self, plist: list, clist: list, fname: str, path: IdPath) -> list:
         out = list(plist)
@@ -89,6 +99,17 @@ class Merger:
                 self._issue("error", f"entry has no {need}; cannot merge by identity", (*path, idx))
                 continue
             i = paths.find_entry(out, fname, key)
+            if self._is_patch(path):
+                if i < 0 or entry.get("remove"):
+                    if i >= 0:
+                        out[i] = copy.deepcopy(entry)
+                    else:
+                        out.append(copy.deepcopy(entry))
+                elif out[i].get("remove"):
+                    out[i] = copy.deepcopy(entry)
+                else:
+                    out[i] = self.merge(out[i], entry, (*path, Ident(key)))
+                continue
             if entry.get("remove"):
                 if i < 0:
                     self._issue("warning", f"removes {key!r}, which is not inherited", (*path, Ident(key)))

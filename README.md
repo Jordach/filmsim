@@ -1,0 +1,68 @@
+# filmsim
+
+A film emulsion simulator for camera RAW files, built around the idea that
+**the simulation is the interface**: every layer of a stock (spectral
+sensitivity, stack position, grain populations, response, dye, couplers) is an
+editable object, and presets are plain JSON with inheritance.
+
+**Status: Phase 1.** Presets, validation, CLI, and a GUI with a deliberately
+trivial **placeholder renderer**. There is no film physics yet. See
+[`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the full plan and
+[`docs/decisions.md`](docs/decisions.md) for decisions made so far.
+
+## Setup (Windows, Anaconda Python 3.11+)
+
+```sh
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+```
+
+PySide6 is capped below 6.10 because Anaconda's bundled MSVC runtime is too
+old for newer wheels (see `docs/decisions.md`).
+
+## Run
+
+```sh
+.venv\Scripts\filmsim-gui [image.ARW]        # GUI
+.venv\Scripts\filmsim validate presets\*\*.json
+.venv\Scripts\filmsim resolve presets\stocks\impossible-no-yellow-filter.json --provenance
+.venv\Scripts\filmsim schema export          # regenerate schemas/
+.venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
+.venv\Scripts\ruff check src tests tools
+```
+
+## Layout
+
+```
+src/filmsim/
+  schema/    resolved models with field metadata, generated partial models, JSON Schema export
+  presets/   JSON(C) I/O, id-paths, inheritance + provenance, validation, library, session, stock ops
+  render/    Renderer protocol, PlaceholderRenderer, analytic curve estimate
+  io/        RAW (rawpy, half size, linear) / TIFF / PNG loading
+  gui/       document (undo stack, edit targets), panels, widgets
+  cli.py
+presets/     built-in presets (read-only; illustrative values, not calibrated)
+schemas/     exported JSON Schema (checked in; a test fails if stale)
+tools/       make_builtin_presets.py regenerates presets/
+```
+
+User presets live in the platform user-data dir (`…/filmsim/presets`). Set
+`FILMSIM_USER_DIR` to override it.
+
+## Using the GUI
+
+- **Presets (left):** double-click to use a preset in the session. 🔒 marks a
+  built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
+  *Derive* creates a child that inherits the selected preset.
+- **Inspector (right):** Input · Stock · Development · Output · Render.
+  - Inherited values are dimmed and italic. Local values show a ↺
+    reset-to-parent button. Hover any field to see where its value comes from.
+  - Fields the placeholder ignores carry **⊘ no preview**.
+- **Toolbar → "Edits … go to":** *Session overrides* (default) leaves preset
+  files untouched. Use *Presets → Save overrides as new preset…* to turn the
+  overrides into a child preset. *The preset file* edits the preset itself;
+  saving a built-in asks for a new id.
+- **Validation (bottom):** errors block saving and rendering, warnings never
+  block. Click an issue to jump to its field.
+- **Undo/redo** covers every edit to preset or session contents. File
+  operations (new, derive, rename, delete, import) are not undoable.

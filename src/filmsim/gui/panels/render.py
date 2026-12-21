@@ -1,0 +1,32 @@
+"""Render inspector: preview scale, grain mode, seed."""
+
+from __future__ import annotations
+
+import random
+
+from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+
+from ...schema.models import Render
+from ..document import Document
+from ..widgets.form import ModelForm
+from .common import refresh_tree
+
+
+class RenderPanel(QWidget):
+    def __init__(self, doc: Document):
+        super().__init__()
+        self.doc = doc
+        lay = QVBoxLayout(self)
+        lay.addWidget(ModelForm(doc, "session", Render, ("render",)))
+        b = QPushButton("New seed")
+        b.clicked.connect(lambda: doc.set_session_value(("render", "seed"), random.randint(0, 2**31 - 1), "New seed", merge=False))
+        lay.addWidget(b)
+        note = QLabel("Same seed → same grain pattern, so a change shows that parameter's effect "
+                      "rather than reshuffled grain. The placeholder only seeds its Gaussian noise.")
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #888;")
+        lay.addWidget(note)
+        lay.addStretch(1)
+
+    def refresh(self) -> None:
+        refresh_tree(self)

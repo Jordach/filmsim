@@ -1,0 +1,82 @@
+"""Shared panel helpers."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QScrollArea, QWidget
+
+from ...presets.library import PresetEntry
+from ...presets.paths import IdPath
+from ..document import Document
+
+REFRESHABLE = ("FieldEditor", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
+               "SpectralOverview", "RefCombo")
+
+
+def refresh_tree(root: QWidget) -> None:
+    """Call refresh() on every refreshable descendant (and root)."""
+    seen = set()
+    for w in [root, *root.findChildren(QWidget)]:
+        if type(w).__name__ in REFRESHABLE and id(w) not in seen:
+            seen.add(id(w))
+            w.refresh()
+
+
+def scrolled(w: QWidget) -> QScrollArea:
+    sa = QScrollArea()
+    sa.setWidgetResizable(True)
+    sa.setWidget(w)
+    sa.setFrameShape(QScrollArea.Shape.NoFrame)
+    return sa
+
+
+def preset_label(e: PresetEntry) -> str:
+    lock = "🔒 " if e.builtin else ""
+    warn = " ⚠" if e.shadows is not None else ""
+    return f"{lock}{e.id}{warn}"
+
+
+class RefCombo(QWidget):
+    """Combo box choosing a preset id, written to ``path`` of an edit target."""
+
+    def __init__(self, doc: Document, kind: str, path: IdPath, ptype: str, label: str,
+                 accept: Callable[[PresetEntry], bool] | None = None):
+        super().__init__()
+        self.doc, self.kind, self.path, self.ptype, self.accept = doc, kind, path, ptype, accept
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lab = QLabel(label)
+        lab.setFixedWidth(150)
+        lay.addWidget(lab)
+        self.combo = QComboBox()
+        self.combo.setMinimumWidth(200)
+        self.combo.currentIndexChanged.connect(self._changed)
+        lay.addWidget(self.combo, 1)
+        doc.register(kind, path, self)
+        self.refresh()
+
+    def refresh(self) -> None:
+        t = self.doc.target(self.kind)
+        cur = t.get(self.path) if t is not None else None
+        self.combo.blockSignals(True)
+        self.combo.clear()
+        for e in self.doc.library.by_type(self.ptype):
+            if self.accept is None or self.accept(e) or e.id == cur:
+                self.combo.addItem(preset_label(e), e.id)
+        i = self.combo.findData(cur)
+        if i < 0 and cur is not None:
+            self.combo.addItem(f"{cur} (missing)", cur)
+            i = self.combo.count() - 1
+        self.combo.setCurrentIndex(i)
+        self.combo.blockSignals(False)
+        self.setEnabled(t is not None)
+
+    def _changed(self, i: int) -> None:
+        t = self.doc.target(self.kind)
+        v = self.combo.itemData(i)
+        if t is not None and v is not None and v != t.get(self.path):
+            t.set(self.path, v, text=f"Choose {self.ptype} {v}", merge=False)
+
+    def flash(self) -> None:
+        self.combo.setFocus()

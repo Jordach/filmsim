@@ -166,7 +166,7 @@ class PlaceholderRenderer:
             if pops:
                 wsum = sum(p.per_um2 for p in pops)
                 diam = sum(p.mean_diameter_um * p.per_um2 for p in pops) / max(wsum, 1e-9)
-                sigma = 0.04 * diam / max(scale, 0.05) ** 0.5
+                sigma = 0.015 * diam / max(scale, 0.05) ** 0.5
                 r = r + rng.standard_normal((h, w), dtype=np.float32) * sigma * (0.3 + 2.8 * r * (1 - r))
             chans = DYE_CHANNEL.get(layer.dye.forms)
             if chans is None:  # custom: channel nearest the layer's peak sensitivity

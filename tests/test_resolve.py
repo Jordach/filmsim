@@ -169,3 +169,15 @@ def test_all_builtins_resolve():
         r = lib.resolve(e.id)
         assert r.model is not None and not [i for i in r.issues if i.is_error], e.id
     assert resolve_session(lib, "session-example").ok
+
+
+def test_session_override_remove_entries_survive_session_merge():
+    from filmsim.presets.library import Library
+    from filmsim.presets.session import resolve_session
+
+    lib = Library()
+    s = lib.get("session-example").data
+    s["overrides"]["stock"] = {"layers": [{"id": "yellow_filter", "remove": True}]}
+    sr = resolve_session(lib, "session-example")
+    assert [lay["id"] for lay in sr.parts["stock"].data["layers"]] == ["blue", "green", "red"]
+    assert sum("blue light" in i.message for i in sr.issues) == 2

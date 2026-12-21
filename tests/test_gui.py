@@ -1,0 +1,346 @@
+"""GUI smoke tests (pytest-qt), brief §5.6 and the §5.7 acceptance flows."""
+
+from __future__ import annotations
+
+import copy
+import json
+
+import numpy as np
+import pytest
+from PySide6.QtWidgets import QMessageBox
+
+from filmsim.gui import main_window as mw_mod
+from filmsim.gui.main_window import (
+    TAB_DEV,
+    TAB_INPUT,
+    TAB_OUTPUT,
+    TAB_RENDER,
+    TAB_STOCK,
+    MainWindow,
+)
+from filmsim.gui.widgets import preset_browser as pb_mod
+from filmsim.gui.widgets.form import FieldEditor
+from filmsim.presets import paths
+from filmsim.presets.library import Library, load_file
+from filmsim.presets.paths import Ident
+from filmsim.settings import spectral_grid
+
+
+@pytest.fixture
+def no_dialogs(monkeypatch):
+    msgs: list[str] = []
+    for name in ("warning", "information", "critical"):
+        monkeypatch.setattr(QMessageBox, name, staticmethod(lambda *a, **k: msgs.append(a[2] if len(a) > 2 else "") or QMessageBox.StandardButton.Ok))
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes))
+    return msgs
+
+
+@pytest.fixture
+def ids(monkeypatch):
+    """Queue answers for the preset-id prompt."""
+    queue: list[str] = []
+    fake = lambda *a, **k: queue.pop(0)  # noqa: E731
+    monkeypatch.setattr(pb_mod, "ask_id", fake)
+    monkeypatch.setattr(mw_mod, "ask_id", fake)
+    return queue
+
+
+@pytest.fixture
+def win(qtbot, no_dialogs):
+    w = MainWindow()
+    w._skip_close_check = True
+    qtbot.addWidget(w)
+    w.show()
+    return w
+
+
+def field(win, kind, path) -> FieldEditor:
+    w = win.doc.lookup(kind, path)
+    assert isinstance(w, FieldEditor), (kind, path, w)
+    assert w.path == path
+    return w
+
+
+def set_spin(fe: FieldEditor, v: float) -> None:
+    fe.editor.spin.setValue(v)
+
+
+def overrides(win, kind):
+    return win.doc.session_entry.data["overrides"][kind]
+
+
+def ev(win, i):
+    win.inspector.setCurrentIndex(i)
+
+
+# ---------------------------------------------------------------- panels
+
+
+def test_open_every_panel_and_render(win, qtbot):
+    for i in range(win.inspector.count()):
+        ev(win, i)
+        assert win.panels[i].isVisible()
+    for i in range(win.stock_panel.tabs.count()):
+        win.stock_panel.tabs.setCurrentIndex(i)
+    qtbot.waitUntil(lambda: win.renderer.renders >= 1, timeout=15000)
+    c = win.preview.canvas
+    assert c.after is not None and c.placeholder  # PLACEHOLDER badge drawn
+    win.preview.split_btn.setChecked(True)
+    win.preview.clip_btn.setChecked(True)
+    c.set_zoom(1.0)
+    assert c.scale() == 1.0
+    c.grab()  # paints without error
+
+
+def test_edit_a_field_in_each_panel_with_undo_redo(win):
+    before = copy.deepcopy(win.doc.session_entry.data)
+    ev(win, TAB_INPUT)
+    set_spin(field(win, "session", ("input", "exposure_offset_ev")), 1.5)
+    ev(win, TAB_STOCK)
+    win.stock_panel.select_layer("red")
+    set_spin(field(win, "stock", ("layers", Ident("red"), "thickness_um")), 6.5)
+    ev(win, TAB_DEV)
+    set_spin(field(win, "development", ("contrast_scale",)), 1.2)
+    ev(win, TAB_OUTPUT)
+    set_spin(field(win, "output", ("scan", "blur_px")), 1.0)
+    ev(win, TAB_RENDER)
+    fe = field(win, "session", ("render", "seed"))
+    fe.editor.spin.setValue(99)
+
+    s = win.doc.session_entry.data
+    assert s["input"]["exposure_offset_ev"] == 1.5
+    assert overrides(win, "stock") == {"layers": [{"id": "red", "thickness_um": 6.5}]}
+    assert overrides(win, "development") == {"contrast_scale": 1.2}
+    assert overrides(win, "output") == {"scan": {"blur_px": 1.0}}
+    assert s["render"]["seed"] == 99
+    after = copy.deepcopy(s)
+    # resolved values reflect the overrides
+    assert win.doc.sres.parts["stock"].data["layers"][3]["thickness_um"] == 6.5
+
+    stack = win.doc.undo_stack
+    assert stack.count() == 5
+    while stack.canUndo():
+        stack.undo()
+    assert win.doc.session_entry.data == before
+    while stack.canRedo():
+        stack.redo()
+    assert win.doc.session_entry.data == after
+
+
+def test_inherited_dim_local_reset_and_provenance(win):
+    ev(win, TAB_STOCK)
+    win.stock_panel.select_layer("green")
+    path = ("layers", Ident("green"), "thickness_um")
+    fe = field(win, "stock", path)
+    assert fe.reset_btn.isHidden() and "from generic-colour-neg-400" in fe.toolTip()
+    assert fe.name.font().italic()  # inherited → dimmed
+    set_spin(fe, 7.0)
+    fe = field(win, "stock", path)
+    assert not fe.reset_btn.isHidden() and f"from session:{win.doc.session_id}" in fe.toolTip()
+    assert not fe.name.font().italic()
+    fe.reset_btn.click()
+    assert overrides(win, "stock") == {}
+    assert win.doc.sres.parts["stock"].data["layers"][2]["thickness_um"] == 5.0
+
+
+def test_reorder_layers_updates_effective_sensitivity_plot(win):
+    ev(win, TAB_STOCK)
+    sp = win.stock_panel
+    sp.tabs.setCurrentIndex(1)
+    i450 = int(np.argmin(abs(spectral_grid().wavelengths - 450)))
+    assert sp.overview.data["green effective"][i450] < 0.05
+    sp._move("yellow_filter", 2)  # below green: green now sees blue
+    assert [lay["id"] for lay in win.doc.sres.parts["stock"].data["layers"]] == ["blue", "green", "yellow_filter", "red"]
+    assert overrides(win, "stock") == {"layer_order": ["blue", "green", "yellow_filter", "red"]}
+    assert sp.overview.data["green effective"][i450] > 0.3
+    assert any("blue light will also expose" in i.message for i in win.doc.sres.issues)
+    win.doc.undo_stack.undo()
+    assert sp.overview.data["green effective"][i450] < 0.05
+
+
+def test_remove_yellow_filter_warns_but_does_not_block(win):
+    ev(win, TAB_STOCK)
+    win.stock_panel.select_layer("yellow_filter")
+    win.stock_panel._delete()
+    assert overrides(win, "stock") == {"layers": [{"id": "yellow_filter", "remove": True}]}
+    warns = [i for i in win.validation.issues if not i.is_error]
+    assert len(warns) == 2 and not [i for i in win.validation.issues if i.is_error]
+    win.renderer._start()  # not blocked by warnings
+    assert win.renderer.gen >= 1
+
+
+def test_derive_edit_save_reload(win, ids, tmp_path):
+    lib = win.library
+    win.browser.select("stock", "generic-colour-neg-400")
+    ids.append("my-derived-400")
+    e = win.browser.derive()
+    assert e is not None and e.path.exists()
+    assert win.doc.sres.session.data["film"]["stock"] == "my-derived-400"
+    win.mode_combo.setCurrentIndex(1)  # edit the preset itself
+    ev(win, TAB_STOCK)
+    win.stock_panel.select_layer("red")
+    set_spin(field(win, "stock", ("layers", Ident("red"), "thickness_um")), 6.0)
+    win.stock_panel.select_layer("yellow_filter")
+    win.stock_panel._delete()
+    assert e.dirty
+    ids.append("my-session")  # the untitled session is saved under a name
+    assert win.save()
+    saved = json.loads(e.path.read_text(encoding="utf-8"))
+    assert saved == {
+        "schema_version": 1, "type": "stock", "id": "my-derived-400", "name": saved["name"], "notes": "",
+        "inherits": "generic-colour-neg-400",
+        "layers": [{"id": "red", "thickness_um": 6.0}, {"id": "yellow_filter", "remove": True}],
+    }  # a child saves only its local fields
+    fresh = Library(lib.roots)
+    assert fresh.resolve("my-derived-400").model == lib.resolve("my-derived-400").model
+
+
+def test_errors_block_saving_and_jump(win, ids):
+    win.browser.select("stock", "generic-colour-neg-400")
+    ids.append("broken-stock")
+    e = win.browser.derive()
+    win.mode_combo.setCurrentIndex(1)
+    ev(win, TAB_STOCK)
+    t = win.doc.target("stock")
+    t.set(("layers", Ident("red"), "response"), {"mode": "target", "points": [[-2, 0.2], [-1, 1.0], [-1.5, 2.0]]})
+    errs = [i for i in win.doc.sres.issues if i.is_error]
+    assert errs and errs[0].idpath == ("layers", Ident("red"), "response", "points")
+    assert not win.save()
+    kind, path, w = win.last_jump
+    assert kind == "stock" and win.stock_panel.current_layer() == "red"
+    assert w is not None and getattr(w, "path", None) == ("layers", Ident("red"), "response", "points")
+    assert e.dirty  # not written
+    # clicking an issue in the validation panel jumps too
+    win.jump_to(errs[0])
+    assert win.inspector.currentIndex() == TAB_STOCK
+
+
+def test_build_stock_from_scratch(win, ids):
+    win.browser.tabs.setCurrentIndex(0)
+    ids.append("scratch-stock")
+    win.browser.new()
+    assert win.doc.sres.session.data["film"]["stock"] == "scratch-stock"
+    win.mode_combo.setCurrentIndex(1)
+    ev(win, TAB_STOCK)
+    sp = win.stock_panel
+    t = lambda: win.doc.target("stock")  # noqa: E731
+    sp.select_layer("emulsion")
+    sp._add("filter")
+    sp._add("interlayer")
+    sp._add("emulsion")
+    order = sp.stack.ids()
+    assert order == ["emulsion", "filter", "interlayer", "emulsion_2"]
+    sp._move("emulsion_2", 0)
+    sp.select_layer("interlayer")
+    sp._delete()
+    assert sp.stack.ids() == ["emulsion_2", "emulsion", "filter"]
+    sp.select_layer("emulsion_2")
+    lp = ("layers", Ident("emulsion_2"))
+    # spectral sensitivity: bands then sampled
+    ed = win.doc.lookup("stock", (*lp, "sensitivity", "sensitised"))
+    ed._add_band()
+    assert len(t().get((*lp, "sensitivity", "sensitised", "bands"))) == 2
+    ed.model_combo.setCurrentText("sampled")
+    vals = t().get((*lp, "sensitivity", "sensitised", "values"))
+    assert len(vals) == spectral_grid().count
+    # grain populations
+    sp.layer_editor.pops._add()
+    assert len(t().get((*lp, "grain", "populations"))) == 2
+    pop_field = sp.layer_editor.pops.table.cellWidget(0, 1)
+    pop_field.setValue(1.1)
+    assert t().get((*lp, "grain", "populations", Ident("main"), "mean_diameter_um")) == 1.1
+    # response target
+    sp.layer_editor.response.switch.combo.setCurrentText("target")
+    assert t().get((*lp, "response", "mode")) == "target" and len(t().get((*lp, "response", "points"))) >= 2
+    # dye with masking coupler
+    dye_forms = field(win, "stock", (*lp, "dye", "forms"))
+    dye_forms.editor.setCurrentIndex(dye_forms.editor.findData("cyan"))
+    dye = [w for w in sp.layer_editor.body.findChildren(object) if type(w).__name__ == "DyeEditor"][0]
+    dye.mask_cb.setChecked(True)
+    assert isinstance(t().get((*lp, "dye", "masking_coupler")), dict)
+    # MTF sampled
+    sp.layer_editor.mtf_switch.combo.setCurrentText("sampled")
+    assert t().get((*lp, "mtf", "mode")) == "sampled"
+    # couplers
+    from filmsim.presets import stock_ops
+
+    t().apply("coupler", lambda loc, par, res: stock_ops.set_coupler(loc, par, "emulsion_2", "emulsion", 0.2, 8))
+    sp.couplers.refresh()
+    assert sp.couplers.table.item(0, 1).text().startswith("0.2")
+    assert not [i for i in win.doc.sres.issues if i.is_error], [i.format() for i in win.doc.sres.issues]
+    entry = win.library.get("scratch-stock")
+    data_before = copy.deepcopy(entry.data)
+    ids.append("scratch-session")
+    assert win.save()
+    reloaded = load_file(entry.path)
+    assert reloaded.data == data_before
+    assert Library(win.library.roots).resolve("scratch-stock").model == win.library.resolve("scratch-stock").model
+    # every edit was undoable
+    n = win.doc.undo_stack.count()
+    assert n >= 12
+
+
+def test_save_overrides_as_new_preset(win, ids):
+    ev(win, TAB_DEV)
+    set_spin(field(win, "development", ("contrast_scale",)), 1.3)
+    ids.append("c41-contrasty")
+    win.save_overrides_as_preset()
+    s = win.doc.session_entry.data
+    assert s["film"]["development"] == "c41-contrasty" and s["overrides"]["development"] == {}
+    child = win.library.get("c41-contrasty")
+    assert child.inherits == "c41-standard" and child.data["contrast_scale"] == 1.3 and child.path.exists()
+    assert win.doc.sres.parts["development"].data["contrast_scale"] == 1.3
+
+
+def test_output_print_mode_and_paper_stack(win):
+    ev(win, TAB_OUTPUT)
+    win.output_panel.print_rb.setChecked(True)
+    out = win.doc.sres.parts["output"].data
+    assert out["mode"] == "print" and out["scan"] is None and out["print"]["paper_stock"] == "generic-ra4-paper"
+    assert not [i for i in win.doc.sres.issues if i.is_error]
+    win.show_paper_stock()
+    sp = win.stock_panel
+    assert sp.kind == "paper_stock" and "uv_interlayer" in sp.stack.ids()
+    win.output_panel.scan_rb.setChecked(True)
+    assert win.doc.sres.parts["output"].data["mode"] == "scan"
+    assert sp.kind == "stock"
+
+
+def test_preset_edit_of_builtin_saves_under_new_id(win, ids):
+    win.mode_combo.setCurrentIndex(1)
+    ev(win, TAB_DEV)
+    set_spin(field(win, "development", ("fog_scale",)), 2.0)
+    builtin = win.library.get("c41-standard")
+    assert builtin.builtin and builtin.dirty
+    ids.extend(["c41-foggy", "my-session-2"])
+    assert win.save()
+    assert not builtin.dirty and builtin.data["fog_scale"] == 1.0
+    assert win.library.get("c41-foggy").data["fog_scale"] == 2.0
+    assert win.doc.sres.session.data["film"]["development"] == "c41-foggy"
+
+
+def test_paths_helpers_roundtrip():
+    d: dict = {}
+    paths.set_(d, ("layers", Ident("red"), "grain", "populations", Ident("fast"), "per_um2"), 3.0)
+    assert d == {"layers": [{"id": "red", "grain": {"populations": [{"id": "fast", "per_um2": 3.0}]}}]}
+    paths.delete(d, ("layers", Ident("red"), "grain", "populations", Ident("fast"), "per_um2"))
+    assert d == {}
+
+
+def test_open_tiff_shows_preview(win, qtbot, tmp_path):
+    import tifffile
+
+    arr = (np.random.default_rng(0).random((200, 300, 3)) * 65535).astype(np.uint16)
+    p = tmp_path / "frame.tif"
+    tifffile.imwrite(p, arr, photometric="rgb")
+    win.doc.set_session_value(("input", "path"), str(p), "Open image", merge=False)
+    start = win.renderer.renders
+    qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.input_panel.status.text(), timeout=15000)
+    c = win.preview.canvas
+    assert (c.after.width(), c.after.height()) == (75, 50)  # preview_scale 0.25
+    assert c.placeholder
+    # a missing file falls back to the test chart with a message
+    win.doc.set_session_value(("input", "path"), str(tmp_path / "missing.arw"), "Open image", merge=False)
+    start = win.renderer.renders
+    qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
+    assert "not found" in win.input_panel.status.text()

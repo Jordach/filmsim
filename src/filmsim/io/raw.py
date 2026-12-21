@@ -102,7 +102,7 @@ def _load_raster(p: Path, wb: str, custom_wb) -> LinearImage:
     return LinearImage(np.ascontiguousarray(data, dtype=np.float32), clipped, str(p), wb, False)
 
 
-def synthetic_test_image(h: int = 360, w: int = 540) -> LinearImage:
+def synthetic_test_image(h: int = 1440, w: int = 2160) -> LinearImage:
     """A built-in test chart, so the app shows something before a file is opened."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     data = np.zeros((h, w, 3), np.float32)

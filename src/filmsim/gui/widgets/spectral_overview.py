@@ -1,0 +1,72 @@
+"""Spectral overview: every emulsion's sensitivity (solid), every filter's
+transmittance (dotted), and each emulsion's *effective* sensitivity – its own
+× the transmittance of the filters above it – dashed.  A cheap multiply that
+makes stack-order consequences visible (allowed in Phase 1)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pyqtgraph as pg
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+
+from ... import spectral
+from ...settings import spectral_grid
+from ..document import Document
+from .layer_stack import DYE_COLOURS
+
+
+class SpectralOverview(QWidget):
+    def __init__(self, doc: Document, kind: str):
+        super().__init__()
+        self.doc, self.kind = doc, kind
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.plot = pg.PlotWidget()
+        self.plot.setMinimumHeight(220)
+        self.plot.showGrid(x=True, y=True, alpha=0.2)
+        self.plot.setLabel("bottom", "wavelength", units="nm")
+        self.plot.setLabel("left", "sensitivity / transmittance")
+        self.plot.addLegend(offset=(-5, 5), labelTextSize="8pt")
+        g = spectral_grid()
+        self.plot.setXRange(g.start_nm, g.end_nm, padding=0)
+        lay.addWidget(self.plot)
+        note = QLabel("solid: layer sensitivity · dashed: effective (× filters above) · dotted: filter transmittance. "
+                      "Sensitivities normalised to the largest peak.")
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #888;")
+        lay.addWidget(note)
+        self.curves: dict[str, pg.PlotDataItem] = {}
+        self.data: dict[str, np.ndarray] = {}
+        self.refresh()
+
+    def refresh(self) -> None:
+        self.plot.clear()
+        self.curves.clear()
+        self.data.clear()
+        t = self.doc.target(self.kind)
+        if t is None:
+            return
+        layers = [lay for lay in (t.get(("layers",)) or []) if isinstance(lay, dict)]
+        g = spectral_grid()
+        wl = g.wavelengths
+        roots = self.doc.library.curve_roots
+        eff = spectral.effective_sensitivities(layers, g, roots)
+        peak = max([float(e["own"].max()) for e in eff.values()] + [1e-9])
+        for lay in layers:
+            lid = str(lay.get("id"))
+            role = lay.get("role")
+            if role == "emulsion" and lid in eff:
+                colour = DYE_COLOURS.get((lay.get("dye") or {}).get("forms"), DYE_COLOURS["custom"])
+                own = eff[lid]["own"] / peak
+                e = eff[lid]["effective"] / peak
+                self.data[f"{lid}"] = own
+                self.data[f"{lid} effective"] = e
+                self.curves[lid] = self.plot.plot(wl, own, pen=pg.mkPen(colour, width=2), name=lid)
+                self.curves[f"{lid} effective"] = self.plot.plot(
+                    wl, e, pen=pg.mkPen(colour, width=2, style=Qt.PenStyle.DashLine), name=f"{lid} effective")
+            elif role == "filter":
+                tr = spectral.evaluate(lay.get("transmittance"), g, roots)
+                self.data[f"{lid} T"] = tr
+                self.curves[f"{lid} T"] = self.plot.plot(
+                    wl, tr, pen=pg.mkPen("#888", width=1.5, style=Qt.PenStyle.DotLine), name=f"{lid} (T)")
