@@ -163,9 +163,10 @@
           "title": "Camera Spectral Sensitivity"
         },
         "spectral_upsampling": {
-          "default": "placeholder",
-          "description": "RGB → spectrum method.",
+          "default": "smooth",
+          "description": "RGB → spectrum method. 'smooth' is the smoothest spectrum that reproduces the RGB exactly; 'placeholder' is a legacy alias for it. The others are not implemented yet and fall back to 'smooth'.",
           "enum": [
+            "smooth",
             "placeholder",
             "smits",
             "jakob_hanika",
@@ -241,12 +242,11 @@
         },
         "grain": {
           "default": "analytic_preview",
-          "description": "Grain renderer.",
+          "description": "Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).",
           "enum": [
             "analytic_preview",
             "monte_carlo"
           ],
-          "preview": false,
           "title": "Grain",
           "type": "string"
         },

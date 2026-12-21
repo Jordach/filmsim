@@ -1,0 +1,274 @@
+"""Phase 2 simulation engine: colorimetry, grain statistics, development, MC vs analytic, scan."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from filmsim.presets.library import Library
+from filmsim.settings import spectral_grid
+from filmsim.sim import colour, pipeline, upsample
+from filmsim.sim.calibrate import calibrate, mc_granularity
+from filmsim.sim.grain import develop_probability, develop_probability_v
+
+
+@pytest.fixture(scope="module")
+def lib():
+    return Library()
+
+
+def _bw(lib, **dev_update):
+    st = lib.resolve("generic-bw-pan-400").model
+    dv = lib.resolve("bw-standard").model
+    if dev_update:
+        developer = dev_update.pop("developer", None)
+        if developer:
+            dev_update["developer"] = dv.developer.model_copy(update=developer)
+        dv = dv.model_copy(update=dev_update)
+    return st, dv
+
+
+# ---------------------------------------------------------------- colour
+
+
+def test_upsampling_round_trips_rgb_and_grey_is_flat():
+    g = spectral_grid()
+    xyz_w = colour.cmf(g) @ colour.illuminant(g) * g.step_nm
+    m = colour.rgb_to_xyz_matrix(xyz_w)
+    for rgb in [(1, 1, 1), (0.18, 0.18, 0.18), (1, 0, 0), (0, 1, 0), (0, 0, 1), (0.2, 0.5, 0.3)]:
+        s = upsample.spectrum(np.array(rgb, float), g)
+        back = np.linalg.solve(m, colour.cmf(g) @ s * g.step_nm)
+        assert np.allclose(back, rgb, atol=1e-6)
+    r = upsample.basis(g) @ np.ones(3)
+    assert np.allclose(r, 1.0, atol=1e-3)
+
+
+def test_illuminant_photons_per_lux_second_is_plausible():
+    # 555 nm monochromatic is 4.09e3 photons/µm²/lux·s; broadband daylight carries more photons per lux
+    n = colour.illuminant_photons().sum()
+    assert 8e3 < n < 3e4
+
+
+# ---------------------------------------------------------------- grain statistics
+
+
+def test_develop_probability_is_poisson_tail_for_integer_k():
+    for k in (1, 2, 4, 7):
+        for lam in (0.1, 1.0, 3.5, 10.0, 40.0):
+            sf = 1.0 - sum(math.exp(-lam) * lam**i / math.factorial(i) for i in range(k))
+            assert develop_probability(float(k), lam) == pytest.approx(sf, abs=1e-9)
+    assert develop_probability(0.0, 0.0) == 1.0
+    assert develop_probability(4.0, 0.0) == 0.0
+    p = develop_probability_v(3.5, np.linspace(0.0, 30.0, 50))
+    assert np.all(np.diff(p) >= 0)
+
+
+@pytest.mark.parametrize("log_h", [-3.2, -2.4, -1.6, -0.8])
+def test_monte_carlo_mean_density_matches_analytic(lib, log_h):
+    st, dv = _bw(lib)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    d_analytic, _ = pipeline.mean_density(fm, np.array([log_h]))
+    px, n = 6.0, 160
+    phis = [[np.full((n, n), 10**log_h * float(p.weights.sum()), np.float32) for p in m.pops] for m in fm.layers]
+    t, _ = pipeline.transmittance(fm, phis, px, (0, 0), 7, "monte_carlo")
+    assert -math.log10(float(t.mean())) == pytest.approx(float(d_analytic[0]), abs=0.01)
+
+
+def test_analytic_granularity_matches_monte_carlo(lib):
+    st, dv = _bw(lib)
+    cal = calibrate(st, dv, lib.curve_roots)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    sigma_mc, mean_mc = mc_granularity(fm, cal.log_h_granularity, seed=3, n_ap=32)
+    assert mean_mc == pytest.approx(cal.d_min + 1.0, abs=0.01)
+    assert sigma_mc == pytest.approx(cal.rms_granularity, rel=0.12)
+
+
+def test_builtin_bw_stock_calibrates_near_box_speed(lib):
+    st, dv = _bw(lib)
+    cal = calibrate(st, dv, lib.curve_roots)
+    assert 0.75 * st.box_iso < cal.iso < 1.33 * st.box_iso
+    assert 0.45 < cal.avg_gradient < 0.85
+    # max_density is the developed layer's D-max (solvent developer: finer, less covering silver), plus base
+    expected = st.layers[0].dye.max_density * (1 - 0.4 * dv.developer.solvent_action) + st.base.base_density
+    assert cal.d_max == pytest.approx(expected, abs=0.01)
+
+
+# ---------------------------------------------------------------- determinism
+
+
+def test_monte_carlo_grain_is_fixed_on_the_film(lib):
+    """Same seed → same grains at the same film position, whatever the ROI."""
+    st, dv = _bw(lib)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    px, n = 5.0, 64
+    phis = [[np.full((n, n), 10**-2.0 * float(p.weights.sum()), np.float32) for p in m.pops] for m in fm.layers]
+    full, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "monte_carlo")
+    again, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "monte_carlo")
+    assert np.array_equal(full, again)
+    sub = [[p[:32, :32] for p in layer] for layer in phis]
+    crop, _ = pipeline.transmittance(fm, sub, px, (20, 24), 11, "monte_carlo")
+    assert np.allclose(crop[2:30, 2:30], full[26:54, 22:50], atol=1e-6)
+    other, _ = pipeline.transmittance(fm, phis, px, (0, 0), 12, "monte_carlo")
+    assert not np.array_equal(full, other)
+
+
+def test_analytic_noise_is_seeded(lib):
+    st, dv = _bw(lib)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    phis = [[np.full((40, 40), 30.0, np.float32) for _ in m.pops] for m in fm.layers]
+    a, _ = pipeline.transmittance(fm, phis, 20.0, (0, 0), 5)
+    b, _ = pipeline.transmittance(fm, phis, 20.0, (0, 0), 5)
+    c, _ = pipeline.transmittance(fm, phis, 20.0, (0, 0), 6)
+    assert np.array_equal(a, b) and not np.array_equal(a, c)
+
+
+# ---------------------------------------------------------------- development
+
+
+def test_longer_development_is_faster_and_more_contrasty(lib):
+    base = calibrate(*_bw(lib), lib.curve_roots)
+    push = calibrate(*_bw(lib, time_scale=1.4), lib.curve_roots)
+    assert push.iso > base.iso
+    assert push.d_min > base.d_min  # more fog
+    assert np.all(push.density >= base.density - 1e-9)
+    # contrast over a fixed window around metered mid-grey
+    g_base = pipeline.reference_curve(pipeline.prepare(*_bw(lib), lib.curve_roots)).gamma
+    g_push = pipeline.reference_curve(pipeline.prepare(*_bw(lib, time_scale=1.4), lib.curve_roots)).gamma
+    assert g_push > g_base
+
+
+def test_reversal_processing_gives_a_positive(lib):
+    cal = calibrate(*_bw(lib, reversal=True), lib.curve_roots)
+    d = cal.density
+    assert d[0] > d[-1] + 1.5  # dense where unexposed, clear where exposed
+
+
+def test_exhaustion_gives_border_effect(lib):
+    st, dv = _bw(lib, developer={"exhaustion": 0.6, "exhaustion_spread_um": 60})
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    w = 120
+    h_img = np.where(np.arange(w) < w // 2, 10**-2.5, 10**-0.8)[None, :].repeat(4, 0)
+    phis = [[(h_img * float(p.weights.sum())).astype(np.float32) for p in m.pops] for m in fm.layers]
+    cover = pipeline.covering(fm, phis, 10.0)[0][0]
+    dense = cover[w // 2 :]
+    # the dense side next to the thin side is less inhibited than deep inside the dense area
+    assert dense[0] > dense[-1] * 1.05
+
+
+def test_yellow_filter_cuts_blue_exposure(lib):
+    st = lib.resolve("generic-colour-neg-400").model
+    no_filter = lib.resolve("impossible-no-yellow-filter").model
+    dv = lib.resolve("c41-standard").model
+    green = pipeline.prepare(st, dv, lib.curve_roots).layers[1].pops[0].weights
+    green_nf = pipeline.prepare(no_filter, dv, lib.curve_roots).layers[1].pops[0].weights
+    assert green_nf[2] > green[2] * 1.5  # blue channel weight
+    assert green_nf.sum() > green.sum()  # more exposure from neutral light
+
+
+# ---------------------------------------------------------------- target fitting
+
+
+def test_target_response_fits_populations(lib):
+    from filmsim.sim.fit import fit_layer, layer_curve
+
+    st, _ = _bw(lib)
+    layer = st.layers[0]
+    grid = spectral_grid()
+    above = np.ones(grid.count)
+    xs = np.linspace(-3.5, 0.5, 9)
+    true = layer_curve(layer, layer.grain.populations, above, grid, lib.curve_roots, xs)
+    # start from deliberately wrong populations
+    wrong = [p.model_copy(update={"mean_diameter_um": p.mean_diameter_um * 1.8, "per_um2": p.per_um2 * 0.5})
+             for p in layer.grain.populations]
+    data = layer.model_dump(by_alias=True)
+    data["grain"]["populations"] = [p.model_dump(by_alias=True) for p in wrong]
+    data["response"] = {"mode": "target", "points": [[float(x), float(d)] for x, d in zip(xs, true, strict=True)]}
+    target = type(layer).model_validate(data)
+    pops, rms = fit_layer(target, above, grid, lib.curve_roots)
+    assert rms < 0.05
+
+
+# ---------------------------------------------------------------- renderer
+
+
+def test_physical_renderer_on_test_chart(lib):
+    from filmsim.io.raw import synthetic_test_image
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken
+    from filmsim.render.physical import PhysicalRenderer, select_renderer
+
+    rs = resolve_session(lib, "session-bw-example").resolved
+    assert rs is not None
+    renderer, why = select_renderer(rs, lib.curve_roots)
+    assert isinstance(renderer, PhysicalRenderer) and why == ""
+    img = synthetic_test_image(360, 540)
+    out = renderer.render(rs, img, None, 0.5, CancelToken())
+    assert out.placeholder is False and "SIMULATION" in out.note
+    assert out.data.shape == (180, 270, 3) and np.isfinite(out.data).all()
+    # the step wedge in the top third gets brighter left → right (an inverted negative)
+    row = out.data[20:40].mean(axis=(0, 2))
+    steps = [row[int((i + 0.5) * 270 / 12)] for i in range(12)]
+    assert all(b > a for a, b in zip(steps[2:9], steps[3:10], strict=True))
+    # B&W: neutral
+    assert np.abs(out.data[..., 0] - out.data[..., 1]).max() < 1e-6
+
+
+def test_metered_mid_grey_scans_to_mid_grey(lib):
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken, LinearImage
+    from filmsim.render.physical import PhysicalRenderer
+
+    rs = resolve_session(lib, "session-bw-example").resolved
+    flat = np.full((60, 90, 3), 0.18, np.float32)
+    out = PhysicalRenderer(lib.curve_roots).render(rs, LinearImage(flat, np.zeros((60, 90), bool)), None, 1.0, CancelToken())
+    srgb_mid = 1.055 * 0.18 ** (1 / 2.4) - 0.055
+    assert float(out.data.mean()) == pytest.approx(srgb_mid, abs=0.03)
+
+
+def test_colour_and_print_sessions_fall_back_to_placeholder(lib):
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.physical import select_renderer
+    from filmsim.render.placeholder import PlaceholderRenderer
+
+    rs = resolve_session(lib, "session-example").resolved
+    renderer, why = select_renderer(rs, lib.curve_roots)
+    assert isinstance(renderer, PlaceholderRenderer) and "Phase 3" in why
+
+
+def test_denoise_reduces_noise():
+    from filmsim.sim.denoise import denoise, noise_sigma
+
+    rng = np.random.default_rng(0)
+    img = np.clip(0.2 + rng.normal(0, 0.02, (120, 120, 3)), 0, None).astype(np.float32)
+    out = denoise(img, 1.0)
+    assert noise_sigma(np.sqrt(out.mean(-1))) < 0.6 * noise_sigma(np.sqrt(img.mean(-1)))
+    assert float(out.mean()) == pytest.approx(float(img.mean()), rel=0.02)
+    assert denoise(img, 0.0) is img
+
+
+def test_daylight_white_balance_multipliers():
+    from filmsim.io.raw import _daylight_wb
+
+    class Raw:
+        daylight_whitebalance = [2.0, 1.0, 1.5, 1.0]
+
+    class Broken:
+        daylight_whitebalance = [0.0, 0.0, 0.0, 0.0]
+
+    assert _daylight_wb(Raw()) == [2.0, 1.0, 1.5, 1.0]
+    assert _daylight_wb(Broken()) == [1.0, 1.0, 1.0, 1.0]
+
+
+# ---------------------------------------------------------------- CLI
+
+
+def test_cli_render_and_calibrate(tmp_path, capsys):
+    from filmsim.cli import main
+
+    out = tmp_path / "bw.png"
+    assert main(["render", "session-bw-example", "-o", str(out), "--scale", "0.1"]) == 0
+    assert out.is_file() and out.stat().st_size > 1000
+    assert main(["calibrate", "generic-bw-pan-400", "--json"]) == 0
+    assert '"iso"' in capsys.readouterr().out

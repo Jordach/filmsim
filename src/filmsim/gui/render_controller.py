@@ -15,7 +15,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from ..io.raw import ImageLoadError, load_image, synthetic_test_image
 from ..render.interface import Cancelled, CancelToken, LinearImage
-from ..render.placeholder import PlaceholderRenderer
+from ..render.physical import select_renderer
 from .document import Document
 
 DEBOUNCE_MS = 150
@@ -54,7 +54,10 @@ class RenderJob(QRunnable):
             else:
                 msg = self.cache.get(("msg", self.image_key), "")
             self.token.check()
-            out = PlaceholderRenderer(self.roots).render(self.rs, img, None, self.rs.session.render.preview_scale, self.token)
+            renderer, why = select_renderer(self.rs, self.roots)
+            out = renderer.render(self.rs, img, None, self.rs.session.render.preview_scale, self.token)
+            if why:
+                out.note = "; ".join(x for x in (f"{why}, so this is not a simulation", out.note) if x)
             self.signals.done.emit(self.gen, out, msg)
         except Cancelled:
             return

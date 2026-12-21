@@ -1,0 +1,207 @@
+"""Build per-layer simulation models from resolved presets.
+
+Spectral exposure (§3.4): a population's effective photon density at a pixel
+is
+
+    φ = H_white · Σ_c rgb_c · w_c,    w_c = Σ_λ photons(λ) · B(λ, c) · S_eff(λ)
+
+* ``photons(λ)`` is photons/µm² per bin for 1 lux·s of the scene illuminant.
+* ``B`` is the upsampling basis.
+* ``S_eff`` is the population's spectral sensitivity (layer sensitivity, or
+  the population's own) times the transmittance of every filter layer above
+  it.
+* ``H_white`` is the exposure in lux·s that the camera value 1.0 stands for.
+  The film is metered at its box speed: scene mid-grey (0.18) receives
+  ``8 / box_iso`` lux·s, about one decade above the ISO speed point
+  ``0.8 / iso``.  The session exposure offset and push/pull scale that.
+
+TODO(physics, Phase 3): emulsion layers above also absorb light (their own
+sensitivity).  Phase 2 only multiplies filter transmittances, as the Phase 1
+spectral overview does.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .. import spectral
+from ..schema.models import Development, EmulsionLayer, Stock
+from ..settings import SpectralGrid, spectral_grid
+from . import colour, upsample
+from .develop import LayerDevelopment, layer_development
+from .grain import LN10, MomentLUT, PopulationModel, boolean_f, covariance_integral, pixel_variance
+
+MID_GREY = 0.18
+MID_GREY_H_ISO = 8.0  # lux·s × iso at metered mid-grey
+
+
+def white_exposure(box_iso: float, exposure_offset_ev: float = 0.0, push_scale: float = 1.0) -> float:
+    """lux·s at the film for linear camera value 1.0."""
+    return MID_GREY_H_ISO / box_iso / MID_GREY * 2.0**exposure_offset_ev * push_scale
+
+
+def exposure_weights(sens_eff: np.ndarray, grid: SpectralGrid) -> np.ndarray:
+    """(3,) weights: linear sRGB → effective photons/µm² per lux·s of white."""
+    w = colour.illuminant_photons(grid)[:, None] * upsample.basis(grid)  # N×3
+    return (sens_eff[:, None] * w).sum(axis=0)
+
+
+@dataclass
+class LayerModel:
+    id: str
+    label: str
+    dye: str
+    max_density: float
+    covering: float  # c0 · development covering scale
+    capacity: float  # Σ n·E[a]: coverage if every grain developed (covering factor 1)
+    reversal: bool
+    pops: list[PopulationModel]
+    luts: list[MomentLUT] = field(default_factory=list)
+    kappa_lam: np.ndarray = field(default_factory=lambda: np.zeros(1))
+    kappa: np.ndarray = field(default_factory=lambda: np.ones(1))
+    notes: list[str] = field(default_factory=list)
+
+    def build_luts(self) -> None:
+        self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
+        self._build_kappa()
+
+    def _build_kappa(self) -> None:
+        """κ(Λ) along the neutral axis: exact covariance integral / a_eff·F(Λ)."""
+        if not self.pops:
+            return
+        lams, ks = [], []
+        for lh in np.linspace(-6.0, 3.0, 46):
+            phis = [float(v[0]) for v in neutral_phi(self, np.array([10.0**lh]))]
+            exact, lam, lam2 = covariance_integral(self.pops, phis, self.covering, self.reversal)
+            if lam <= 1e-6:
+                continue
+            approx = lam2 / lam * float(boolean_f(np.array([lam]))[0])
+            lams.append(lam)
+            ks.append(exact / approx if approx > 0 else 1.0)
+        if lams:
+            order = np.argsort(lams)
+            self.kappa_lam = np.asarray(lams)[order]
+            self.kappa = np.asarray(ks)[order]
+
+    def variance(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> np.ndarray:
+        """Var of pixel-averaged transmittance, size-dispersion corrected."""
+        k = np.interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
+        return pixel_variance(lam, lam2, area_px, k)
+
+    def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
+        """Fraction of the layer's crystal area developed (0..1), before inhibition."""
+        lam, _ = self.coverage(phis, 1.0)
+        return lam / max(self.capacity, 1e-12)
+
+    def coverage(self, phis: Sequence[np.ndarray], cover: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+        """(Λ, Λ2) for per-population photon densities and a covering-factor field."""
+        lam = 0.0
+        lam2 = 0.0
+        for lut, phi in zip(self.luts, phis, strict=True):
+            m1, m2 = lut(phi)
+            lam = lam + m1
+            lam2 = lam2 + m2
+        c = np.asarray(cover, np.float32)
+        return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
+
+
+def covering_factor(max_density: float, pops: list[PopulationModel]) -> tuple[float, str]:
+    """c0 such that every grain developed (P = 1) gives ``max_density``."""
+    cap = sum(p.per_um2 * p.mean_area for p in pops)
+    if cap <= 0:
+        return 0.0, "layer has no grains"
+    return max_density * LN10 / cap, ""
+
+
+def population_models(
+    layer: EmulsionLayer,
+    filt_above: np.ndarray,
+    grid: SpectralGrid,
+    roots: Sequence[Path],
+    ld: LayerDevelopment,
+    populations=None,
+) -> list[PopulationModel]:
+    layer_sens = spectral.sensitivity(layer.sensitivity.model_dump(by_alias=True), grid, roots)
+    out = []
+    for p in populations if populations is not None else layer.grain.populations:
+        if p.sensitivity is not None:
+            s = spectral.sensitivity(p.sensitivity.model_dump(by_alias=True), grid, roots)
+        else:
+            s = layer_sens
+        out.append(
+            PopulationModel(
+                id=p.id,
+                per_um2=p.per_um2,
+                mean_d=p.mean_diameter_um,
+                log_sigma=p.log_sigma,
+                qe=p.quantum_efficiency,
+                k=p.hits_to_develop * ld.threshold_scale,
+                fog=min(1.0, layer.grain.fog_probability * ld.fog_scale),
+                weights=exposure_weights(s * filt_above, grid),
+            )
+        )
+    return out
+
+
+def build_layers(
+    stock: Stock,
+    dev: Development,
+    roots: Sequence[Path] = (),
+    grid: SpectralGrid | None = None,
+    fitted: dict[str, list] | None = None,
+    self_inhibition: dict[str, float] | None = None,
+) -> list[LayerModel]:
+    """One LayerModel per emulsion layer, top to bottom.
+
+    ``fitted`` maps layer id → replacement populations (response target mode).
+    ``self_inhibition`` maps layer id → total same-layer inhibitor strength
+    (exhaustion + same-layer DIR).  ``max_density`` is the D-max of the
+    *developed* film, so the covering factor is raised by exp(strength) to
+    cancel the inhibition a uniform, fully developed area gets.
+    """
+    grid = grid or spectral_grid()
+    above = np.ones(grid.count)
+    out = []
+    for lay in stock.layers:
+        if lay.role == "filter":
+            above = above * np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
+            continue
+        if not isinstance(lay, EmulsionLayer):
+            continue
+        ld = layer_development(dev, lay.id)
+        pops_src = (fitted or {}).get(lay.id)
+        # c0 from standard development; the development's covering scale on top
+        std = LayerDevelopment(1.0, 1.0, 1.0, False)
+        std_pops = population_models(lay, above, grid, roots, std, pops_src)
+        c0, note = covering_factor(lay.dye.max_density, std_pops)
+        c0 *= math.exp((self_inhibition or {}).get(lay.id, 0.0))
+        pops = population_models(lay, above, grid, roots, ld, pops_src)
+        m = LayerModel(
+            id=lay.id,
+            label=lay.label,
+            dye=lay.dye.forms,
+            max_density=lay.dye.max_density,
+            covering=c0 * ld.covering_scale,
+            capacity=sum(p.per_um2 * p.mean_area for p in pops),
+            reversal=ld.reversal,
+            pops=pops,
+            notes=[note] if note else [],
+        )
+        m.build_luts()
+        out.append(m)
+    return out
+
+
+def neutral_phi(model: LayerModel, h_lux_s: np.ndarray) -> list[np.ndarray]:
+    """Per-population φ for a neutral (grey) exposure of ``h_lux_s``."""
+    h = np.asarray(h_lux_s, np.float64)
+    return [np.maximum(h * float(p.weights.sum()), 0.0) for p in model.pops]
+
+
+def speed_iso(h_m: float) -> float:
+    return 0.8 / h_m if h_m > 0 and math.isfinite(h_m) else float("nan")

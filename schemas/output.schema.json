@@ -277,7 +277,6 @@
           ],
           "default": null,
           "description": "Scanned film-base RGB to neutralise.",
-          "preview": false,
           "title": "Base Rgb"
         }
       },
@@ -392,8 +391,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "preview": false
+          "default": null
         },
         "auto_balance": {
           "anyOf": [
@@ -405,7 +403,7 @@
             }
           ],
           "default": null,
-          "description": "Balance channels automatically (grey world in the placeholder).",
+          "description": "Balance channels automatically (equal channel log-means; no effect on B&W).",
           "title": "Auto Balance"
         },
         "channels": {

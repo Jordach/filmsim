@@ -169,7 +169,7 @@ class MainWindow(QMainWindow):
         self.browser.refresh()
         dirty = self.doc.dirty_entries()
         names = ", ".join(e.id for e in dirty)
-        self.setWindowTitle(f"filmsim — {self.doc.session_id}{' *' if dirty else ''}  [Phase 1: placeholder render]")
+        self.setWindowTitle(f"filmsim — {self.doc.session_id}{' *' if dirty else ''}  [Phase 2: B&W simulation]")
         self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
         self.renderer.schedule()
 

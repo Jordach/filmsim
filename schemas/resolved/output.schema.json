@@ -181,7 +181,6 @@
               "type": "number"
             }
           ],
-          "preview": false,
           "title": "Base Rgb",
           "type": "array"
         }
@@ -262,12 +261,11 @@
               "$ref": "#/$defs/MaskManual"
             }
           ],
-          "preview": false,
           "title": "Mask Removal"
         },
         "auto_balance": {
           "default": true,
-          "description": "Balance channels automatically (grey world in the placeholder).",
+          "description": "Balance channels automatically (equal channel log-means; no effect on B&W).",
           "title": "Auto Balance",
           "type": "boolean"
         },

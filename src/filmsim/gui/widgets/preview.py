@@ -1,4 +1,4 @@
-"""Preview: image, before/after split, zoom (incl. 100%), clipped overlay, PLACEHOLDER badge."""
+"""Preview: image, before/after split, zoom (incl. 100%), clipped overlay, renderer badge."""
 
 from __future__ import annotations
 
@@ -110,18 +110,19 @@ class PreviewCanvas(QWidget):
         if self.message:
             p.setPen(QColor(220, 220, 220))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
-        # badge, always shown over placeholder output
-        if self.placeholder:
+        # badge: red and always shown over placeholder output; neutral over simulation output
+        if self.after is not None or self.placeholder:
             f = QFont(self.font())
-            f.setBold(True)
-            f.setPointSizeF(f.pointSizeF() + 1)
+            f.setBold(self.placeholder)
+            f.setPointSizeF(f.pointSizeF() + (1 if self.placeholder else 0))
             p.setFont(f)
-            text = BADGE + (f" · {self.note}" if self.note else "")
-            br = p.fontMetrics().boundingRect(text)
-            box = QRectF(10, 10, br.width() + 20, br.height() + 10)
-            p.fillRect(box, QColor(200, 30, 30, 220))
-            p.setPen(QColor("white"))
-            p.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
+            text = (BADGE + (f" · {self.note}" if self.note else "")) if self.placeholder else self.note
+            if text:
+                br = p.fontMetrics().boundingRect(text)
+                box = QRectF(10, 10, min(br.width() + 20, self.width() - 20), br.height() + 10)
+                p.fillRect(box, QColor(200, 30, 30, 220) if self.placeholder else QColor(20, 20, 20, 170))
+                p.setPen(QColor("white"))
+                p.drawText(box, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextSingleLine, text)
         p.end()
 
     # ------------------------------------------------------------ mouse

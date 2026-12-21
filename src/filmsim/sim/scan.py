@@ -1,0 +1,110 @@
+"""Scanner stage (§3.9): film transmittance → display image.
+
+The scanner measures transmittance per pixel, and the pixel is the aperture.
+B&W film is neutral, so all channels see the same density.  For colour
+(Phase 3), each channel will integrate the dye densities against the
+scanner's spectral response.
+
+Inversion is done the way a lab scanner does it, using the stock's own
+characteristic curve, which the model knows exactly:
+
+* ``D_ref(log H)`` is the large-area neutral curve of this stock and
+  development.  It includes the base, fog, and the exhaustion that a uniform
+  area would get.
+* Mask removal: ``auto`` uses the modelled base + fog density (D-min).
+  ``manual`` uses ``−log10(base_rgb)`` per channel.
+* **Invert** maps density back to scene exposure through the curve's average
+  gradient: ``L = (D − D_mid) / |γ̄|`` and ``y = 0.18 · 10^±L``.  ``D_mid`` is
+  the density of a correctly metered mid-grey at the box speed, so push,
+  exposure offset and the curve's toe and shoulder all show, as with a fixed
+  lab scan.  A display shoulder then maps ``y`` for the screen.
+* **No invert** shows the film as it looks on a light box: ``T / T_clear``.
+* ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
+  (reversal-processed, γ̄ < 0) as they are.
+* ``auto_balance`` equalises the channels' log-means.  It has no effect on
+  B&W, where all channels are equal.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..io.raw import linear_to_srgb
+from ..render.imageops import gaussian_blur
+from ..schema.models import MaskManual, Scan
+
+DISPLAY_KNEE = 0.82  # y / (y + k): mid-grey 0.18 → 0.18, white rolls off smoothly
+GRADIENT_SPAN = (-0.9, 0.6)  # logH range around metered mid-grey for γ̄
+
+
+@dataclass
+class ReferenceCurve:
+    log_h: np.ndarray
+    density: np.ndarray  # total diffuse density incl. base
+    log_h_mid: float
+
+    @property
+    def d_min(self) -> float:
+        return float(self.density[0]) if self.gamma > 0 else float(self.density.min())
+
+    @property
+    def d_clear(self) -> float:
+        return float(self.density.min())
+
+    @property
+    def d_mid(self) -> float:
+        return float(np.interp(self.log_h_mid, self.log_h, self.density))
+
+    @property
+    def gamma(self) -> float:
+        a, b = self.log_h_mid + GRADIENT_SPAN[0], self.log_h_mid + GRADIENT_SPAN[1]
+        da, db = np.interp([a, b], self.log_h, self.density)
+        return float((db - da) / (b - a))
+
+
+def display_shoulder(y: np.ndarray) -> np.ndarray:
+    y = np.maximum(y, 0.0)
+    return y / (y + DISPLAY_KNEE)
+
+
+def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hint: bool | None = None) -> tuple[np.ndarray, str]:
+    """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note)."""
+    if t.ndim == 2:
+        t = np.repeat(t[..., None], 3, axis=-1)
+    d = -np.log10(np.maximum(t, 1e-7))
+    gamma = ref.gamma
+    is_negative = gamma > 0 if negative_hint is None else negative_hint
+    invert = sc.invert == "always" or (sc.invert == "auto" and is_negative)
+    note = ""
+    if isinstance(sc.mask_removal, MaskManual):
+        d_base = -np.log10(np.clip(np.asarray(sc.mask_removal.base_rgb, np.float32), 1e-4, 1.0))
+        d = d - (d_base - ref.d_clear)[None, None, :]
+    if invert:
+        g = max(abs(gamma), 0.05)
+        if abs(gamma) < 0.05:
+            note = "stock curve is nearly flat; inversion uses γ = 0.05"
+        # denser → brighter: a negative becomes positive, a positive becomes negative
+        lg = (d - ref.d_mid) / g
+        if sc.auto_balance:
+            mean = lg.reshape(-1, 3).mean(axis=0)
+            lg = lg - (mean - mean.mean())[None, None, :]
+        lin = display_shoulder(0.18 * 10.0 ** np.clip(lg, -8, 8))
+        lin = lin / display_shoulder(np.float32(0.18)) * 0.18
+    else:
+        lin = 10.0 ** -(d - ref.d_clear)
+        if sc.auto_balance:
+            lg = np.log10(np.maximum(lin, 1e-6))
+            mean = lg.reshape(-1, 3).mean(axis=0)
+            lin = lin * 10.0 ** -(mean - mean.mean())[None, None, :]
+    img = linear_to_srgb(np.clip(lin, 0, 1).astype(np.float32))
+    for c, ch in enumerate((sc.channels.r, sc.channels.g, sc.channels.b)):
+        span = ch.white - ch.black
+        v = (img[..., c] - ch.black) / (span if abs(span) > 1e-6 else 1e-6)
+        img[..., c] = np.clip(v, 0, 1) ** (1.0 / ch.gamma)
+    if sc.blur_px > 0:
+        img = gaussian_blur(img, sc.blur_px * scale)
+    if sc.sharpen.amount > 0:
+        img = img + (img - gaussian_blur(img, sc.sharpen.radius_px * scale)) * sc.sharpen.amount
+    return np.clip(img, 0, 1).astype(np.float32), note

@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "generic-bw-pan-400",
   "name": "Generic B&W panchromatic 400",
-  "notes": "Illustrative starter values. Not calibrated to any real stock.",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations tuned with the Phase 2 calibration harness (filmsim calibrate) so that, with bw-standard, the film measures about ISO 400, average gradient 0.63 and diffuse RMS granularity about 22 (48 µm aperture, net D 1.0). These targets are plausible, not measured.",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
@@ -37,18 +37,18 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.2,
-            "log_sigma": 0.4,
-            "per_um2": 3.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.5,
+            "log_sigma": 0.8,
+            "per_um2": 3.9,
+            "quantum_efficiency": 0.05,
             "hits_to_develop": 4
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.6,
-            "log_sigma": 0.3,
-            "per_um2": 10.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.43,
+            "log_sigma": 0.17,
+            "per_um2": 56.0,
+            "quantum_efficiency": 0.05,
             "hits_to_develop": 4
           }
         ]

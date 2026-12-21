@@ -12,7 +12,7 @@
     "noise": { "denoise_strength": 0.25 },
     "highlights": { "reconstruction": "none" },
     "camera_spectral_sensitivity": null,
-    "spectral_upsampling": "placeholder"
+    "spectral_upsampling": "smooth"
   },
   "film": {
     "stock": "generic-colour-neg-400",

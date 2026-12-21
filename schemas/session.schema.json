@@ -244,6 +244,7 @@
           "anyOf": [
             {
               "enum": [
+                "smooth",
                 "placeholder",
                 "smits",
                 "jakob_hanika",
@@ -256,7 +257,7 @@
             }
           ],
           "default": null,
-          "description": "RGB → spectrum method.",
+          "description": "RGB → spectrum method. 'smooth' is the smoothest spectrum that reproduces the RGB exactly; 'placeholder' is a legacy alias for it. The others are not implemented yet and fall back to 'smooth'.",
           "preview": false,
           "title": "Spectral Upsampling"
         }
@@ -373,8 +374,7 @@
             }
           ],
           "default": null,
-          "description": "Grain renderer.",
-          "preview": false,
+          "description": "Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).",
           "title": "Grain"
         },
         "seed": {

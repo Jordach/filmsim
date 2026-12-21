@@ -110,7 +110,7 @@ class Population(Base):
     )
     hits_to_develop: int = F(
         4, ge=0, soft=(1, 12), step=1,
-        desc="Photon hits needed for a grain to become developable.", preview=False,
+        desc="Photon hits needed for a grain to become developable.",
     )
     sensitivity: Sensitivity | None = F(
         None,
@@ -247,7 +247,7 @@ class DirCoupler(Base):
     from_: str = F(..., alias="from", desc="Layer whose development releases the inhibitor.")
     to: str = F(..., desc="Layer whose development is inhibited (may equal from).")
     strength: float = F(0.1, ge=0, soft=(0, 1), step=0.01, desc="Inhibition strength.")
-    spread_um: float = F(10, unit="µm", ge=0, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.", preview=False)
+    spread_um: float = F(10, unit="µm", ge=0, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.")
 
 
 class Couplers(Base):
@@ -285,9 +285,9 @@ class Stock(Base):
 
 
 class Developer(Base):
-    exhaustion: float = F(0.2, ge=0, le=1, soft=(0, 1), step=0.01, desc="Local developer exhaustion (adjacency effects).", preview=False)
-    exhaustion_spread_um: float = F(40, unit="µm", ge=0, soft=(0, 200), step=1, desc="Spread of exhaustion.", preview=False)
-    solvent_action: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Silver-halide solvent action (finer grain).", preview=False)
+    exhaustion: float = F(0.2, ge=0, le=1, soft=(0, 1), step=0.01, desc="Local developer exhaustion (adjacency effects).")
+    exhaustion_spread_um: float = F(40, unit="µm", ge=0, soft=(0, 200), step=1, desc="Spread of exhaustion.")
+    solvent_action: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Silver-halide solvent action (finer grain).")
 
 
 class LayerOverride(Base):
@@ -328,7 +328,7 @@ class MaskAuto(Base):
 
 class MaskManual(Base):
     mode: Literal["manual"] = "manual"
-    base_rgb: tuple[float, float, float] = F((0.8, 0.5, 0.3), desc="Scanned film-base RGB to neutralise.", preview=False)
+    base_rgb: tuple[float, float, float] = F((0.8, 0.5, 0.3), desc="Scanned film-base RGB to neutralise.")
 
 
 MaskRemoval = Annotated[MaskAuto | MaskManual, Field(discriminator="mode")]
@@ -353,8 +353,8 @@ class Sharpen(Base):
 
 class Scan(Base):
     invert: Literal["auto", "always", "never"] = F("auto", desc="auto inverts negatives but not reversal stocks.")
-    mask_removal: MaskRemoval = F(default_factory=MaskAuto, preview=False)
-    auto_balance: bool = F(True, desc="Balance channels automatically (grey world in the placeholder).")
+    mask_removal: MaskRemoval = F(default_factory=MaskAuto)
+    auto_balance: bool = F(True, desc="Balance channels automatically (equal channel log-means; no effect on B&W).")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)
@@ -425,8 +425,11 @@ class Input(Base):
     noise: Noise = F(default_factory=Noise)
     highlights: Highlights = F(default_factory=Highlights)
     camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV.", preview=False)
-    spectral_upsampling: Literal["placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
-        "placeholder", desc="RGB → spectrum method.", preview=False
+    spectral_upsampling: Literal["smooth", "placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
+        "smooth",
+        desc="RGB → spectrum method. 'smooth' is the smoothest spectrum that reproduces the RGB exactly; "
+        "'placeholder' is a legacy alias for it. The others are not implemented yet and fall back to 'smooth'.",
+        preview=False,
     )
 
 
@@ -450,7 +453,7 @@ class Overrides(Base):
 
 class Render(Base):
     preview_scale: float = F(0.25, gt=0, le=1, soft=(0.05, 1), step=0.05, desc="Preview size relative to the half-size RAW.")
-    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Grain renderer.", preview=False)
+    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).")
     seed: int = F(1234, ge=0, desc="Grain seed: same seed, same grain.")
 
 

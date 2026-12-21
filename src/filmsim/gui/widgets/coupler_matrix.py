@@ -61,7 +61,8 @@ class CouplerMatrix(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         info = QLabel("Rows: layer whose development releases inhibitor. Columns: inhibited layer. "
                       "Diagonal = same-layer inhibition (edge effects). Click a cell to edit. "
-                      "Preview: strength drives a placeholder saturation/acutance boost; spread has no preview effect yet.")
+                      "Preview: in the B&W simulation, a diagonal cell inhibits development locally over its spread "
+                      "(edge effects); in the placeholder, strength drives a saturation/acutance boost.")
         info.setWordWrap(True)
         info.setStyleSheet("color: #888;")
         lay.addWidget(info)

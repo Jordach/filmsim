@@ -1,0 +1,257 @@
+"""Boolean-model grain statistics (§3.1, §3.2).
+
+Model
+-----
+* Grains of one population are discs at Poisson positions (``per_um2`` per
+  µm² of film, summed over depth) with log-normal diameters.  Their *arithmetic
+  mean* diameter is ``mean_diameter_um``, and ``log_sigma`` is the standard
+  deviation of ln(diameter).
+* A grain of crystal area ``a`` exposed to ``φ`` effective photons/µm²
+  receives Poisson(qe·a·φ) hits.  It develops when hits ≥ ``k`` (the
+  development threshold), so ``P_dev = P(k, qe·a·φ)``, the regularised lower
+  incomplete gamma function.  That is exact for integer k and continuous for
+  the fractional thresholds that development produces.  Fogged grains develop
+  anyway: ``P = f + (1 − f)·P_dev``.  In reversal processing the second
+  development forms the image from the grains that were *not* developed by the
+  first developer: ``P_rev = 1 − P``.
+* A developed grain is an **opaque** disc of area ``c·a``.  ``c`` is the
+  covering factor (developed silver vs. crystal projection).  ``c`` is set so
+  that full development reaches the dye's ``max_density`` (see develop.py),
+  and development and inhibition modulate it.
+
+The local transmittance is then ``T = exp(−Λ)``, with the coverage
+``Λ = c · Σ_p n_p E[a·P]``.  Large-area density is ``D = Λ / ln 10``.
+
+Grain noise (Boolean model covariance, cf. Newson et al. 2017 and Zhang et al.
+2023): ``Cov T(τ) = E[T]² (exp(Λ g(τ)) − 1)``, where ``g`` is the normalised
+disc overlap.  Averaged over a pixel (scanner aperture) of area A that is
+large compared with the grains:
+
+    Var T_px ≈ E[T]² · a_eff · F(Λ) / A,        a_eff = c·Σ n E[a² P] / Σ n E[a P]
+
+where ``F(u) = (1/π) ∫ (exp(u·g(ρ)) − 1) d²ρ`` for unit-radius discs.
+``F(u) ≈ u`` for sparse grain, and the formula reduces to Selwyn's law
+(σ_D ∝ 1/√A).  It is capped by the point variance ``E[T](1 − E[T])``.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from functools import cache
+
+import numpy as np
+from numba import njit, vectorize
+
+LN10 = math.log(10.0)
+N_NODES = 121  # quadrature nodes over the log-normal size distribution
+LUT_LOG_PHI = (-4.0, 8.0)  # log10 effective photons / µm²
+LUT_SIZE = 1536
+
+
+# --------------------------------------------------------------- P(k, λ)
+
+
+def _gammainc_lower(a: float, x: float) -> float:
+    """Regularised lower incomplete gamma P(a, x) (Numerical Recipes gser/gcf)."""
+    if a <= 0.0:
+        return 1.0
+    if x <= 0.0:
+        return 0.0
+    gln = math.lgamma(a)
+    if x < a + 1.0:
+        ap = a
+        s = 1.0 / a
+        d = s
+        for _ in range(500):
+            ap += 1.0
+            d *= x / ap
+            s += d
+            if abs(d) < abs(s) * 1e-12:
+                break
+        return min(1.0, s * math.exp(-x + a * math.log(x) - gln))
+    b = x + 1.0 - a
+    c = 1.0 / 1e-300
+    d = 1.0 / b
+    h = d
+    for i in range(1, 500):
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        if abs(d) < 1e-300:
+            d = 1e-300
+        c = b + an / c
+        if abs(c) < 1e-300:
+            c = 1e-300
+        d = 1.0 / d
+        de = d * c
+        h *= de
+        if abs(de - 1.0) < 1e-12:
+            break
+    return max(0.0, 1.0 - math.exp(-x + a * math.log(x) - gln) * h)
+
+
+develop_probability = njit(cache=True)(_gammainc_lower)
+develop_probability_v = vectorize(["float64(float64, float64)"], cache=True)(_gammainc_lower)
+
+
+# --------------------------------------------------------------- sizes
+
+
+def lognormal_mu(mean_d: float, log_sigma: float) -> float:
+    """ln-space location for a log-normal with arithmetic mean ``mean_d``."""
+    return math.log(max(mean_d, 1e-6)) - 0.5 * log_sigma * log_sigma
+
+
+SIZE_TAIL_SIGMAS = 4.0  # diameters truncated (clamped) at mu + 4σ, same as Monte Carlo
+
+
+@cache
+def _z_nodes(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Standard-normal nodes and weights on [-6, 6], tail clamped at +4σ.
+
+    Development in the toe is dominated by the rare largest grains, so the
+    upper tail must be integrated properly (equal-quantile nodes miss it).
+    """
+    z = np.linspace(-6.0, 6.0, n)
+    w = np.exp(-0.5 * z * z)
+    w /= w.sum()
+    return np.minimum(z, SIZE_TAIL_SIGMAS), w
+
+
+def size_nodes(mean_d: float, log_sigma: float, n: int = N_NODES) -> tuple[np.ndarray, np.ndarray]:
+    """Diameter nodes (µm) and weights of the log-normal size distribution."""
+    z, w = _z_nodes(n)
+    return np.exp(lognormal_mu(mean_d, log_sigma) + log_sigma * z), w
+
+
+# --------------------------------------------------------------- population
+
+
+@dataclass
+class PopulationModel:
+    """One grain population, ready to simulate (development already applied)."""
+
+    id: str
+    per_um2: float
+    mean_d: float
+    log_sigma: float
+    qe: float
+    k: float  # development threshold (hits), may be fractional
+    fog: float  # fog probability
+    weights: np.ndarray  # (3,) linear RGB → effective photons/µm² per lux·s
+    diam: np.ndarray = field(init=False)
+    area: np.ndarray = field(init=False)
+    w: np.ndarray = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.diam, self.w = size_nodes(self.mean_d, self.log_sigma)
+        self.area = math.pi / 4.0 * self.diam**2
+
+    @property
+    def mean_area(self) -> float:
+        return float(self.area @ self.w)
+
+    def p_develop(self, phi: np.ndarray, reversal: bool = False) -> np.ndarray:
+        """P(developed) per size node: shape phi.shape + (N_NODES,)."""
+        lam = self.qe * self.area * np.asarray(phi, np.float64)[..., None]
+        p = develop_probability_v(np.float64(self.k), lam)
+        p = self.fog + (1.0 - self.fog) * p
+        return 1.0 - p if reversal else p
+
+    def moments(self, phi: np.ndarray, reversal: bool = False) -> tuple[np.ndarray, np.ndarray]:
+        """(n·E[a·P], n·E[a²·P]) at photon densities ``phi`` (crystal areas)."""
+        p = self.p_develop(phi, reversal)
+        m1 = self.per_um2 * (p * self.area) @ self.w
+        m2 = self.per_um2 * (p * self.area**2) @ self.w
+        return m1, m2
+
+
+@dataclass
+class MomentLUT:
+    """m1, m2 of a population tabulated over log10 φ, for fast per-pixel lookup."""
+
+    log_phi: np.ndarray
+    m1: np.ndarray
+    m2: np.ndarray
+
+    @classmethod
+    def build(cls, pop: PopulationModel, reversal: bool = False) -> MomentLUT:
+        lp = np.linspace(*LUT_LOG_PHI, LUT_SIZE)
+        m1, m2 = pop.moments(10.0**lp, reversal)
+        return cls(lp, m1, m2)
+
+    def __call__(self, phi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        lp = np.log10(np.maximum(phi, 10.0 ** LUT_LOG_PHI[0]))
+        return np.interp(lp, self.log_phi, self.m1).astype(np.float32), np.interp(lp, self.log_phi, self.m2).astype(np.float32)
+
+
+# --------------------------------------------------------------- variance
+
+
+def _disc_overlap(rho: np.ndarray) -> np.ndarray:
+    """Overlap area of two unit discs at distance rho, divided by π."""
+    r = np.clip(rho / 2.0, 0.0, 1.0)
+    return (2.0 / math.pi) * (np.arccos(r) - r * np.sqrt(1.0 - r * r))
+
+
+@cache
+def _f_table() -> tuple[np.ndarray, np.ndarray]:
+    u = np.linspace(0.0, 40.0, 801)
+    rho = np.linspace(0.0, 2.0, 2001)
+    g = _disc_overlap(rho)
+    integrand = np.expm1(u[:, None] * g[None, :]) * 2.0 * rho[None, :]  # (1/π)·2πρ
+    f = np.trapezoid(integrand, rho, axis=1)
+    return u, f
+
+
+def boolean_f(u: np.ndarray) -> np.ndarray:
+    """F(u) = (1/π)∫(exp(u·g) − 1) d²ρ for unit discs (≈ u for small u)."""
+    us, fs = _f_table()
+    u = np.asarray(u, np.float64)
+    out = np.interp(u, us, fs)
+    big = u > us[-1]
+    if np.any(big):  # beyond the table: dominated by g≈1 near ρ=0, grows ~e^u/u
+        out = np.where(big, fs[-1] * np.exp(np.minimum(u - us[-1], 50.0)), out)
+    return out
+
+
+def pixel_variance(lam: np.ndarray, lam2: np.ndarray, area_px: float, kappa: np.ndarray | float = 1.0) -> np.ndarray:
+    """Var of the pixel-averaged transmittance for coverage Λ and Λ2 = c²Σ n E[a²P].
+
+    ``kappa`` corrects the single-effective-radius approximation (see
+    ``covariance_integral``).
+    """
+    lam = np.asarray(lam, np.float64)
+    et = np.exp(-lam)
+    a_eff = np.where(lam > 1e-12, lam2 / np.maximum(lam, 1e-12), 0.0)
+    v = et * et * a_eff * boolean_f(lam) * kappa / max(area_px, 1e-12)
+    return np.minimum(v, et * (1.0 - et))
+
+
+def covariance_integral(pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False) -> tuple[float, float, float]:
+    """Exact ∫(exp(E(τ)) − 1) dτ over the size nodes, and (Λ, Λ2).
+
+    ``E(τ) = Σ_nodes n·w·P·γ(τ; R)``, where γ is the overlap area of two
+    developed discs of radius ``R = √(c·a/π)``.  With several populations or a
+    wide size spread this differs from the single-effective-radius
+    ``a_eff·F(Λ)`` by up to ~30%.  Monte Carlo agrees with this exact form.
+    """
+    weights, radii = [], []
+    lam = lam2 = 0.0
+    for p, ph in zip(pops, phis, strict=True):
+        pd = p.p_develop(np.array([ph]), reversal)[0]
+        wa = p.per_um2 * p.w * pd * cover * p.area  # coverage per node
+        weights.append(wa)
+        radii.append(np.sqrt(cover * p.area / math.pi))
+        lam += float(wa.sum())
+        lam2 += float((wa * cover * p.area).sum())
+    if lam <= 0:
+        return 0.0, 0.0, 0.0
+    wts = np.concatenate(weights)
+    rad = np.concatenate(radii)
+    keep = wts > 1e-12 * lam
+    wts, rad = wts[keep], rad[keep]
+    tau = np.linspace(0.0, 2.0 * float(rad.max()), 801)
+    e = (wts[None, :] * _disc_overlap(tau[:, None] / rad[None, :])).sum(axis=1)
+    return float(np.trapezoid(np.expm1(e) * 2.0 * math.pi * tau, tau)), lam, lam2

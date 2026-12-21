@@ -1,4 +1,4 @@
-"""Command line: validate, resolve, schema export (§5.5)."""
+"""Command line: validate, resolve, schema export (§5.5); render, calibrate (Phase 2)."""
 
 from __future__ import annotations
 
@@ -98,8 +98,134 @@ def cmd_schema_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lib_and_id(ref: str) -> tuple[Library, str, Path | None]:
+    """A preset given as a file path or as an id from the search paths."""
+    p = Path(ref)
+    if p.is_file():
+        lib, entries = _library_with([p])
+        e = entries[0]
+        if e.type is None:
+            raise SystemExit("; ".join(i.format() for i in e.load_issues))
+        return lib, e.id, p.resolve()
+    lib = Library(default_roots())
+    if lib.get(ref) is None:
+        raise SystemExit(f"no preset file or id {ref!r}")
+    e = lib.get(ref)
+    return lib, ref, e.path if e is not None else None
+
+
+def _print_issues(issues) -> bool:
+    errs = False
+    for i in issues:
+        print(i.format(), file=sys.stderr)
+        errs = errs or i.is_error
+    return errs
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    import numpy as np
+
+    from .io.raw import load_image, synthetic_test_image
+    from .presets.session import resolve_session
+    from .render.interface import CancelToken, Rect
+    from .render.physical import select_renderer
+
+    lib, sid, spath = _lib_and_id(args.session)
+    sres = resolve_session(lib, sid)
+    if _print_issues(sres.issues) or sres.resolved is None:
+        print("render blocked by errors", file=sys.stderr)
+        return 1
+    rs = sres.resolved
+    upd = {}
+    if args.grain:
+        upd["grain"] = args.grain
+    if args.seed is not None:
+        upd["seed"] = args.seed
+    if upd:
+        rs.session = rs.session.model_copy(update={"render": rs.session.render.model_copy(update=upd)})
+    inp = rs.session.input
+    path = args.input or inp.path
+    if path:
+        p = Path(path)
+        if not p.is_absolute() and not args.input and spath is not None:
+            p = spath.parent / p
+        img = load_image(p, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None)
+    else:
+        img = synthetic_test_image()
+    scale = args.scale if args.scale is not None else rs.session.render.preview_scale
+    roi = Rect(*[int(v) for v in args.roi.split(",")]) if args.roi else None
+    renderer, why = select_renderer(rs, lib.curve_roots)
+    out = renderer.render(rs, img, roi, scale, CancelToken())
+    if why:
+        print(f"PLACEHOLDER RENDER ({why}): not a simulation", file=sys.stderr)
+    print(out.note, file=sys.stderr)
+    _save_image(Path(args.out), out.data)
+    if args.before and out.before is not None:
+        _save_image(Path(args.before), out.before)
+    print(f"wrote {args.out} ({out.data.shape[1]}x{out.data.shape[0]})")
+    return 0 if np.isfinite(out.data).all() else 1
+
+
+def _save_image(path: Path, rgb) -> None:
+    import numpy as np
+
+    if path.suffix.lower() in (".tif", ".tiff"):
+        import tifffile
+
+        tifffile.imwrite(str(path), (np.clip(rgb, 0, 1) * 65535 + 0.5).astype(np.uint16))
+    else:
+        from PIL import Image
+
+        Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path)
+
+
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    import math
+
+    from .sim.calibrate import APERTURE_UM, calibrate
+
+    lib, stock_id, _ = _lib_and_id(args.stock)
+    dev_id = args.development
+    if dev_id is None:
+        st_data = lib.resolve(stock_id).data
+        dev_id = "bw-standard" if str(st_data.get("process_type", "")).startswith("bw") else "c41-standard"
+    sres, dres = lib.resolve(stock_id), lib.resolve(dev_id)
+    if _print_issues([*sres.issues, *dres.issues]) or sres.model is None or dres.model is None:
+        return 1
+    if sres.model.type != "stock" or dres.model.type != "development":
+        raise SystemExit("calibrate needs a stock and a development preset")
+    cal = calibrate(sres.model, dres.model, lib.curve_roots, monte_carlo=args.mc, seed=args.seed)
+    if args.json:
+        print(json.dumps({
+            "stock": stock_id, "development": dev_id, "iso": cal.iso, "d_min": cal.d_min, "d_max": cal.d_max,
+            "avg_gradient": cal.avg_gradient, "log_h_speed": cal.log_h_speed,
+            "rms_granularity_x1000": cal.rms_granularity * 1000,
+            "rms_granularity_mc_x1000": None if cal.rms_granularity_mc is None else cal.rms_granularity_mc * 1000,
+            "curve": cal.table(args.step), "notes": cal.notes,
+        }, indent=2))
+        return 0
+
+    def f(v, fmt):
+        return format(v, fmt) if v is not None and math.isfinite(v) else "n/a"
+
+    print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D is total diffuse density)")
+    print(f"  speed          ISO {f(cal.iso, '.0f')}   (0.8 / H at D-min + 0.1; log H {f(cal.log_h_speed, '.2f')})")
+    print(f"  D-min / D-max  {f(cal.d_min, '.3f')} / {f(cal.d_max, '.2f')}")
+    print(f"  avg gradient   {f(cal.avg_gradient, '.3f')}   (speed point to +1.3 log H)")
+    gran = f"{f(cal.rms_granularity * 1000, '.1f')} analytic"
+    if cal.rms_granularity_mc is not None:
+        gran += f", {f(cal.rms_granularity_mc * 1000, '.1f')} Monte Carlo"
+    print(f"  RMS granularity  σD×1000 = {gran}   ({APERTURE_UM:.0f} µm aperture, net D 1.0)")
+    for n in cal.notes:
+        print(f"  note: {n}")
+    print("  log H     D")
+    for x, d in cal.table(args.step):
+        print(f"  {x:5.2f}  {d:6.3f}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="filmsim", description="Film emulsion simulator (Phase 1)")
+    ap = argparse.ArgumentParser(prog="filmsim", description="Film emulsion simulator")
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="validate preset files (exit 1 on errors)")
     v.add_argument("files", nargs="+")
@@ -113,6 +239,24 @@ def main(argv: list[str] | None = None) -> int:
     se = ssub.add_parser("export", help="regenerate schemas/")
     se.add_argument("--out", help="output directory (default: repo schemas/)")
     se.set_defaults(fn=cmd_schema_export)
+    rd = sub.add_parser("render", help="render a session to an image file")
+    rd.add_argument("session", help="session file or id")
+    rd.add_argument("-o", "--out", required=True, help="output .png or .tif (16-bit)")
+    rd.add_argument("--input", help="image to render instead of the session's input.path")
+    rd.add_argument("--scale", type=float, help="render scale relative to the half-size RAW (default: session preview_scale)")
+    rd.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="override render.grain")
+    rd.add_argument("--seed", type=int, help="override render.seed")
+    rd.add_argument("--roi", help="x,y,w,h in scale-1 pixels")
+    rd.add_argument("--before", help="also write the unprocessed input here")
+    rd.set_defaults(fn=cmd_render)
+    c = sub.add_parser("calibrate", help="simulate a step wedge: curve, speed, gradient, granularity")
+    c.add_argument("stock", help="stock file or id")
+    c.add_argument("--development", "-d", help="development id (default: bw-standard / c41-standard)")
+    c.add_argument("--mc", action="store_true", help="also measure granularity on a Monte Carlo render")
+    c.add_argument("--seed", type=int, default=1)
+    c.add_argument("--step", type=float, default=0.25, help="log H step of the printed curve")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(fn=cmd_calibrate)
     args = ap.parse_args(argv)
     return int(args.fn(args))
 

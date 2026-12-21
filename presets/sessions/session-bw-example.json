@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "session",
+  "id": "session-bw-example",
+  "name": "B&W example session",
+  "notes": "Renders with the Phase 2 B&W simulation. Open a RAW or TIFF in the Input tab; without one, the built-in test chart is used.",
+  "inherits": null,
+  "input": {
+    "path": null,
+    "exposure_offset_ev": 0.0,
+    "white_balance": "none",
+    "noise": { "denoise_strength": 0.25 },
+    "highlights": { "reconstruction": "none" },
+    "camera_spectral_sensitivity": null,
+    "spectral_upsampling": "smooth"
+  },
+  "film": {
+    "stock": "generic-bw-pan-400",
+    "format": { "label": "135", "width_mm": 36, "height_mm": 24 },
+    "development": "bw-standard"
+  },
+  "output": "scan-neutral",
+  "overrides": {
+    "stock": {},
+    "development": {},
+    "output": {}
+  },
+  "render": { "preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234 }
+}

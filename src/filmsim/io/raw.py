@@ -49,10 +49,17 @@ def _load_raw(p: Path, wb: str, custom_wb) -> LinearImage:
             if wb == "as_shot":
                 kwargs["use_camera_wb"] = True
             elif wb == "custom" and custom_wb:
+                # a conversion filter on the lens: relative to daylight, as for TIFF/PNG
                 r, g, b = custom_wb
-                kwargs["user_wb"] = [float(r), float(g), float(b), float(g)]
-            else:  # none: unit multipliers — the film sees scene light
-                kwargs["user_wb"] = [1.0, 1.0, 1.0, 1.0]
+                d = _daylight_wb(raw)
+                kwargs["user_wb"] = [d[0] * float(r), d[1] * float(g), d[2] * float(b), d[3] * float(g)]
+            else:
+                # none: the film sees scene light.  LibRaw's camera → sRGB matrix
+                # expects white-balanced input, so use the camera's *daylight*
+                # multipliers: a daylight-lit grey stays neutral, and tungsten
+                # light stays orange, as on daylight film.  Unit multipliers
+                # would leave the camera's native (green) cast in the image.
+                kwargs["user_wb"] = _daylight_wb(raw)
             rgb = raw.postprocess(**kwargs)
             vis = raw.raw_image_visible
             white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
@@ -63,6 +70,19 @@ def _load_raw(p: Path, wb: str, custom_wb) -> LinearImage:
     h, w = data.shape[:2]
     clip = _block_any(clip_full, h, w)
     return LinearImage(data, clip, str(p), wb, True)
+
+
+def _daylight_wb(raw) -> list[float]:
+    """Camera daylight multipliers (R, G, B, G2) normalised to green, or unity."""
+    try:
+        wb = [float(v) for v in raw.daylight_whitebalance]
+    except (AttributeError, TypeError, ValueError):
+        wb = []
+    if len(wb) < 3 or not all(v > 0 for v in wb[:3]):
+        return [1.0, 1.0, 1.0, 1.0]
+    g = wb[1]
+    g2 = wb[3] if len(wb) > 3 and wb[3] > 0 else g
+    return [wb[0] / g, 1.0, wb[2] / g, g2 / g]
 
 
 def _block_any(mask: np.ndarray, h: int, w: int) -> np.ndarray:

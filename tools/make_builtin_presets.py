@@ -86,11 +86,15 @@ presets["stocks/generic-colour-neg-400"] = {
 }
 
 presets["stocks/generic-bw-pan-400"] = {
-    **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400", NOTE),
+    **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400",
+          NOTE + " Grain populations tuned with the Phase 2 calibration harness (filmsim calibrate) "
+          "so that, with bw-standard, the film measures about ISO 400, average gradient 0.63 and "
+          "diffuse RMS granularity about 22 (48 µm aperture, net D 1.0). These targets are "
+          "plausible, not measured."),
     "kind": "film", "process_type": "bw_negative", "box_iso": 400,
     "base": base(dens=0.08, ah=("dyed_base", 0.7)),
     "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "cubic",
-                        [pop("fast", 1.2, 0.4, 3.0), pop("slow", 0.6, 0.3, 10.0)],
+                        [pop("fast", 0.5, 0.8, 3.9, 0.05), pop("slow", 0.43, 0.17, 56.0, 0.05)],
                         ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003)],
     "couplers": {"dir": []},
 }
@@ -199,9 +203,23 @@ presets["sessions/session-example"] = {
     **env("session", "session-example", "Example session"),
     "input": {"path": "photos/DSC01234.ARW", "exposure_offset_ev": 0.0, "white_balance": "none",
               "noise": {"denoise_strength": 0.25}, "highlights": {"reconstruction": "none"},
-              "camera_spectral_sensitivity": None, "spectral_upsampling": "placeholder"},
+              "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
     "film": {"stock": "generic-colour-neg-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
              "development": "c41-standard"},
+    "output": "scan-neutral",
+    "overrides": {"stock": {}, "development": {}, "output": {}},
+    "render": {"preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234},
+}
+
+presets["sessions/session-bw-example"] = {
+    **env("session", "session-bw-example", "B&W example session",
+          "Renders with the Phase 2 B&W simulation. Open a RAW or TIFF in the Input tab; "
+          "without one, the built-in test chart is used."),
+    "input": {"path": None, "exposure_offset_ev": 0.0, "white_balance": "none",
+              "noise": {"denoise_strength": 0.25}, "highlights": {"reconstruction": "none"},
+              "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
+    "film": {"stock": "generic-bw-pan-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
+             "development": "bw-standard"},
     "output": "scan-neutral",
     "overrides": {"stock": {}, "development": {}, "output": {}},
     "render": {"preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234},

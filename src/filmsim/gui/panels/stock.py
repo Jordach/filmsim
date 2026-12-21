@@ -163,7 +163,7 @@ class LayerEditor(QWidget):
                 gl = QVBoxLayout(grain)
                 gl.setContentsMargins(0, 0, 0, 0)
                 gl.addWidget(ModelForm(self.doc, k, Grain, (*lp, "grain"), include=("shape", "aspect_ratio", "fog_probability")))
-                gl.addWidget(section_label("Populations (Ø and density drive placeholder noise)"))
+                gl.addWidget(section_label("Grain populations (drive tone, speed and grain in the B&W simulation)"))
                 self.pops = PopulationTable(self.doc, k, lp)
                 gl.addWidget(self.pops)
                 self.pop_sens = PopulationSensitivity(self.doc, k, lp)
@@ -251,8 +251,10 @@ class ResponseEditor(QWidget):
         self.points.refresh()
         self.note.setText(
             "Dashed: rough analytic ESTIMATE from the grain populations (Poisson hit-threshold model). "
-            + ("Emergent mode: the placeholder preview uses a fixed S-curve." if mode != "target"
-               else "Target mode: the placeholder preview uses these points; the real backend will fit populations to them.")
+            + ("Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve)."
+               if mode != "target"
+               else "Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, "
+                    "standard development); the placeholder uses them directly.")
         )
 
 
@@ -321,8 +323,8 @@ class PopulationSensitivity(QWidget):
         self.inner = QWidget()
         il = QVBoxLayout(self.inner)
         il.setContentsMargins(12, 0, 0, 0)
-        il.addWidget(FieldEditor(self.doc, self.kind, (*self._path(), "native_blue"), Sensitivity, "native_blue", preview=False))
-        il.addWidget(SpectralCurveEditor(self.doc, self.kind, (*self._path(), "sensitised"), f"Population {pid} sensitised response", no_preview=True))
+        il.addWidget(FieldEditor(self.doc, self.kind, (*self._path(), "native_blue"), Sensitivity, "native_blue"))
+        il.addWidget(SpectralCurveEditor(self.doc, self.kind, (*self._path(), "sensitised"), f"Population {pid} sensitised response"))
         self.lay.addWidget(self.inner)
         self.refresh()
 
