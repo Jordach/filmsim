@@ -65,9 +65,10 @@ def nelder_mead(f: Callable[[np.ndarray], float], x0: np.ndarray, step: float = 
     return pts[int(np.argmin(vals))]
 
 
-def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray) -> np.ndarray:
+def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: float = 1.0) -> np.ndarray:
     """Layer density above base vs log H, standard development, no inhibition."""
-    models = population_models(layer, above, grid, roots, _STD, pops)
+    ld = _STD if fog_scale == 1.0 else LayerDevelopment(1.0, 1.0, fog_scale, False)
+    models = population_models(layer, above, grid, roots, ld, pops)
     c0, _ = covering_factor(layer.dye.max_density, models)
     lam = 0.0
     h = 10.0**log_h

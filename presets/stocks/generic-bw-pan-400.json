@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "generic-bw-pan-400",
   "name": "Generic B&W panchromatic 400",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations tuned with the Phase 2 calibration harness (filmsim calibrate) so that, with bw-standard, the film measures about ISO 400, average gradient 0.63 and diffuse RMS granularity about 22 (48 µm aperture, net D 1.0). These targets are plausible, not measured.",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) to a smooth target curve: with bw-standard the film measures about ISO 400, average gradient 0.69 and diffuse RMS granularity about 38 (48 µm aperture, net D 1.0; coarse). Three populations with staggered quantum efficiency give the long latitude, since in the model a grain's sensitivity comes only from its size and efficiency. The targets are plausible, not measured.",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
@@ -37,18 +37,26 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.5,
-            "log_sigma": 0.8,
-            "per_um2": 3.9,
-            "quantum_efficiency": 0.05,
+            "mean_diameter_um": 1.14,
+            "log_sigma": 0.6,
+            "per_um2": 3.6,
+            "quantum_efficiency": 0.0139,
+            "hits_to_develop": 4
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.6,
+            "per_um2": 29.2,
+            "quantum_efficiency": 0.00265,
             "hits_to_develop": 4
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.43,
-            "log_sigma": 0.17,
-            "per_um2": 56.0,
-            "quantum_efficiency": 0.05,
+            "mean_diameter_um": 0.37,
+            "log_sigma": 0.6,
+            "per_um2": 27.2,
+            "quantum_efficiency": 5.52e-05,
             "hits_to_develop": 4
           }
         ]

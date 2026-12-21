@@ -134,15 +134,22 @@ open questions for the user.
 - **Inversion uses the stock's own large-area curve.** `L = (D − D_mid)/|γ̄|`,
   with γ̄ the average gradient from mid − 0.9 to mid + 0.6 log H. The black
   point is clear film (base + fog, or the manual base), mid-grey stays 0.18,
-  and a `y/(y + 0.82)` display shoulder follows. Push and exposure offset are
+  and a display shoulder follows (linear to 0.6, then an exponential roll-off to 1). Push and exposure offset are
   *not* compensated (a fixed lab scan).
 - `invert: auto` inverts negatives and leaves reversal-processed film as a
   positive (viewed `T / T_clear`).
 
 ### Presets
 
-- `generic-bw-pan-400` grain populations were tuned with the calibration
-  harness to measure about ISO 400 with `bw-standard`, with a smooth curve of
-  average gradient about 0.6 and RMS granularity about 20. These are plausible
-  targets, not measurements of any real film. The other starter stocks are
-  unchanged until their phases.
+- **`generic-bw-pan-400` was re-fitted with the harness** to a smooth target
+  curve. It now has **three populations** with staggered quantum efficiency
+  and measures ISO 395, average gradient 0.69, D-max 2.62 and σ_D×1000 ≈ 38
+  (analytic and Monte Carlo agree). The other starter stocks are unchanged
+  until their phases.
+- **Finding (Q):** in this model a grain's sensitivity comes only from its
+  area × QE. Long latitude then needs either very broad size distributions,
+  which gives coarse grain, or several populations staggered in efficiency.
+  Two populations could not give both γ ≈ 0.6 over four decades *and*
+  σ_D ≈ 0.02. Options for later: a per-population spread of sensitivity
+  (efficiency) independent of size, and/or semi-transparent developed grains
+  (see above). Both would be schema additions.

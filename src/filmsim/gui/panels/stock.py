@@ -250,7 +250,8 @@ class ResponseEditor(QWidget):
         self.points.table.setVisible(mode == "target")
         self.points.refresh()
         self.note.setText(
-            "Dashed: rough analytic ESTIMATE from the grain populations (Poisson hit-threshold model). "
+            "Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, "
+            "before adjacency effects; density above base). "
             + ("Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve)."
                if mode != "target"
                else "Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, "

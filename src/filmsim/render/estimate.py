@@ -1,15 +1,19 @@
-"""Rough analytic characteristic-curve estimate from grain populations.
+"""Characteristic-curve estimate shown in the response editor.
 
-Phase 1 stretch goal (§5.4), shown in the response editor and labelled as an
-estimate.  Poisson hit-threshold model per population:
+When the layer validates, this is the Phase 2 simulation's own large-area
+curve for the layer on its own (``sim.fit.layer_curve``: daylight, no filters
+above, standard development, before adjacency effects).  For half-edited
+layers that don't validate, it falls back to the Phase 1 rough model below.
+
+Fallback: Poisson hit-threshold model per population:
 
 * diameters ~ log-normal(mean_diameter_um, log_sigma), integrated by quantiles
 * hits on a grain ~ Poisson(QE · area · photons/µm²(H))
 * a grain develops when hits ≥ hits_to_develop
 * density ∝ Σ per_um2 · area · P(develop), scaled so saturation = max_density
 
-TODO(physics, Phase 2): replace with the calibrated model; spectral weighting
-is ignored here (H is treated as 555 nm-equivalent).
+Spectral weighting is ignored in the fallback (H is treated as
+555 nm-equivalent).
 """
 
 from __future__ import annotations
@@ -35,7 +39,24 @@ def _poisson_sf(k: int, lam: np.ndarray) -> np.ndarray:
 
 def estimate_curve(layer: dict, fog_scale: float = 1.0, log_h: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     if log_h is None:
-        log_h = np.linspace(-4.5, 1.0, 111)
+        log_h = np.linspace(-5.0, 2.0, 141)
+    try:
+        return log_h, _model_curve(layer, fog_scale, log_h)
+    except Exception:  # noqa: BLE001 - invalid/half-edited layer: rough fallback
+        return log_h, _rough_curve(layer, fog_scale, log_h)
+
+
+def _model_curve(layer: dict, fog_scale: float, log_h: np.ndarray) -> np.ndarray:
+    from ..schema.models import EmulsionLayer
+    from ..settings import spectral_grid
+    from ..sim.fit import layer_curve
+
+    lay = EmulsionLayer.model_validate(layer)
+    grid = spectral_grid()
+    return layer_curve(lay, lay.grain.populations, np.ones(grid.count), grid, (), log_h, fog_scale)
+
+
+def _rough_curve(layer: dict, fog_scale: float, log_h: np.ndarray) -> np.ndarray:
     h = 10.0 ** log_h
     grain = layer.get("grain") or {}
     pops = grain.get("populations") or []
@@ -64,8 +85,8 @@ def estimate_curve(layer: dict, fog_scale: float = 1.0, log_h: np.ndarray | None
         total += n * (area[None, :] * pdev).mean(axis=1)
         cap += n * float(area.mean())
     if cap <= 0:
-        return log_h, np.zeros_like(log_h)
-    return log_h, dmax * total / cap
+        return np.zeros_like(log_h)
+    return dmax * total / cap
 
 
 def _erfinv(y: float) -> float:

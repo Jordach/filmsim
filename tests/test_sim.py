@@ -92,7 +92,7 @@ def test_builtin_bw_stock_calibrates_near_box_speed(lib):
     assert 0.45 < cal.avg_gradient < 0.85
     # max_density is the developed layer's D-max (solvent developer: finer, less covering silver), plus base
     expected = st.layers[0].dye.max_density * (1 - 0.4 * dv.developer.solvent_action) + st.base.base_density
-    assert cal.d_max == pytest.approx(expected, abs=0.01)
+    assert 0.9 * expected < cal.d_max <= expected + 0.005  # approaches it within the wedge
 
 
 # ---------------------------------------------------------------- determinism

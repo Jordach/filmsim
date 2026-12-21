@@ -20,7 +20,7 @@ characteristic curve, which the model knows exactly:
   lab scan.  The black point is clear film: ``y`` is rescaled so that D-min
   (after mask removal) maps to 0 and mid-grey stays at 0.18, as a scanner's
   levels or a print's D-max would place it.  A display shoulder then maps
-  ``y`` for the screen.
+  ``y`` for the screen: linear to 0.6, then a smooth roll-off to 1.
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
@@ -38,7 +38,7 @@ from ..io.raw import linear_to_srgb
 from ..render.imageops import gaussian_blur
 from ..schema.models import MaskManual, Scan
 
-DISPLAY_KNEE = 0.82  # y / (y + k): mid-grey 0.18 → 0.18, white rolls off smoothly
+SHOULDER_START = 0.6  # display is linear below this, then rolls off smoothly towards 1
 GRADIENT_SPAN = (-0.9, 0.6)  # logH range around metered mid-grey for γ̄
 
 
@@ -68,8 +68,10 @@ class ReferenceCurve:
 
 
 def display_shoulder(y: np.ndarray) -> np.ndarray:
+    """Identity up to SHOULDER_START, then an exponential shoulder (C¹) to 1."""
     y = np.maximum(y, 0.0)
-    return y / (y + DISPLAY_KNEE)
+    k = 1.0 - SHOULDER_START
+    return np.where(y <= SHOULDER_START, y, SHOULDER_START + k * (1.0 - np.exp(-(y - SHOULDER_START) / k)))
 
 
 def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hint: bool | None = None) -> tuple[np.ndarray, str]:
@@ -98,7 +100,7 @@ def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hi
         y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g)
         if y_black < 0.9 * 0.18:
             y = 0.18 * (y - y_black) / (0.18 - y_black)
-        lin = display_shoulder(y) / display_shoulder(np.float32(0.18)) * 0.18
+        lin = display_shoulder(y)
     else:
         lin = 10.0 ** -(d - ref.d_clear)
         if sc.auto_balance:

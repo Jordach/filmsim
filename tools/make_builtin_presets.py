@@ -87,14 +87,17 @@ presets["stocks/generic-colour-neg-400"] = {
 
 presets["stocks/generic-bw-pan-400"] = {
     **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400",
-          NOTE + " Grain populations tuned with the Phase 2 calibration harness (filmsim calibrate) "
-          "so that, with bw-standard, the film measures about ISO 400, average gradient 0.63 and "
-          "diffuse RMS granularity about 22 (48 µm aperture, net D 1.0). These targets are "
-          "plausible, not measured."),
+          NOTE + " Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) "
+          "to a smooth target curve: with bw-standard the film measures about ISO 400, average "
+          "gradient 0.69 and diffuse RMS granularity about 38 (48 µm aperture, net D 1.0; coarse). "
+          "Three populations with staggered quantum efficiency give the long latitude, since in "
+          "the model a grain's sensitivity comes only from its size and efficiency. The targets "
+          "are plausible, not measured."),
     "kind": "film", "process_type": "bw_negative", "box_iso": 400,
     "base": base(dens=0.08, ah=("dyed_base", 0.7)),
     "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "cubic",
-                        [pop("fast", 0.5, 0.8, 3.9, 0.05), pop("slow", 0.43, 0.17, 56.0, 0.05)],
+                        [pop("fast", 1.14, 0.6, 3.6, 0.0139), pop("medium", 0.4, 0.6, 29.2, 0.00265),
+                         pop("slow", 0.37, 0.6, 27.2, 5.52e-05)],
                         ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003)],
     "couplers": {"dir": []},
 }
