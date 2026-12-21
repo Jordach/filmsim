@@ -4,6 +4,7 @@ validation (bottom)."""
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMessageBox,
+    QProgressDialog,
     QScrollArea,
     QTabWidget,
     QToolBar,
@@ -110,6 +112,9 @@ class MainWindow(QMainWindow):
         self.renderer = RenderController(self.doc)
         self.renderer.rendered.connect(self._rendered)
         self.renderer.blocked.connect(self._blocked)
+        self.renderer.exported.connect(self._exported)
+        self._export_progress: QProgressDialog | None = None
+        self._last_export_dir = ""
 
         self.doc.changed.connect(self.on_changed)
         self.doc.library_changed.connect(self.browser.refresh)
@@ -124,6 +129,8 @@ class MainWindow(QMainWindow):
         self.act_new = f.addAction("New session", self.new_session)
         self.act_open = f.addAction("Open session…", self.open_session)
         f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+I"))
+        self.act_export = f.addAction("Export full size…", self.export_image, QKeySequence("Ctrl+E"))
+        self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG or PNG.")
         f.addSeparator()
         self.act_save = f.addAction("Save", self.save, QKeySequence.StandardKey.Save)
         f.addAction("Save session as…", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
@@ -172,6 +179,56 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"filmsim — {self.doc.session_id}{' *' if dirty else ''}  [Phase 2: B&W simulation]")
         self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
         self.renderer.schedule()
+
+    # ------------------------------------------------------------ export
+
+    def _default_export_path(self) -> str:
+        s = self.doc.session_entry.data or {}
+        src = (s.get("input") or {}).get("path")
+        stock = (s.get("film") or {}).get("stock") or "render"
+        if src:
+            p = Path(src)
+            if not p.is_absolute() and self.doc.session_entry.path is not None:
+                p = self.doc.session_entry.path.parent / p
+            folder = self._last_export_dir or str(p.parent)
+            return str(Path(folder) / f"{p.stem}_{stock}.jpg")
+        return str(Path(self._last_export_dir or Path.home()) / f"test-chart_{stock}.jpg")
+
+    def export_image(self, path: str | None = None) -> None:
+        """Ask for a file, then render at full size in the background and save it."""
+        if path is None:
+            path, flt = QFileDialog.getSaveFileName(
+                self, "Export full size", self._default_export_path(),
+                "JPEG (*.jpg *.jpeg);;PNG (*.png);;TIFF 16-bit (*.tif *.tiff)")
+            if not path:
+                return
+            if not Path(path).suffix:
+                path += ".png" if flt.startswith("PNG") else ".tif" if flt.startswith("TIFF") else ".jpg"
+        err = self.renderer.export(path)
+        if err:
+            QMessageBox.warning(self, "Export", err)
+            return
+        self._last_export_dir = str(Path(path).parent)
+        grain = self.doc.sres.resolved.session.render.grain if self.doc.sres.resolved else ""
+        slow = " Monte Carlo grain at full size can take several minutes." if grain == "monte_carlo" else ""
+        dlg = QProgressDialog(f"Rendering {Path(path).name} at full size…{slow}", "Cancel", 0, 0, self)
+        dlg.setWindowTitle("Export")
+        dlg.setWindowModality(Qt.WindowModality.WindowModal)
+        dlg.setMinimumDuration(300)
+        dlg.canceled.connect(self.renderer.cancel_export)
+        self._export_progress = dlg
+        self.act_export.setEnabled(False)
+        self.statusBar().showMessage(f"Exporting {Path(path).name}…")
+
+    def _exported(self, path: str, msg: str) -> None:
+        if self._export_progress is not None:
+            self._export_progress.canceled.disconnect()
+            self._export_progress.close()
+            self._export_progress = None
+        self.act_export.setEnabled(True)
+        self.statusBar().showMessage(msg, 8000)
+        if not path and not msg.endswith("cancelled."):
+            QMessageBox.warning(self, "Export", msg)
 
     def _rendered(self, out, msg: str) -> None:
         if out is None:

@@ -169,16 +169,9 @@ def cmd_render(args: argparse.Namespace) -> int:
 
 
 def _save_image(path: Path, rgb) -> None:
-    import numpy as np
+    from .io.export import save_image
 
-    if path.suffix.lower() in (".tif", ".tiff"):
-        import tifffile
-
-        tifffile.imwrite(str(path), (np.clip(rgb, 0, 1) * 65535 + 0.5).astype(np.uint16))
-    else:
-        from PIL import Image
-
-        Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path)
+    save_image(path, rgb)
 
 
 def cmd_calibrate(args: argparse.Namespace) -> int:

@@ -406,3 +406,31 @@ def test_preview_scale_above_half_requests_full_size_decode(win):
     for scale, half in ((0.125, True), (0.5, True), (0.75, False), (1.0, False)):
         win.doc.set_session_value(("render", "preview_scale"), scale, "scale", merge=False)
         assert rc._image_key(win.doc.sres.resolved)[-1] is half, scale
+
+
+@pytest.mark.parametrize("name", ["out.jpg", "out.png"])
+def test_export_full_size(win, qtbot, tmp_path, name):
+    """Export renders the current settings at the source's full size, not the preview size."""
+    import tifffile
+    from PIL import Image
+
+    arr = (np.random.default_rng(1).random((200, 300, 3)) * 65535).astype(np.uint16)
+    src = tmp_path / "frame.tif"
+    tifffile.imwrite(src, arr, photometric="rgb")
+    win.doc.set_session_value(("input", "path"), str(src), "Open image", merge=False)
+    out = tmp_path / name
+    with qtbot.waitSignal(win.renderer.exported, timeout=60000) as sig:
+        win.export_image(str(out))
+    path, msg = sig.args
+    assert path == str(out) and "300×200" in msg
+    with Image.open(out) as im:
+        assert im.size == (300, 200)
+        assert im.format == ("JPEG" if name.endswith(".jpg") else "PNG")
+    assert win.act_export.isEnabled()
+
+
+def test_export_blocked_by_errors(win, no_dialogs, tmp_path):
+    win.doc.set_session_value(("film", "stock"), "does-not-exist", "Break", merge=False)
+    win.export_image(str(tmp_path / "x.jpg"))
+    assert any("blocked" in m for m in no_dialogs)
+    assert not (tmp_path / "x.jpg").exists()

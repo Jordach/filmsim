@@ -44,3 +44,24 @@ def test_missing_and_unsupported(tmp_path):
     (tmp_path / "x.xyz").write_text("x")
     with pytest.raises(ImageLoadError):
         load_image(tmp_path / "x.xyz")
+
+
+def test_save_image_formats(tmp_path):
+    import numpy as np
+    import pytest
+    import tifffile
+    from PIL import Image
+
+    from filmsim.io.export import ExportError, save_image
+
+    rgb = np.linspace(0, 1, 40 * 30 * 3, dtype=np.float32).reshape(30, 40, 3)
+    rgb[0, 0] = np.nan  # must not crash the writer
+    for name, fmt in (("a.png", "PNG"), ("a.jpg", "JPEG"), ("a.JPEG", "JPEG")):
+        save_image(tmp_path / name, rgb)
+        with Image.open(tmp_path / name) as im:
+            assert im.format == fmt and im.size == (40, 30) and im.mode == "RGB"
+    save_image(tmp_path / "a.tif", rgb)
+    t = tifffile.imread(tmp_path / "a.tif")
+    assert t.dtype == np.uint16 and t.shape == (30, 40, 3)
+    with pytest.raises(ExportError):
+        save_image(tmp_path / "a.webp", rgb)
