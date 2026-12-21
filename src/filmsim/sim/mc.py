@@ -30,7 +30,7 @@ from numba import njit, prange
 from .grain import SIZE_TAIL_SIGMAS, develop_probability, lognormal_mu
 from .rng import key, normal, poisson, uniform
 
-MAX_SUBSAMPLES_PER_PX = 4096
+MAX_SUBSAMPLES_PER_PX = 16384
 
 
 @njit(cache=True, inline="always")

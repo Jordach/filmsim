@@ -104,7 +104,7 @@ open questions for the user.
 - **Monte Carlo** generates every grain from hashed cells (counter-based RNG),
   fixed in film coordinates. Grains are rasterised on a sub-pixel grid at
   about 0.7 × the smallest developed radius, then box-averaged. When the pixel
-  is too large for that (more than 4096 sub-samples per pixel), the render says
+  is too large for that (more than 128 × 128 sub-samples per pixel), the render says
   it is under-resolved.
 - **Validation:** analytic and Monte Carlo agree to within about 0.01 D in
   mean density and a few percent in RMS granularity (tests).
