@@ -337,7 +337,7 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.input_panel.status.text(), timeout=15000)
     c = win.preview.canvas
-    assert (c.after.width(), c.after.height()) == (75, 50)  # preview_scale 0.25
+    assert (c.after.width(), c.after.height()) == (38, 25)  # 300×200 TIFF at the default preview_scale 0.125
     assert c.placeholder
     # a missing file falls back to the test chart with a message
     win.doc.set_session_value(("input", "path"), str(tmp_path / "missing.arw"), "Open image", merge=False)
@@ -397,3 +397,12 @@ def test_band_table_clamps_peak_and_fwhm(win, qtbot):
     assert type_into(1, "900") == 400
     assert type_into(2, "50") == 10
     assert type_into(0, "612") == 612
+
+
+def test_preview_scale_above_half_requests_full_size_decode(win):
+    from filmsim.gui.render_controller import RenderController
+
+    rc: RenderController = win.renderer
+    for scale, half in ((0.125, True), (0.5, True), (0.75, False), (1.0, False)):
+        win.doc.set_session_value(("render", "preview_scale"), scale, "scale", merge=False)
+        assert rc._image_key(win.doc.sres.resolved)[-1] is half, scale

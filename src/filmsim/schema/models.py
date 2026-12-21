@@ -455,7 +455,11 @@ class Overrides(Base):
 
 
 class Render(Base):
-    preview_scale: float = F(0.25, gt=0, le=1, soft=(0.05, 1), step=0.05, desc="Preview size relative to the half-size RAW.")
+    preview_scale: float = F(
+        0.125, gt=0, le=1, soft=(0.05, 1), step=0.025,
+        desc="Preview size relative to the full-resolution RAW (1 = every sensor pixel). Above 0.5 the RAW is "
+             "decoded at full size (demosaiced, slower); at 0.5 and below it is decoded at half size.",
+    )
     grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).")
     seed: int = F(1234, ge=0, desc="Grain seed: same seed, same grain.")
 

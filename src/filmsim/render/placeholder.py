@@ -3,7 +3,7 @@
 Not a simulation.  Its only job is to prove that every control is wired up,
 so each step is deliberately crude:
 
-1. scale the half-size linear image; denoise = blend with a blur;
+1. scale the linear image; denoise = blend with a blur;
 2. exposure offset (and push/pull as a brightness/contrast nudge);
 3. each emulsion layer maps to a display channel by dye (yellow → B,
    magenta → G, cyan → R, silver → all).  The layer's *effective* spectral
@@ -65,8 +65,8 @@ class PlaceholderRenderer:
         if roi is not None:
             lin = lin[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
             clip = clip[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
-        lin = resize(lin, scale)
-        clip = resize(clip, scale)
+        lin = resize(lin, image.resize_factor(scale))
+        clip = resize(clip, image.resize_factor(scale))
         cancel.check()
 
         ev = 2.0 ** s.input.exposure_offset_ev

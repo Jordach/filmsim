@@ -211,7 +211,7 @@ presets["sessions/session-example"] = {
              "development": "c41-standard"},
     "output": "scan-neutral",
     "overrides": {"stock": {}, "development": {}, "output": {}},
-    "render": {"preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234},
+    "render": {"preview_scale": 0.125, "grain": "analytic_preview", "seed": 1234},
 }
 
 presets["sessions/session-bw-example"] = {
@@ -225,7 +225,7 @@ presets["sessions/session-bw-example"] = {
              "development": "bw-standard"},
     "output": "scan-neutral",
     "overrides": {"stock": {}, "development": {}, "output": {}},
-    "render": {"preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234},
+    "render": {"preview_scale": 0.125, "grain": "analytic_preview", "seed": 1234},
 }
 
 

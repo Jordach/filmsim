@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
-from ..io.raw import ImageLoadError, load_image, synthetic_test_image
+from ..io.raw import ImageLoadError, load_image, needs_full_size, synthetic_test_image
 from ..render.interface import Cancelled, CancelToken, LinearImage
 from ..render.physical import select_renderer
 from .document import Document
@@ -36,14 +36,15 @@ class RenderJob(QRunnable):
         try:
             img = self.cache.get(self.image_key)
             if img is None:
-                path, wb, custom = self.image_key
+                path, wb, custom, half = self.image_key
                 if path is None:
                     img = synthetic_test_image()
                     msg = "No image: showing the built-in test chart."
                 else:
                     try:
-                        img = load_image(path, wb, custom)
-                        msg = f"{Path(path).name}: {img.data.shape[1]}×{img.data.shape[0]} (half size)"
+                        img = load_image(path, wb, custom, half_size=half)
+                        fh, fw = img.full_hw
+                        msg = f"{Path(path).name}: {fw}×{fh}, decoded at {'half' if half else 'full'} size"
                     except ImageLoadError as e:
                         img = synthetic_test_image()
                         msg = f"{e}. Showing the test chart."
@@ -98,7 +99,8 @@ class RenderController(QObject):
                 sp = self.doc.session_entry.path
                 p = (sp.parent / p) if sp is not None else p
             path = str(p)
-        return (path, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None)
+        half = not needs_full_size(rs.session.render.preview_scale)
+        return (path, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None, half)
 
     def _start(self) -> None:
         if self.token is not None:

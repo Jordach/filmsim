@@ -1,4 +1,9 @@
-"""Image loading: RAW → linear float32 preview (§5.4 step 1), or TIFF/PNG."""
+"""Image loading: RAW → linear float32 (§5.4 step 1), or TIFF/PNG.
+
+RAWs decode at half size (LibRaw bins 2×2 photosites: fast, and no demosaic
+artefacts) when the render needs no more than half the sensor's resolution,
+and at full size (demosaiced) otherwise.  ``LinearImage.scale`` records which.
+"""
 
 from __future__ import annotations
 
@@ -25,25 +30,38 @@ def linear_to_srgb(v: np.ndarray) -> np.ndarray:
     return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055).astype(np.float32)
 
 
-def load_image(path: str | Path, white_balance: str = "none", custom_wb: tuple[float, float, float] | None = None) -> LinearImage:
+HALF_SIZE_MAX_SCALE = 0.5
+
+
+def needs_full_size(scale: float) -> bool:
+    """True if a render at ``scale`` of the full RAW needs a full-size decode."""
+    return scale > HALF_SIZE_MAX_SCALE + 1e-9
+
+
+def load_image(
+    path: str | Path,
+    white_balance: str = "none",
+    custom_wb: tuple[float, float, float] | None = None,
+    half_size: bool = True,
+) -> LinearImage:
     p = Path(path)
     if not p.is_file():
         raise ImageLoadError(f"file not found: {p}")
     ext = p.suffix.lower()
     if ext in RAW_EXTS:
-        return _load_raw(p, white_balance, custom_wb)
+        return _load_raw(p, white_balance, custom_wb, half_size)
     if ext in RASTER_EXTS:
         return _load_raster(p, white_balance, custom_wb)
     raise ImageLoadError(f"unsupported file type {ext!r}")
 
 
-def _load_raw(p: Path, wb: str, custom_wb) -> LinearImage:
+def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True) -> LinearImage:
     import rawpy
 
     try:
         with rawpy.imread(str(p)) as raw:
             kwargs = dict(
-                half_size=True, gamma=(1, 1), no_auto_bright=True, output_bps=16,
+                half_size=half_size, gamma=(1, 1), no_auto_bright=True, output_bps=16,
                 output_color=rawpy.ColorSpace.sRGB, user_flip=None,
             )
             if wb == "as_shot":
@@ -69,7 +87,9 @@ def _load_raw(p: Path, wb: str, custom_wb) -> LinearImage:
     data = rgb.astype(np.float32) / 65535.0
     h, w = data.shape[:2]
     clip = _block_any(clip_full, h, w)
-    return LinearImage(data, clip, str(p), wb, True)
+    # half_size output is ceil(sensor / 2); measure the scale on the long edge
+    scale = 0.5 if half_size else 1.0
+    return LinearImage(data, clip, str(p), wb, True, scale)
 
 
 def _daylight_wb(raw) -> list[float]:

@@ -25,5 +25,5 @@
     "development": {},
     "output": {}
   },
-  "render": { "preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234 }
+  "render": { "preview_scale": 0.125, "grain": "analytic_preview", "seed": 1234 }
 }

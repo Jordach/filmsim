@@ -125,7 +125,7 @@ def _print_issues(issues) -> bool:
 def cmd_render(args: argparse.Namespace) -> int:
     import numpy as np
 
-    from .io.raw import load_image, synthetic_test_image
+    from .io.raw import load_image, needs_full_size, synthetic_test_image
     from .presets.session import resolve_session
     from .render.interface import CancelToken, Rect
     from .render.physical import select_renderer
@@ -149,10 +149,12 @@ def cmd_render(args: argparse.Namespace) -> int:
         p = Path(path)
         if not p.is_absolute() and not args.input and spath is not None:
             p = spath.parent / p
-        img = load_image(p, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None)
+    scale = args.scale if args.scale is not None else rs.session.render.preview_scale
+    if path:
+        img = load_image(p, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None,
+                         half_size=not needs_full_size(scale))
     else:
         img = synthetic_test_image()
-    scale = args.scale if args.scale is not None else rs.session.render.preview_scale
     roi = Rect(*[int(v) for v in args.roi.split(",")]) if args.roi else None
     renderer, why = select_renderer(rs, lib.curve_roots)
     out = renderer.render(rs, img, roi, scale, CancelToken())
@@ -243,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("session", help="session file or id")
     rd.add_argument("-o", "--out", required=True, help="output .png or .tif (16-bit)")
     rd.add_argument("--input", help="image to render instead of the session's input.path")
-    rd.add_argument("--scale", type=float, help="render scale relative to the half-size RAW (default: session preview_scale)")
+    rd.add_argument("--scale", type=float, help="render scale relative to the full-resolution RAW; 1 = every sensor pixel (default: session preview_scale)")
     rd.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="override render.grain")
     rd.add_argument("--seed", type=int, help="override render.seed")
     rd.add_argument("--roi", help="x,y,w,h in scale-1 pixels")

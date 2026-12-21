@@ -55,7 +55,7 @@ src/filmsim/
   sim/       film engine: colorimetry, spectral upsampling, exposure, grain (analytic + numba
              Monte Carlo), development, scanner, denoise, target fitting, calibration harness
   render/    Renderer protocol, PhysicalRenderer (B&W), PlaceholderRenderer, analytic curve estimate
-  io/        RAW (rawpy, half size, linear) / TIFF / PNG loading
+  io/        RAW (rawpy, linear; half size up to preview scale 0.5, full size above) / TIFF / PNG loading
   gui/       document (undo stack, edit targets), panels, widgets
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)

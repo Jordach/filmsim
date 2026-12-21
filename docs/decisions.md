@@ -179,3 +179,17 @@ open questions for the user.
   show up to 6 significant digits. A typed value outside the limits is
   clamped to the nearest limit. Qt's default silently reverted it, which
   looked like the limit wasn't applied.
+
+### Preview resolution (added after review)
+
+- `render.preview_scale` is now relative to the **full-resolution RAW**
+  (1 = every sensor pixel). It used to be relative to LibRaw's half-size
+  decode, which capped previews at 50% of the sensor.
+- At scale ≤ 0.5 the RAW is still decoded at half size: LibRaw bins 2×2
+  photosites, which is fast and has no demosaic artefacts. Above 0.5 it is
+  demosaiced at full size. `LinearImage.scale` records which decode was used,
+  so film µm per pixel (from the full sensor size) and output size are the
+  same either way.
+- The default and the built-in sessions went from 0.25 to 0.125, which keeps
+  the same preview size. A session saved earlier with 0.25 now previews at
+  twice the width; halve it to get the old size back.

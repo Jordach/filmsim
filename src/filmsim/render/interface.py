@@ -48,6 +48,18 @@ class LinearImage:
     source: str = ""
     white_balance: str = "none"
     is_raw: bool = False
+    # resolution relative to the full source (0.5 for a half-size RAW decode)
+    scale: float = 1.0
+
+    def resize_factor(self, scale: float) -> float:
+        """Resize factor for a render at ``scale`` of the full source."""
+        return scale / self.scale
+
+    @property
+    def full_hw(self) -> tuple[int, int]:
+        """Height and width of the full source, in pixels."""
+        h, w = self.data.shape[:2]
+        return round(h / self.scale), round(w / self.scale)
 
 
 @dataclass

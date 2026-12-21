@@ -46,7 +46,7 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
 
 
 def film_pixel_um(rs: ResolvedSession, full_hw: tuple[int, int]) -> float:
-    """Film µm per pixel of the scale-1 image (long image edge = long frame edge)."""
+    """Film µm per pixel of the full source (long image edge = long frame edge)."""
     fmt = rs.session.film.format
     return max(fmt.width_mm, fmt.height_mm) * 1000.0 / max(full_hw)
 
@@ -69,16 +69,15 @@ class PhysicalRenderer:
         assert sc is not None
         notes: list[str] = []
 
-        full_hw = image.data.shape[:2]
-        px_um = film_pixel_um(rs, full_hw) / scale
+        px_um = film_pixel_um(rs, image.full_hw) / scale
         lin, clip = image.data, image.clipped
         ox = oy = 0
         if roi is not None:
             lin = lin[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
             clip = clip[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
             ox, oy = round(roi.x * scale), round(roi.y * scale)
-        lin = resize(lin, scale)
-        clip = resize(clip, scale)
+        lin = resize(lin, image.resize_factor(scale))
+        clip = resize(clip, image.resize_factor(scale))
         cancel.check()
 
         ev = s.input.exposure_offset_ev

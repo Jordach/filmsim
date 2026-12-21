@@ -232,13 +232,13 @@
       "additionalProperties": false,
       "properties": {
         "preview_scale": {
-          "default": 0.25,
-          "description": "Preview size relative to the half-size RAW.",
+          "default": 0.125,
+          "description": "Preview size relative to the full-resolution RAW (1 = every sensor pixel). Above 0.5 the RAW is decoded at full size (demosaiced, slower); at 0.5 and below it is decoded at half size.",
           "exclusiveMinimum": 0,
           "maximum": 1,
           "soft_max": 1,
           "soft_min": 0.05,
-          "step": 0.05,
+          "step": 0.025,
           "title": "Preview Scale",
           "type": "number"
         },

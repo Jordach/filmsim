@@ -336,3 +336,32 @@ def test_filter_edge_cut_within_grid(cut):
 
     with pytest.raises(ValidationError):
         EdgeCurve.model_validate({"cut_nm": cut})
+
+
+# ---------------------------------------------------------------- resolution
+
+
+def test_half_size_decode_renders_like_full_size(lib):
+    """A half-size decode (scale 0.5) gives the same output size and film µm/px."""
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken, LinearImage
+    from filmsim.render.physical import PhysicalRenderer, film_pixel_um
+
+    rs = resolve_session(lib, "session-bw-example").resolved
+    full = LinearImage(np.full((80, 120, 3), 0.18, np.float32), np.zeros((80, 120), bool))
+    half = LinearImage(np.full((40, 60, 3), 0.18, np.float32), np.zeros((40, 60), bool), is_raw=True, scale=0.5)
+    assert half.full_hw == full.full_hw == (80, 120)
+    assert half.resize_factor(0.5) == 1.0 and full.resize_factor(0.5) == 0.5
+    assert film_pixel_um(rs, half.full_hw) == film_pixel_um(rs, full.full_hw)
+    r = PhysicalRenderer(lib.curve_roots)
+    a = r.render(rs, full, None, 0.5, CancelToken())
+    b = r.render(rs, half, None, 0.5, CancelToken())
+    assert a.data.shape == b.data.shape == (40, 60, 3)
+    assert abs(float(a.data.mean()) - float(b.data.mean())) < 0.01
+
+
+def test_needs_full_size():
+    from filmsim.io.raw import needs_full_size
+
+    assert not needs_full_size(0.125) and not needs_full_size(0.5)
+    assert needs_full_size(0.51) and needs_full_size(1.0)
