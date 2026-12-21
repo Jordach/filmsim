@@ -30,7 +30,6 @@ from ...schema.models import (
     EmulsionLayer,
     ExplicitHalation,
     FilmBase,
-    FilmFormat,
     FilterLayer,
     Grain,
     InterlayerLayer,
@@ -41,6 +40,7 @@ from ...schema.models import (
 from ..document import Document
 from ..widgets.coupler_matrix import CouplerMatrix
 from ..widgets.curve_editor import PointsEditor
+from ..widgets.film_format import FilmFormatEditor
 from ..widgets.form import FieldEditor, ModelForm, no_preview_label, section_label
 from ..widgets.layer_stack import LayerStackWidget
 from ..widgets.population_table import PopulationTable
@@ -383,6 +383,7 @@ class StockPanel(QWidget):
         super().__init__()
         self.doc = doc
         self.kind = "stock"
+        self._image_hw: tuple[int, int] | None = None
         lay = QVBoxLayout(self)
         # which stock
         top = QHBoxLayout()
@@ -451,7 +452,9 @@ class StockPanel(QWidget):
         pl.addWidget(self.props_form)
         self.base = BaseEditor(doc, self.kind)
         pl.addWidget(_group("Base", self.base))
-        pl.addWidget(_group("Film format (session)", ModelForm(self.doc, "session", FilmFormat, ("film", "format"))))
+        self.format_editor = FilmFormatEditor(self.doc)
+        self.format_editor.set_image_hw(self._image_hw)
+        pl.addWidget(_group("Film format (session): sets the grain scale", self.format_editor))
         pl.addStretch(1)
         self.props = props
         self.tabs.addTab(scrolled(props), "Stock && base")
@@ -459,6 +462,11 @@ class StockPanel(QWidget):
         self._built_kind = self.kind
 
     # ------------------------------------------------------------ helpers
+
+    def set_image_hw(self, hw: tuple[int, int] | None) -> None:
+        """Full size of the loaded image, for the grain-scale readout."""
+        self._image_hw = hw
+        self.format_editor.set_image_hw(hw)
 
     def _kind_of(self, preset_id: str):
         for e in self.doc.library.chain(preset_id)[0]:
@@ -487,7 +495,9 @@ class StockPanel(QWidget):
         pl.addWidget(self.props_form)
         self.base = BaseEditor(self.doc, self.kind)
         pl.addWidget(_group("Base", self.base))
-        pl.addWidget(_group("Film format (session)", ModelForm(self.doc, "session", FilmFormat, ("film", "format"))))
+        self.format_editor = FilmFormatEditor(self.doc)
+        self.format_editor.set_image_hw(self._image_hw)
+        pl.addWidget(_group("Film format (session): sets the grain scale", self.format_editor))
         pl.addStretch(1)
         self.tabs.removeTab(3)
         self.tabs.insertTab(3, scrolled(props), "Stock && base")

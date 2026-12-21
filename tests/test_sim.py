@@ -365,3 +365,15 @@ def test_needs_full_size():
 
     assert not needs_full_size(0.125) and not needs_full_size(0.5)
     assert needs_full_size(0.51) and needs_full_size(1.0)
+
+
+def test_grain_scale_text():
+    from filmsim.gui.widgets.film_format import grain_scale_text
+    from filmsim.schema.models import FilmFormat
+
+    t = grain_scale_text(FilmFormat(), (3024, 4032), 0.125, 1.14)
+    assert "8.9 µm of film per pixel" in t and "71 µm in the preview" in t
+    assert "0.13 px" in t
+    assert "34 × 26 cm" in t and "9.5× enlargement" in t
+    assert "1.33:1" in t  # 4:3 phone image on a 3:2 frame
+    assert "Open an image" in grain_scale_text(FilmFormat(), None, 0.125, None)

@@ -193,3 +193,16 @@ open questions for the user.
 - The default and the built-in sessions went from 0.25 to 0.125, which keeps
   the same preview size. A session saved earlier with 0.25 now previews at
   twice the width; halve it to get the old size back.
+
+### Film format and grain scale (added after review)
+
+- The format (session `film.format`) sets film µm per pixel, so it sets
+  how large the grain looks. Its width and height were wrongly marked as not
+  affecting the preview; that flag is gone.
+- The stock panel's format group has presets for common image areas (135,
+  half frame, 110, 120 6×4.5/6×6/6×7/6×9, 4×5, 8×10). It also shows a
+  grain-scale readout: film µm per pixel at full size and in the preview,
+  the largest grains in pixels, the print size at 300 dpi with its
+  enlargement, and a note when the image and frame aspects differ (long
+  edges are matched).
+- The render badge names the format, e.g. "135 film (36×24 mm) · 8.9 µm/px".

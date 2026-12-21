@@ -36,22 +36,24 @@
         },
         "width_mm": {
           "default": 36,
+          "description": "Frame long edge. The image's long edge is mapped onto it, so a larger frame means finer grain per pixel.",
           "exclusiveMinimum": 0,
-          "preview": false,
+          "maximum": 500,
           "soft_max": 254,
           "soft_min": 8,
-          "step": 1,
+          "step": 0.5,
           "title": "Width Mm",
           "type": "number",
           "unit": "mm"
         },
         "height_mm": {
           "default": 24,
+          "description": "Frame short edge.",
           "exclusiveMinimum": 0,
-          "preview": false,
+          "maximum": 500,
           "soft_max": 254,
           "soft_min": 8,
-          "step": 1,
+          "step": 0.5,
           "title": "Height Mm",
           "type": "number",
           "unit": "mm"

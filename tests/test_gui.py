@@ -434,3 +434,27 @@ def test_export_blocked_by_errors(win, no_dialogs, tmp_path):
     win.export_image(str(tmp_path / "x.jpg"))
     assert any("blocked" in m for m in no_dialogs)
     assert not (tmp_path / "x.jpg").exists()
+
+
+def test_film_format_preset_and_grain_scale(win, qtbot):
+    from filmsim.gui.widgets.film_format import FilmFormatEditor
+
+    win.doc.set_session("session-bw-example")
+    start = win.renderer.renders
+    qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
+    fe: FilmFormatEditor = win.stock_panel.format_editor
+    assert fe.preset.currentText().startswith("135 ")
+    assert "36 × 24 mm" in fe.info.text() and "2160 × 1440 px" in fe.info.text()  # the test chart
+    assert "16.7 µm" in fe.info.text()  # 36 mm / 2160 px
+    i = [fe.preset.itemText(k) for k in range(fe.preset.count())].index(next(
+        t for t in (fe.preset.itemText(k) for k in range(fe.preset.count())) if t.startswith("120 6×7")))
+    fe.preset.activated.emit(i)
+    fmt = win.doc.session_entry.data["film"]["format"]
+    assert fmt == {"label": "120 6×7", "width_mm": 69.5, "height_mm": 56}
+    assert fe.preset.currentText().startswith("120 6×7")
+    start = win.renderer.renders
+    qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
+    assert "120 6×7 film (69.5×56 mm)" in win.preview.canvas.note
+    # an edited size no longer matches a preset
+    win.doc.set_session_value(("film", "format", "width_mm"), 60.0, "w", merge=False)
+    assert fe.preset.currentText() == "Custom"

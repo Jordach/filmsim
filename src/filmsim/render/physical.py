@@ -113,7 +113,9 @@ class PhysicalRenderer:
             notes.append("negative stock reversal-processed")
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"
-        head = f"{ENGINE_LABEL} · {grain} · {px_um:.1f} µm/px"
+        fmt = s.film.format
+        head = (f"{ENGINE_LABEL} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
+                f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")
         return DisplayImage(
             data=img,
             before=before,

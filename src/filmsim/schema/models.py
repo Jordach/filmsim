@@ -436,10 +436,30 @@ class Input(Base):
     )
 
 
+# Common camera formats: image area (long × short edge, mm)
+FILM_FORMATS: dict[str, tuple[float, float]] = {
+    "135": (36, 24),
+    "135 half frame": (24, 18),
+    "110": (17, 13),
+    "120 6×4.5": (56, 41.5),
+    "120 6×6": (56, 56),
+    "120 6×7": (69.5, 56),
+    "120 6×9": (84, 56),
+    "4×5 sheet": (121, 97),
+    "8×10 sheet": (244, 194),
+}
+
+
 class FilmFormat(Base):
     label: str = F("135", desc="Format name.", preview=False)
-    width_mm: float = F(36, unit="mm", gt=0, soft=(8, 254), step=1, preview=False)
-    height_mm: float = F(24, unit="mm", gt=0, soft=(8, 254), step=1, preview=False)
+    width_mm: float = F(
+        36, unit="mm", gt=0, le=500, soft=(8, 254), step=0.5,
+        desc="Frame long edge. The image's long edge is mapped onto it, so a larger frame means finer grain per pixel.",
+    )
+    height_mm: float = F(
+        24, unit="mm", gt=0, le=500, soft=(8, 254), step=0.5,
+        desc="Frame short edge.",
+    )
 
 
 class Film(Base):

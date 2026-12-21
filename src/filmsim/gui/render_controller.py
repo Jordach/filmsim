@@ -119,6 +119,7 @@ class RenderController(QObject):
         self.signals = _Signals()
         self.signals.done.connect(self._done)
         self.renders = 0  # completed renders (tests)
+        self.last_key: tuple | None = None
         self.export_pool = QThreadPool(self)  # separate, so previews keep working
         self.export_pool.setMaxThreadCount(1)
         self.export_token: CancelToken | None = None
@@ -151,7 +152,8 @@ class RenderController(QObject):
             return
         self.gen += 1
         self.token = CancelToken()
-        job = RenderJob(self.gen, copy.deepcopy(rs), self._image_key(rs), self.cache,
+        self.last_key = self._image_key(rs)
+        job = RenderJob(self.gen, copy.deepcopy(rs), self.last_key, self.cache,
                         self.doc.library.curve_roots, self.token, self.signals)
         self.pool.start(job)
 
@@ -185,6 +187,11 @@ class RenderController(QObject):
 
     def wait(self, ms: int = 5000) -> bool:
         return self.pool.waitForDone(ms)
+
+    def current_image(self) -> LinearImage | None:
+        """The image the latest render used (None before the first render)."""
+        img = self.cache.get(self.last_key) if self.last_key is not None else None
+        return img if isinstance(img, LinearImage) else None
 
     def image(self) -> LinearImage | None:
         for v in self.cache.values():

@@ -238,6 +238,8 @@ class MainWindow(QMainWindow):
         h, w = out.data.shape[:2]
         self.preview.info.setText(f"preview {w}×{h}")
         self.input_panel.set_status(msg)
+        img = self.renderer.current_image()
+        self.stock_panel.set_image_hw(img.full_hw if img is not None else None)
 
     def _blocked(self, msg: str) -> None:
         self.preview.canvas.set_message(msg)
