@@ -21,11 +21,12 @@ from PySide6.QtWidgets import (
 
 from ... import spectral
 from ...presets.paths import IdPath
-from ...schema.models import EdgeCurve, FileCurve, NeutralCurve
+from ...schema.fields import field_meta
+from ...schema.models import Band, EdgeCurve, FileCurve, NeutralCurve
 from ...settings import spectral_grid
 from ..document import Document
 from .curve_editor import make_plot
-from .form import ModelForm, no_preview_label
+from .form import ModelForm, PreciseSpinBox, no_preview_label
 
 MODELS = ("bands", "sampled", "edge", "neutral", "file")
 
@@ -192,13 +193,15 @@ class SpectralCurveEditor(QWidget):
         tbl = self.band_table
         tbl.setRowCount(len(bands))
         for i, b in enumerate(bands):
-            for j, (key, lo, hi, step) in enumerate((("peak_nm", 200, 1200, 1), ("fwhm_nm", 1, 500, 1), ("gain", 0, 100, 0.01))):
+            for j, key in enumerate(("peak_nm", "fwhm_nm", "gain")):
                 w = tbl.cellWidget(i, j)
                 if not isinstance(w, QDoubleSpinBox):
-                    w = QDoubleSpinBox()
-                    w.setRange(lo, hi)
-                    w.setSingleStep(step)
-                    w.setDecimals(2 if key == "gain" else 1)
+                    m = field_meta(Band, key)  # sane ranges come from the schema
+                    w = PreciseSpinBox()
+                    w.setRange(m.hard_min if m.hard_min is not None else 0.0, m.hard_max if m.hard_max is not None else 1e6)
+                    w.setSingleStep(m.step or 0.01)
+                    w.setToolTip(f"{m.description} Range {m.hard_min:g}–{m.hard_max:g}"
+                                 + (f" {m.unit}" if m.unit else "") + ".")
                     w.setKeyboardTracking(False)
                     w.valueChanged.connect(self._bands_edited)
                     tbl.setCellWidget(i, j, w)

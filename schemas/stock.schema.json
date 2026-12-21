@@ -5,9 +5,10 @@
       "properties": {
         "peak_nm": {
           "description": "Band centre wavelength.",
-          "exclusiveMinimum": 0,
-          "soft_max": 750,
-          "soft_min": 350,
+          "maximum": 900,
+          "minimum": 300,
+          "soft_max": 780,
+          "soft_min": 380,
           "step": 1,
           "title": "Peak Nm",
           "type": "number",
@@ -15,9 +16,10 @@
         },
         "fwhm_nm": {
           "description": "Full width at half maximum.",
-          "exclusiveMinimum": 0,
+          "maximum": 400,
+          "minimum": 5,
           "soft_max": 200,
-          "soft_min": 5,
+          "soft_min": 10,
           "step": 1,
           "title": "Fwhm Nm",
           "type": "number",
@@ -26,6 +28,7 @@
         "gain": {
           "default": 1.0,
           "description": "Peak height of this band.",
+          "maximum": 10,
           "minimum": 0,
           "soft_max": 2,
           "soft_min": 0,
@@ -198,7 +201,8 @@
         "cut_nm": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "maximum": 900,
+              "minimum": 300,
               "type": "number"
             },
             {
@@ -207,8 +211,8 @@
           ],
           "default": null,
           "description": "50% transmittance wavelength.",
-          "soft_max": 750,
-          "soft_min": 350,
+          "soft_max": 780,
+          "soft_min": 380,
           "step": 1,
           "title": "Cut Nm",
           "unit": "nm"
@@ -216,7 +220,8 @@
         "slope_nm": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "maximum": 200,
+              "minimum": 1,
               "type": "number"
             },
             {
@@ -226,7 +231,7 @@
           "default": null,
           "description": "10–90% transition width.",
           "soft_max": 80,
-          "soft_min": 1,
+          "soft_min": 2,
           "step": 1,
           "title": "Slope Nm",
           "unit": "nm"
@@ -251,6 +256,7 @@
         "value": {
           "anyOf": [
             {
+              "maximum": 10,
               "minimum": 0,
               "type": "number"
             },
@@ -352,6 +358,7 @@
         "spread_um": {
           "anyOf": [
             {
+              "maximum": 5000,
               "minimum": 0,
               "type": "number"
             },
@@ -450,6 +457,7 @@
         "strength": {
           "anyOf": [
             {
+              "maximum": 5,
               "minimum": 0,
               "type": "number"
             },
@@ -467,6 +475,7 @@
         "spread_um": {
           "anyOf": [
             {
+              "maximum": 500,
               "minimum": 0,
               "type": "number"
             },
@@ -529,6 +538,7 @@
         "max_density": {
           "anyOf": [
             {
+              "maximum": 6,
               "minimum": 0,
               "type": "number"
             },
@@ -547,6 +557,7 @@
         "cloud_radius_um": {
           "anyOf": [
             {
+              "maximum": 100,
               "minimum": 0,
               "type": "number"
             },
@@ -684,6 +695,7 @@
         "thickness_um": {
           "anyOf": [
             {
+              "maximum": 100,
               "minimum": 0,
               "type": "number"
             },
@@ -808,6 +820,7 @@
         "thickness_um": {
           "anyOf": [
             {
+              "maximum": 1000,
               "minimum": 0,
               "type": "number"
             },
@@ -827,6 +840,7 @@
         "base_density": {
           "anyOf": [
             {
+              "maximum": 3,
               "minimum": 0,
               "type": "number"
             },
@@ -892,6 +906,7 @@
         "aspect_ratio": {
           "anyOf": [
             {
+              "maximum": 100,
               "minimum": 1,
               "type": "number"
             },
@@ -964,6 +979,7 @@
         "density": {
           "anyOf": [
             {
+              "maximum": 3,
               "minimum": 0,
               "type": "number"
             },
@@ -1007,7 +1023,8 @@
         "mean_diameter_um": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "minimum": 0.01,
               "type": "number"
             },
             {
@@ -1025,6 +1042,7 @@
         "log_sigma": {
           "anyOf": [
             {
+              "maximum": 1.5,
               "minimum": 0,
               "type": "number"
             },
@@ -1044,6 +1062,7 @@
           "anyOf": [
             {
               "exclusiveMinimum": 0,
+              "maximum": 1000,
               "type": "number"
             },
             {
@@ -1052,7 +1071,7 @@
           ],
           "default": null,
           "description": "Grain density per µm² of film area.",
-          "soft_max": 30,
+          "soft_max": 100,
           "soft_min": 0.1,
           "step": 0.1,
           "title": "Per Um2",
@@ -1072,14 +1091,15 @@
           "default": null,
           "description": "Fraction of incident photons that produce a latent-image hit.",
           "preview": false,
-          "soft_max": 1,
+          "soft_max": 0.5,
           "soft_min": 0,
-          "step": 0.01,
+          "step": 0.001,
           "title": "Quantum Efficiency"
         },
         "hits_to_develop": {
           "anyOf": [
             {
+              "maximum": 50,
               "minimum": 0,
               "type": "integer"
             },
@@ -1253,7 +1273,8 @@
     "box_iso": {
       "anyOf": [
         {
-          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "minimum": 0.1,
           "type": "number"
         },
         {

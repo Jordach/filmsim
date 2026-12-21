@@ -18,7 +18,7 @@ from .. import spectral
 from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
-from . import mc
+from . import mc, upsample
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
 from .emulsion import LayerModel, build_layers, neutral_phi
 from .fit import fit_layer
@@ -86,9 +86,16 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
 
 def exposure(fm: FilmModel, lin: np.ndarray, h_white: float) -> list[list[np.ndarray]]:
     """Per layer, per population: effective photons/µm² (H×W float32)."""
+    tl = upsample.tails()
+    r_blue = upsample.clamp_tail(lin, tl.b_blue.astype(np.float32)).astype(np.float32)
+    r_red = upsample.clamp_tail(lin, tl.b_red.astype(np.float32)).astype(np.float32)
     out = []
     for m in fm.layers:
-        out.append([np.maximum(lin @ (h_white * p.weights).astype(np.float32), 0.0).astype(np.float32) for p in m.pops])
+        layer = []
+        for p in m.pops:
+            phi = lin @ p.weights.astype(np.float32) + np.float32(p.tail_blue) * r_blue + np.float32(p.tail_red) * r_red
+            layer.append(np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32))
+        out.append(layer)
     return out
 
 

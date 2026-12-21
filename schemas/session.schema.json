@@ -146,6 +146,8 @@
         "exposure_offset_ev": {
           "anyOf": [
             {
+              "maximum": 12,
+              "minimum": -12,
               "type": "number"
             },
             {

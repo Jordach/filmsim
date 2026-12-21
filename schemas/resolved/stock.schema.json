@@ -36,9 +36,10 @@
       "properties": {
         "peak_nm": {
           "description": "Band centre wavelength.",
-          "exclusiveMinimum": 0,
-          "soft_max": 750,
-          "soft_min": 350,
+          "maximum": 900,
+          "minimum": 300,
+          "soft_max": 780,
+          "soft_min": 380,
           "step": 1,
           "title": "Peak Nm",
           "type": "number",
@@ -46,9 +47,10 @@
         },
         "fwhm_nm": {
           "description": "Full width at half maximum.",
-          "exclusiveMinimum": 0,
+          "maximum": 400,
+          "minimum": 5,
           "soft_max": 200,
-          "soft_min": 5,
+          "soft_min": 10,
           "step": 1,
           "title": "Fwhm Nm",
           "type": "number",
@@ -57,6 +59,7 @@
         "gain": {
           "default": 1.0,
           "description": "Peak height of this band.",
+          "maximum": 10,
           "minimum": 0,
           "soft_max": 2,
           "soft_min": 0,
@@ -164,6 +167,7 @@
         "strength": {
           "default": 0.1,
           "description": "Inhibition strength.",
+          "maximum": 5,
           "minimum": 0,
           "soft_max": 1,
           "soft_min": 0,
@@ -174,6 +178,7 @@
         "spread_um": {
           "default": 10,
           "description": "Diffusion distance of the inhibitor.",
+          "maximum": 500,
           "minimum": 0,
           "soft_max": 50,
           "soft_min": 0,
@@ -240,6 +245,7 @@
         "max_density": {
           "default": 2.4,
           "description": "Maximum density.",
+          "maximum": 6,
           "minimum": 0,
           "soft_max": 4,
           "soft_min": 0,
@@ -251,6 +257,7 @@
         "cloud_radius_um": {
           "default": 3.0,
           "description": "Radius of the dye cloud around a developed grain.",
+          "maximum": 100,
           "minimum": 0,
           "preview": false,
           "soft_max": 15,
@@ -290,9 +297,10 @@
         },
         "cut_nm": {
           "description": "50% transmittance wavelength.",
-          "exclusiveMinimum": 0,
-          "soft_max": 750,
-          "soft_min": 350,
+          "maximum": 900,
+          "minimum": 300,
+          "soft_max": 780,
+          "soft_min": 380,
           "step": 1,
           "title": "Cut Nm",
           "type": "number",
@@ -301,9 +309,10 @@
         "slope_nm": {
           "default": 10,
           "description": "10–90% transition width.",
-          "exclusiveMinimum": 0,
+          "maximum": 200,
+          "minimum": 1,
           "soft_max": 80,
-          "soft_min": 1,
+          "soft_min": 2,
           "step": 1,
           "title": "Slope Nm",
           "type": "number",
@@ -364,6 +373,7 @@
         "thickness_um": {
           "default": 5.0,
           "description": "Layer thickness.",
+          "maximum": 100,
           "minimum": 0,
           "preview": false,
           "soft_max": 25,
@@ -451,6 +461,7 @@
         "spread_um": {
           "default": 200,
           "description": "Halation kernel radius.",
+          "maximum": 5000,
           "minimum": 0,
           "preview": false,
           "soft_max": 1000,
@@ -504,6 +515,7 @@
         "thickness_um": {
           "default": 125,
           "description": "Base thickness.",
+          "maximum": 1000,
           "minimum": 0,
           "preview": false,
           "soft_max": 300,
@@ -516,6 +528,7 @@
         "base_density": {
           "default": 0.05,
           "description": "Optical density of the clear base.",
+          "maximum": 3,
           "minimum": 0,
           "soft_max": 0.5,
           "soft_min": 0,
@@ -574,6 +587,7 @@
         "thickness_um": {
           "default": 1.0,
           "description": "Layer thickness.",
+          "maximum": 100,
           "minimum": 0,
           "preview": false,
           "soft_max": 10,
@@ -644,6 +658,7 @@
         "aspect_ratio": {
           "anyOf": [
             {
+              "maximum": 100,
               "minimum": 1,
               "type": "number"
             },
@@ -708,6 +723,7 @@
         "thickness_um": {
           "default": 1.0,
           "description": "Spacer thickness (depth blur only).",
+          "maximum": 100,
           "minimum": 0,
           "preview": false,
           "soft_max": 10,
@@ -762,6 +778,7 @@
         "density": {
           "default": 0.3,
           "description": "Peak density of the mask.",
+          "maximum": 3,
           "minimum": 0,
           "soft_max": 1,
           "soft_min": 0,
@@ -785,6 +802,7 @@
         "value": {
           "default": 1.0,
           "description": "Flat spectral value.",
+          "maximum": 10,
           "minimum": 0,
           "soft_max": 2,
           "soft_min": 0,
@@ -807,7 +825,8 @@
         },
         "mean_diameter_um": {
           "description": "Mean projected grain diameter (log-normal distribution).",
-          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "minimum": 0.01,
           "soft_max": 3,
           "soft_min": 0.05,
           "step": 0.01,
@@ -818,6 +837,7 @@
         "log_sigma": {
           "default": 0.3,
           "description": "Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
+          "maximum": 1.5,
           "minimum": 0,
           "preview": false,
           "soft_max": 1,
@@ -829,7 +849,8 @@
         "per_um2": {
           "description": "Grain density per µm² of film area.",
           "exclusiveMinimum": 0,
-          "soft_max": 30,
+          "maximum": 1000,
+          "soft_max": 100,
           "soft_min": 0.1,
           "step": 0.1,
           "title": "Per Um2",
@@ -842,15 +863,16 @@
           "maximum": 1,
           "minimum": 0,
           "preview": false,
-          "soft_max": 1,
+          "soft_max": 0.5,
           "soft_min": 0,
-          "step": 0.01,
+          "step": 0.001,
           "title": "Quantum Efficiency",
           "type": "number"
         },
         "hits_to_develop": {
           "default": 4,
           "description": "Photon hits needed for a grain to become developable.",
+          "maximum": 50,
           "minimum": 0,
           "soft_max": 12,
           "soft_min": 1,
@@ -1106,7 +1128,8 @@
     "box_iso": {
       "default": 400,
       "description": "Nominal speed (property of the stock, not the RAW).",
-      "exclusiveMinimum": 0,
+      "maximum": 100000,
+      "minimum": 0.1,
       "soft_max": 3200,
       "soft_min": 6,
       "step": 1,

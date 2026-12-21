@@ -67,6 +67,8 @@
         "black": {
           "anyOf": [
             {
+              "maximum": 1,
+              "minimum": -1,
               "type": "number"
             },
             {
@@ -83,6 +85,8 @@
         "white": {
           "anyOf": [
             {
+              "maximum": 4,
+              "minimum": 0.01,
               "type": "number"
             },
             {
@@ -99,7 +103,8 @@
         "gamma": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "minimum": 0.05,
               "type": "number"
             },
             {
@@ -420,6 +425,7 @@
         "blur_px": {
           "anyOf": [
             {
+              "maximum": 50,
               "minimum": 0,
               "type": "number"
             },
@@ -477,6 +483,7 @@
         "amount": {
           "anyOf": [
             {
+              "maximum": 10,
               "minimum": 0,
               "type": "number"
             },
@@ -494,7 +501,8 @@
         "radius_px": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "maximum": 50,
+              "minimum": 0.1,
               "type": "number"
             },
             {

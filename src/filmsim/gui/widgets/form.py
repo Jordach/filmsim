@@ -42,6 +42,50 @@ INHERITED_STYLE = "color: #8c8c8c;"
 BIG = 1e9
 
 
+class PreciseSpinBox(QDoubleSpinBox):
+    """A double spin box that never rounds values away.
+
+    QDoubleSpinBox rounds every value to its ``decimals()``, so a quantum
+    efficiency of 0.0000552 shown with 3 decimals became 0 and the next edit
+    wrote 0 back.  This keeps 12 decimals internally and displays up to 6
+    significant digits.
+    """
+
+    SIG = 6
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setDecimals(12)
+
+    def textFromValue(self, value: float) -> str:  # noqa: N802
+        if value == 0:
+            return "0"
+        text = f"{value:.{self.SIG}g}"
+        if "e" in text:  # prefer plain decimals for the small values presets use
+            plain = f"{value:.12f}".rstrip("0").rstrip(".")
+            if len(plain) <= 14:
+                text = plain
+        return text
+
+    def valueFromText(self, text: str) -> float:  # noqa: N802
+        try:
+            return float(text.strip().replace(",", "."))
+        except ValueError:
+            return self.value()
+
+    def validate(self, text: str, pos: int):  # noqa: D401
+        from PySide6.QtGui import QValidator
+
+        t = text.strip().replace(",", ".")
+        try:
+            v = float(t)
+        except ValueError:
+            ok = t in ("", "-", "+", ".", "-.", "+.") or t.lower().endswith(("e", "e-", "e+"))
+            return (QValidator.State.Intermediate if ok else QValidator.State.Invalid, text, pos)
+        state = QValidator.State.Acceptable if self.minimum() <= v <= self.maximum() else QValidator.State.Intermediate
+        return (state, text, pos)
+
+
 def _strip_optional(ann: Any) -> tuple[Any, bool]:
     origin = get_origin(ann)
     if origin is Union or origin is types.UnionType:
@@ -93,10 +137,8 @@ class SpinSlider(QWidget):
                                int(meta.hard_max if meta.hard_max is not None else 10**9))
             self.spin.setSingleStep(int(meta.step or 1))
         else:
-            self.spin = QDoubleSpinBox()
+            self.spin = PreciseSpinBox()
             step = meta.step or 0.01
-            dec = max(0, min(6, len(f"{step:.6f}".rstrip("0").split(".")[1]) if "." in f"{step:.6f}".rstrip("0") else 0))
-            self.spin.setDecimals(max(dec, 2) + 1)
             lo = meta.hard_min if meta.hard_min is not None else -BIG
             hi = meta.hard_max if meta.hard_max is not None else BIG
             if meta.exclusive_min:
@@ -237,8 +279,7 @@ class FieldEditor(QWidget):
             hl.setContentsMargins(0, 0, 0, 0)
             self._tuple_spins = []
             for _ in get_args(ann):
-                s = QDoubleSpinBox()
-                s.setDecimals(4)
+                s = PreciseSpinBox()
                 s.setRange(-BIG, BIG)
                 s.setSingleStep(0.01)
                 s.setKeyboardTracking(False)

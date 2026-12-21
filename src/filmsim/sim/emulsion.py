@@ -3,7 +3,11 @@
 Spectral exposure (§3.4): a population's effective photon density at a pixel
 is
 
-    φ = H_white · Σ_c rgb_c · w_c,    w_c = Σ_λ photons(λ) · B(λ, c) · S_eff(λ)
+    φ = H_white · (Σ_c rgb_c · w_c + t_blue · r_blue + t_red · r_red)
+
+    w_c    = Σ_λ∉tails photons(λ) · B(λ, c) · S_eff(λ)
+    t_tail = Σ_λ∈tail  photons(λ) · S_eff(λ)
+    r_tail = per-pixel tail reflectance, clamped (upsample.clamp_tail)
 
 * ``photons(λ)`` is photons/µm² per bin for 1 lux·s of the scene illuminant.
 * ``B`` is the upsampling basis.
@@ -45,10 +49,17 @@ def white_exposure(box_iso: float, exposure_offset_ev: float = 0.0, push_scale: 
     return MID_GREY_H_ISO / box_iso / MID_GREY * 2.0**exposure_offset_ev * push_scale
 
 
-def exposure_weights(sens_eff: np.ndarray, grid: SpectralGrid) -> np.ndarray:
-    """(3,) weights: linear sRGB → effective photons/µm² per lux·s of white."""
-    w = colour.illuminant_photons(grid)[:, None] * upsample.basis(grid)  # N×3
-    return (sens_eff[:, None] * w).sum(axis=0)
+def exposure_weights(sens_eff: np.ndarray, grid: SpectralGrid) -> tuple[np.ndarray, float, float]:
+    """(w (3,), t_blue, t_red): linear sRGB → effective photons/µm² per lux·s of white.
+
+    ``w`` covers the visible range, where the upsampling is linear.  The tails
+    contribute ``t · r_tail`` with the clamped per-pixel tail reflectance.
+    """
+    tl = upsample.tails(grid)
+    ph = colour.illuminant_photons(grid) * sens_eff
+    inner = ~(tl.blue | tl.red)
+    w = (ph[inner, None] * upsample.basis(grid)[inner]).sum(axis=0)
+    return w, float(ph[tl.blue].sum()), float(ph[tl.red].sum())
 
 
 @dataclass
@@ -133,6 +144,7 @@ def population_models(
             s = spectral.sensitivity(p.sensitivity.model_dump(by_alias=True), grid, roots)
         else:
             s = layer_sens
+        w, t_blue, t_red = exposure_weights(s * filt_above, grid)
         out.append(
             PopulationModel(
                 id=p.id,
@@ -142,7 +154,9 @@ def population_models(
                 qe=p.quantum_efficiency,
                 k=p.hits_to_develop * ld.threshold_scale,
                 fog=min(1.0, layer.grain.fog_probability * ld.fog_scale),
-                weights=exposure_weights(s * filt_above, grid),
+                weights=w,
+                tail_blue=t_blue,
+                tail_red=t_red,
             )
         )
     return out
@@ -200,7 +214,7 @@ def build_layers(
 def neutral_phi(model: LayerModel, h_lux_s: np.ndarray) -> list[np.ndarray]:
     """Per-population φ for a neutral (grey) exposure of ``h_lux_s``."""
     h = np.asarray(h_lux_s, np.float64)
-    return [np.maximum(h * float(p.weights.sum()), 0.0) for p in model.pops]
+    return [np.maximum(h * p.neutral_weight, 0.0) for p in model.pops]
 
 
 def speed_iso(h_m: float) -> float:

@@ -37,12 +37,43 @@ def test_upsampling_round_trips_rgb_and_grey_is_flat():
     g = spectral_grid()
     xyz_w = colour.cmf(g) @ colour.illuminant(g) * g.step_nm
     m = colour.rgb_to_xyz_matrix(xyz_w)
-    for rgb in [(1, 1, 1), (0.18, 0.18, 0.18), (1, 0, 0), (0, 1, 0), (0, 0, 1), (0.2, 0.5, 0.3)]:
+    for rgb, tol in [((1, 1, 1), 1e-6), ((0.18, 0.18, 0.18), 1e-6), ((4, 4, 4), 1e-6), ((0.2, 0.5, 0.3), 1e-4),
+                     ((1, 0, 0), 5e-3), ((0, 1, 0), 5e-3), ((0, 0, 1), 5e-3)]:
         s = upsample.spectrum(np.array(rgb, float), g)
         back = np.linalg.solve(m, colour.cmf(g) @ s * g.step_nm)
-        assert np.allclose(back, rgb, atol=1e-6)
+        assert np.allclose(back, rgb, atol=tol), rgb  # tail clamping costs saturated colours < 0.005
     r = upsample.basis(g) @ np.ones(3)
     assert np.allclose(r, 1.0, atol=1e-3)
+
+
+def test_upsampling_tails_do_not_run_away():
+    g = spectral_grid()
+    wl = g.wavelengths
+    for rgb in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (0.9, 0.1, 0.05), (2.0, 0.3, 0.1)]:
+        rgb = np.array(rgb, float)
+        r = upsample.reflectance(rgb, g)
+        red_tail, blue_tail = r[wl > upsample.TAIL_RED_NM], r[wl < upsample.TAIL_BLUE_NM]
+        for tail in (red_tail, blue_tail):
+            assert np.ptp(tail) == 0  # flat
+            assert 0.0 <= tail[0] <= rgb.max() + 1e-12  # clamped
+    # pure red no longer peaks at the end of the grid
+    r = upsample.reflectance(np.array([1.0, 0.0, 0.0]), g)
+    assert r[-1] <= 1.0 and r[-1] < r[wl <= upsample.TAIL_RED_NM].max()
+
+
+def test_tail_only_sensitivity_sees_clamped_tail(lib):
+    """A 780 nm-only layer gets no more from pure red than from white."""
+    from filmsim.sim.emulsion import exposure_weights
+
+    g = spectral_grid()
+    sens = np.zeros(g.count)
+    sens[-1] = 1.0
+    w, t_blue, t_red = exposure_weights(sens, g)
+    assert np.allclose(w, 0) and t_blue == 0 and t_red > 0
+    fm_like = np.array([[[1.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.0, 1.0, 0.0]]], np.float32)
+    tl = upsample.tails(g)
+    red, white, green = upsample.clamp_tail(fm_like, tl.b_red)[0]
+    assert red == pytest.approx(white, abs=1e-3) and green == 0.0
 
 
 def test_illuminant_photons_per_lux_second_is_plausible():
@@ -71,7 +102,7 @@ def test_monte_carlo_mean_density_matches_analytic(lib, log_h):
     fm = pipeline.prepare(st, dv, lib.curve_roots)
     d_analytic, _ = pipeline.mean_density(fm, np.array([log_h]))
     px, n = 6.0, 160
-    phis = [[np.full((n, n), 10**log_h * float(p.weights.sum()), np.float32) for p in m.pops] for m in fm.layers]
+    phis = [[np.full((n, n), 10**log_h * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
     t, _ = pipeline.transmittance(fm, phis, px, (0, 0), 7, "monte_carlo")
     assert -math.log10(float(t.mean())) == pytest.approx(float(d_analytic[0]), abs=0.01)
 
@@ -103,7 +134,7 @@ def test_monte_carlo_grain_is_fixed_on_the_film(lib):
     st, dv = _bw(lib)
     fm = pipeline.prepare(st, dv, lib.curve_roots)
     px, n = 5.0, 64
-    phis = [[np.full((n, n), 10**-2.0 * float(p.weights.sum()), np.float32) for p in m.pops] for m in fm.layers]
+    phis = [[np.full((n, n), 10**-2.0 * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
     full, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "monte_carlo")
     again, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "monte_carlo")
     assert np.array_equal(full, again)
@@ -150,7 +181,7 @@ def test_exhaustion_gives_border_effect(lib):
     fm = pipeline.prepare(st, dv, lib.curve_roots)
     w = 120
     h_img = np.where(np.arange(w) < w // 2, 10**-2.5, 10**-0.8)[None, :].repeat(4, 0)
-    phis = [[(h_img * float(p.weights.sum())).astype(np.float32) for p in m.pops] for m in fm.layers]
+    phis = [[(h_img * p.neutral_weight).astype(np.float32) for p in m.pops] for m in fm.layers]
     cover = pipeline.covering(fm, phis, 10.0)[0][0]
     dense = cover[w // 2 :]
     # the dense side next to the thin side is less inhibited than deep inside the dense area
@@ -164,7 +195,8 @@ def test_yellow_filter_cuts_blue_exposure(lib):
     green = pipeline.prepare(st, dv, lib.curve_roots).layers[1].pops[0].weights
     green_nf = pipeline.prepare(no_filter, dv, lib.curve_roots).layers[1].pops[0].weights
     assert green_nf[2] > green[2] * 1.5  # blue channel weight
-    assert green_nf.sum() > green.sum()  # more exposure from neutral light
+    assert pipeline.prepare(no_filter, dv, lib.curve_roots).layers[1].pops[0].neutral_weight > \
+        pipeline.prepare(st, dv, lib.curve_roots).layers[1].pops[0].neutral_weight  # more exposure from grey
 
 
 # ---------------------------------------------------------------- target fitting
@@ -272,3 +304,21 @@ def test_cli_render_and_calibrate(tmp_path, capsys):
     assert out.is_file() and out.stat().st_size > 1000
     assert main(["calibrate", "generic-bw-pan-400", "--json"]) == 0
     assert '"iso"' in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- limits
+
+
+@pytest.mark.parametrize("band", [
+    {"peak_nm": 545, "fwhm_nm": 1, "gain": 1},  # narrower than the spectral grid step
+    {"peak_nm": 1200, "fwhm_nm": 40, "gain": 1},
+    {"peak_nm": 545, "fwhm_nm": 40, "gain": 50},
+])
+def test_spectral_band_limits(band):
+    from pydantic import ValidationError
+
+    from filmsim.schema.models import Band
+
+    with pytest.raises(ValidationError):
+        Band.model_validate(band)
+    Band.model_validate({"peak_nm": 780, "fwhm_nm": 5, "gain": 1})  # edges are allowed

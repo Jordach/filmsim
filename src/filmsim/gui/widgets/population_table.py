@@ -5,7 +5,6 @@ from __future__ import annotations
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QDoubleSpinBox,
     QHBoxLayout,
     QHeaderView,
     QPushButton,
@@ -21,7 +20,7 @@ from ...presets.paths import Ident, IdPath
 from ...schema.fields import field_meta
 from ...schema.models import Population
 from ..document import Document
-from .form import INHERITED_STYLE
+from .form import INHERITED_STYLE, PreciseSpinBox
 
 COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop")
 HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits")
@@ -97,12 +96,10 @@ class PopulationTable(QWidget):
                 integer = key == "hits_to_develop"
                 if w is None or getattr(w, "_path", None) != path:
                     m = field_meta(Population, key)
-                    w = QSpinBox() if integer else QDoubleSpinBox()
-                    if not integer:
-                        w.setDecimals(3)
+                    w = QSpinBox() if integer else PreciseSpinBox()
                     lo = m.hard_min if m.hard_min is not None else 0
                     if m.exclusive_min:
-                        lo += 0.001
+                        lo += (m.step or 0.001) / 100
                     w.setRange(lo, m.hard_max if m.hard_max is not None else 1e6)
                     w.setSingleStep(m.step or 0.01)
                     w.setKeyboardTracking(False)

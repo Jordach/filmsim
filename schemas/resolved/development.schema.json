@@ -47,6 +47,7 @@
           "anyOf": [
             {
               "exclusiveMinimum": 0,
+              "maximum": 10,
               "type": "number"
             },
             {
@@ -63,6 +64,7 @@
         "fog_scale": {
           "anyOf": [
             {
+              "maximum": 50,
               "minimum": 0,
               "type": "number"
             },
@@ -81,6 +83,7 @@
           "anyOf": [
             {
               "exclusiveMinimum": 0,
+              "maximum": 10,
               "type": "number"
             },
             {
@@ -156,6 +159,8 @@
     "push_pull_stops": {
       "default": 0,
       "description": "Push (+) or pull (−) processing.",
+      "maximum": 6,
+      "minimum": -6,
       "soft_max": 3,
       "soft_min": -3,
       "step": 0.5,
@@ -167,6 +172,7 @@
       "default": 1.0,
       "description": "Development time multiplier.",
       "exclusiveMinimum": 0,
+      "maximum": 10,
       "soft_max": 2,
       "soft_min": 0.5,
       "step": 0.01,
@@ -177,6 +183,7 @@
       "default": 1.0,
       "description": "Overall contrast multiplier.",
       "exclusiveMinimum": 0,
+      "maximum": 10,
       "soft_max": 2,
       "soft_min": 0.5,
       "step": 0.01,
@@ -186,6 +193,7 @@
     "fog_scale": {
       "default": 1.0,
       "description": "Fog multiplier.",
+      "maximum": 50,
       "minimum": 0,
       "soft_max": 4,
       "soft_min": 0,
@@ -196,6 +204,7 @@
     "dir_scale": {
       "default": 1.0,
       "description": "Multiplier on all DIR coupler strengths.",
+      "maximum": 10,
       "minimum": 0,
       "soft_max": 3,
       "soft_min": 0,

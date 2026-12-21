@@ -73,7 +73,7 @@ def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: f
     lam = 0.0
     h = 10.0**log_h
     for m in models:
-        lam = lam + m.moments(h * float(m.weights.sum()))[0]
+        lam = lam + m.moments(h * m.neutral_weight)[0]
     return c0 * lam / LN10
 
 

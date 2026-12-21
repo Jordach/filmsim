@@ -95,7 +95,7 @@ def mc_granularity(fm, log_h: float, seed: int = 1, n_ap: int = 40, sub: int = 8
     px = ap / sub
     n = n_ap * sub
     h = 10.0**log_h
-    phis = [[np.full((n, n), h * float(p.weights.sum()), np.float32) for p in m.pops] for m in fm.layers]
+    phis = [[np.full((n, n), h * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
     t, _ = transmittance(fm, phis, px, (0, 0), seed, "monte_carlo")
     t_ap = t.reshape(n_ap, sub, n_ap, sub).mean(axis=(1, 3))
     d = -np.log10(np.maximum(t_ap, 1e-7))

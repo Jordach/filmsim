@@ -68,6 +68,16 @@ open questions for the user.
   exact and cheap. Saturated colours get small negative lobes, and exposure is
   clamped at 0. `smits`, `jakob_hanika` and `camera_ssf` fall back to it with a
   note.
+- **Spectral tails (added after review).** Below 400 nm and above 700 nm the
+  observer is nearly blind, so the colour data doesn't constrain the
+  spectrum there. Minimum curvature alone kept ramping: pure red peaked at
+  780 nm with reflectance 2.3, and blue at 380 nm with 1.8. Now the basis is
+  flat beyond those edges (built into the solve, so greys still round-trip
+  exactly), and each pixel's tail reflectance is clamped to [0, max(rgb)].
+  Saturated primaries are off by less than 0.005 in RGB after the round
+  trip. An RGB image holds no real information beyond about 700 nm (and the
+  sensor's IR-cut filter removed it anyway), so infrared stocks will need an
+  explicit IR model or `camera_ssf` data.
 - **CIE 1931 CMFs come from the Wyman–Sloan–Shirley (2013) analytic fit**, so
   no CIE tables are bundled. **The illuminant is a 6504 K blackbody** standing
   in for D65. (TODO: real D65 from the CIE daylight basis.)
@@ -153,3 +163,17 @@ open questions for the user.
   σ_D ≈ 0.02. Options for later: a per-population spread of sensitivity
   (efficiency) independent of size, and/or semi-transparent developed grains
   (see above). Both would be schema additions.
+
+### Field limits and GUI (added after review)
+
+- **Hard limits** (validation errors; spinbox range) and **soft limits**
+  (slider span) were tightened to sane ranges on every spectral, grain,
+  development, scan and input scalar. Examples: band peak 300–900 nm (slider
+  380–780), band FWHM 5–400 nm (5 nm = the default grid step; narrower bands
+  can't be represented on the grid), gain ≤ 10, diameter 0.01–10 µm,
+  log σ ≤ 1.5, push ±6 stops, exposure offset ±12 EV. All built-in presets
+  are inside the limits.
+- **`PreciseSpinBox`**: Qt's double spin box rounds values to its decimals,
+  so the calibrated QE 0.0000552 displayed as 0, and an edit wrote 0 back. The
+  forms, the population table and the band table now keep full precision and
+  show up to 6 significant digits.

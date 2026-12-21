@@ -139,7 +139,9 @@ class PopulationModel:
     qe: float
     k: float  # development threshold (hits), may be fractional
     fog: float  # fog probability
-    weights: np.ndarray  # (3,) linear RGB → effective photons/µm² per lux·s
+    weights: np.ndarray  # (3,) linear RGB → effective photons/µm² per lux·s (visible range)
+    tail_blue: float = 0.0  # × clamped blue-tail reflectance (see upsample)
+    tail_red: float = 0.0  # × clamped red-tail reflectance
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
     w: np.ndarray = field(init=False)
@@ -147,6 +149,11 @@ class PopulationModel:
     def __post_init__(self) -> None:
         self.diam, self.w = size_nodes(self.mean_d, self.log_sigma)
         self.area = math.pi / 4.0 * self.diam**2
+
+    @property
+    def neutral_weight(self) -> float:
+        """Effective photons/µm² per lux·s for grey (flat reflectance)."""
+        return float(self.weights.sum()) + self.tail_blue + self.tail_red
 
     @property
     def mean_area(self) -> float:

@@ -35,9 +35,9 @@ def _notes() -> Any:
 
 
 class Band(Base):
-    peak_nm: float = F(..., unit="nm", gt=0, soft=(350, 750), step=1, desc="Band centre wavelength.")
-    fwhm_nm: float = F(..., unit="nm", gt=0, soft=(5, 200), step=1, desc="Full width at half maximum.")
-    gain: float = F(1.0, ge=0, soft=(0, 2), step=0.01, desc="Peak height of this band.")
+    peak_nm: float = F(..., unit="nm", ge=300, le=900, soft=(380, 780), step=1, desc="Band centre wavelength.")
+    fwhm_nm: float = F(..., unit="nm", ge=5, le=400, soft=(10, 200), step=1, desc="Full width at half maximum.")
+    gain: float = F(1.0, ge=0, le=10, soft=(0, 2), step=0.01, desc="Peak height of this band.")
 
 
 class BandsCurve(Base):
@@ -60,14 +60,14 @@ class FileCurve(Base):
 
 class EdgeCurve(Base):
     model: Literal["edge"] = "edge"
-    cut_nm: float = F(..., unit="nm", gt=0, soft=(350, 750), step=1, desc="50% transmittance wavelength.")
-    slope_nm: float = F(10, unit="nm", gt=0, soft=(1, 80), step=1, desc="10–90% transition width.")
+    cut_nm: float = F(..., unit="nm", ge=300, le=900, soft=(380, 780), step=1, desc="50% transmittance wavelength.")
+    slope_nm: float = F(10, unit="nm", ge=1, le=200, soft=(2, 80), step=1, desc="10–90% transition width.")
     pass_: Literal["above", "below"] = F("above", alias="pass", desc="Which side of the edge passes light.")
 
 
 class NeutralCurve(Base):
     model: Literal["neutral"] = "neutral"
-    value: float = F(1.0, ge=0, soft=(0, 2), step=0.01, desc="Flat spectral value.")
+    value: float = F(1.0, ge=0, le=10, soft=(0, 2), step=0.01, desc="Flat spectral value.")
 
 
 SpectralCurve = Annotated[
@@ -92,24 +92,24 @@ class Sensitivity(Base):
 class Population(Base):
     id: str = F(..., pattern=ID_PATTERN, desc="Population id, unique within the layer.")
     mean_diameter_um: float = F(
-        ..., unit="µm", gt=0, soft=(0.05, 3), step=0.01,
+        ..., unit="µm", ge=0.01, le=10, soft=(0.05, 3), step=0.01,
         desc="Mean projected grain diameter (log-normal distribution).",
     )
     log_sigma: float = F(
-        0.3, ge=0, soft=(0, 1), step=0.01,
+        0.3, ge=0, le=1.5, soft=(0, 1), step=0.01,
         desc="Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
         preview=False,
     )
     per_um2: float = F(
-        ..., unit="grains/µm²", gt=0, soft=(0.1, 30), step=0.1,
+        ..., unit="grains/µm²", gt=0, le=1000, soft=(0.1, 100), step=0.1,
         desc="Grain density per µm² of film area.",
     )
     quantum_efficiency: float = F(
-        0.4, ge=0, le=1, soft=(0, 1), step=0.01,
+        0.4, ge=0, le=1, soft=(0, 0.5), step=0.001,
         desc="Fraction of incident photons that produce a latent-image hit.", preview=False,
     )
     hits_to_develop: int = F(
-        4, ge=0, soft=(1, 12), step=1,
+        4, ge=0, le=50, soft=(1, 12), step=1,
         desc="Photon hits needed for a grain to become developable.",
     )
     sensitivity: Sensitivity | None = F(
@@ -123,7 +123,7 @@ class Population(Base):
 class Grain(Base):
     shape: Literal["cubic", "tabular"] = F("cubic", desc="Crystal habit.", preview=False)
     aspect_ratio: float | None = F(
-        None, ge=1, soft=(1, 20), step=0.5,
+        None, ge=1, le=100, soft=(1, 20), step=0.5,
         desc="Diameter / thickness for tabular grains.", preview=False,
     )
     fog_probability: float = F(
@@ -152,7 +152,7 @@ class MaskingCoupler(Base):
         default_factory=BandsCurve, desc="Spectral density of the unreacted coupler.", preview=False
     )
     density: float = F(
-        0.3, ge=0, soft=(0, 1), step=0.01, desc="Peak density of the mask.",
+        0.3, ge=0, le=3, soft=(0, 1), step=0.01, desc="Peak density of the mask.",
     )
 
 
@@ -163,9 +163,9 @@ class Dye(Base):
     spectral_density: SpectralCurve = F(
         default_factory=BandsCurve, desc="Spectral density of the formed dye.", preview=False
     )
-    max_density: float = F(2.4, unit="D", ge=0, soft=(0, 4), step=0.05, desc="Maximum density.")
+    max_density: float = F(2.4, unit="D", ge=0, le=6, soft=(0, 4), step=0.05, desc="Maximum density.")
     cloud_radius_um: float = F(
-        3.0, unit="µm", ge=0, soft=(0, 15), step=0.1,
+        3.0, unit="µm", ge=0, le=100, soft=(0, 15), step=0.1,
         desc="Radius of the dye cloud around a developed grain.", preview=False,
     )
     masking_coupler: MaskingCoupler | None = F(None, desc="Coloured masking coupler (orange mask).")
@@ -189,7 +189,7 @@ class EmulsionLayer(Base):
     id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
     role: Literal["emulsion"] = "emulsion"
     label: str = F("", desc="Display label.", preview=False)
-    thickness_um: float = F(5.0, unit="µm", ge=0, soft=(0, 25), step=0.1, desc="Layer thickness.", preview=False)
+    thickness_um: float = F(5.0, unit="µm", ge=0, le=100, soft=(0, 25), step=0.1, desc="Layer thickness.", preview=False)
     sensitivity: Sensitivity = F(default_factory=Sensitivity)
     grain: Grain = F(default_factory=Grain)
     response: Response = F(default_factory=EmergentResponse)
@@ -201,7 +201,7 @@ class FilterLayer(Base):
     id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
     role: Literal["filter"] = "filter"
     label: str = F("", desc="Display label.", preview=False)
-    thickness_um: float = F(1.0, unit="µm", ge=0, soft=(0, 10), step=0.1, desc="Layer thickness.", preview=False)
+    thickness_um: float = F(1.0, unit="µm", ge=0, le=100, soft=(0, 10), step=0.1, desc="Layer thickness.", preview=False)
     transmittance: SpectralCurve = F(default_factory=lambda: NeutralCurve(value=1.0))
     removed_in_processing: bool = F(True, desc="Filter dye is bleached/washed out in processing.", preview=False)
 
@@ -210,7 +210,7 @@ class InterlayerLayer(Base):
     id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
     role: Literal["interlayer"] = "interlayer"
     label: str = F("", desc="Display label.", preview=False)
-    thickness_um: float = F(1.0, unit="µm", ge=0, soft=(0, 10), step=0.1, desc="Spacer thickness (depth blur only).", preview=False)
+    thickness_um: float = F(1.0, unit="µm", ge=0, le=100, soft=(0, 10), step=0.1, desc="Spacer thickness (depth blur only).", preview=False)
 
 
 Layer = Annotated[EmulsionLayer | FilterLayer | InterlayerLayer, Field(discriminator="role")]
@@ -229,7 +229,7 @@ class DerivedHalation(Base):
 class ExplicitHalation(Base):
     mode: Literal["explicit"] = "explicit"
     strength: float = F(0.05, ge=0, le=1, soft=(0, 0.5), step=0.005, desc="Halation strength.", preview=False)
-    spread_um: float = F(200, unit="µm", ge=0, soft=(0, 1000), step=5, desc="Halation kernel radius.", preview=False)
+    spread_um: float = F(200, unit="µm", ge=0, le=5000, soft=(0, 1000), step=5, desc="Halation kernel radius.", preview=False)
 
 
 Halation = Annotated[DerivedHalation | ExplicitHalation, Field(discriminator="mode")]
@@ -237,8 +237,8 @@ Halation = Annotated[DerivedHalation | ExplicitHalation, Field(discriminator="mo
 
 class FilmBase(Base):
     material: str = F("triacetate", desc="Base material.", preview=False)
-    thickness_um: float = F(125, unit="µm", ge=0, soft=(0, 300), step=1, desc="Base thickness.", preview=False)
-    base_density: float = F(0.05, unit="D", ge=0, soft=(0, 0.5), step=0.01, desc="Optical density of the clear base.")
+    thickness_um: float = F(125, unit="µm", ge=0, le=1000, soft=(0, 300), step=1, desc="Base thickness.", preview=False)
+    base_density: float = F(0.05, unit="D", ge=0, le=3, soft=(0, 0.5), step=0.01, desc="Optical density of the clear base.")
     antihalation: Antihalation = F(default_factory=Antihalation)
     halation: Halation = F(default_factory=DerivedHalation)
 
@@ -246,8 +246,8 @@ class FilmBase(Base):
 class DirCoupler(Base):
     from_: str = F(..., alias="from", desc="Layer whose development releases the inhibitor.")
     to: str = F(..., desc="Layer whose development is inhibited (may equal from).")
-    strength: float = F(0.1, ge=0, soft=(0, 1), step=0.01, desc="Inhibition strength.")
-    spread_um: float = F(10, unit="µm", ge=0, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.")
+    strength: float = F(0.1, ge=0, le=5, soft=(0, 1), step=0.01, desc="Inhibition strength.")
+    spread_um: float = F(10, unit="µm", ge=0, le=500, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.")
 
 
 class Couplers(Base):
@@ -273,7 +273,7 @@ class Stock(Base):
     process_type: Literal[
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper"
     ] = F("colour_negative", desc="Process family (decides auto inversion).")
-    box_iso: float = F(400, gt=0, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
+    box_iso: float = F(400, ge=0.1, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
     base: FilmBase = F(default_factory=FilmBase)
     layers: list[Layer] = F([], desc="Layer stack; index 0 is the top (light enters first).")
     couplers: Couplers = F(default_factory=Couplers)
@@ -291,9 +291,9 @@ class Developer(Base):
 
 
 class LayerOverride(Base):
-    contrast_scale: float | None = F(None, gt=0, soft=(0.5, 2), step=0.01, desc="Per-layer contrast multiplier.")
-    fog_scale: float | None = F(None, ge=0, soft=(0, 4), step=0.05, desc="Per-layer fog multiplier.")
-    time_scale: float | None = F(None, gt=0, soft=(0.5, 2), step=0.01, desc="Per-layer development time multiplier.")
+    contrast_scale: float | None = F(None, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Per-layer contrast multiplier.")
+    fog_scale: float | None = F(None, ge=0, le=50, soft=(0, 4), step=0.05, desc="Per-layer fog multiplier.")
+    time_scale: float | None = F(None, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Per-layer development time multiplier.")
 
 
 class Development(Base):
@@ -304,11 +304,11 @@ class Development(Base):
     notes: str = _notes()
     inherits: str | None = F(None, preview=False)
     process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).", preview=False)
-    push_pull_stops: float = F(0, unit="stops", soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
-    time_scale: float = F(1.0, gt=0, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
-    contrast_scale: float = F(1.0, gt=0, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier.")
-    fog_scale: float = F(1.0, ge=0, soft=(0, 4), step=0.05, desc="Fog multiplier.")
-    dir_scale: float = F(1.0, ge=0, soft=(0, 3), step=0.05, desc="Multiplier on all DIR coupler strengths.")
+    push_pull_stops: float = F(0, unit="stops", ge=-6, le=6, soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
+    time_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
+    contrast_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier.")
+    fog_scale: float = F(1.0, ge=0, le=50, soft=(0, 4), step=0.05, desc="Fog multiplier.")
+    dir_scale: float = F(1.0, ge=0, le=10, soft=(0, 3), step=0.05, desc="Multiplier on all DIR coupler strengths.")
     developer: Developer = F(default_factory=Developer)
     reversal: bool = F(False, desc="Reversal processing (first developer + colour developer).")
     layer_overrides: dict[str, LayerOverride] = F({}, desc="Per-layer overrides keyed by stock layer id.")
@@ -335,9 +335,9 @@ MaskRemoval = Annotated[MaskAuto | MaskManual, Field(discriminator="mode")]
 
 
 class ChannelLevels(Base):
-    black: float = F(0.0, soft=(-0.2, 0.5), step=0.005, desc="Black point.")
-    white: float = F(1.0, soft=(0.5, 1.5), step=0.005, desc="White point.")
-    gamma: float = F(1.0, gt=0, soft=(0.3, 3), step=0.01, desc="Gamma.")
+    black: float = F(0.0, ge=-1, le=1, soft=(-0.2, 0.5), step=0.005, desc="Black point.")
+    white: float = F(1.0, ge=0.01, le=4, soft=(0.5, 1.5), step=0.005, desc="White point.")
+    gamma: float = F(1.0, ge=0.05, le=10, soft=(0.3, 3), step=0.01, desc="Gamma.")
 
 
 class Channels(Base):
@@ -347,8 +347,8 @@ class Channels(Base):
 
 
 class Sharpen(Base):
-    amount: float = F(0.0, ge=0, soft=(0, 3), step=0.05, desc="Unsharp-mask amount.")
-    radius_px: float = F(1.0, unit="px", gt=0, soft=(0.3, 5), step=0.1, desc="Unsharp-mask radius.")
+    amount: float = F(0.0, ge=0, le=10, soft=(0, 3), step=0.05, desc="Unsharp-mask amount.")
+    radius_px: float = F(1.0, unit="px", ge=0.1, le=50, soft=(0.3, 5), step=0.1, desc="Unsharp-mask radius.")
 
 
 class Scan(Base):
@@ -356,7 +356,7 @@ class Scan(Base):
     mask_removal: MaskRemoval = F(default_factory=MaskAuto)
     auto_balance: bool = F(True, desc="Balance channels automatically (equal channel log-means; no effect on B&W).")
     channels: Channels = F(default_factory=Channels)
-    blur_px: float = F(0.0, unit="px", ge=0, soft=(0, 5), step=0.1, desc="Scanner blur.")
+    blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)
     output_colourspace: Colourspace = F("sRGB", desc="Output colour space.", preview=False)
 
@@ -417,7 +417,7 @@ class Highlights(Base):
 
 class Input(Base):
     path: str | None = F(None, desc="RAW (or TIFF/PNG) file.")
-    exposure_offset_ev: float = F(0.0, unit="EV", soft=(-5, 5), step=0.1, desc="Exposure offset applied to the linear RAW.")
+    exposure_offset_ev: float = F(0.0, unit="EV", ge=-12, le=12, soft=(-5, 5), step=0.1, desc="Exposure offset applied to the linear RAW.")
     white_balance: Literal["none", "as_shot", "custom"] = F(
         "none", desc="none: film sees scene light; as_shot/custom act as a conversion filter."
     )

@@ -344,3 +344,30 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
     assert "not found" in win.input_panel.status.text()
+
+
+def test_precise_spinbox_keeps_small_values(qtbot):
+    from filmsim.gui.widgets.form import PreciseSpinBox
+
+    w = PreciseSpinBox()
+    qtbot.addWidget(w)
+    w.setRange(0, 1)
+    w.setValue(5.52e-05)
+    assert w.value() == pytest.approx(5.52e-05)
+    assert w.text() == "0.0000552"
+    w.lineEdit().setText("1e-5")
+    w.interpretText()
+    assert w.value() == pytest.approx(1e-5)
+
+
+def test_population_table_shows_tiny_quantum_efficiency(win):
+    """The calibrated B&W stock has QE 5.52e-05; the table must not round it to 0."""
+    from filmsim.gui.widgets.form import PreciseSpinBox
+    from filmsim.gui.widgets.population_table import PopulationTable
+
+    win.doc.set_session("session-bw-example")
+    win.stock_panel.select_layer("emulsion")
+    tables = win.stock_panel.findChildren(PopulationTable)
+    assert tables
+    vals = [sp.value() for t in tables for sp in t.findChildren(PreciseSpinBox)]
+    assert any(0 < v < 1e-4 for v in vals)
