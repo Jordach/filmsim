@@ -37,3 +37,112 @@ Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
   `v` to `log10 H = log10(v / 0.18) + log10(8 / box_iso)`. Mid-grey sits about
   one decade above the ISO speed point. This is only so that target curves are
   drawn in plausible logH units. It is not physics.
+
+## Phase 2 (B&W pipeline): implementation decisions
+
+Started 2026-12-21. These are first-model choices. The ones marked **Q** are
+open questions for the user.
+
+### Engine and scope
+
+- **The engine lives in `src/filmsim/sim/`** (headless). `render/physical.py`
+  wraps it in the Renderer protocol.
+- **The physical renderer handles film stocks whose emulsion layers all form
+  `silver`, with `scan` output.** That covers single- and multi-layer B&W,
+  negative or reversal-processed. Colour dyes (Phase 3), paper stocks and print
+  output (Phase 4) still go to the placeholder, which keeps its red
+  PLACEHOLDER badge and names the reason. Simulation output shows a neutral
+  badge with the engine, grain mode and µm per pixel.
+- **CPU first: numpy plus numba** (`numba` added as a dependency). The Monte
+  Carlo kernel is written as plain loops, so it can move to numba.cuda or Warp
+  in Phase 5. Torch is not used yet: the spectral integration collapses to a
+  3-vector per population (see below), so the spectral stage needs no FFTs or
+  GPU yet.
+
+### Exposure
+
+- **Spectral upsampling `smooth`** (new default; `placeholder` is kept as an
+  alias): the smoothest reflectance (minimum second-difference energy) that
+  reproduces the RGB exactly through the CIE 1931 observer, times the
+  illuminant. It is linear, so exposure per population is `rgb · w`, which is
+  exact and cheap. Saturated colours get small negative lobes, and exposure is
+  clamped at 0. `smits`, `jakob_hanika` and `camera_ssf` fall back to it with a
+  note.
+- **CIE 1931 CMFs come from the Wyman–Sloan–Shirley (2013) analytic fit**, so
+  no CIE tables are bundled. **The illuminant is a 6504 K blackbody** standing
+  in for D65. (TODO: real D65 from the CIE daylight basis.)
+- **Metering:** the film is exposed as if metered at its box speed. Scene
+  mid-grey (0.18) gets `8 / box_iso` lux·s, which is the Phase 1 convention.
+  The session exposure offset and `push_pull_stops` (rated at
+  `box_iso · 2^push`) scale this. Film speed itself emerges from the grains;
+  `filmsim calibrate` measures it.
+- **`white_balance: none` now uses the camera's daylight multipliers** for
+  RAWs. In Phase 1 it used unit multipliers, which left LibRaw's camera → sRGB
+  matrix applied to non-white-balanced data (a green cast). `custom` WB is now
+  relative to daylight for RAWs, as it already was for TIFF/PNG.
+
+### Grain and tone (§3.1, §3.2)
+
+- **Boolean model with opaque developed grains.** A developed grain is an
+  opaque disc of area `c · a`. The crystal's projected area `a` sets its photon
+  catch, and the covering factor `c` (developed silver vs. crystal) is
+  normalised so that full development gives the dye's `max_density`.
+  Consequence: `max_density` sets the density scale, the populations set the
+  shape of the curve, speed and grain, and at a fixed D-max, granularity
+  depends mainly on grain count and size dispersion, not on mean size.
+  **Q:** add an optional per-grain opacity (semi-transparent silver)? Real
+  films reach σ_D ≈ 0.015–0.02 with fewer grains than this model needs.
+- **Development probability** = regularised incomplete gamma `P(k, qe·a·φ)`.
+  This is exact for integer `hits_to_develop` and continuous for the
+  fractional thresholds that development time produces. Fog:
+  `f + (1 − f)·P`. Reversal: the complement.
+- **The analytic preview** uses the exact mean `E[T] = exp(−Λ)` and the
+  Boolean-model covariance integrated over the pixel (scanner aperture). That
+  is Selwyn's law for large pixels, with an exact multi-size correction table
+  κ(Λ) per layer, and log-normal pixel noise with matched mean and variance.
+  The noise is correlated over the grain size when pixels approach it.
+- **Monte Carlo** generates every grain from hashed cells (counter-based RNG),
+  fixed in film coordinates. Grains are rasterised on a sub-pixel grid at
+  about 0.7 × the smallest developed radius, then box-averaged. When the pixel
+  is too large for that (more than 4096 sub-samples per pixel), the render says
+  it is under-resolved.
+- **Validation:** analytic and Monte Carlo agree to within about 0.01 D in
+  mean density and a few percent in RMS granularity (tests).
+- **Response target mode:** the populations' diameter, log σ and count are
+  fitted by Nelder–Mead to the points. Points are `[log H (lux·s), D above
+  base]` under standard development, before adjacency effects. QE and
+  `hits_to_develop` are kept.
+
+### Development (all constants in `sim/develop.py`; **Q:** calibrate against datasheet time/gamma families)
+
+- `time_scale` t: threshold × t^−0.3 (speed), covering × t^0.5 (density,
+  contrast, coarser grain), fog × t^1.5.
+- `contrast_scale`: covering multiplier. **Q:** should it act on covering
+  power (as now) or on the threshold distribution?
+- `solvent_action` s: developed area × (1 − 0.4 s) (finer grain), threshold ×
+  (1 + 0.5 s) (speed loss).
+- **Exhaustion and DIR couplers** are a single inhibition mechanism. A layer
+  releases inhibitor in proportion to the fraction of its grains developed,
+  Gaussian-spread over `spread_um`, and the covering factor is multiplied by
+  `exp(−Σ strength · spread fraction)`. That gives border and fringe effects
+  and compensation. `max_density` is the D-max of the *developed* film, so
+  `c` also cancels the same-layer inhibition of a uniform, fully developed
+  area.
+
+### Scan (§3.9)
+
+- **Inversion uses the stock's own large-area curve.** `L = (D − D_mid)/|γ̄|`,
+  with γ̄ the average gradient from mid − 0.9 to mid + 0.6 log H. The black
+  point is clear film (base + fog, or the manual base), mid-grey stays 0.18,
+  and a `y/(y + 0.82)` display shoulder follows. Push and exposure offset are
+  *not* compensated (a fixed lab scan).
+- `invert: auto` inverts negatives and leaves reversal-processed film as a
+  positive (viewed `T / T_clear`).
+
+### Presets
+
+- `generic-bw-pan-400` grain populations were tuned with the calibration
+  harness to measure about ISO 400 with `bw-standard`, with a smooth curve of
+  average gradient about 0.6 and RMS granularity about 20. These are plausible
+  targets, not measurements of any real film. The other starter stocks are
+  unchanged until their phases.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "filmsim"
 version = "0.1.0"
-description = "Film emulsion simulator for camera RAW files (Phase 1: presets + GUI, placeholder render)"
+description = "Film emulsion simulator for camera RAW files (Phase 2: B&W simulation)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -20,6 +20,7 @@ dependencies = [
   "platformdirs>=4",
   "pillow>=10",
   "tifffile>=2024.1.1",
+  "numba>=0.60",
 ]
 
 [project.optional-dependencies]

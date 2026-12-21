@@ -5,10 +5,23 @@ A film emulsion simulator for camera RAW files, built around the idea that
 sensitivity, stack position, grain populations, response, dye, couplers) is an
 editable object, and presets are plain JSON with inheritance.
 
-**Status: Phase 1.** Presets, validation, CLI, and a GUI with a deliberately
-trivial **placeholder renderer**. There is no film physics yet. See
-[`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the full plan and
-[`docs/decisions.md`](docs/decisions.md) for decisions made so far.
+**Status: Phase 2 (initial B&W pipeline).** Presets, validation, CLI and the
+editor GUI from Phase 1, plus a physical **B&W film simulation**:
+
+- spectral exposure from linear RAW;
+- Boolean-model silver grain from log-normal populations with a Poisson
+  hit threshold, rendered analytically (preview) or by Monte Carlo (every
+  grain);
+- development: time, contrast, fog, solvent, exhaustion and DIR adjacency
+  effects, reversal;
+- a scanner that inverts through the stock's own curve;
+- a calibration harness.
+
+Colour stocks, paper and print output still use the **placeholder
+renderer** (red badge) until Phases 3–4. See
+[`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
+[`docs/decisions.md`](docs/decisions.md) for the decisions and open
+questions.
 
 ## Setup (Windows, Anaconda Python 3.11+)
 
@@ -27,6 +40,8 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim validate presets\*\*.json
 .venv\Scripts\filmsim resolve presets\stocks\impossible-no-yellow-filter.json --provenance
 .venv\Scripts\filmsim schema export          # regenerate schemas/
+.venv\Scripts\filmsim render session-bw-example -o out.png [--input photo.ARW] [--scale 0.5] [--grain monte_carlo]
+.venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
 ```
@@ -37,7 +52,9 @@ old for newer wheels (see `docs/decisions.md`).
 src/filmsim/
   schema/    resolved models with field metadata, generated partial models, JSON Schema export
   presets/   JSON(C) I/O, id-paths, inheritance + provenance, validation, library, session, stock ops
-  render/    Renderer protocol, PlaceholderRenderer, analytic curve estimate
+  sim/       film engine: colorimetry, spectral upsampling, exposure, grain (analytic + numba
+             Monte Carlo), development, scanner, denoise, target fitting, calibration harness
+  render/    Renderer protocol, PhysicalRenderer (B&W), PlaceholderRenderer, analytic curve estimate
   io/        RAW (rawpy, half size, linear) / TIFF / PNG loading
   gui/       document (undo stack, edit targets), panels, widgets
   cli.py
@@ -57,7 +74,13 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Inspector (right):** Input · Stock · Development · Output · Render.
   - Inherited values are dimmed and italic. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.
-  - Fields the placeholder ignores carry **⊘ no preview**.
+  - Fields that no renderer uses yet carry **⊘ no preview**.
+- **Preview:** B&W film stocks (all layers forming silver) with scan output
+  render through the simulation (neutral badge: grain mode and film µm per
+  pixel). Everything else shows the red **PLACEHOLDER RENDER** badge and the
+  reason. Try the `session-bw-example` session. Monte Carlo grain
+  (Render tab) is slow on the CPU and needs a preview scale of about 0.5 or
+  more to resolve fine grain.
 - **Toolbar → "Edits … go to":** *Session overrides* (default) leaves preset
   files untouched. Use *Presets → Save overrides as new preset…* to turn the
   overrides into a child preset. *The preset file* edits the preset itself;

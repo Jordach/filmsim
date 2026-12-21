@@ -14,10 +14,13 @@ characteristic curve, which the model knows exactly:
 * Mask removal: ``auto`` uses the modelled base + fog density (D-min).
   ``manual`` uses ``−log10(base_rgb)`` per channel.
 * **Invert** maps density back to scene exposure through the curve's average
-  gradient: ``L = (D − D_mid) / |γ̄|`` and ``y = 0.18 · 10^±L``.  ``D_mid`` is
+  gradient: ``L = (D − D_mid) / |γ̄|`` and ``y = 0.18 · 10^L``.  ``D_mid`` is
   the density of a correctly metered mid-grey at the box speed, so push,
   exposure offset and the curve's toe and shoulder all show, as with a fixed
-  lab scan.  A display shoulder then maps ``y`` for the screen.
+  lab scan.  The black point is clear film: ``y`` is rescaled so that D-min
+  (after mask removal) maps to 0 and mid-grey stays at 0.18, as a scanner's
+  levels or a print's D-max would place it.  A display shoulder then maps
+  ``y`` for the screen.
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
@@ -90,8 +93,12 @@ def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hi
         if sc.auto_balance:
             mean = lg.reshape(-1, 3).mean(axis=0)
             lg = lg - (mean - mean.mean())[None, None, :]
-        lin = display_shoulder(0.18 * 10.0 ** np.clip(lg, -8, 8))
-        lin = lin / display_shoulder(np.float32(0.18)) * 0.18
+        y = 0.18 * 10.0 ** np.clip(lg, -8, 8)
+        # black point: clear film (base + fog, or the manual base) is black, mid-grey stays 0.18
+        y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g)
+        if y_black < 0.9 * 0.18:
+            y = 0.18 * (y - y_black) / (0.18 - y_black)
+        lin = display_shoulder(y) / display_shoulder(np.float32(0.18)) * 0.18
     else:
         lin = 10.0 ** -(d - ref.d_clear)
         if sc.auto_balance:
