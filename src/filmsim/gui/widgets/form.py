@@ -48,7 +48,7 @@ class PreciseSpinBox(QDoubleSpinBox):
     QDoubleSpinBox rounds every value to its ``decimals()``, so a quantum
     efficiency of 0.0000552 shown with 3 decimals became 0 and the next edit
     wrote 0 back.  This keeps 12 decimals internally and displays up to 6
-    significant digits.
+    significant digits.  Out-of-range entries clamp to the nearest limit.
     """
 
     SIG = 6
@@ -69,9 +69,10 @@ class PreciseSpinBox(QDoubleSpinBox):
 
     def valueFromText(self, text: str) -> float:  # noqa: N802
         try:
-            return float(text.strip().replace(",", "."))
+            v = float(text.strip().replace(",", "."))
         except ValueError:
             return self.value()
+        return min(max(v, self.minimum()), self.maximum())  # clamp to the nearest limit
 
     def validate(self, text: str, pos: int):  # noqa: D401
         from PySide6.QtGui import QValidator
@@ -82,8 +83,9 @@ class PreciseSpinBox(QDoubleSpinBox):
         except ValueError:
             ok = t in ("", "-", "+", ".", "-.", "+.") or t.lower().endswith(("e", "e-", "e+"))
             return (QValidator.State.Intermediate if ok else QValidator.State.Invalid, text, pos)
-        state = QValidator.State.Acceptable if self.minimum() <= v <= self.maximum() else QValidator.State.Intermediate
-        return (state, text, pos)
+        if v != v:  # NaN
+            return (QValidator.State.Invalid, text, pos)
+        return (QValidator.State.Acceptable, text, pos)  # out-of-range values are clamped on commit
 
 
 def _strip_optional(ann: Any) -> tuple[Any, bool]:

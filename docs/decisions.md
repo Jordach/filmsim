@@ -168,12 +168,14 @@ open questions for the user.
 
 - **Hard limits** (validation errors; spinbox range) and **soft limits**
   (slider span) were tightened to sane ranges on every spectral, grain,
-  development, scan and input scalar. Examples: band peak 300–900 nm (slider
-  380–780), band FWHM 5–400 nm (5 nm = the default grid step; narrower bands
-  can't be represented on the grid), gain ≤ 10, diameter 0.01–10 µm,
+  development, scan and input scalar. Examples: band peak and filter-edge cut
+  380–780 nm (the spectral grid; a peak outside it would put most of the band
+  off-grid), band FWHM 5–400 nm (5 nm = the grid step, 400 nm = the grid span), gain ≤ 10, diameter 0.01–10 µm,
   log σ ≤ 1.5, push ±6 stops, exposure offset ±12 EV. All built-in presets
   are inside the limits.
 - **`PreciseSpinBox`**: Qt's double spin box rounds values to its decimals,
   so the calibrated QE 0.0000552 displayed as 0, and an edit wrote 0 back. The
   forms, the population table and the band table now keep full precision and
-  show up to 6 significant digits.
+  show up to 6 significant digits. A typed value outside the limits is
+  clamped to the nearest limit. Qt's default silently reverted it, which
+  looked like the limit wasn't applied.

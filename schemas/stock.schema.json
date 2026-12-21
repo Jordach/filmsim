@@ -4,9 +4,9 @@
       "additionalProperties": false,
       "properties": {
         "peak_nm": {
-          "description": "Band centre wavelength.",
-          "maximum": 900,
-          "minimum": 300,
+          "description": "Band centre wavelength, within the spectral grid (380–780 nm).",
+          "maximum": 780,
+          "minimum": 380,
           "soft_max": 780,
           "soft_min": 380,
           "step": 1,
@@ -15,7 +15,7 @@
           "unit": "nm"
         },
         "fwhm_nm": {
-          "description": "Full width at half maximum.",
+          "description": "Full width at half maximum: at least the grid step (5 nm), at most the grid span (400 nm).",
           "maximum": 400,
           "minimum": 5,
           "soft_max": 200,
@@ -201,8 +201,8 @@
         "cut_nm": {
           "anyOf": [
             {
-              "maximum": 900,
-              "minimum": 300,
+              "maximum": 780,
+              "minimum": 380,
               "type": "number"
             },
             {
@@ -210,7 +210,7 @@
             }
           ],
           "default": null,
-          "description": "50% transmittance wavelength.",
+          "description": "50% transmittance wavelength, within the spectral grid (380–780 nm).",
           "soft_max": 780,
           "soft_min": 380,
           "step": 1,

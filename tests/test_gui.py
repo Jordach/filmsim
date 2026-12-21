@@ -371,3 +371,29 @@ def test_population_table_shows_tiny_quantum_efficiency(win):
     assert tables
     vals = [sp.value() for t in tables for sp in t.findChildren(PreciseSpinBox)]
     assert any(0 < v < 1e-4 for v in vals)
+
+
+def test_band_table_clamps_peak_and_fwhm(win, qtbot):
+    """Typing out-of-range band values clamps them to the schema limits."""
+    from PySide6.QtCore import Qt
+
+    from filmsim.gui.widgets.spectral_editor import SpectralCurveEditor
+
+    win.stock_panel.select_layer("green")
+    eds = [e for e in win.stock_panel.findChildren(SpectralCurveEditor) if e.band_table.rowCount() > 0]
+    assert eds
+    ed = eds[0]
+
+    def type_into(col: int, text: str) -> float:
+        w = ed.band_table.cellWidget(0, col)
+        w.lineEdit().selectAll()
+        qtbot.keyClicks(w, text)
+        qtbot.keyClick(w, Qt.Key.Key_Return)
+        return ed._read_bands()[0][("peak_nm", "fwhm_nm", "gain")[col]]
+
+    assert type_into(0, "1200") == 780
+    assert type_into(0, "250") == 380
+    assert type_into(1, "1") == 5
+    assert type_into(1, "900") == 400
+    assert type_into(2, "50") == 10
+    assert type_into(0, "612") == 612

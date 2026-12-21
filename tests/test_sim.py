@@ -312,6 +312,9 @@ def test_cli_render_and_calibrate(tmp_path, capsys):
 @pytest.mark.parametrize("band", [
     {"peak_nm": 545, "fwhm_nm": 1, "gain": 1},  # narrower than the spectral grid step
     {"peak_nm": 1200, "fwhm_nm": 40, "gain": 1},
+    {"peak_nm": 850, "fwhm_nm": 40, "gain": 1},  # outside the 380–780 nm grid
+    {"peak_nm": 350, "fwhm_nm": 40, "gain": 1},
+    {"peak_nm": 545, "fwhm_nm": 500, "gain": 1},  # wider than the grid span
     {"peak_nm": 545, "fwhm_nm": 40, "gain": 50},
 ])
 def test_spectral_band_limits(band):
@@ -322,3 +325,14 @@ def test_spectral_band_limits(band):
     with pytest.raises(ValidationError):
         Band.model_validate(band)
     Band.model_validate({"peak_nm": 780, "fwhm_nm": 5, "gain": 1})  # edges are allowed
+    Band.model_validate({"peak_nm": 380, "fwhm_nm": 400, "gain": 1})
+
+
+@pytest.mark.parametrize("cut", [300, 379, 781, 900])
+def test_filter_edge_cut_within_grid(cut):
+    from pydantic import ValidationError
+
+    from filmsim.schema.models import EdgeCurve
+
+    with pytest.raises(ValidationError):
+        EdgeCurve.model_validate({"cut_nm": cut})

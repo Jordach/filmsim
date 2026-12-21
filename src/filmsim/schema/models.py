@@ -35,8 +35,10 @@ def _notes() -> Any:
 
 
 class Band(Base):
-    peak_nm: float = F(..., unit="nm", ge=300, le=900, soft=(380, 780), step=1, desc="Band centre wavelength.")
-    fwhm_nm: float = F(..., unit="nm", ge=5, le=400, soft=(10, 200), step=1, desc="Full width at half maximum.")
+    peak_nm: float = F(..., unit="nm", ge=380, le=780, soft=(380, 780), step=1,
+                       desc="Band centre wavelength, within the spectral grid (380–780 nm).")
+    fwhm_nm: float = F(..., unit="nm", ge=5, le=400, soft=(10, 200), step=1,
+                       desc="Full width at half maximum: at least the grid step (5 nm), at most the grid span (400 nm).")
     gain: float = F(1.0, ge=0, le=10, soft=(0, 2), step=0.01, desc="Peak height of this band.")
 
 
@@ -60,7 +62,8 @@ class FileCurve(Base):
 
 class EdgeCurve(Base):
     model: Literal["edge"] = "edge"
-    cut_nm: float = F(..., unit="nm", ge=300, le=900, soft=(380, 780), step=1, desc="50% transmittance wavelength.")
+    cut_nm: float = F(..., unit="nm", ge=380, le=780, soft=(380, 780), step=1,
+                      desc="50% transmittance wavelength, within the spectral grid (380–780 nm).")
     slope_nm: float = F(10, unit="nm", ge=1, le=200, soft=(2, 80), step=1, desc="10–90% transition width.")
     pass_: Literal["above", "below"] = F("above", alias="pass", desc="Which side of the edge passes light.")
 
