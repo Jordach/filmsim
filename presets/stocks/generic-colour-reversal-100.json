@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "generic-colour-reversal-100",
+  "name": "Generic colour reversal 100",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. The green layer uses a target response curve (density falls with exposure).",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "colour_reversal",
+  "box_iso": 100,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.03,
+    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "halation": { "mode": "derived", "back_reflectance": 0.03 }
+  },
+  "layers": [
+    {
+      "id": "blue",
+      "role": "emulsion",
+      "label": "Blue-sensitive, forms yellow dye",
+      "thickness_um": 3.5,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": []
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.7,
+            "log_sigma": 0.25,
+            "per_um2": 4.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.35,
+            "log_sigma": 0.2,
+            "per_um2": 14.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "yellow",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 445, "fwhm_nm": 65, "gain": 1.0 }
+          ]
+        },
+        "max_density": 3.2,
+        "cloud_radius_um": 2.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    },
+    {
+      "id": "yellow_filter",
+      "role": "filter",
+      "label": "Yellow filter",
+      "thickness_um": 1.0,
+      "transmittance": { "model": "edge", "cut_nm": 505, "slope_nm": 12, "pass": "above" },
+      "removed_in_processing": true
+    },
+    {
+      "id": "green",
+      "role": "emulsion",
+      "label": "Green-sensitive, forms magenta dye",
+      "thickness_um": 4.0,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 545, "fwhm_nm": 55, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.75,
+            "log_sigma": 0.25,
+            "per_um2": 3.5,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.38,
+            "log_sigma": 0.2,
+            "per_um2": 13.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": {
+        "mode": "target",
+        "points": [
+          [-2.6, 3.3],
+          [-2.0, 3.0],
+          [-1.5, 2.2],
+          [-1.0, 1.2],
+          [-0.5, 0.45],
+          [0.0, 0.18]
+        ]
+      },
+      "dye": {
+        "forms": "magenta",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 545, "fwhm_nm": 75, "gain": 1.0 }
+          ]
+        },
+        "max_density": 3.3,
+        "cloud_radius_um": 2.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    },
+    {
+      "id": "red",
+      "role": "emulsion",
+      "label": "Red-sensitive, forms cyan dye",
+      "thickness_um": 4.0,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 640, "fwhm_nm": 50, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.75,
+            "log_sigma": 0.25,
+            "per_um2": 3.6,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.38,
+            "log_sigma": 0.2,
+            "per_um2": 13.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "cyan",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 665, "fwhm_nm": 100, "gain": 1.0 }
+          ]
+        },
+        "max_density": 3.3,
+        "cloud_radius_um": 2.5,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": [
+      { "from": "green", "to": "red", "strength": 0.12, "spread_um": 10 },
+      { "from": "red", "to": "green", "strength": 0.1, "spread_um": 10 }
+    ]
+  }
+}

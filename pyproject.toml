@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "filmsim"
+version = "0.1.0"
+description = "Film emulsion simulator for camera RAW files (Phase 1: presets + GUI, placeholder render)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.7,<3",
+  # PySide6 >= 6.10 needs a newer MSVC runtime than Anaconda's python ships
+  # (DLL load failure on Windows). Raise this cap once the base runtime is updated.
+  "PySide6-Essentials>=6.8,<6.10",
+  "pyqtgraph>=0.13.7",
+  "rawpy>=0.21",
+  "numpy>=1.26",
+  "platformdirs>=4",
+  "pillow>=10",
+  "tifffile>=2024.1.1",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.5", "pytest>=8", "pytest-qt>=4.4"]
+
+[project.scripts]
+filmsim = "filmsim.cli:main"
+
+[project.gui-scripts]
+filmsim-gui = "filmsim.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+filmsim = ["data/*.csv"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"

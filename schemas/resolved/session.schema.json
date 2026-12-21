@@ -1,0 +1,338 @@
+{
+  "$defs": {
+    "Film": {
+      "additionalProperties": false,
+      "properties": {
+        "stock": {
+          "description": "Stock preset id.",
+          "title": "Stock",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/FilmFormat"
+        },
+        "development": {
+          "description": "Development preset id.",
+          "title": "Development",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stock",
+        "development"
+      ],
+      "title": "Film",
+      "type": "object"
+    },
+    "FilmFormat": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "default": "135",
+          "description": "Format name.",
+          "preview": false,
+          "title": "Label",
+          "type": "string"
+        },
+        "width_mm": {
+          "default": 36,
+          "exclusiveMinimum": 0,
+          "preview": false,
+          "soft_max": 254,
+          "soft_min": 8,
+          "step": 1,
+          "title": "Width Mm",
+          "type": "number",
+          "unit": "mm"
+        },
+        "height_mm": {
+          "default": 24,
+          "exclusiveMinimum": 0,
+          "preview": false,
+          "soft_max": 254,
+          "soft_min": 8,
+          "step": 1,
+          "title": "Height Mm",
+          "type": "number",
+          "unit": "mm"
+        }
+      },
+      "title": "FilmFormat",
+      "type": "object"
+    },
+    "Highlights": {
+      "additionalProperties": false,
+      "properties": {
+        "reconstruction": {
+          "default": "none",
+          "description": "Clipped-highlight reconstruction.",
+          "enum": [
+            "none",
+            "inpaint",
+            "extend"
+          ],
+          "preview": false,
+          "title": "Reconstruction",
+          "type": "string"
+        }
+      },
+      "title": "Highlights",
+      "type": "object"
+    },
+    "Input": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RAW (or TIFF/PNG) file.",
+          "title": "Path"
+        },
+        "exposure_offset_ev": {
+          "default": 0.0,
+          "description": "Exposure offset applied to the linear RAW.",
+          "soft_max": 5,
+          "soft_min": -5,
+          "step": 0.1,
+          "title": "Exposure Offset Ev",
+          "type": "number",
+          "unit": "EV"
+        },
+        "white_balance": {
+          "default": "none",
+          "description": "none: film sees scene light; as_shot/custom act as a conversion filter.",
+          "enum": [
+            "none",
+            "as_shot",
+            "custom"
+          ],
+          "title": "White Balance",
+          "type": "string"
+        },
+        "custom_wb": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RGB multipliers for white_balance = custom.",
+          "title": "Custom Wb"
+        },
+        "noise": {
+          "$ref": "#/$defs/Noise"
+        },
+        "highlights": {
+          "$ref": "#/$defs/Highlights"
+        },
+        "camera_spectral_sensitivity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured camera SSF CSV.",
+          "preview": false,
+          "title": "Camera Spectral Sensitivity"
+        },
+        "spectral_upsampling": {
+          "default": "placeholder",
+          "description": "RGB → spectrum method.",
+          "enum": [
+            "placeholder",
+            "smits",
+            "jakob_hanika",
+            "camera_ssf"
+          ],
+          "preview": false,
+          "title": "Spectral Upsampling",
+          "type": "string"
+        }
+      },
+      "title": "Input",
+      "type": "object"
+    },
+    "Noise": {
+      "additionalProperties": false,
+      "properties": {
+        "denoise_strength": {
+          "default": 0.25,
+          "description": "0 = RAW as captured, 1 = fully denoised (grain re-creates shot noise).",
+          "maximum": 1,
+          "minimum": 0,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Denoise Strength",
+          "type": "number"
+        }
+      },
+      "title": "Noise",
+      "type": "object"
+    },
+    "Overrides": {
+      "additionalProperties": false,
+      "properties": {
+        "stock": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Partial stock merged over the referenced stock.",
+          "title": "Stock",
+          "type": "object"
+        },
+        "development": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Partial development merged over the referenced development.",
+          "title": "Development",
+          "type": "object"
+        },
+        "output": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Partial output merged over the referenced output.",
+          "title": "Output",
+          "type": "object"
+        }
+      },
+      "title": "Overrides",
+      "type": "object"
+    },
+    "Render": {
+      "additionalProperties": false,
+      "properties": {
+        "preview_scale": {
+          "default": 0.25,
+          "description": "Preview size relative to the half-size RAW.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "soft_max": 1,
+          "soft_min": 0.05,
+          "step": 0.05,
+          "title": "Preview Scale",
+          "type": "number"
+        },
+        "grain": {
+          "default": "analytic_preview",
+          "description": "Grain renderer.",
+          "enum": [
+            "analytic_preview",
+            "monte_carlo"
+          ],
+          "preview": false,
+          "title": "Grain",
+          "type": "string"
+        },
+        "seed": {
+          "default": 1234,
+          "description": "Grain seed: same seed, same grain.",
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "Render",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "session",
+      "default": "session",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "default": "",
+      "preview": false,
+      "title": "Name",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes",
+      "type": "string"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "input": {
+      "$ref": "#/$defs/Input"
+    },
+    "film": {
+      "$ref": "#/$defs/Film"
+    },
+    "output": {
+      "description": "Output preset id.",
+      "title": "Output",
+      "type": "string"
+    },
+    "overrides": {
+      "$ref": "#/$defs/Overrides"
+    },
+    "render": {
+      "$ref": "#/$defs/Render"
+    }
+  },
+  "required": [
+    "id",
+    "film",
+    "output"
+  ],
+  "title": "filmsim resolved session",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -1,0 +1,525 @@
+{
+  "$defs": {
+    "PartialFilm": {
+      "additionalProperties": false,
+      "properties": {
+        "stock": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stock preset id.",
+          "title": "Stock"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialFilmFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "development": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Development preset id.",
+          "title": "Development"
+        }
+      },
+      "title": "PartialFilm",
+      "type": "object"
+    },
+    "PartialFilmFormat": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Format name.",
+          "preview": false,
+          "title": "Label"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false,
+          "soft_max": 254,
+          "soft_min": 8,
+          "step": 1,
+          "title": "Width Mm",
+          "unit": "mm"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false,
+          "soft_max": 254,
+          "soft_min": 8,
+          "step": 1,
+          "title": "Height Mm",
+          "unit": "mm"
+        }
+      },
+      "title": "PartialFilmFormat",
+      "type": "object"
+    },
+    "PartialHighlights": {
+      "additionalProperties": false,
+      "properties": {
+        "reconstruction": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "inpaint",
+                "extend"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Clipped-highlight reconstruction.",
+          "preview": false,
+          "title": "Reconstruction"
+        }
+      },
+      "title": "PartialHighlights",
+      "type": "object"
+    },
+    "PartialInput": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RAW (or TIFF/PNG) file.",
+          "title": "Path"
+        },
+        "exposure_offset_ev": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exposure offset applied to the linear RAW.",
+          "soft_max": 5,
+          "soft_min": -5,
+          "step": 0.1,
+          "title": "Exposure Offset Ev",
+          "unit": "EV"
+        },
+        "white_balance": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "as_shot",
+                "custom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "none: film sees scene light; as_shot/custom act as a conversion filter.",
+          "title": "White Balance"
+        },
+        "custom_wb": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RGB multipliers for white_balance = custom.",
+          "title": "Custom Wb"
+        },
+        "noise": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialNoise"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialHighlights"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera_spectral_sensitivity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured camera SSF CSV.",
+          "preview": false,
+          "title": "Camera Spectral Sensitivity"
+        },
+        "spectral_upsampling": {
+          "anyOf": [
+            {
+              "enum": [
+                "placeholder",
+                "smits",
+                "jakob_hanika",
+                "camera_ssf"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RGB → spectrum method.",
+          "preview": false,
+          "title": "Spectral Upsampling"
+        }
+      },
+      "title": "PartialInput",
+      "type": "object"
+    },
+    "PartialNoise": {
+      "additionalProperties": false,
+      "properties": {
+        "denoise_strength": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0 = RAW as captured, 1 = fully denoised (grain re-creates shot noise).",
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Denoise Strength"
+        }
+      },
+      "title": "PartialNoise",
+      "type": "object"
+    },
+    "PartialOverrides": {
+      "additionalProperties": false,
+      "properties": {
+        "stock": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partial stock merged over the referenced stock.",
+          "title": "Stock"
+        },
+        "development": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partial development merged over the referenced development.",
+          "title": "Development"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Partial output merged over the referenced output.",
+          "title": "Output"
+        }
+      },
+      "title": "PartialOverrides",
+      "type": "object"
+    },
+    "PartialRender": {
+      "additionalProperties": false,
+      "properties": {
+        "preview_scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Preview size relative to the half-size RAW.",
+          "soft_max": 1,
+          "soft_min": 0.05,
+          "step": 0.05,
+          "title": "Preview Scale"
+        },
+        "grain": {
+          "anyOf": [
+            {
+              "enum": [
+                "analytic_preview",
+                "monte_carlo"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Grain renderer.",
+          "preview": false,
+          "title": "Grain"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Grain seed: same seed, same grain.",
+          "title": "Seed"
+        }
+      },
+      "title": "PartialRender",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "session",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Name"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "input": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "film": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialFilm"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "output": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Output preset id.",
+      "title": "Output"
+    },
+    "overrides": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialOverrides"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "render": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialRender"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "id"
+  ],
+  "title": "filmsim session preset file",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A session preset as stored on disk: every field optional except the envelope; omitted keys inherit from 'inherits'."
+}

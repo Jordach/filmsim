@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "bw-standard",
+  "name": "B&W standard",
+  "notes": "",
+  "inherits": null,
+  "process": "B&W",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

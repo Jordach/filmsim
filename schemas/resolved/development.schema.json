@@ -1,0 +1,234 @@
+{
+  "$defs": {
+    "Developer": {
+      "additionalProperties": false,
+      "properties": {
+        "exhaustion": {
+          "default": 0.2,
+          "description": "Local developer exhaustion (adjacency effects).",
+          "maximum": 1,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Exhaustion",
+          "type": "number"
+        },
+        "exhaustion_spread_um": {
+          "default": 40,
+          "description": "Spread of exhaustion.",
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 1,
+          "title": "Exhaustion Spread Um",
+          "type": "number",
+          "unit": "µm"
+        },
+        "solvent_action": {
+          "default": 0.0,
+          "description": "Silver-halide solvent action (finer grain).",
+          "maximum": 1,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Solvent Action",
+          "type": "number"
+        }
+      },
+      "title": "Developer",
+      "type": "object"
+    },
+    "LayerOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "contrast_scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-layer contrast multiplier.",
+          "soft_max": 2,
+          "soft_min": 0.5,
+          "step": 0.01,
+          "title": "Contrast Scale"
+        },
+        "fog_scale": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-layer fog multiplier.",
+          "soft_max": 4,
+          "soft_min": 0,
+          "step": 0.05,
+          "title": "Fog Scale"
+        },
+        "time_scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-layer development time multiplier.",
+          "soft_max": 2,
+          "soft_min": 0.5,
+          "step": 0.01,
+          "title": "Time Scale"
+        }
+      },
+      "title": "LayerOverride",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "development",
+      "default": "development",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "default": "",
+      "preview": false,
+      "title": "Name",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes",
+      "type": "string"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "process": {
+      "default": "C-41",
+      "description": "Free process label (C-41, E-6, ECN-2, RA-4, B&W…).",
+      "preview": false,
+      "title": "Process",
+      "type": "string"
+    },
+    "push_pull_stops": {
+      "default": 0,
+      "description": "Push (+) or pull (−) processing.",
+      "soft_max": 3,
+      "soft_min": -3,
+      "step": 0.5,
+      "title": "Push Pull Stops",
+      "type": "number",
+      "unit": "stops"
+    },
+    "time_scale": {
+      "default": 1.0,
+      "description": "Development time multiplier.",
+      "exclusiveMinimum": 0,
+      "soft_max": 2,
+      "soft_min": 0.5,
+      "step": 0.01,
+      "title": "Time Scale",
+      "type": "number"
+    },
+    "contrast_scale": {
+      "default": 1.0,
+      "description": "Overall contrast multiplier.",
+      "exclusiveMinimum": 0,
+      "soft_max": 2,
+      "soft_min": 0.5,
+      "step": 0.01,
+      "title": "Contrast Scale",
+      "type": "number"
+    },
+    "fog_scale": {
+      "default": 1.0,
+      "description": "Fog multiplier.",
+      "minimum": 0,
+      "soft_max": 4,
+      "soft_min": 0,
+      "step": 0.05,
+      "title": "Fog Scale",
+      "type": "number"
+    },
+    "dir_scale": {
+      "default": 1.0,
+      "description": "Multiplier on all DIR coupler strengths.",
+      "minimum": 0,
+      "soft_max": 3,
+      "soft_min": 0,
+      "step": 0.05,
+      "title": "Dir Scale",
+      "type": "number"
+    },
+    "developer": {
+      "$ref": "#/$defs/Developer"
+    },
+    "reversal": {
+      "default": false,
+      "description": "Reversal processing (first developer + colour developer).",
+      "title": "Reversal",
+      "type": "boolean"
+    },
+    "layer_overrides": {
+      "additionalProperties": {
+        "$ref": "#/$defs/LayerOverride"
+      },
+      "default": {},
+      "description": "Per-layer overrides keyed by stock layer id.",
+      "title": "Layer Overrides",
+      "type": "object"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "filmsim resolved development",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

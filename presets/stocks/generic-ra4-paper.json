@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "generic-ra4-paper",
+  "name": "Generic RA-4 colour paper",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. Silver-chloride emulsions: the red and green layers have little native blue response, so no yellow filter is needed. The cyan dye density is read from curves/generic-cyan-dye.csv.",
+  "inherits": null,
+  "kind": "paper",
+  "process_type": "colour_paper",
+  "box_iso": 100,
+  "base": {
+    "material": "rc_paper",
+    "thickness_um": 220,
+    "base_density": 0.04,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.85 }
+  },
+  "layers": [
+    {
+      "id": "red",
+      "role": "emulsion",
+      "label": "Red-sensitive, forms cyan dye",
+      "thickness_um": 2.0,
+      "sensitivity": {
+        "native_blue": 0.05,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 690, "fwhm_nm": 40, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "main",
+            "mean_diameter_um": 0.35,
+            "log_sigma": 0.15,
+            "per_um2": 12.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "cyan",
+        "spectral_density": { "model": "file", "path": "curves/generic-cyan-dye.csv", "column": "density" },
+        "max_density": 2.4,
+        "cloud_radius_um": 1.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    },
+    { "id": "uv_interlayer", "role": "interlayer", "label": "Interlayer", "thickness_um": 1.0 },
+    {
+      "id": "green",
+      "role": "emulsion",
+      "label": "Green-sensitive, forms magenta dye",
+      "thickness_um": 2.0,
+      "sensitivity": {
+        "native_blue": 0.05,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 545, "fwhm_nm": 35, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "main",
+            "mean_diameter_um": 0.35,
+            "log_sigma": 0.15,
+            "per_um2": 12.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "magenta",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 545, "fwhm_nm": 70, "gain": 1.0 }
+          ]
+        },
+        "max_density": 2.4,
+        "cloud_radius_um": 1.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    },
+    {
+      "id": "blue",
+      "role": "emulsion",
+      "label": "Blue-sensitive, forms yellow dye",
+      "thickness_um": 2.0,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 470, "fwhm_nm": 30, "gain": 0.5 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "main",
+            "mean_diameter_um": 0.45,
+            "log_sigma": 0.15,
+            "per_um2": 10.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "yellow",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 440, "fwhm_nm": 60, "gain": 1.0 }
+          ]
+        },
+        "max_density": 2.2,
+        "cloud_radius_um": 1.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

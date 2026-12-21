@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "generic-vc-bw-paper",
+  "name": "Generic variable-contrast B&W paper",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. One mixed emulsion layer, two populations: a blue-only, narrow-spread population (high contrast) and a green-sensitised, wide-spread population (low contrast). Contrast is chosen by enlarger filtration (yellow = soft, magenta = hard).",
+  "inherits": null,
+  "kind": "paper",
+  "process_type": "bw_paper",
+  "box_iso": 50,
+  "base": {
+    "material": "fibre_paper",
+    "thickness_um": 250,
+    "base_density": 0.05,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.85 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Mixed VC emulsion",
+      "thickness_um": 6.0,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 540, "fwhm_nm": 50, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "hard",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.12,
+            "per_um2": 8.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4,
+            "sensitivity": {
+              "native_blue": 1.0,
+              "sensitised": {
+                "model": "bands",
+                "bands": []
+              }
+            }
+          },
+          {
+            "id": "soft",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.45,
+            "per_um2": 8.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4,
+            "sensitivity": {
+              "native_blue": 1.0,
+              "sensitised": {
+                "model": "bands",
+                "bands": [
+                  { "peak_nm": 540, "fwhm_nm": 50, "gain": 1.0 }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.1,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

@@ -1,0 +1,478 @@
+"""Resolved (complete, fully validated) preset models.
+
+Files on disk are *partial* (see ``partial.py``); the resolver merges an
+inheritance chain into a plain dict which is then validated against these
+models.  The renderer only ever sees instances of these classes.
+
+Units follow brief §4.2: nm, µm, grains/µm², log10 density, log10 H (lux·s),
+cycles/mm.  Field order here is the key order used when saving.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .fields import F
+
+SCHEMA_VERSION = 1
+ID_PATTERN = r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+PRESET_ID_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+
+
+class Base(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+def _notes() -> Any:
+    return F("", desc="Free-text notes (JSON has no comments).", preview=False)
+
+
+# --------------------------------------------------------------------------
+# Spectral curves (§4.3)
+# --------------------------------------------------------------------------
+
+
+class Band(Base):
+    peak_nm: float = F(..., unit="nm", gt=0, soft=(350, 750), step=1, desc="Band centre wavelength.")
+    fwhm_nm: float = F(..., unit="nm", gt=0, soft=(5, 200), step=1, desc="Full width at half maximum.")
+    gain: float = F(1.0, ge=0, soft=(0, 2), step=0.01, desc="Peak height of this band.")
+
+
+class BandsCurve(Base):
+    model: Literal["bands"] = "bands"
+    bands: list[Band] = F([], desc="Sum of Gaussian bands.")
+
+
+class SampledCurve(Base):
+    model: Literal["sampled"] = "sampled"
+    start_nm: float = F(380, unit="nm", desc="Wavelength of the first sample.")
+    step_nm: float = F(5, unit="nm", gt=0, desc="Sample spacing.")
+    values: list[float] = F([], desc="Linear values on the spectral grid.")
+
+
+class FileCurve(Base):
+    model: Literal["file"] = "file"
+    path: str = F(..., desc="CSV path, relative to the preset search root (e.g. curves/x.csv).")
+    column: str = F("value", desc="CSV column holding the values; first column is wavelength_nm.")
+
+
+class EdgeCurve(Base):
+    model: Literal["edge"] = "edge"
+    cut_nm: float = F(..., unit="nm", gt=0, soft=(350, 750), step=1, desc="50% transmittance wavelength.")
+    slope_nm: float = F(10, unit="nm", gt=0, soft=(1, 80), step=1, desc="10–90% transition width.")
+    pass_: Literal["above", "below"] = F("above", alias="pass", desc="Which side of the edge passes light.")
+
+
+class NeutralCurve(Base):
+    model: Literal["neutral"] = "neutral"
+    value: float = F(1.0, ge=0, soft=(0, 2), step=0.01, desc="Flat spectral value.")
+
+
+SpectralCurve = Annotated[
+    BandsCurve | SampledCurve | FileCurve | EdgeCurve | NeutralCurve,
+    Field(discriminator="model"),
+]
+
+
+class Sensitivity(Base):
+    native_blue: float = F(
+        1.0, ge=0, le=1, soft=(0, 1), step=0.01,
+        desc="Scale of the intrinsic silver-halide blue/UV response.",
+    )
+    sensitised: SpectralCurve = F(default_factory=BandsCurve, desc="Dye-sensitised response.")
+
+
+# --------------------------------------------------------------------------
+# Stock (§4.4)
+# --------------------------------------------------------------------------
+
+
+class Population(Base):
+    id: str = F(..., pattern=ID_PATTERN, desc="Population id, unique within the layer.")
+    mean_diameter_um: float = F(
+        ..., unit="µm", gt=0, soft=(0.05, 3), step=0.01,
+        desc="Mean projected grain diameter (log-normal distribution).",
+    )
+    log_sigma: float = F(
+        0.3, ge=0, soft=(0, 1), step=0.01,
+        desc="Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
+        preview=False,
+    )
+    per_um2: float = F(
+        ..., unit="grains/µm²", gt=0, soft=(0.1, 30), step=0.1,
+        desc="Grain density per µm² of film area.",
+    )
+    quantum_efficiency: float = F(
+        0.4, ge=0, le=1, soft=(0, 1), step=0.01,
+        desc="Fraction of incident photons that produce a latent-image hit.", preview=False,
+    )
+    hits_to_develop: int = F(
+        4, ge=0, soft=(1, 12), step=1,
+        desc="Photon hits needed for a grain to become developable.", preview=False,
+    )
+    sensitivity: Sensitivity | None = F(
+        None,
+        desc="Optional per-population spectral sensitivity (null = use the layer's). "
+        "Expresses mixed emulsions such as variable-contrast paper.",
+        preview=False,
+    )
+
+
+class Grain(Base):
+    shape: Literal["cubic", "tabular"] = F("cubic", desc="Crystal habit.", preview=False)
+    aspect_ratio: float | None = F(
+        None, ge=1, soft=(1, 20), step=0.5,
+        desc="Diameter / thickness for tabular grains.", preview=False,
+    )
+    fog_probability: float = F(
+        0.002, ge=0, le=1, soft=(0, 0.05), step=0.001,
+        desc="Probability that an unexposed grain develops.",
+    )
+    populations: list[Population] = F([], desc="Grain size populations (e.g. fast/slow).")
+
+
+class EmergentResponse(Base):
+    mode: Literal["emergent"] = "emergent"
+
+
+class TargetResponse(Base):
+    mode: Literal["target"] = "target"
+    points: list[tuple[float, float]] = F(
+        [], desc="Target characteristic curve as [log10 H, density] pairs, increasing in log H."
+    )
+
+
+Response = Annotated[EmergentResponse | TargetResponse, Field(discriminator="mode")]
+
+
+class MaskingCoupler(Base):
+    spectral_density: SpectralCurve = F(
+        default_factory=BandsCurve, desc="Spectral density of the unreacted coupler.", preview=False
+    )
+    density: float = F(
+        0.3, ge=0, soft=(0, 1), step=0.01, desc="Peak density of the mask.",
+    )
+
+
+class Dye(Base):
+    forms: Literal["yellow", "magenta", "cyan", "silver", "custom"] = F(
+        ..., desc="What this layer forms on development."
+    )
+    spectral_density: SpectralCurve = F(
+        default_factory=BandsCurve, desc="Spectral density of the formed dye.", preview=False
+    )
+    max_density: float = F(2.4, unit="D", ge=0, soft=(0, 4), step=0.05, desc="Maximum density.")
+    cloud_radius_um: float = F(
+        3.0, unit="µm", ge=0, soft=(0, 15), step=0.1,
+        desc="Radius of the dye cloud around a developed grain.", preview=False,
+    )
+    masking_coupler: MaskingCoupler | None = F(None, desc="Coloured masking coupler (orange mask).")
+
+
+class DerivedMTF(Base):
+    mode: Literal["derived"] = "derived"
+
+
+class SampledMTF(Base):
+    mode: Literal["sampled"] = "sampled"
+    points: list[tuple[float, float]] = F(
+        [], desc="[cycles/mm, response] pairs, increasing in frequency."
+    )
+
+
+MTF = Annotated[DerivedMTF | SampledMTF, Field(discriminator="mode")]
+
+
+class EmulsionLayer(Base):
+    id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
+    role: Literal["emulsion"] = "emulsion"
+    label: str = F("", desc="Display label.", preview=False)
+    thickness_um: float = F(5.0, unit="µm", ge=0, soft=(0, 25), step=0.1, desc="Layer thickness.", preview=False)
+    sensitivity: Sensitivity = F(default_factory=Sensitivity)
+    grain: Grain = F(default_factory=Grain)
+    response: Response = F(default_factory=EmergentResponse)
+    dye: Dye
+    mtf: MTF = F(default_factory=DerivedMTF, preview=False)
+
+
+class FilterLayer(Base):
+    id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
+    role: Literal["filter"] = "filter"
+    label: str = F("", desc="Display label.", preview=False)
+    thickness_um: float = F(1.0, unit="µm", ge=0, soft=(0, 10), step=0.1, desc="Layer thickness.", preview=False)
+    transmittance: SpectralCurve = F(default_factory=lambda: NeutralCurve(value=1.0))
+    removed_in_processing: bool = F(True, desc="Filter dye is bleached/washed out in processing.", preview=False)
+
+
+class InterlayerLayer(Base):
+    id: str = F(..., pattern=ID_PATTERN, desc="Layer id, unique within the stock.")
+    role: Literal["interlayer"] = "interlayer"
+    label: str = F("", desc="Display label.", preview=False)
+    thickness_um: float = F(1.0, unit="µm", ge=0, soft=(0, 10), step=0.1, desc="Spacer thickness (depth blur only).", preview=False)
+
+
+Layer = Annotated[EmulsionLayer | FilterLayer | InterlayerLayer, Field(discriminator="role")]
+
+
+class Antihalation(Base):
+    type: Literal["none", "dyed_base", "remjet"] = F("dyed_base", desc="Antihalation method.", preview=False)
+    strength: float = F(0.6, ge=0, le=1, soft=(0, 1), step=0.01, desc="Fraction of back-reflected light absorbed.", preview=False)
+
+
+class DerivedHalation(Base):
+    mode: Literal["derived"] = "derived"
+    back_reflectance: float = F(0.04, ge=0, le=1, soft=(0, 0.2), step=0.005, desc="Reflectance at the back of the base.", preview=False)
+
+
+class ExplicitHalation(Base):
+    mode: Literal["explicit"] = "explicit"
+    strength: float = F(0.05, ge=0, le=1, soft=(0, 0.5), step=0.005, desc="Halation strength.", preview=False)
+    spread_um: float = F(200, unit="µm", ge=0, soft=(0, 1000), step=5, desc="Halation kernel radius.", preview=False)
+
+
+Halation = Annotated[DerivedHalation | ExplicitHalation, Field(discriminator="mode")]
+
+
+class FilmBase(Base):
+    material: str = F("triacetate", desc="Base material.", preview=False)
+    thickness_um: float = F(125, unit="µm", ge=0, soft=(0, 300), step=1, desc="Base thickness.", preview=False)
+    base_density: float = F(0.05, unit="D", ge=0, soft=(0, 0.5), step=0.01, desc="Optical density of the clear base.")
+    antihalation: Antihalation = F(default_factory=Antihalation)
+    halation: Halation = F(default_factory=DerivedHalation)
+
+
+class DirCoupler(Base):
+    from_: str = F(..., alias="from", desc="Layer whose development releases the inhibitor.")
+    to: str = F(..., desc="Layer whose development is inhibited (may equal from).")
+    strength: float = F(0.1, ge=0, soft=(0, 1), step=0.01, desc="Inhibition strength.")
+    spread_um: float = F(10, unit="µm", ge=0, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.", preview=False)
+
+
+class Couplers(Base):
+    dir: list[DirCoupler] = F([], desc="DIR coupler edges (from → to).")
+
+
+class Envelope(Base):
+    schema_version: int = F(SCHEMA_VERSION, ge=1, desc="File format version.", preview=False)
+    id: str = F(..., pattern=PRESET_ID_PATTERN, desc="Unique kebab-case id.", preview=False)
+    name: str = F("", desc="Display name.", preview=False)
+    notes: str = _notes()
+    inherits: str | None = F(None, desc="Parent preset id of the same type.", preview=False)
+
+
+class Stock(Base):
+    schema_version: int = F(SCHEMA_VERSION, ge=1, preview=False)
+    type: Literal["stock"] = "stock"
+    id: str = F(..., pattern=PRESET_ID_PATTERN, preview=False)
+    name: str = F("", preview=False)
+    notes: str = _notes()
+    inherits: str | None = F(None, preview=False)
+    kind: Literal["film", "paper"] = F("film", desc="Film or print paper.", preview=False)
+    process_type: Literal[
+        "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper"
+    ] = F("colour_negative", desc="Process family (decides auto inversion).")
+    box_iso: float = F(400, gt=0, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
+    base: FilmBase = F(default_factory=FilmBase)
+    layers: list[Layer] = F([], desc="Layer stack; index 0 is the top (light enters first).")
+    couplers: Couplers = F(default_factory=Couplers)
+
+
+# --------------------------------------------------------------------------
+# Development (§4.5)
+# --------------------------------------------------------------------------
+
+
+class Developer(Base):
+    exhaustion: float = F(0.2, ge=0, le=1, soft=(0, 1), step=0.01, desc="Local developer exhaustion (adjacency effects).", preview=False)
+    exhaustion_spread_um: float = F(40, unit="µm", ge=0, soft=(0, 200), step=1, desc="Spread of exhaustion.", preview=False)
+    solvent_action: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Silver-halide solvent action (finer grain).", preview=False)
+
+
+class LayerOverride(Base):
+    contrast_scale: float | None = F(None, gt=0, soft=(0.5, 2), step=0.01, desc="Per-layer contrast multiplier.")
+    fog_scale: float | None = F(None, ge=0, soft=(0, 4), step=0.05, desc="Per-layer fog multiplier.")
+    time_scale: float | None = F(None, gt=0, soft=(0.5, 2), step=0.01, desc="Per-layer development time multiplier.")
+
+
+class Development(Base):
+    schema_version: int = F(SCHEMA_VERSION, ge=1, preview=False)
+    type: Literal["development"] = "development"
+    id: str = F(..., pattern=PRESET_ID_PATTERN, preview=False)
+    name: str = F("", preview=False)
+    notes: str = _notes()
+    inherits: str | None = F(None, preview=False)
+    process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).", preview=False)
+    push_pull_stops: float = F(0, unit="stops", soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
+    time_scale: float = F(1.0, gt=0, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
+    contrast_scale: float = F(1.0, gt=0, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier.")
+    fog_scale: float = F(1.0, ge=0, soft=(0, 4), step=0.05, desc="Fog multiplier.")
+    dir_scale: float = F(1.0, ge=0, soft=(0, 3), step=0.05, desc="Multiplier on all DIR coupler strengths.")
+    developer: Developer = F(default_factory=Developer)
+    reversal: bool = F(False, desc="Reversal processing (first developer + colour developer).")
+    layer_overrides: dict[str, LayerOverride] = F({}, desc="Per-layer overrides keyed by stock layer id.")
+
+
+# --------------------------------------------------------------------------
+# Output (§4.6)
+# --------------------------------------------------------------------------
+
+Colourspace = Literal["sRGB", "Display P3", "Adobe RGB", "Rec.2020", "ProPhoto RGB"]
+Illuminant = Literal["A", "tungsten_3200K", "halogen", "D50", "D55", "D65"]
+
+
+class MaskAuto(Base):
+    mode: Literal["auto"] = "auto"
+
+
+class MaskManual(Base):
+    mode: Literal["manual"] = "manual"
+    base_rgb: tuple[float, float, float] = F((0.8, 0.5, 0.3), desc="Scanned film-base RGB to neutralise.", preview=False)
+
+
+MaskRemoval = Annotated[MaskAuto | MaskManual, Field(discriminator="mode")]
+
+
+class ChannelLevels(Base):
+    black: float = F(0.0, soft=(-0.2, 0.5), step=0.005, desc="Black point.")
+    white: float = F(1.0, soft=(0.5, 1.5), step=0.005, desc="White point.")
+    gamma: float = F(1.0, gt=0, soft=(0.3, 3), step=0.01, desc="Gamma.")
+
+
+class Channels(Base):
+    r: ChannelLevels = F(default_factory=ChannelLevels)
+    g: ChannelLevels = F(default_factory=ChannelLevels)
+    b: ChannelLevels = F(default_factory=ChannelLevels)
+
+
+class Sharpen(Base):
+    amount: float = F(0.0, ge=0, soft=(0, 3), step=0.05, desc="Unsharp-mask amount.")
+    radius_px: float = F(1.0, unit="px", gt=0, soft=(0.3, 5), step=0.1, desc="Unsharp-mask radius.")
+
+
+class Scan(Base):
+    invert: Literal["auto", "always", "never"] = F("auto", desc="auto inverts negatives but not reversal stocks.")
+    mask_removal: MaskRemoval = F(default_factory=MaskAuto, preview=False)
+    auto_balance: bool = F(True, desc="Balance channels automatically (grey world in the placeholder).")
+    channels: Channels = F(default_factory=Channels)
+    blur_px: float = F(0.0, unit="px", ge=0, soft=(0, 5), step=0.1, desc="Scanner blur.")
+    sharpen: Sharpen = F(default_factory=Sharpen)
+    output_colourspace: Colourspace = F("sRGB", desc="Output colour space.", preview=False)
+
+
+class CC(Base):
+    c: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
+    m: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
+    y: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
+
+
+class Enlarger(Base):
+    illuminant: Illuminant = F("tungsten_3200K", desc="Enlarger lamp.", preview=False)
+    filtration_cc: CC = F(default_factory=CC)
+    exposure_stops: float = F(0.0, unit="stops", soft=(-3, 3), step=0.1, desc="Print exposure.", preview=False)
+    diffusion: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Diffusion (0 = condenser).", preview=False)
+
+
+class Viewing(Base):
+    illuminant: Illuminant = F("D50", desc="Print viewing light.", preview=False)
+    flare: float = F(0.01, ge=0, le=0.2, soft=(0, 0.1), step=0.001, desc="Viewing flare.", preview=False)
+
+
+class Print(Base):
+    paper_stock: str = F(..., desc="Stock id of kind 'paper'.", preview=False)
+    paper_development: str = F(..., desc="Development id for the paper.", preview=False)
+    enlarger: Enlarger = F(default_factory=Enlarger)
+    viewing: Viewing = F(default_factory=Viewing)
+    output_colourspace: Colourspace = F("sRGB", desc="Output colour space.", preview=False)
+
+
+class Output(Base):
+    schema_version: int = F(SCHEMA_VERSION, ge=1, preview=False)
+    type: Literal["output"] = "output"
+    id: str = F(..., pattern=PRESET_ID_PATTERN, preview=False)
+    name: str = F("", preview=False)
+    notes: str = _notes()
+    inherits: str | None = F(None, preview=False)
+    mode: Literal["scan", "print"] = F("scan", desc="Scan the film, or print it on paper.")
+    scan: Scan | None = F(None)
+    print: Print | None = F(None)
+
+
+# --------------------------------------------------------------------------
+# Session (§4.7)
+# --------------------------------------------------------------------------
+
+
+class Noise(Base):
+    denoise_strength: float = F(
+        0.25, ge=0, le=1, soft=(0, 1), step=0.01,
+        desc="0 = RAW as captured, 1 = fully denoised (grain re-creates shot noise).",
+    )
+
+
+class Highlights(Base):
+    reconstruction: Literal["none", "inpaint", "extend"] = F("none", desc="Clipped-highlight reconstruction.", preview=False)
+
+
+class Input(Base):
+    path: str | None = F(None, desc="RAW (or TIFF/PNG) file.")
+    exposure_offset_ev: float = F(0.0, unit="EV", soft=(-5, 5), step=0.1, desc="Exposure offset applied to the linear RAW.")
+    white_balance: Literal["none", "as_shot", "custom"] = F(
+        "none", desc="none: film sees scene light; as_shot/custom act as a conversion filter."
+    )
+    custom_wb: tuple[float, float, float] | None = F(None, desc="RGB multipliers for white_balance = custom.")
+    noise: Noise = F(default_factory=Noise)
+    highlights: Highlights = F(default_factory=Highlights)
+    camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV.", preview=False)
+    spectral_upsampling: Literal["placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
+        "placeholder", desc="RGB → spectrum method.", preview=False
+    )
+
+
+class FilmFormat(Base):
+    label: str = F("135", desc="Format name.", preview=False)
+    width_mm: float = F(36, unit="mm", gt=0, soft=(8, 254), step=1, preview=False)
+    height_mm: float = F(24, unit="mm", gt=0, soft=(8, 254), step=1, preview=False)
+
+
+class Film(Base):
+    stock: str = F(..., desc="Stock preset id.")
+    format: FilmFormat = F(default_factory=FilmFormat)
+    development: str = F(..., desc="Development preset id.")
+
+
+class Overrides(Base):
+    stock: dict[str, Any] = F({}, desc="Partial stock merged over the referenced stock.")
+    development: dict[str, Any] = F({}, desc="Partial development merged over the referenced development.")
+    output: dict[str, Any] = F({}, desc="Partial output merged over the referenced output.")
+
+
+class Render(Base):
+    preview_scale: float = F(0.25, gt=0, le=1, soft=(0.05, 1), step=0.05, desc="Preview size relative to the half-size RAW.")
+    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Grain renderer.", preview=False)
+    seed: int = F(1234, ge=0, desc="Grain seed: same seed, same grain.")
+
+
+class Session(Base):
+    schema_version: int = F(SCHEMA_VERSION, ge=1, preview=False)
+    type: Literal["session"] = "session"
+    id: str = F(..., pattern=PRESET_ID_PATTERN, preview=False)
+    name: str = F("", preview=False)
+    notes: str = _notes()
+    inherits: str | None = F(None, preview=False)
+    input: Input = F(default_factory=Input)
+    film: Film
+    output: str = F(..., desc="Output preset id.")
+    overrides: Overrides = F(default_factory=Overrides)
+    render: Render = F(default_factory=Render)
+
+
+PRESET_TYPES: dict[str, type[Base]] = {
+    "stock": Stock,
+    "development": Development,
+    "output": Output,
+    "session": Session,
+}
+TYPE_DIRS = {"stock": "stocks", "development": "development", "output": "output", "session": "sessions"}
+ENVELOPE_KEYS = ("schema_version", "type", "id", "name", "notes", "inherits")

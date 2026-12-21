@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "type": "output",
+  "id": "scan-neutral",
+  "name": "Neutral scan",
+  "notes": "",
+  "inherits": null,
+  "mode": "scan",
+  "scan": {
+    "invert": "auto",
+    "mask_removal": { "mode": "auto" },
+    "auto_balance": true,
+    "channels": {
+      "r": { "black": 0.0, "white": 1.0, "gamma": 1.0 },
+      "g": { "black": 0.0, "white": 1.0, "gamma": 1.0 },
+      "b": { "black": 0.0, "white": 1.0, "gamma": 1.0 }
+    },
+    "blur_px": 0.0,
+    "sharpen": { "amount": 0.0, "radius_px": 1.0 },
+    "output_colourspace": "sRGB"
+  },
+  "print": null
+}

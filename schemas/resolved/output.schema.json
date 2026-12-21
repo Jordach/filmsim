@@ -1,0 +1,458 @@
+{
+  "$defs": {
+    "CC": {
+      "additionalProperties": false,
+      "properties": {
+        "c": {
+          "default": 0,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "C",
+          "type": "number",
+          "unit": "CC"
+        },
+        "m": {
+          "default": 0,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "M",
+          "type": "number",
+          "unit": "CC"
+        },
+        "y": {
+          "default": 0,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "Y",
+          "type": "number",
+          "unit": "CC"
+        }
+      },
+      "title": "CC",
+      "type": "object"
+    },
+    "ChannelLevels": {
+      "additionalProperties": false,
+      "properties": {
+        "black": {
+          "default": 0.0,
+          "description": "Black point.",
+          "soft_max": 0.5,
+          "soft_min": -0.2,
+          "step": 0.005,
+          "title": "Black",
+          "type": "number"
+        },
+        "white": {
+          "default": 1.0,
+          "description": "White point.",
+          "soft_max": 1.5,
+          "soft_min": 0.5,
+          "step": 0.005,
+          "title": "White",
+          "type": "number"
+        },
+        "gamma": {
+          "default": 1.0,
+          "description": "Gamma.",
+          "exclusiveMinimum": 0,
+          "soft_max": 3,
+          "soft_min": 0.3,
+          "step": 0.01,
+          "title": "Gamma",
+          "type": "number"
+        }
+      },
+      "title": "ChannelLevels",
+      "type": "object"
+    },
+    "Channels": {
+      "additionalProperties": false,
+      "properties": {
+        "r": {
+          "$ref": "#/$defs/ChannelLevels"
+        },
+        "g": {
+          "$ref": "#/$defs/ChannelLevels"
+        },
+        "b": {
+          "$ref": "#/$defs/ChannelLevels"
+        }
+      },
+      "title": "Channels",
+      "type": "object"
+    },
+    "Enlarger": {
+      "additionalProperties": false,
+      "properties": {
+        "illuminant": {
+          "default": "tungsten_3200K",
+          "description": "Enlarger lamp.",
+          "enum": [
+            "A",
+            "tungsten_3200K",
+            "halogen",
+            "D50",
+            "D55",
+            "D65"
+          ],
+          "preview": false,
+          "title": "Illuminant",
+          "type": "string"
+        },
+        "filtration_cc": {
+          "$ref": "#/$defs/CC"
+        },
+        "exposure_stops": {
+          "default": 0.0,
+          "description": "Print exposure.",
+          "preview": false,
+          "soft_max": 3,
+          "soft_min": -3,
+          "step": 0.1,
+          "title": "Exposure Stops",
+          "type": "number",
+          "unit": "stops"
+        },
+        "diffusion": {
+          "default": 0.0,
+          "description": "Diffusion (0 = condenser).",
+          "maximum": 1,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Diffusion",
+          "type": "number"
+        }
+      },
+      "title": "Enlarger",
+      "type": "object"
+    },
+    "MaskAuto": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "auto",
+          "default": "auto",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "MaskAuto",
+      "type": "object"
+    },
+    "MaskManual": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "manual",
+          "default": "manual",
+          "title": "Mode",
+          "type": "string"
+        },
+        "base_rgb": {
+          "default": [
+            0.8,
+            0.5,
+            0.3
+          ],
+          "description": "Scanned film-base RGB to neutralise.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "preview": false,
+          "title": "Base Rgb",
+          "type": "array"
+        }
+      },
+      "title": "MaskManual",
+      "type": "object"
+    },
+    "Print": {
+      "additionalProperties": false,
+      "properties": {
+        "paper_stock": {
+          "description": "Stock id of kind 'paper'.",
+          "preview": false,
+          "title": "Paper Stock",
+          "type": "string"
+        },
+        "paper_development": {
+          "description": "Development id for the paper.",
+          "preview": false,
+          "title": "Paper Development",
+          "type": "string"
+        },
+        "enlarger": {
+          "$ref": "#/$defs/Enlarger"
+        },
+        "viewing": {
+          "$ref": "#/$defs/Viewing"
+        },
+        "output_colourspace": {
+          "default": "sRGB",
+          "description": "Output colour space.",
+          "enum": [
+            "sRGB",
+            "Display P3",
+            "Adobe RGB",
+            "Rec.2020",
+            "ProPhoto RGB"
+          ],
+          "preview": false,
+          "title": "Output Colourspace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "paper_stock",
+        "paper_development"
+      ],
+      "title": "Print",
+      "type": "object"
+    },
+    "Scan": {
+      "additionalProperties": false,
+      "properties": {
+        "invert": {
+          "default": "auto",
+          "description": "auto inverts negatives but not reversal stocks.",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "title": "Invert",
+          "type": "string"
+        },
+        "mask_removal": {
+          "discriminator": {
+            "mapping": {
+              "auto": "#/$defs/MaskAuto",
+              "manual": "#/$defs/MaskManual"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MaskAuto"
+            },
+            {
+              "$ref": "#/$defs/MaskManual"
+            }
+          ],
+          "preview": false,
+          "title": "Mask Removal"
+        },
+        "auto_balance": {
+          "default": true,
+          "description": "Balance channels automatically (grey world in the placeholder).",
+          "title": "Auto Balance",
+          "type": "boolean"
+        },
+        "channels": {
+          "$ref": "#/$defs/Channels"
+        },
+        "blur_px": {
+          "default": 0.0,
+          "description": "Scanner blur.",
+          "minimum": 0,
+          "soft_max": 5,
+          "soft_min": 0,
+          "step": 0.1,
+          "title": "Blur Px",
+          "type": "number",
+          "unit": "px"
+        },
+        "sharpen": {
+          "$ref": "#/$defs/Sharpen"
+        },
+        "output_colourspace": {
+          "default": "sRGB",
+          "description": "Output colour space.",
+          "enum": [
+            "sRGB",
+            "Display P3",
+            "Adobe RGB",
+            "Rec.2020",
+            "ProPhoto RGB"
+          ],
+          "preview": false,
+          "title": "Output Colourspace",
+          "type": "string"
+        }
+      },
+      "title": "Scan",
+      "type": "object"
+    },
+    "Sharpen": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "default": 0.0,
+          "description": "Unsharp-mask amount.",
+          "minimum": 0,
+          "soft_max": 3,
+          "soft_min": 0,
+          "step": 0.05,
+          "title": "Amount",
+          "type": "number"
+        },
+        "radius_px": {
+          "default": 1.0,
+          "description": "Unsharp-mask radius.",
+          "exclusiveMinimum": 0,
+          "soft_max": 5,
+          "soft_min": 0.3,
+          "step": 0.1,
+          "title": "Radius Px",
+          "type": "number",
+          "unit": "px"
+        }
+      },
+      "title": "Sharpen",
+      "type": "object"
+    },
+    "Viewing": {
+      "additionalProperties": false,
+      "properties": {
+        "illuminant": {
+          "default": "D50",
+          "description": "Print viewing light.",
+          "enum": [
+            "A",
+            "tungsten_3200K",
+            "halogen",
+            "D50",
+            "D55",
+            "D65"
+          ],
+          "preview": false,
+          "title": "Illuminant",
+          "type": "string"
+        },
+        "flare": {
+          "default": 0.01,
+          "description": "Viewing flare.",
+          "maximum": 0.2,
+          "minimum": 0,
+          "preview": false,
+          "soft_max": 0.1,
+          "soft_min": 0,
+          "step": 0.001,
+          "title": "Flare",
+          "type": "number"
+        }
+      },
+      "title": "Viewing",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "output",
+      "default": "output",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "default": "",
+      "preview": false,
+      "title": "Name",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes",
+      "type": "string"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "mode": {
+      "default": "scan",
+      "description": "Scan the film, or print it on paper.",
+      "enum": [
+        "scan",
+        "print"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "scan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Scan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "print": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Print"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "filmsim resolved output",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -1,0 +1,675 @@
+{
+  "$defs": {
+    "PartialCC": {
+      "additionalProperties": false,
+      "properties": {
+        "c": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "C",
+          "unit": "CC"
+        },
+        "m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "M",
+          "unit": "CC"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false,
+          "soft_max": 200,
+          "soft_min": 0,
+          "step": 5,
+          "title": "Y",
+          "unit": "CC"
+        }
+      },
+      "title": "PartialCC",
+      "type": "object"
+    },
+    "PartialChannelLevels": {
+      "additionalProperties": false,
+      "properties": {
+        "black": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Black point.",
+          "soft_max": 0.5,
+          "soft_min": -0.2,
+          "step": 0.005,
+          "title": "Black"
+        },
+        "white": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "White point.",
+          "soft_max": 1.5,
+          "soft_min": 0.5,
+          "step": 0.005,
+          "title": "White"
+        },
+        "gamma": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Gamma.",
+          "soft_max": 3,
+          "soft_min": 0.3,
+          "step": 0.01,
+          "title": "Gamma"
+        }
+      },
+      "title": "PartialChannelLevels",
+      "type": "object"
+    },
+    "PartialChannels": {
+      "additionalProperties": false,
+      "properties": {
+        "r": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialChannelLevels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "g": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialChannelLevels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "b": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialChannelLevels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PartialChannels",
+      "type": "object"
+    },
+    "PartialEnlarger": {
+      "additionalProperties": false,
+      "properties": {
+        "illuminant": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "tungsten_3200K",
+                "halogen",
+                "D50",
+                "D55",
+                "D65"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Enlarger lamp.",
+          "preview": false,
+          "title": "Illuminant"
+        },
+        "filtration_cc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialCC"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "exposure_stops": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Print exposure.",
+          "preview": false,
+          "soft_max": 3,
+          "soft_min": -3,
+          "step": 0.1,
+          "title": "Exposure Stops",
+          "unit": "stops"
+        },
+        "diffusion": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Diffusion (0 = condenser).",
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Diffusion"
+        }
+      },
+      "title": "PartialEnlarger",
+      "type": "object"
+    },
+    "PartialMaskAutoOrMaskManual": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "manual"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "base_rgb": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scanned film-base RGB to neutralise.",
+          "preview": false,
+          "title": "Base Rgb"
+        }
+      },
+      "title": "PartialMaskAutoOrMaskManual",
+      "type": "object"
+    },
+    "PartialPrint": {
+      "additionalProperties": false,
+      "properties": {
+        "paper_stock": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stock id of kind 'paper'.",
+          "preview": false,
+          "title": "Paper Stock"
+        },
+        "paper_development": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Development id for the paper.",
+          "preview": false,
+          "title": "Paper Development"
+        },
+        "enlarger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialEnlarger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "viewing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialViewing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output_colourspace": {
+          "anyOf": [
+            {
+              "enum": [
+                "sRGB",
+                "Display P3",
+                "Adobe RGB",
+                "Rec.2020",
+                "ProPhoto RGB"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output colour space.",
+          "preview": false,
+          "title": "Output Colourspace"
+        }
+      },
+      "title": "PartialPrint",
+      "type": "object"
+    },
+    "PartialScan": {
+      "additionalProperties": false,
+      "properties": {
+        "invert": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "always",
+                "never"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "auto inverts negatives but not reversal stocks.",
+          "title": "Invert"
+        },
+        "mask_removal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialMaskAutoOrMaskManual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false
+        },
+        "auto_balance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Balance channels automatically (grey world in the placeholder).",
+          "title": "Auto Balance"
+        },
+        "channels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialChannels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "blur_px": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scanner blur.",
+          "soft_max": 5,
+          "soft_min": 0,
+          "step": 0.1,
+          "title": "Blur Px",
+          "unit": "px"
+        },
+        "sharpen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialSharpen"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output_colourspace": {
+          "anyOf": [
+            {
+              "enum": [
+                "sRGB",
+                "Display P3",
+                "Adobe RGB",
+                "Rec.2020",
+                "ProPhoto RGB"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output colour space.",
+          "preview": false,
+          "title": "Output Colourspace"
+        }
+      },
+      "title": "PartialScan",
+      "type": "object"
+    },
+    "PartialSharpen": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unsharp-mask amount.",
+          "soft_max": 3,
+          "soft_min": 0,
+          "step": 0.05,
+          "title": "Amount"
+        },
+        "radius_px": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unsharp-mask radius.",
+          "soft_max": 5,
+          "soft_min": 0.3,
+          "step": 0.1,
+          "title": "Radius Px",
+          "unit": "px"
+        }
+      },
+      "title": "PartialSharpen",
+      "type": "object"
+    },
+    "PartialViewing": {
+      "additionalProperties": false,
+      "properties": {
+        "illuminant": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "tungsten_3200K",
+                "halogen",
+                "D50",
+                "D55",
+                "D65"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Print viewing light.",
+          "preview": false,
+          "title": "Illuminant"
+        },
+        "flare": {
+          "anyOf": [
+            {
+              "maximum": 0.2,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Viewing flare.",
+          "preview": false,
+          "soft_max": 0.1,
+          "soft_min": 0,
+          "step": 0.001,
+          "title": "Flare"
+        }
+      },
+      "title": "PartialViewing",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "output",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Name"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "scan",
+            "print"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Scan the film, or print it on paper.",
+      "title": "Mode"
+    },
+    "scan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialScan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "print": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialPrint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "id"
+  ],
+  "title": "filmsim output preset file",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A output preset as stored on disk: every field optional except the envelope; omitted keys inherit from 'inherits'."
+}

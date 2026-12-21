@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "type": "session",
+  "id": "session-example",
+  "name": "Example session",
+  "notes": "",
+  "inherits": null,
+  "input": {
+    "path": "photos/DSC01234.ARW",
+    "exposure_offset_ev": 0.0,
+    "white_balance": "none",
+    "noise": { "denoise_strength": 0.25 },
+    "highlights": { "reconstruction": "none" },
+    "camera_spectral_sensitivity": null,
+    "spectral_upsampling": "placeholder"
+  },
+  "film": {
+    "stock": "generic-colour-neg-400",
+    "format": { "label": "135", "width_mm": 36, "height_mm": 24 },
+    "development": "c41-standard"
+  },
+  "output": "scan-neutral",
+  "overrides": {
+    "stock": {},
+    "development": {},
+    "output": {}
+  },
+  "render": { "preview_scale": 0.25, "grain": "analytic_preview", "seed": 1234 }
+}

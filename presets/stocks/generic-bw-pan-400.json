@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "generic-bw-pan-400",
+  "name": "Generic B&W panchromatic 400",
+  "notes": "Illustrative starter values. Not calibrated to any real stock.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "box_iso": 400,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.08,
+    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 1.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 540, "fwhm_nm": 60, "gain": 0.8 },
+            { "peak_nm": 630, "fwhm_nm": 50, "gain": 0.7 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.003,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.2,
+            "log_sigma": 0.4,
+            "per_um2": 3.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.6,
+            "log_sigma": 0.3,
+            "per_um2": 10.0,
+            "quantum_efficiency": 0.4,
+            "hits_to_develop": 4
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.8,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

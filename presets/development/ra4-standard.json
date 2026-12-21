@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ra4-standard",
+  "name": "RA-4 standard",
+  "notes": "",
+  "inherits": null,
+  "process": "RA-4",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "exhaustion": 0.05, "exhaustion_spread_um": 20, "solvent_action": 0.0 },
+  "reversal": false,
+  "layer_overrides": {}
+}

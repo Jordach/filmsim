@@ -1,0 +1,1336 @@
+{
+  "$defs": {
+    "Band": {
+      "additionalProperties": false,
+      "properties": {
+        "peak_nm": {
+          "description": "Band centre wavelength.",
+          "exclusiveMinimum": 0,
+          "soft_max": 750,
+          "soft_min": 350,
+          "step": 1,
+          "title": "Peak Nm",
+          "type": "number",
+          "unit": "nm"
+        },
+        "fwhm_nm": {
+          "description": "Full width at half maximum.",
+          "exclusiveMinimum": 0,
+          "soft_max": 200,
+          "soft_min": 5,
+          "step": 1,
+          "title": "Fwhm Nm",
+          "type": "number",
+          "unit": "nm"
+        },
+        "gain": {
+          "default": 1.0,
+          "description": "Peak height of this band.",
+          "minimum": 0,
+          "soft_max": 2,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Gain",
+          "type": "number"
+        }
+      },
+      "required": [
+        "peak_nm",
+        "fwhm_nm"
+      ],
+      "title": "Band",
+      "type": "object"
+    },
+    "PartialAntihalation": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "dyed_base",
+                "remjet"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Antihalation method.",
+          "preview": false,
+          "title": "Type"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fraction of back-reflected light absorbed.",
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Strength"
+        }
+      },
+      "title": "PartialAntihalation",
+      "type": "object"
+    },
+    "PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "enum": [
+                "bands",
+                "sampled",
+                "file",
+                "edge",
+                "neutral"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "bands": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Band"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sum of Gaussian bands.",
+          "title": "Bands"
+        },
+        "start_nm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wavelength of the first sample.",
+          "title": "Start Nm",
+          "unit": "nm"
+        },
+        "step_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sample spacing.",
+          "title": "Step Nm",
+          "unit": "nm"
+        },
+        "values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Linear values on the spectral grid.",
+          "title": "Values"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV path, relative to the preset search root (e.g. curves/x.csv).",
+          "title": "Path"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CSV column holding the values; first column is wavelength_nm.",
+          "title": "Column"
+        },
+        "cut_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "50% transmittance wavelength.",
+          "soft_max": 750,
+          "soft_min": 350,
+          "step": 1,
+          "title": "Cut Nm",
+          "unit": "nm"
+        },
+        "slope_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "10–90% transition width.",
+          "soft_max": 80,
+          "soft_min": 1,
+          "step": 1,
+          "title": "Slope Nm",
+          "unit": "nm"
+        },
+        "pass": {
+          "anyOf": [
+            {
+              "enum": [
+                "above",
+                "below"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which side of the edge passes light.",
+          "title": "Pass"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Flat spectral value.",
+          "soft_max": 2,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Value"
+        }
+      },
+      "title": "PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve",
+      "type": "object"
+    },
+    "PartialCouplers": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PartialDirCouplerEntry"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "DIR coupler edges (from → to).",
+          "title": "Dir"
+        }
+      },
+      "title": "PartialCouplers",
+      "type": "object"
+    },
+    "PartialDerivedHalationOrExplicitHalation": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "derived",
+                "explicit"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "back_reflectance": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reflectance at the back of the base.",
+          "preview": false,
+          "soft_max": 0.2,
+          "soft_min": 0,
+          "step": 0.005,
+          "title": "Back Reflectance"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Halation strength.",
+          "preview": false,
+          "soft_max": 0.5,
+          "soft_min": 0,
+          "step": 0.005,
+          "title": "Strength"
+        },
+        "spread_um": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Halation kernel radius.",
+          "preview": false,
+          "soft_max": 1000,
+          "soft_min": 0,
+          "step": 5,
+          "title": "Spread Um",
+          "unit": "µm"
+        }
+      },
+      "title": "PartialDerivedHalationOrExplicitHalation",
+      "type": "object"
+    },
+    "PartialDerivedMTFOrSampledMTF": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "derived",
+                "sampled"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "points": {
+          "anyOf": [
+            {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[cycles/mm, response] pairs, increasing in frequency.",
+          "title": "Points"
+        }
+      },
+      "title": "PartialDerivedMTFOrSampledMTF",
+      "type": "object"
+    },
+    "PartialDirCouplerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "Layer whose development releases the inhibitor.",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "description": "Layer whose development is inhibited (may equal from).",
+          "title": "To",
+          "type": "string"
+        },
+        "remove": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Delete this entry from the inherited array.",
+          "title": "Remove"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Inhibition strength.",
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Strength"
+        },
+        "spread_um": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Diffusion distance of the inhibitor.",
+          "preview": false,
+          "soft_max": 50,
+          "soft_min": 0,
+          "step": 0.5,
+          "title": "Spread Um",
+          "unit": "µm"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "title": "PartialDirCouplerEntry",
+      "type": "object"
+    },
+    "PartialDye": {
+      "additionalProperties": false,
+      "properties": {
+        "forms": {
+          "anyOf": [
+            {
+              "enum": [
+                "yellow",
+                "magenta",
+                "cyan",
+                "silver",
+                "custom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What this layer forms on development.",
+          "title": "Forms"
+        },
+        "spectral_density": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Spectral density of the formed dye.",
+          "preview": false
+        },
+        "max_density": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum density.",
+          "soft_max": 4,
+          "soft_min": 0,
+          "step": 0.05,
+          "title": "Max Density",
+          "unit": "D"
+        },
+        "cloud_radius_um": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Radius of the dye cloud around a developed grain.",
+          "preview": false,
+          "soft_max": 15,
+          "soft_min": 0,
+          "step": 0.1,
+          "title": "Cloud Radius Um",
+          "unit": "µm"
+        },
+        "masking_coupler": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialMaskingCoupler"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Coloured masking coupler (orange mask)."
+        }
+      },
+      "title": "PartialDye",
+      "type": "object"
+    },
+    "PartialEmergentResponseOrTargetResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "emergent",
+                "target"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "points": {
+          "anyOf": [
+            {
+              "items": {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target characteristic curve as [log10 H, density] pairs, increasing in log H.",
+          "title": "Points"
+        }
+      },
+      "title": "PartialEmergentResponseOrTargetResponse",
+      "type": "object"
+    },
+    "PartialEmulsionLayerOrFilterLayerOrInterlayerLayerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Layer id, unique within the stock.",
+          "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "remove": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Delete this entry from the inherited array.",
+          "title": "Remove"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "emulsion",
+                "filter",
+                "interlayer"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Display label.",
+          "preview": false,
+          "title": "Label"
+        },
+        "thickness_um": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Layer thickness.",
+          "preview": false,
+          "soft_max": 25,
+          "soft_min": 0,
+          "step": 0.1,
+          "title": "Thickness Um",
+          "unit": "µm"
+        },
+        "sensitivity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialSensitivity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "grain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialGrain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialEmergentResponseOrTargetResponse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dye": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDye"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mtf": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDerivedMTFOrSampledMTF"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "preview": false
+        },
+        "transmittance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "removed_in_processing": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Filter dye is bleached/washed out in processing.",
+          "preview": false,
+          "title": "Removed In Processing"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PartialEmulsionLayerOrFilterLayerOrInterlayerLayerEntry",
+      "type": "object"
+    },
+    "PartialFilmBase": {
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Base material.",
+          "preview": false,
+          "title": "Material"
+        },
+        "thickness_um": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Base thickness.",
+          "preview": false,
+          "soft_max": 300,
+          "soft_min": 0,
+          "step": 1,
+          "title": "Thickness Um",
+          "unit": "µm"
+        },
+        "base_density": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optical density of the clear base.",
+          "soft_max": 0.5,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Base Density",
+          "unit": "D"
+        },
+        "antihalation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialAntihalation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "halation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialDerivedHalationOrExplicitHalation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PartialFilmBase",
+      "type": "object"
+    },
+    "PartialGrain": {
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "anyOf": [
+            {
+              "enum": [
+                "cubic",
+                "tabular"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Crystal habit.",
+          "preview": false,
+          "title": "Shape"
+        },
+        "aspect_ratio": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Diameter / thickness for tabular grains.",
+          "preview": false,
+          "soft_max": 20,
+          "soft_min": 1,
+          "step": 0.5,
+          "title": "Aspect Ratio"
+        },
+        "fog_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Probability that an unexposed grain develops.",
+          "soft_max": 0.05,
+          "soft_min": 0,
+          "step": 0.001,
+          "title": "Fog Probability"
+        },
+        "populations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PartialPopulationEntry"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Grain size populations (e.g. fast/slow).",
+          "title": "Populations"
+        }
+      },
+      "title": "PartialGrain",
+      "type": "object"
+    },
+    "PartialMaskingCoupler": {
+      "additionalProperties": false,
+      "properties": {
+        "spectral_density": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Spectral density of the unreacted coupler.",
+          "preview": false
+        },
+        "density": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Peak density of the mask.",
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Density"
+        }
+      },
+      "title": "PartialMaskingCoupler",
+      "type": "object"
+    },
+    "PartialPopulationEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Population id, unique within the layer.",
+          "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "remove": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Delete this entry from the inherited array.",
+          "title": "Remove"
+        },
+        "mean_diameter_um": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean projected grain diameter (log-normal distribution).",
+          "soft_max": 3,
+          "soft_min": 0.05,
+          "step": 0.01,
+          "title": "Mean Diameter Um",
+          "unit": "µm"
+        },
+        "log_sigma": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Log Sigma"
+        },
+        "per_um2": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Grain density per µm² of film area.",
+          "soft_max": 30,
+          "soft_min": 0.1,
+          "step": 0.1,
+          "title": "Per Um2",
+          "unit": "grains/µm²"
+        },
+        "quantum_efficiency": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fraction of incident photons that produce a latent-image hit.",
+          "preview": false,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Quantum Efficiency"
+        },
+        "hits_to_develop": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Photon hits needed for a grain to become developable.",
+          "preview": false,
+          "soft_max": 12,
+          "soft_min": 1,
+          "step": 1,
+          "title": "Hits To Develop"
+        },
+        "sensitivity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialSensitivity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper.",
+          "preview": false
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PartialPopulationEntry",
+      "type": "object"
+    },
+    "PartialSensitivity": {
+      "additionalProperties": false,
+      "properties": {
+        "native_blue": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scale of the intrinsic silver-halide blue/UV response.",
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Native Blue"
+        },
+        "sensitised": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dye-sensitised response."
+        }
+      },
+      "title": "PartialSensitivity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "minimum": 1,
+      "preview": false,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "stock",
+      "title": "Type",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "preview": false,
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Name"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Free-text notes (JSON has no comments).",
+      "preview": false,
+      "title": "Notes"
+    },
+    "inherits": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "preview": false,
+      "title": "Inherits"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "film",
+            "paper"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Film or print paper.",
+      "preview": false,
+      "title": "Kind"
+    },
+    "process_type": {
+      "anyOf": [
+        {
+          "enum": [
+            "colour_negative",
+            "colour_reversal",
+            "bw_negative",
+            "bw_reversal",
+            "colour_paper",
+            "bw_paper"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Process family (decides auto inversion).",
+      "title": "Process Type"
+    },
+    "box_iso": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Nominal speed (property of the stock, not the RAW).",
+      "soft_max": 3200,
+      "soft_min": 6,
+      "step": 1,
+      "title": "Box Iso"
+    },
+    "base": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialFilmBase"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "layers": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/PartialEmulsionLayerOrFilterLayerOrInterlayerLayerEntry"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Layer stack; index 0 is the top (light enters first).",
+      "title": "Layers"
+    },
+    "layer_order": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Child stocks only: reorder the resolved layers (each id exactly once).",
+      "title": "Layer Order"
+    },
+    "couplers": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialCouplers"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "id"
+  ],
+  "title": "filmsim stock preset file",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A stock preset as stored on disk: every field optional except the envelope; omitted keys inherit from 'inherits'."
+}

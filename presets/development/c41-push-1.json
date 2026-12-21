@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "c41-push-1",
+  "name": "C-41 push +1",
+  "notes": "",
+  "inherits": "c41-standard",
+  "push_pull_stops": 1,
+  "time_scale": 1.3
+}

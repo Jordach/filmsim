@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "type": "output",
+  "id": "print-ra4-neutral",
+  "name": "RA-4 print, neutral",
+  "notes": "",
+  "inherits": null,
+  "mode": "print",
+  "scan": null,
+  "print": {
+    "paper_stock": "generic-ra4-paper",
+    "paper_development": "ra4-standard",
+    "enlarger": {
+      "illuminant": "tungsten_3200K",
+      "filtration_cc": { "c": 0, "m": 45, "y": 60 },
+      "exposure_stops": 0.0,
+      "diffusion": 0.0
+    },
+    "viewing": { "illuminant": "D50", "flare": 0.01 },
+    "output_colourspace": "sRGB"
+  }
+}
