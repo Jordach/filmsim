@@ -19,9 +19,12 @@ dye that formed around each developed grain.
 * **Channels.**  Density adds up per wavelength.  Each scanner channel then
   averages *transmittance* over its band.
 
-Approximation: the pixel-averaged amount goes through the exponential, rather
-than the transmittance being averaged inside the pixel.  Many faint clouds
-overlap at any point, so the difference is small unless clouds are tiny.
+**Light between the clouds.**  A pixel's transmittance is the mean over its area, and
+clouds leave thinner and denser spots inside it.  For randomly placed clouds
+that each add the density δ where they lie, the mean transmittance of a
+layer with mean amount q is ``10^−(q·(1 − e^(−δ′))/δ′)`` with δ′ = δ·ln 10 at that
+wavelength.  Used with ``optics.light_path``; without it the pixel's mean amount
+goes through the exponential (δ = 0), as before.  Clumps are left out.
 
 TODO(physics): the scanner bands are plausible narrow LED-like bands, not a
 measured scanner.
@@ -71,11 +74,13 @@ class DyeSpectra:
     max_density: float
 
 
-def channel_transmittance(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: np.ndarray) -> np.ndarray:
+def channel_transmittance(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: np.ndarray,
+                          in_cloud: list[np.ndarray] | None = None) -> np.ndarray:
     """Scanner RGB transmittance (…×3) for per-layer dye amounts.
 
     ``fixed`` is the density of everything that doesn't change with exposure
-    (base, retained filters), on the grid.
+    (base, retained filters), on the grid.  ``in_cloud``: per layer, the amount
+    that one cloud adds where it lies (None: dye spread evenly in the pixel).
     """
     idx, wts = scanner_bands()
     shape = np.shape(amounts[0])
@@ -84,12 +89,14 @@ def channel_transmittance(amounts: list[np.ndarray], spectra: list[DyeSpectra], 
     mu = np.stack([s.mask[idx] for s in spectra])
     inv_max = np.array([1.0 / max(s.max_density, 1e-6) for s in spectra])
     out = np.empty((q.shape[1], 3), np.float32)
-    _channels(q, eps * LN10, mu * LN10, inv_max, fixed[idx] * LN10, wts, out)
+    dq = np.zeros_like(q) if in_cloud is None else np.stack(
+        [np.broadcast_to(np.asarray(a, np.float32), shape).reshape(-1) for a in in_cloud])
+    _channels(q, dq, eps * LN10, mu * LN10, inv_max, fixed[idx] * LN10, wts, out)
     return out.reshape(*shape, 3)
 
 
 @njit(cache=True, parallel=True)
-def _channels(q, eps, mu, inv_max, fixed, wts, out):
+def _channels(q, dq, eps, mu, inv_max, fixed, wts, out):
     nl, n = q.shape
     nk = wts.shape[1]
     for i in prange(n):
@@ -99,7 +106,10 @@ def _channels(q, eps, mu, inv_max, fixed, wts, out):
                 d = fixed[c, k]
                 for m in range(nl):
                     a = q[m, i]
-                    d += a * eps[m, c, k] + max(0.0, 1.0 - a * inv_max[m]) * mu[m, c, k]
+                    x = min(dq[m, i] * eps[m, c, k], 3.0)
+                    # (1 − e^−x) / x
+                    g = 1.0 if x <= 0.0 else (1.0 - x * (0.5 - x * (1.0 / 6.0 - x / 24.0)) if x < 0.1 else (1.0 - math.exp(-x)) / x)
+                    d += a * eps[m, c, k] * g + max(0.0, 1.0 - a * inv_max[m]) * mu[m, c, k]
                 s += wts[c, k] * math.exp(-d)
             out[i, c] = s
 

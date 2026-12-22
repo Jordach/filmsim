@@ -160,6 +160,11 @@ class Film:
         "max_density": 2.8})
 
 
+# for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
+WINDOW = {"native_blue": 1.0, "sensitised": {"model": "bands", "bands": [
+    {"peak_nm": 540, "fwhm_nm": 60, "gain": 0.8}, {"peak_nm": 630, "fwhm_nm": 50, "gain": 0.7}]}}
+
+
 def stock(film: Film, data: dict, fit: dict) -> dict:
     ch = data["charts"]
     pops = [{"id": i, "mean_diameter_um": d, "log_sigma": s, "per_um2": n, "quantum_efficiency": q, "hits_to_develop": 4, "aspect_ratio": a}
@@ -177,7 +182,7 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
             "id": "emulsion", "role": "emulsion", "label": "Panchromatic emulsion", "thickness_um": 10.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": {
                 "model": "sampled", "start_nm": 380, "step_nm": 5,
-                "values": photon_sensitivity(ch["log_sensitivity"]["curves"]["0.3 above fog"])}},
+                "values": photon_sensitivity(ch["log_sensitivity"]["curves"]["0.3 above fog"])}} if "log_sensitivity" in ch else WINDOW,
             "grain": {"shape": "tabular", "fog_probability": fit["fog_probability"], "populations": pops,
                       "clumping": {"radius_um": 4.0, "grains_per_clump": film.grains_per_clump, "fraction": 0.1}},
             "response": {"mode": "emergent"},
@@ -223,6 +228,13 @@ FILMS = {
         "An approximation of 35 mm Tri-X Pan, the version before today's Tri-X 400, made from Kodak's datasheet F-9 (June 1999); not made or endorsed by Kodak. "
         "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. The grains are fitted to D-76 at 9 min. "
         + ASSUMED + MATCHED.format("D-76 for 7 to 11 min, T-MAX developer at 24 °C for 5 to 11 min")),
+    "plus-x-2002": Film("plus-x-2002-style", "Plus-X Pan 2002 style (35 mm)", 125,
+        "An approximation of 35 mm Plus-X Pan, made from Kodak's datasheet F-8 (December 2002); not made or endorsed by Kodak. "
+        "From the datasheet: the tone curves, base and fog, MTF and granularity 10. The grains are fitted to HC-110 (dilution B) at 5½ min. "
+        "The sheet has no spectral sensitivity chart, so the colour response is assumed: the standard panchromatic peaks and widths of "
+        "generic-bw-pan-400. " + ASSUMED + MATCHED.format("HC-110 for 5 to 16 min, T-MAX developer at 24 °C for 5 to 11 min"),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0004],
+               "max_density": 3.0}),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100,
         "The leaflet's tone curves are the same drawing as Fomapan 400's and don't fit this film's own contrast chart. So only their "
         "shape is used, scaled to the contrast, speed and fog that the leaflet gives per time. " + FOMA.format(

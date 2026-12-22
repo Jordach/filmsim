@@ -700,6 +700,107 @@
       "title": "PartialDye",
       "type": "object"
     },
+    "PartialDyesProfileOrMatrixProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "dyes",
+                "matrix"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "r": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Red output from the scanned red, green and blue exposures (log). Should add up to 1, to keep greys grey.",
+          "title": "R"
+        },
+        "g": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Green output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "title": "G"
+        },
+        "b": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Blue output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "title": "B"
+        }
+      },
+      "title": "PartialDyesProfileOrMatrixProfile",
+      "type": "object"
+    },
     "PartialEmergentResponseOrTargetResponse": {
       "additionalProperties": false,
       "properties": {
@@ -830,6 +931,24 @@
             }
           ],
           "default": null
+        },
+        "absorptance": {
+          "anyOf": [
+            {
+              "maximum": 0.95,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of the light this layer absorbs at the wavelength it is most sensitive to; elsewhere it follows the sensitivity. That light doesn't reach the layers below or the base. The layer's own speed doesn't change. Used only with the accurate light path.",
+          "soft_max": 0.9,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Absorptance"
         },
         "grain": {
           "anyOf": [
@@ -1139,6 +1258,19 @@
           "default": null,
           "description": "Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.",
           "title": "Mtf"
+        },
+        "light_path": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.",
+          "title": "Light Path"
         }
       },
       "title": "PartialOptics",
@@ -1553,6 +1685,18 @@
         }
       ],
       "default": null
+    },
+    "scan_profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialDyesProfileOrMatrixProfile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are."
     },
     "published_development": {
       "anyOf": [

@@ -173,14 +173,19 @@ def sensitivity(sens: dict | None, grid: SpectralGrid | None = None, roots: Sequ
     return nb * native_blue(grid) + evaluate(sens.get("sensitised"), grid, roots)
 
 
+def emulsion_transmittance(sens: np.ndarray, absorptance: float) -> np.ndarray:
+    """Light an emulsion lets through: it absorbs what it records, ``absorptance`` at its peak."""
+    peak = float(sens.max()) if sens.size else 0.0
+    return 1.0 - absorptance * np.clip(sens, 0.0, None) / peak if peak > 0 else np.ones_like(sens)
+
+
 def effective_sensitivities(
-    layers: list[dict], grid: SpectralGrid | None = None, roots: Sequence[Path] = ()
+    layers: list[dict], grid: SpectralGrid | None = None, roots: Sequence[Path] = (), light_path: bool = False,
 ) -> dict[str, dict[str, np.ndarray]]:
     """For each emulsion layer: own sensitivity, and × transmittance of filters above.
 
     Returns ``{layer_id: {"own": arr, "effective": arr, "above": arr}}``.
-    Phase 1 only multiplies filter transmittances (no absorption by
-    emulsion layers above; that's for the physical model later).
+    With ``light_path`` the emulsions above absorb too.
     """
     grid = grid or spectral_grid()
     above = np.ones(grid.count)
@@ -192,6 +197,8 @@ def effective_sensitivities(
         if role == "emulsion":
             own = sensitivity(layer.get("sensitivity"), grid, roots)
             out[str(layer.get("id"))] = {"own": own, "effective": own * above, "above": above.copy()}
+            if light_path:
+                above = above * emulsion_transmittance(own, float(layer.get("absorptance", 0.4) or 0.0))
         elif role == "filter":
             above = above * np.clip(evaluate(layer.get("transmittance"), grid, roots), 0.0, None)
     return out

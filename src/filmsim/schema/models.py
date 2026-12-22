@@ -231,6 +231,7 @@ class EmulsionLayer(Base):
     label: str = F("", desc="Display label.")
     thickness_um: float = F(5.0, unit="µm", ge=0, le=100, soft=(0, 25), step=0.1, desc="Layer thickness. With the derived MTF on, deeper and thicker layers are softer.")
     sensitivity: Sensitivity = F(default_factory=Sensitivity)
+    absorptance: float = F(0.4, ge=0, le=0.95, soft=(0, 0.9), step=0.01, desc="Share of the light this layer absorbs at the wavelength it is most sensitive to; elsewhere it follows the sensitivity. That light doesn't reach the layers below or the base. The layer's own speed doesn't change. Used only with the accurate light path.")
     grain: Grain = F(default_factory=Grain)
     response: Response = F(default_factory=EmergentResponse)
     dye: Dye
@@ -289,6 +290,7 @@ class Optics(Base):
 
     halation: bool = F(False, desc="Halation: light reflected from the back of the base glows around bright areas.")
     mtf: bool = F(False, desc="Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.")
+    light_path: bool = F(False, desc="Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.")
 
 
 class DirCoupler(Base):
@@ -300,6 +302,20 @@ class DirCoupler(Base):
 
 class Couplers(Base):
     dir: list[DirCoupler] = F([], desc="DIR coupler edges (from → to).")
+
+
+class DyesProfile(Base):
+    mode: Literal["dyes"] = "dyes"
+
+
+class MatrixProfile(Base):
+    mode: Literal["matrix"] = "matrix"
+    r: tuple[float, float, float] = F((1.0, 0.0, 0.0), desc="Red output from the scanned red, green and blue exposures (log). Should add up to 1, to keep greys grey.")
+    g: tuple[float, float, float] = F((0.0, 1.0, 0.0), desc="Green output from the scanned red, green and blue exposures (log). Should add up to 1.")
+    b: tuple[float, float, float] = F((0.0, 0.0, 1.0), desc="Blue output from the scanned red, green and blue exposures (log). Should add up to 1.")
+
+
+ScanProfile = Annotated[DyesProfile | MatrixProfile, Field(discriminator="mode")]
 
 
 class DevelopmentCurve(Base):
@@ -343,6 +359,9 @@ class Stock(Base):
     optics: Optics = F(default_factory=Optics)
     layers: list[Layer] = F([], desc="Layer stack; index 0 is the top (light enters first).")
     couplers: Couplers = F(default_factory=Couplers)
+    scan_profile: ScanProfile | None = F(
+        None, desc="Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each "
+                   "output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are.")
     published_development: list[PublishedDevelopment] = F(
         [], desc="Measured development curves, used by developments with match_published on.")
 
@@ -426,6 +445,7 @@ class Scan(Base):
     mask_removal: MaskRemoval = F(default_factory=MaskAuto)
     auto_balance: bool = F(False, desc="Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.")
     hold_mid_grey: bool = F(False, desc="Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.")
+    film_profile: bool = F(True, desc="Use the stock's own colour profile, if it has one, when inverting. No effect on B&W.")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)

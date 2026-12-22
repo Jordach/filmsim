@@ -8,9 +8,10 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### Where the project is
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
-  negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. Seven B&W
-  stocks made from datasheets are in, with three developers. The tests pass (364).
-- **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
+  negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
+  pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
+  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (410).
+- **Next** is **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -26,7 +27,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_film_stocks.py tests/test_published.py`; everything else. Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -42,40 +43,43 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Factory presets are read-only.**
 - When physics is unclear, leave a TODO and ask. Never show placeholder output as simulation.
 
-### Decided by the user on 2026-12-22, still to build
-
-"Assumption" marks how Claude read an answer. New fields must default to today's behaviour,
-so that existing sidecars keep their look.
-
-- **D1–D3: colour character belongs to the film stock.** Coupler strength, scanner colour and
-  halation colour are not global choices: Portra, Gold and Kodachrome 64 should each have
-  their own.
-  - *D1 couplers:* already per stock (`couplers.dir`). Give each stock its own strengths and
-    re-fit it, since stronger couplers lower the negative's contrast.
-  - *D2 scanner colour:* add an optional 3×3 scan profile to the stock, fitted from its own
-    dyes, and a "stock's profile / none" choice in the scan. No profile = as now.
-  - *D3 halation colour:* the base, antihalation type and back reflectance are already per
-    stock. The 30% of light that reaches the base is one constant for all films
-    (`optics.EMULSION_TRANSMITTANCE`); replace it with the layers' own absorption from D8.
-    The glow's colour then follows from the stock. A stock without the new absorption field
-    keeps the 30%, because sidecars hold copies of old stocks.
-  - Known structure: Portra and Gold are masked C-41 negatives without remjet. Kodachrome is
-    a reversal film with a remjet backing, and its couplers are in the developer, so it has no
-    mask and no DIR couplers. It needs Phase 4's reversal process first.
-  - Numbers for real films need a source with a usable licence (§2.5). Don't invent them and
-    label them as a real film.
-- **D8: model how light passes through the film, accurately,** both when exposing and when
-  scanning.
-  - *Exposing:* each emulsion layer absorbs part of the light, by wavelength, so lower layers
-    get less. Needs a per-layer absorption field. All stocks need a re-fit after this.
-  - *Scanning:* light passes through the base, all dyes, the leftover mask and any filter that
-    stays, per wavelength. Dye amounts are averaged per pixel before the exponential today;
-    check the error with small clouds and correct it if it shows.
-
-**Suggested order** (Claude's; the user has not objected or confirmed): D8 with D1–D3 as one
-colour pass, so the stocks are re-fitted only once; then Phase 4.
-
 ### Settled or built since
+
+- **D8 and D1–D3: the colour pass** (built 2026-12-22). Colour character belongs to the film stock.
+  Every new field defaults to the old behaviour, and old stocks render bit for bit as before.
+  - *D8, exposing:* with `optics.light_path` each emulsion absorbs `absorptance` × its own sensitivity, so
+    the layers below get less. *Scanning:* transmittance is averaged between and through the dye clouds. At
+    the default cloud sizes that changes almost nothing; it matters for very small, dense clouds.
+  - *D3 halation colour:* with `light_path` it follows from what the layers absorb. Without it the 30% stays.
+  - *D2 scan profile:* `scan_profile` in the stock (`dyes`: worked out from its dyes and masks; or an own
+    `matrix`), and `scan.film_profile` to switch it off. Rows add up to 1, so greys don't change.
+  - *D1 couplers:* each datasheet stock has its own strengths (below). The generic stocks keep theirs, so
+    that existing images don't change.
+- **Colour stocks from datasheets** (`tools/make_colour_stocks.py`; its docstring says what is measured
+  and what is assumed). With `c41-standard`, greatest error against Kodak's Status M curves, above D-min:
+
+| Stock | Error | Speed: sheet's curve / filmsim | Granularity (relative to Portra 400) | Coupler strength |
+|---|---|---|---|---|
+| `portra-400-style` | 0.008 D | 400 / 407 | 9.0 (assumed) | 0.40 |
+| `portra-160-style` | 0.020 D | 146 / 152 | 7.0 | 0.74 |
+| `ektar-100-style` | 0.016 D | 100 / 99 | 4.9 | 0.59 |
+| `gold-200-style` | 0.023 D | 196 / 191 | 11.2 | Portra 400's (no MTF chart) |
+
+  - *Coupler strength* is read from how far green's MTF rises above 100%, so it is rather too low than too
+    high. *Which layer inhibits which* is on no sheet: all four share one assumed pattern. So colour
+    saturation between the films is an estimate; Ektar comes out about as saturated as Portra.
+  - Checks inside the sheets: D-min agrees between the dye and tone charts to 0.08 D, and the layers' speeds
+    between the sensitivity and tone charts to 0.35 log H.
+  - The Status M weights in the tool were written down from memory, not copied from the standard; the D-min
+    check supports them. TODO: compare with ISO 5-3.
+- **Same curves, same chemistry** (user, 2026-12-22). D-76, T-MAX, Microphen and HC-110 keep identical
+  exhaustion and solvent values: no invented differences between developers.
+- **Gaps in a sheet are filled with the standard window curves** (user, 2026-12-22): a missing spectral
+  sensitivity gets the generic stock's peaks and widths (FWHM), and the notes say so. First used for
+  `plus-x-2002-style`, whose curves are met to 0.016 D.
+- **Preview status** (user, 2026-12-22). The status bar says whether the preview is up to date, being
+  rendered, blocked or failed. F5 or "Refresh preview" renders again without caches. The missed update the
+  user saw could not be reproduced: every inspector field tried did schedule a render.
 
 - **D4: `auto_balance` stays off by default** (user, 2026-12-22).
 - **D6: `contrast_scale` stays density per grain** (user, 2026-12-22). Narrowing the spread of
@@ -198,10 +202,10 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 | Group | Stocks | Needs first |
 |---|---|---|
-| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today |
-| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | The colour pass (D8, D1–D3). Superia and Pro 400H have a fourth, cyan-sensitive layer that acts through inhibition. |
-| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | The colour pass, above all D3: CineStill is cinema film without its remjet, hence the red glow. Vision3 needs an ECN-2 development preset. See the tungsten note below. |
-| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: the colour pass. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
+| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, Fomapan, T-Max 100 and 400, Plus-X |
+| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100. Superia and Pro 400H have a fourth, cyan-sensitive layer that acts through inhibition. |
+| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | CineStill is cinema film without its remjet, hence the red glow. Vision3 needs an ECN-2 development preset. See the tungsten note below. |
+| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
@@ -231,9 +235,8 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 ### Still open: questions for the user
 
-**Film data (D1–D3, planned stocks):** does the user have datasheets or measurements for
-Portra, Gold, Kodachrome 64 or others, and which film and developer come first? Asked on
-2026-12-22, not answered yet. It doesn't block the mechanisms of D8 and D1–D3.
+**Colour saturation per film:** the sheets don't give it (see the colour pass). Should couplers be
+strengthened by eye, for example for Ektar? That would be a judgement, and labelled so.
 
 The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
 `reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its
@@ -250,7 +253,8 @@ one and the same 1999 sheet.
 - *Vector charts, readable exactly with `tools/trace_datasheet.py` (add an entry per sheet):* Portra 160
   and 400, Ektar 100, Gold 200, Royal Gold 400, T-Max 100 and 400, Plus-X, the 1999 Tri-X, Fomapan
   100–400, and the chart pages of Pro 400H, Superia X-TRA 400, Velvia 50 and 100 and Provia 100F.
-  Only Tri-X's have been traced and checked by eye; the rest is judged from the PDFs' contents.
+  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100 and Gold 200. The Fuji sheets and
+  Royal Gold 400 are only judged from the PDFs' contents.
 - *Mostly pictures, to be traced by hand or from pixels:* HP5+, Pan F+, Delta 3200, SFX, XP2, Neopan 400,
   Acros II, 2443 (Aerochrome), Vision3 250D and 500T.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100

@@ -1,0 +1,106 @@
+"""Colour stocks made from a datasheet: they must keep matching the traced data."""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+
+import numpy as np
+import pytest
+
+from conftest import REPO
+from filmsim.presets.library import Library
+from filmsim.schema.models import Stock
+from filmsim.settings import spectral_grid
+from filmsim.sim import colour, pipeline
+from filmsim.sim.calibrate import calibrate
+from filmsim.sim.pipeline import prepare
+
+sys.path.insert(0, str(REPO / "tools"))
+import make_colour_stocks as cs  # noqa: E402
+
+DATA = {name: cs.load(name) for name in cs.FILMS}
+each = pytest.mark.parametrize("name", list(DATA))
+
+
+@each
+def test_sheet_agrees_with_itself(name):
+    d = DATA[name]
+    x, want = cs.tone(d)
+    spectra = d["charts"]["dyes"]["curves"]
+    # D-min in the dye chart and in the tone chart (also checks the Status M weights)
+    assert np.abs(cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]).max() < 0.08
+    # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
+    g = spectral_grid()
+    energy = colour.illuminant_photons(g) / g.wavelengths
+    erg = 1e3 * energy / (683 * (energy * colour.cmf(g)[1]).sum())  # erg/cm² per nm step for 1 lux·s
+    for i, c in enumerate(cs.RGB):
+        a, b = cs.curve(d["charts"]["log_sensitivity"]["curves"][c])
+        s = np.where((g.wavelengths >= a[0]) & (g.wavelengths <= a[-1]), 10 ** np.interp(g.wavelengths, a, b), 0)
+        assert -math.log10((erg * s).sum()) == pytest.approx(np.interp(want[0, i] + 0.2, want[:, i], x), abs=0.35)
+
+
+@each
+def test_stock_matches_its_datasheet(name):
+    res = Library().resolve(cs.FILMS[name].id)
+    assert not res.issues
+    x, want = cs.tone(DATA[name])
+    fm = prepare(res.model, cs.development())
+    got = cs.film_status_m(fm, x)
+    assert np.abs((got - got[0]) - (want - want[0])).max() < 0.03  # above D-min
+    assert np.abs(got[0] - want[0]).max() < 0.1  # D-min itself comes from the dye chart
+    cal = calibrate(res.model, cs.development())
+    at = [np.interp(want[0, i] + 0.15, want[:, i], x) for i in range(3)]
+    assert cal.iso == pytest.approx(math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2), rel=0.08)
+    goal = cs.PORTRA_400_RMS * cs.granularity_ratio(name)
+    assert all(c.rms_granularity * 1000 == pytest.approx(goal, rel=0.08) for c in cal.channels.values())
+
+
+@each
+def test_neutral_patch_has_the_sheets_spectrum(name):
+    sp = cs.spectra(DATA[name])
+    curves = DATA[name]["charts"]["dyes"]["curves"]
+    net = cs.on_grid(curves["midscale"]) - cs.on_grid(curves["d_min"])
+    seen = (cs.GRID >= 405) & (cs.GRID <= 675)
+    assert np.allclose(sum(q * sp["dye"][c] for c, q in sp["midscale"].items())[seen], net[seen], atol=0.005)
+
+
+@each
+def test_layers_see_what_the_sheet_measured(name):
+    # behind the layers above, each layer's sensitivity is the published one again
+    st = Library().resolve(cs.FILMS[name].id).model
+    g = spectral_grid()
+    from filmsim import spectral
+    from filmsim.sim.emulsion import light_above
+
+    above = light_above(st, g)
+    for c, lid in cs.LAYERS.items():
+        lay = next(lay for lay in st.layers if lay.id == lid)
+        s = spectral.sensitivity(lay.sensitivity.model_dump(by_alias=True), g) * above[lid] * g.wavelengths
+        a, b = cs.curve(DATA[name]["charts"]["log_sensitivity"]["curves"][c])
+        near = (b > b.max() - 1.5) & (a >= g.start_nm)
+        got = np.log10(np.interp(a[near], g.wavelengths, s))
+        assert np.ptp(got - b[near]) < 0.06
+
+
+def test_couplers_and_profile_make_colour():
+    lib = Library()
+    for name in DATA:
+        st = lib.resolve(cs.FILMS[name].id).model
+        m, note = pipeline.scan_profile(prepare(st, cs.development()))
+        assert note == "" and np.allclose(m.sum(axis=1), 1) and (np.diag(m) >= 0.99).all()
+        assert all(e.strength < 0.6 for e in st.couplers.dir)
+
+
+@each
+def test_preset_is_what_the_tool_makes(name):
+    fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
+    made = Stock.model_validate(cs.stock(name, DATA[name], fit))
+    assert made == Library().resolve(cs.FILMS[name].id).model
+
+
+def test_granularity_ratios_follow_the_print_grain_index():
+    r = {n: cs.granularity_ratio(n) for n in DATA}
+    assert r["portra-400"] == pytest.approx(1)
+    assert r["ektar-100"] < r["portra-160"] < r["portra-400"] < r["gold-200"]

@@ -424,6 +424,19 @@
           "description": "Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.",
           "title": "Hold Mid Grey"
         },
+        "film_profile": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use the stock's own colour profile, if it has one, when inverting. No effect on B&W.",
+          "title": "Film Profile"
+        },
         "channels": {
           "anyOf": [
             {

@@ -22,11 +22,11 @@ from . import colour, mc, published, upsample
 from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
 from .dye import channel_transmittance, cloud_kernels, convolve
-from .emulsion import LayerModel, build_layers, neutral_phi
+from .emulsion import LayerModel, build_layers, light_above, neutral_phi
 from .fit import fit_layer
 from .grain import LN10
 from .rng import normal_field
-from .scan import ReferenceCurve
+from .scan import GRADIENT_SPAN, ReferenceCurve
 
 REF_LOG_H = np.linspace(-5.0, 2.0, 351)
 
@@ -73,16 +73,15 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     grid = spectral_grid()
     notes: list[str] = []
     fitted: dict[str, list] = {}
-    above = np.ones(grid.count)
+    above = light_above(stock, grid, roots)
     kept = np.ones(grid.count)
     for lay in stock.layers:
         if lay.role == "filter":
             t = np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
-            above = above * t
             if not lay.removed_in_processing:
                 kept = kept * t
         elif isinstance(lay, EmulsionLayer) and lay.response.mode == "target":
-            pops, rms = fit_layer(lay, above, grid, roots)
+            pops, rms = fit_layer(lay, above[lay.id], grid, roots)
             fitted[lay.id] = pops
             if math.isfinite(rms):
                 notes.append(f"{lay.id}: populations fitted to target (RMS ΔD {rms:.3f})")
@@ -272,12 +271,15 @@ def transmittance(
         else:
             t = t * tl
     if fm.is_colour:
-        t = t[..., None] * _dye_channels(fm, amounts)
+        t = t[..., None] * _dye_channels(fm, amounts, px_um)
     return t, info
 
 
-def _dye_channels(fm: FilmModel, amounts: list[np.ndarray]) -> np.ndarray:
-    return channel_transmittance(amounts, [m.spectra for m in fm.layers if m.is_dye], fm.fixed_density)
+def _dye_channels(fm: FilmModel, amounts: list[np.ndarray], px_um: float | None = None) -> np.ndarray:
+    """``px_um``: pixels of that size; None: a large uniform area."""
+    dyes = [m for m in fm.layers if m.is_dye]
+    inside = [m.amount_in_cloud(a, px_um) for m, a in zip(dyes, amounts, strict=True)] if fm.stock.optics.light_path else None
+    return channel_transmittance(amounts, [m.spectra for m in dyes], fm.fixed_density, inside)
 
 
 def mean_density(fm: FilmModel, log_h: np.ndarray, uniform: bool = True) -> tuple[np.ndarray, list[np.ndarray]]:
@@ -309,6 +311,42 @@ def metered_grey_density(fm: FilmModel, push_stops: float = 0.0) -> np.ndarray:
     """Per channel (length 1 for B&W): density of a mid-grey metered for the film's rated, pushed speed."""
     ref = reference_curve(fm)
     return ref.at(ref.log_h_mid - push_stops * math.log10(2.0))
+
+
+def scan_profile(fm: FilmModel) -> tuple[np.ndarray | None, str]:
+    """(3×3 matrix on the scan's log exposures, note): the stock's colour profile for normally developed film.
+
+    ``dyes``: each dye also absorbs in the other channels, and its mask cancels
+    only part of that.  Moving one layer at a time along the neutral curve
+    gives the share each layer has in each channel's change; the inverse of
+    those shares turns the channels back into layers.  Rows add up to 1, so
+    greys stay as they are.  What the couplers and the sensitivities do to
+    colour is the film's character and stays in.
+    """
+    p = fm.stock.scan_profile
+    if p is None or not fm.is_colour:
+        return None, ""
+    if p.mode == "matrix":
+        return np.array([p.r, p.g, p.b], float), ""
+    forms = list(dict.fromkeys(m.dye for m in fm.layers if m.is_dye))
+    if len(forms) != 3:
+        return None, "no scan profile: it needs three dyes"
+    mid = math.log10(8.0 / fm.stock.box_iso)
+    _, per = mean_density(fm, np.array([mid + GRADIENT_SPAN[0], mid, mid + GRADIENT_SPAN[1]]))
+    share = np.empty((3, 3))
+    for i, f in enumerate(forms):
+        moved = [np.array([d[0], d[2]]) if m.dye == f else np.array([d[1], d[1]]) for m, d in zip(fm.layers, per, strict=True)]
+        a, b = layers_density(fm, moved)
+        share[:, i] = b - a
+    total = share.sum(axis=1, keepdims=True)
+    if (np.abs(total) < 1e-3).any():
+        return None, "no scan profile: a channel doesn't respond"
+    # order the layers by the channel each one mainly drives
+    share = share / total
+    order = [int(np.argmax(share[c])) for c in range(3)]
+    if sorted(order) != [0, 1, 2] or np.linalg.cond(share) > 50:
+        return None, "no scan profile: the dyes can't be told apart"
+    return np.linalg.inv(share)[order], ""
 
 
 def reference_curve(fm: FilmModel) -> ReferenceCurve:

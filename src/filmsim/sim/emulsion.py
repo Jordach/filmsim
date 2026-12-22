@@ -23,9 +23,10 @@ is
   passed every filter on the way down and passes those below the layer again,
   plus the emulsion layers below it (see ``optics.return_share``).
 
-TODO(physics): emulsion layers above also absorb light (their own
-sensitivity).  Only filter transmittances are multiplied here, as the spectral
-overview does; how much each layer absorbs is not in the schema.
+With ``optics.light_path``, every emulsion above absorbs too: ``absorptance`` at
+the peak of its sensitivity, and in proportion to it elsewhere, because a
+photon must be absorbed to be recorded.  The layer's own quantum efficiency
+already holds what it absorbs itself.  Without the switch only filters absorb.
 """
 
 from __future__ import annotations
@@ -100,6 +101,8 @@ class LayerModel:
     spectra: DyeSpectra | None = None  # dye layers; None = silver
     cloud_radius: float = 0.0  # µm, from the preset
     cloud: float = 0.0  # µm, cloud radius including the developed grain
+    cloud_q: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    cloud_amount: np.ndarray = field(default_factory=lambda: np.zeros(0))
     match: Match | None = None  # published curve this layer follows
 
     @property
@@ -108,8 +111,30 @@ class LayerModel:
 
     def build_luts(self) -> None:
         self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
-        if not self.is_dye:
+        if self.is_dye:
+            self._build_cloud_amount()
+        else:
             self._build_kappa()
+
+    def _build_cloud_amount(self) -> None:
+        """Dye amount (density) at a point inside one cloud, against the layer's mean amount, along the neutral axis."""
+        if not self.pops or self.cloud <= 0:
+            return
+        lam, lam2 = self.coverage(neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91)), self.covering)
+        ok = lam > 1e-6
+        q = lam[ok].astype(np.float64)
+        order = np.argsort(q)
+        self.cloud_q = q[order] / LN10
+        self.cloud_amount = (lam2[ok].astype(np.float64) / q)[order] / (LN10 * math.pi * self.cloud**2)
+
+    def amount_in_cloud(self, amount: np.ndarray, side_um: float | None = None) -> np.ndarray:
+        """Density one cloud adds where it lies.  ``side_um``: only the part that varies inside a pixel of that size."""
+        if self.cloud_q.size < 2:
+            return np.zeros_like(np.asarray(amount, np.float32))
+        inside = 1.0
+        if side_um is not None:  # the rest is the pixel-to-pixel noise
+            inside -= min(1.0, cloud_aperture(self.cloud, side_um) * math.pi * self.cloud**2 / side_um**2)
+        return (np.interp(amount, self.cloud_q, self.cloud_amount) * inside).astype(np.float32)
 
     def _build_kappa(self) -> None:
         """κ(Λ) along the neutral axis: exact covariance integral / a_eff·F(Λ)."""
@@ -353,6 +378,35 @@ def population_models(
     return out
 
 
+def stack_transmittances(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) -> dict[str, np.ndarray]:
+    """Transmittance of every layer that absorbs: filters, and emulsions with the accurate light path."""
+    out = {}
+    for lay in stock.layers:
+        if lay.role == "filter":
+            out[lay.id] = np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
+        elif isinstance(lay, EmulsionLayer) and stock.optics.light_path:
+            own = spectral.sensitivity(lay.sensitivity.model_dump(by_alias=True), grid, roots)
+            pops = lay.grain.populations
+            if any(p.sensitivity is not None for p in pops):  # mixed emulsion: by projected grain area
+                area = [p.per_um2 * p.mean_diameter_um**2 for p in pops]
+                own = sum(a * (own if p.sensitivity is None else spectral.sensitivity(p.sensitivity.model_dump(by_alias=True), grid, roots))
+                          for a, p in zip(area, pops, strict=True)) / sum(area)
+            out[lay.id] = spectral.emulsion_transmittance(own, lay.absorptance)
+    return out
+
+
+def light_above(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) -> dict[str, np.ndarray]:
+    """Per emulsion layer: the share of the light that gets down to it."""
+    t = stack_transmittances(stock, grid, roots)
+    above, out = np.ones(grid.count), {}
+    for lay in stock.layers:
+        if isinstance(lay, EmulsionLayer):
+            out[lay.id] = above
+        if lay.id in t:
+            above = above * t[lay.id]
+    return out
+
+
 def return_transmittance(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) -> dict[str, np.ndarray]:
     """Per emulsion layer: what the layers do to light coming back from the base.
 
@@ -364,6 +418,8 @@ def return_transmittance(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]
         for lay in stock.layers if lay.role == "filter"
     }
     down = np.prod(list(filt.values()), axis=0) if filt else np.ones(grid.count)
+    if stock.optics.light_path:
+        return _return_absorbed(stock, grid, roots)
     share = return_share(stock)
     out: dict[str, np.ndarray] = {}
     up = np.ones(grid.count)
@@ -372,6 +428,23 @@ def return_transmittance(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]
             up = up * filt[lay.id]
         elif lay.role == "emulsion":
             out[lay.id] = down * up * share[lay.id]
+    return out
+
+
+def _return_absorbed(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]) -> dict[str, np.ndarray]:
+    """``return_transmittance`` with the accurate light path."""
+    t = stack_transmittances(stock, grid, roots)
+    down = np.prod(list(t.values()), axis=0) if t else np.ones(grid.count)
+    if stock.base.halation.mode == "explicit":
+        # its strength is already the share of the light that comes back: keep only the colour
+        ph = colour.illuminant_photons(grid) * ((grid.wavelengths >= 400) & (grid.wavelengths <= 700))
+        down = down * ph.sum() / max(float((ph * down).sum()), 1e-12)
+    up, out = np.ones(grid.count), {}
+    for lay in reversed(stock.layers):
+        if isinstance(lay, EmulsionLayer):
+            out[lay.id] = down * up
+        if lay.id in t:
+            up = up * t[lay.id]
     return out
 
 
@@ -394,15 +467,13 @@ def build_layers(
     ``published``: curves the (single) emulsion layer follows, from ``published.find``.
     """
     grid = grid or spectral_grid()
-    above = np.ones(grid.count)
+    all_above = light_above(stock, grid, roots)
     returning = return_transmittance(stock, grid, roots)
     out = []
     for lay in stock.layers:
-        if lay.role == "filter":
-            above = above * np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
-            continue
         if not isinstance(lay, EmulsionLayer):
             continue
+        above = all_above[lay.id]
         ld = layer_development(dev, lay.id)
         pops_src = (fitted or {}).get(lay.id)
         # c0 from standard development; the development's covering scale on top

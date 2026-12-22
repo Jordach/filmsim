@@ -52,7 +52,52 @@ FOMA_GRADIENT = {100: ((121.8, 1.2), (133.4, 1.0), (144.6, 0.8), (156.0, 0.6), (
                  400: ((134.0, 1.2), (145.1, 1.0), (156.2, 0.8), (167.2, 0.6), (178.2, 0.4))}
 FOMA_FOG = {100: ((189.4, 0.3), (195.5, 0.2), (201.6, 0.1)), 400: ((193.2, 0.4), (199.3, 0.3), (205.4, 0.2), (211.5, 0.1))}
 
+# Kodak's colour negative sheets, all charts on page 4.  R, G, B: the densitometer's channel, or the layer recording that colour
+C41 = "C-41"
+STATUS_M = TONE | {"kind": "log H (lux·s, daylight) → Status M density", "page": 4, "at": LOG_H}
+LAYERS = {"kind": "nm → log10 1/(erg/cm²), for 0.2 above D-min", "page": 4, "x": (250, 750), "at": np.arange(360, 721, 5)}
+DYES = {"kind": "nm → diffuse spectral density", "page": 4, "x": (400, 700), "y": (0, 2.5), "at": np.arange(400, 701, 5)}
+COLOUR_MTF = MTF | {"page": 4}
+
 SHEETS = {
+    "portra-400": {
+        "film": "Kodak Professional Portra 400", "source": "Kodak Alaris publication E-4050, revised February 2016", "process": C41,
+        "charts": {
+            "tone": STATUS_M | {"frame": (81.2, 102.9, 265.6, 287.4), "curves": {25: "B", 26: "G", 27: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (76.2, 343.1, 276.7, 494.6), "curves": {28: "B", 30: "G", 29: "R"}},
+            "dyes": DYES | {"frame": (357.1, 103.7, 541.8, 288.1), "curves": {33: "midscale", 34: "d_min"}},
+            "mtf": COLOUR_MTF | {"frame": (348.4, 345.4, 551.7, 511.2), "curves": {36: "B", 37: "G", 38: "R"}},
+        },
+    },
+    "portra-160": {
+        "film": "Kodak Professional Portra 160", "source": "Kodak Alaris publication E-4051, revised February 2016", "process": C41,
+        "charts": {
+            "tone": STATUS_M | {"frame": (81.4, 102.1, 266.0, 286.6), "curves": {26: "B", 27: "G", 28: "R"}},
+            "log_sensitivity": LAYERS | {"y": (-1, 3), "frame": (73.8, 348.0, 274.2, 499.6), "curves": {29: "B", 30: "G", 31: "R"}},
+            "dyes": DYES | {"frame": (355.1, 101.2, 539.5, 285.5), "curves": {37: "midscale", 38: "d_min"}},
+            "mtf": COLOUR_MTF | {"frame": (349.0, 350.4, 551.3, 503.5), "curves": {41: "B", 42: "G", 43: "R"}},
+        },
+    },
+    "ektar-100": {
+        "film": "Kodak Professional Ektar 100", "source": "Kodak Alaris publication E-4046, revised February 2016", "process": C41,
+        "charts": {
+            "tone": STATUS_M | {"x": (-3, 2), "at": np.round(np.arange(-3.0, 1.31, 0.1), 3), "frame": (81.2, 107.9, 265.7, 292.4),
+                                "curves": {26: "B", 27: "G", 28: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 3), "frame": (74.2, 356.6, 274.7, 508.0), "curves": {29: "B", 30: "G", 31: "R"}},
+            "dyes": DYES | {"frame": (357.5, 106.0, 541.8, 290.4), "curves": {37: "midscale", 38: "d_min"}},
+            "mtf": COLOUR_MTF | {"frame": (347.6, 358.2, 550.1, 511.2), "curves": {39: "B", 40: "G", 41: "R"}},
+        },
+    },
+    "gold-200": {
+        "film": "Kodak Gold 200", "source": "Kodak Alaris publication E-7022, revised February 2016", "process": C41,
+        "notes": "The sheet has no MTF chart.",
+        "charts": {
+            "tone": STATUS_M | {"x": (-3, 1), "frame": (81.7, 101.3, 266.2, 285.8), "curves": {26: "B", 27: "G", 28: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (74.9, 347.3, 275.4, 498.8), "curves": {
+                tuple(range(30, 57, 2)): "B", tuple(range(58, 99, 2)): "G", tuple(range(100, 157, 2)): "R"}},
+            "dyes": DYES | {"frame": (357.1, 102.9, 541.4, 287.2), "curves": {158: "midscale", 159: "d_min"}},
+        },
+    },
     "tri-x-400": {
         "film": "Kodak Professional Tri-X 400 (400TX), 35 mm",
         "source": "Kodak Alaris publication F-4017, revised February 2016",
@@ -96,6 +141,18 @@ SHEETS = {
             "log_sensitivity": SENS | {"page": 8, "frame": (74.6, 498.5, 275.1, 650.0), "y": (-2, 2),
                                        "curves": {6: "0.3 above fog", 7: "1.0 above fog"}},
             "mtf": MTF | {"page": 8, "frame": (71.2, 260.1, 273.7, 413.1), "curves": {2: "mtf"}},
+        },
+    },
+    "plus-x-2002": {
+        "film": "Kodak Plus-X Pan (PX), 35 mm, as made in 2002",
+        "source": "Kodak publication F-8, December 2002",
+        "notes": "The sheet has no spectral sensitivity chart.",
+        "granularity": {"rms_x1000": 10, "net_density": 1.0, "aperture_um": 48, "developer": "HC-110 (B)"},
+        "developments": [dev("HC-110", "tone_hc110", 5.5, "dilution B, large tank, 20 °C"), dev("T-MAX", "tone_tmax", 5, "small tank, 24 °C")],
+        "charts": {
+            "tone_hc110": TONE | {"page": 8, "x": (-3, 1), "frame": (74.6, 85.4, 259.1, 269.9), "curves": {2: "5", 0: "8", 3: "12", 1: "16"}},
+            "tone_tmax": TONE | {"page": 8, "x": (-3, 1), "frame": (350.6, 83.3, 535.1, 267.9), "curves": {17: "5", 15: "7", 18: "9", 16: "11"}},
+            "mtf": MTF | {"page": 9, "frame": (224.6, 71.3, 427.1, 224.3), "curves": {0: "mtf"}},
         },
     },
     "tri-x-pan-1999": {

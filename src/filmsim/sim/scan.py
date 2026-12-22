@@ -26,6 +26,9 @@ characteristic curve, which the model knows exactly:
   (after mask removal) maps to 0 and mid-grey stays at 0.18, as a scanner's
   levels or a print's D-max would place it.  A display shoulder then maps
   ``y`` for the screen: linear to 0.6, then a smooth roll-off to 1.
+* **Film profile**: a 3×3 matrix on the channels' log exposures ``L``, from the
+  stock (``pipeline.scan_profile``), undoes the dyes' overlap between channels.
+  Its rows add up to 1, so greys don't change.
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
@@ -94,6 +97,7 @@ def _hold_shift(log_light: np.ndarray) -> float:
 def scan(
     t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
     negative_hint: bool | None = None, held: np.ndarray | None = None,
+    profile: np.ndarray | None = None,
 ) -> tuple[np.ndarray, str]:
     """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
 
@@ -114,10 +118,13 @@ def scan(
         if (np.abs(gamma) < 0.05).any():
             note = "stock curve is nearly flat; inversion uses γ = 0.05"
         # denser → brighter: a negative becomes positive, a positive becomes negative
+        m = np.eye(3) if profile is None else np.asarray(profile, float)
         lg = (d - ref.d_mid) / g
+        if profile is not None:
+            lg = lg @ m.T.astype(lg.dtype)
         shift = np.zeros(3)
         if held is not None:
-            shift = shift + _hold_shift((held - ref.d_mid) / g)
+            shift = shift + _hold_shift(m @ ((held - ref.d_mid) / g * np.ones(3)))
             lg = lg - shift
         if sc.auto_balance:
             mean = lg.reshape(-1, 3).mean(axis=0)
@@ -126,7 +133,7 @@ def scan(
             shift = shift + balance
         y = 0.18 * 10.0 ** np.clip(lg, -8, 8)
         # black point: clear film (base + fog, or the manual base) is black, mid-grey stays 0.18
-        y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g - shift)
+        y_black = 0.18 * 10.0 ** (m @ ((ref.d_clear - ref.d_mid) / g * np.ones(3)) - shift)
         y_black = np.where(y_black < 0.9 * 0.18, y_black, 0.0)
         y = 0.18 * (y - y_black) / (0.18 - y_black)
         lin = display_shoulder(y)

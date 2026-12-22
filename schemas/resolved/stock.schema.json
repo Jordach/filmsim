@@ -371,6 +371,19 @@
       "title": "Dye",
       "type": "object"
     },
+    "DyesProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "dyes",
+          "default": "dyes",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "DyesProfile",
+      "type": "object"
+    },
     "EdgeCurve": {
       "additionalProperties": false,
       "properties": {
@@ -468,6 +481,17 @@
         },
         "sensitivity": {
           "$ref": "#/$defs/Sensitivity"
+        },
+        "absorptance": {
+          "default": 0.4,
+          "description": "Share of the light this layer absorbs at the wavelength it is most sensitive to; elsewhere it follows the sensitivity. That light doesn't reach the layers below or the base. The layer's own speed doesn't change. Used only with the accurate light path.",
+          "maximum": 0.95,
+          "minimum": 0,
+          "soft_max": 0.9,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Absorptance",
+          "type": "number"
         },
         "grain": {
           "$ref": "#/$defs/Grain"
@@ -872,6 +896,88 @@
       "title": "MaskingCoupler",
       "type": "object"
     },
+    "MatrixProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "matrix",
+          "default": "matrix",
+          "title": "Mode",
+          "type": "string"
+        },
+        "r": {
+          "default": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "description": "Red output from the scanned red, green and blue exposures (log). Should add up to 1, to keep greys grey.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "R",
+          "type": "array"
+        },
+        "g": {
+          "default": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "description": "Green output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "G",
+          "type": "array"
+        },
+        "b": {
+          "default": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "description": "Blue output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "B",
+          "type": "array"
+        }
+      },
+      "title": "MatrixProfile",
+      "type": "object"
+    },
     "NeutralCurve": {
       "additionalProperties": false,
       "properties": {
@@ -910,6 +1016,12 @@
           "default": false,
           "description": "Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.",
           "title": "Mtf",
+          "type": "boolean"
+        },
+        "light_path": {
+          "default": false,
+          "description": "Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.",
+          "title": "Light Path",
           "type": "boolean"
         }
       },
@@ -1328,6 +1440,33 @@
     },
     "couplers": {
       "$ref": "#/$defs/Couplers"
+    },
+    "scan_profile": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "dyes": "#/$defs/DyesProfile",
+              "matrix": "#/$defs/MatrixProfile"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DyesProfile"
+            },
+            {
+              "$ref": "#/$defs/MatrixProfile"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are.",
+      "title": "Scan Profile"
     },
     "published_development": {
       "default": [],

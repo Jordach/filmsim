@@ -7,16 +7,24 @@ import math
 import numpy as np
 import pytest
 
+from filmsim import spectral
 from filmsim.presets.library import Library
 from filmsim.presets.search_paths import default_roots
 from filmsim.presets.session import resolve_session
 from filmsim.render.interface import CancelToken, LinearImage
 from filmsim.render.physical import PhysicalRenderer
-from filmsim.schema.models import Clumping, MaskManual
+from filmsim.schema.models import Clumping, MaskManual, MatrixProfile
+from filmsim.settings import spectral_grid
 from filmsim.sim import pipeline
 from filmsim.sim.calibrate import calibrate, channel_granularity
-from filmsim.sim.dye import cloud_aperture, cloud_kernels, convolve
-from filmsim.sim.emulsion import neutral_phi, white_exposure
+from filmsim.sim.dye import (
+    DyeSpectra,
+    channel_transmittance,
+    cloud_aperture,
+    cloud_kernels,
+    convolve,
+)
+from filmsim.sim.emulsion import light_above, neutral_phi, white_exposure
 
 STOCK = "generic-colour-neg-400"
 
@@ -327,3 +335,88 @@ def test_hold_mid_grey(session, dev):
 def test_hold_mid_grey_keeps_the_cast_of_one_layer():
     v = _scan_greys(hold=True, layer_overrides={"red": {"time_scale": 1.5}})[1]
     assert v[0] > v[1] + 0.05 and v[0] > v[2] + 0.05
+
+
+# ---------------------------------------------------------------- accurate light path, scan profile
+
+
+def _accurate(st, **update):
+    data = st.model_dump(by_alias=True, mode="json") | {"scan_profile": {"mode": "dyes"}} | update
+    data["optics"]["light_path"] = True
+    return type(st).model_validate(data)
+
+
+def test_layers_absorb_what_they_record(lib):
+    old = lib.resolve(STOCK).model.model_copy(update={"optics": lib.resolve(STOCK).model.optics.model_copy(update={"light_path": False})})
+    grid = spectral_grid()
+    a, b = light_above(old, grid), light_above(_accurate(old), grid)
+    assert np.array_equal(a["blue"], b["blue"])  # nothing lies above the top layer
+    ratio = b["red"] / np.maximum(a["red"], 1e-12)
+    wl = grid.wavelengths
+    green = next(lay for lay in old.layers if lay.id == "green")
+    peak = int(np.argmax(np.where((wl > 520) & (wl < 580), spectral.sensitivity(green.sensitivity.model_dump(by_alias=True), grid), 0)))
+    assert ratio[peak] < 0.75 and ratio[wl == 660] > 0.97  # green light is used up on the way, red isn't
+    fa, fb = _film(lib, old), _film(lib, _accurate(old))
+    assert fa.layers[0].pops[0].neutral_weight == pytest.approx(fb.layers[0].pops[0].neutral_weight)
+    assert fb.layers[2].pops[0].neutral_weight < fa.layers[2].pops[0].neutral_weight
+
+
+def test_halation_follows_the_layers_absorption(lib):
+    st = _accurate(lib.resolve("generic-colour-neg-400-halation").model)
+
+    def ratios(**absorb):
+        layers = [lay.model_copy(update={"absorptance": absorb[lay.id]}) if lay.id in absorb else lay for lay in st.layers]
+        return {m.id: m.pops[0].halation_ratio for m in _film(lib, st.model_copy(update={"layers": layers})).layers}
+
+    thin, thick = ratios(green=0.2), ratios(green=0.9)
+    assert thick["green"] < 0.6 * thin["green"]  # less green light comes back …
+    assert thick["red"] == pytest.approx(thin["red"], rel=0.12)  # … and as much red: a redder glow
+    assert ratios()["blue"] < 0.05
+
+
+def test_light_between_dye_clouds(lib):
+    st = lib.resolve(STOCK).model
+    amounts = [np.ones(1)] * 3
+
+    def density(stock):
+        return pipeline.layers_density(_film(lib, stock), amounts)[0]
+
+    def sized(stock, r):
+        for lid in ("blue", "green", "red"):
+            stock = _edit(stock, lid, cloud_radius_um=r)
+        return stock
+
+    acc = _accurate(st)
+    off = acc.model_copy(update={"optics": acc.optics.model_copy(update={"light_path": False})})
+    assert np.allclose(density(sized(acc, 3.5)), density(sized(off, 3.5)), atol=0.02)  # many faint clouds: no gaps
+    assert (density(sized(acc, 0.5)) < 0.9 * density(sized(off, 0.5))).all()  # few dense ones: light gets between
+    # against discs dropped at random, each adding density d where it lies
+    rng = np.random.default_rng(3)
+    d, q, x = 0.5, 1.5, 0.5 * math.log(10)
+    n = rng.poisson(q / d, 400000)
+    assert q * (1 - math.exp(-x)) / x == pytest.approx(-math.log10((10.0 ** (-d * n)).mean()), abs=0.01)
+    spectra = DyeSpectra(np.ones(spectral_grid().count), np.zeros(spectral_grid().count), 3.0)
+    t = channel_transmittance([np.full(1, q)], [spectra], np.zeros(spectral_grid().count), [np.full(1, d)])
+    assert -np.log10(t[0]) == pytest.approx(q * (1 - math.exp(-x)) / x, abs=1e-3)
+
+
+def test_dye_profile_separates_the_layers_and_keeps_greys(lib):
+    st = _accurate(lib.resolve(STOCK).model)
+    st = _edit(st, "green", masking_coupler=None)  # magenta's blue absorption now shows in the blue channel
+    fm = _film(lib, st)
+    m, note = pipeline.scan_profile(fm)
+    assert note == "" and np.allclose(m.sum(axis=1), 1.0)
+    ref = pipeline.reference_curve(fm)
+    _, per = pipeline.mean_density(fm, np.array([ref.log_h_mid, ref.log_h_mid + 0.3]))
+    # only the green layer sees more light: only the green channel should answer
+    d = pipeline.layers_density(fm, [p if lay.id == "green" else np.full(2, p[0]) for lay, p in zip(fm.layers, per, strict=True)])
+    raw = (d[1] - d[0]) / ref.gamma
+    assert raw[2] > 0.1 * raw[1]
+    fixed = m @ raw
+    assert abs(fixed[0]) < 0.05 * fixed[1] and abs(fixed[2]) < 0.05 * fixed[1]
+    for v in (0.045, 0.18, 0.72):  # greys are the same with and without it
+        on, off = (_render(lib, (v, v, v), st, scan={"film_profile": f}).data.mean(axis=(0, 1)) for f in (True, False))
+        assert np.allclose(on, off, atol=0.012)
+    assert pipeline.scan_profile(_film(lib, st.model_copy(update={"scan_profile": None})))[0] is None
+    own = MatrixProfile(r=(1.2, -0.1, -0.1))
+    assert np.allclose(pipeline.scan_profile(_film(lib, st.model_copy(update={"scan_profile": own})))[0], [[1.2, -0.1, -0.1], [0, 1, 0], [0, 0, 1]])

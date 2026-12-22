@@ -233,8 +233,11 @@ ASSUMED = ("Time follows the curves published for the film where the stock has t
 presets["development/tmax-standard"] = dev("tmax-standard", "T-MAX developer, normal time", "T-MAX", 0.35, 60, 0.15, developer="T-MAX") | {
     "match_published": True,
     "notes": "Kodak T-MAX developer, 1:4, small tank, for the film's normal time. The temperature is the one of each film's curves: "
-             "20 °C for tri-x-400-style and tmax-100-style, 24 °C for tmax-400-style and tri-x-pan-1999-style. Time 1 is the "
-             "normal time of the film (6, 7½, 5½ and 5½ min). " + ASSUMED}
+             "20 °C for tri-x-400-style and tmax-100-style, 24 °C for tmax-400-style, tri-x-pan-1999-style and plus-x-2002-style. Time 1 is the "
+             "normal time of the film (6, 7½, 5½, 5½ and 5 min). " + ASSUMED}
+presets["development/hc110-standard"] = dev("hc110-standard", "HC-110 (B), normal time", "HC-110", 0.35, 60, 0.15, developer="HC-110") | {
+    "match_published": True,
+    "notes": "Kodak HC-110, dilution B, large tank, 20 °C, for the film's normal time: 5½ min for plus-x-2002-style (time 1). " + ASSUMED}
 presets["development/microphen-standard"] = dev("microphen-standard", "Microphen, normal time", "Microphen", 0.35, 60, 0.15,
                                                 developer="Microphen") | {
     "match_published": True,

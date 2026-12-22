@@ -35,6 +35,7 @@ from ...schema.models import (
     Grain,
     InterlayerLayer,
     MaskingCoupler,
+    MatrixProfile,
     Optics,
     Sensitivity,
     Stock,
@@ -88,7 +89,7 @@ class ModeSwitch(QWidget):
     def mode(self) -> str | None:
         t = self.doc.target(self.kind)
         v = t.get(self.path) if t else None
-        return v.get("mode") if isinstance(v, dict) else None
+        return v.get("mode") if isinstance(v, dict) else "none" if "none" in self.options else None
 
     def refresh(self) -> None:
         t = self.doc.target(self.kind)
@@ -152,7 +153,7 @@ class LayerEditor(QWidget):
             lp: IdPath = ("layers", Ident(lid))
             k = self.kind
             if role == "emulsion":
-                bl.addWidget(_group("Layer", ModelForm(self.doc, k, EmulsionLayer, lp, include=("label", "thickness_um"))))
+                bl.addWidget(_group("Layer", ModelForm(self.doc, k, EmulsionLayer, lp, include=("label", "thickness_um", "absorptance"))))
                 sens = QWidget()
                 sl = QVBoxLayout(sens)
                 sl.setContentsMargins(0, 0, 0, 0)
@@ -404,18 +405,30 @@ class BaseEditor(QWidget):
             "derived": lambda: {"mode": "derived", "back_reflectance": 0.04},
             "explicit": lambda: {"mode": "explicit", "strength": 0.05, "spread_um": 200},
         })
+        lay.addWidget(FieldEditor(doc, kind, ("optics", "light_path"), Optics, "light_path", "accurate light path"))
         lay.addWidget(FieldEditor(doc, kind, ("optics", "halation"), Optics, "halation", "halation on"))
         lay.addWidget(self.switch)
         self.derived = ModelForm(doc, kind, DerivedHalation, ("base", "halation"), exclude=("mode",))
         self.explicit = ModelForm(doc, kind, ExplicitHalation, ("base", "halation"), exclude=("mode",))
         lay.addWidget(self.derived)
         lay.addWidget(self.explicit)
+        self.profile = ModeSwitch(doc, kind, ("scan_profile",), "scan profile", {
+            "none": lambda: None,
+            "dyes": lambda: {"mode": "dyes"},
+            "matrix": lambda: MatrixProfile().model_dump(mode="json"),
+        })
+        self.profile.setToolTip(Stock.model_fields["scan_profile"].description or "")
+        lay.addWidget(self.profile)
+        self.matrix = ModelForm(doc, kind, MatrixProfile, ("scan_profile",), exclude=("mode",))
+        lay.addWidget(self.matrix)
 
     def refresh(self) -> None:
         self.switch.refresh()
         m = self.switch.mode()
         self.derived.setVisible(m == "derived")
         self.explicit.setVisible(m == "explicit")
+        self.profile.refresh()
+        self.matrix.setVisible(self.profile.mode() == "matrix")
 
 
 class StockPanel(QWidget):

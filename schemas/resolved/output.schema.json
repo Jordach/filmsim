@@ -280,6 +280,12 @@
           "title": "Hold Mid Grey",
           "type": "boolean"
         },
+        "film_profile": {
+          "default": true,
+          "description": "Use the stock's own colour profile, if it has one, when inverting. No effect on B&W.",
+          "title": "Film Profile",
+          "type": "boolean"
+        },
         "channels": {
           "$ref": "#/$defs/Channels"
         },

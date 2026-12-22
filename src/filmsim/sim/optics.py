@@ -35,8 +35,13 @@ The spread is normalised, ``(φ + h · K∗φ_r) / (1 + h·ρ)`` with ρ = φ_r/
 grey: a uniform grey area keeps its exposure, because box speed is measured on
 film that has its halation.
 
+**Accurate light path** (``optics.light_path``): emulsions absorb by wavelength
+(``emulsion.stack_transmittances``).  ``φ_r`` then holds all of the absorption, down and
+up again, and EMULSION_TRANSMITTANCE isn't used: the glow's strength and
+colour follow from the layers.
+
 TODO(physics): SCATTER and EMULSION_TRANSMITTANCE are plausible constants,
-not measurements.  Emulsion absorption is taken as equal at all wavelengths.
+not measurements.
 """
 
 from __future__ import annotations
@@ -76,7 +81,8 @@ def halation_rays(stock: Stock) -> tuple[np.ndarray, np.ndarray]:
     else:
         refl[np.sin(th) > 1.0 / BASE_INDEX] = 1.0
         refl *= (1.0 - s) ** (1.0 / np.cos(th))
-    return 2.0 * base.thickness_um * np.tan(th), EMULSION_TRANSMITTANCE * w * refl
+    reach = 1.0 if stock.optics.light_path else EMULSION_TRANSMITTANCE
+    return 2.0 * base.thickness_um * np.tan(th), reach * w * refl
 
 
 def halation_strength(stock: Stock) -> float:

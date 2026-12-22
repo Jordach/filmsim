@@ -28,6 +28,7 @@ from ..sim.pipeline import (
     prepare,
     reference_curve,
     returning_exposure,
+    scan_profile,
     transmittance,
 )
 from ..sim.scan import scan
@@ -95,7 +96,7 @@ class PhysicalRenderer:
         phis = spread(phis, stock, px_um, cancel.check, ret)
         if stock.optics.halation:
             h = halation_strength(stock)
-            if fm.is_colour:
+            if fm.is_colour or stock.optics.light_path:
                 notes.append("halation " + ", ".join(f"{m.id} {h * m.pops[0].halation_ratio:.1%}" for m in fm.layers if m.pops))
             else:
                 notes.append(f"halation {h:.1%}")
@@ -114,11 +115,15 @@ class PhysicalRenderer:
         # scanned as normally developed film: a reference with this development's own
         # time, contrast, fog and per-layer changes would cancel them
         normal = normal_development(dev)
-        ref = reference_curve(fm if normal == dev else prepare(stock, normal, self.curve_roots))
+        fm_normal = fm if normal == dev else prepare(stock, normal, self.curve_roots)
+        ref = reference_curve(fm_normal)
+        profile, n = scan_profile(fm_normal) if sc.film_profile else (None, "")
+        if n:
+            notes.append(n)
         held = None
         if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
             held = metered_grey_density(fm, dev.push_pull_stops)
-        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held)
+        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile)
         if n:
             notes.append(n)
         if stock.process_type == "bw_reversal" and not dev.reversal:

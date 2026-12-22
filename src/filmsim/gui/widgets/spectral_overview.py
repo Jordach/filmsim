@@ -31,7 +31,7 @@ class SpectralOverview(QWidget):
         g = spectral_grid()
         self.plot.setXRange(g.start_nm, g.end_nm, padding=0)
         lay.addWidget(self.plot)
-        note = QLabel("solid: layer sensitivity · dashed: effective (× filters above) · dotted: filter transmittance. "
+        note = QLabel("solid: layer sensitivity · dashed: effective (× filters above, and × emulsions above with the accurate light path) · dotted: filter transmittance. "
                       "Sensitivities normalised to the largest peak.")
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
@@ -51,7 +51,7 @@ class SpectralOverview(QWidget):
         g = spectral_grid()
         wl = g.wavelengths
         roots = self.doc.library.curve_roots
-        eff = spectral.effective_sensitivities(layers, g, roots)
+        eff = spectral.effective_sensitivities(layers, g, roots, bool(t.get(("optics", "light_path"), False)))
         peak = max([float(e["own"].max()) for e in eff.values()] + [1e-9])
         for lay in layers:
             lid = str(lay.get("id"))
