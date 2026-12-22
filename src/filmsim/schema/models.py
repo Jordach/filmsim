@@ -544,6 +544,14 @@ class Overrides(Base):
     output: dict[str, Any] = F({}, desc="Partial output merged over the referenced output.")
 
 
+class PresetCopies(Base):
+    stock: dict[str, Any] | None = F(None, desc="Complete film stock preset.")
+    development: dict[str, Any] | None = F(None, desc="Complete development preset.")
+    output: dict[str, Any] | None = F(None, desc="Complete output preset.")
+    paper_stock: dict[str, Any] | None = F(None, desc="Complete paper stock preset (print output).")
+    paper_development: dict[str, Any] | None = F(None, desc="Complete paper development preset (print output).")
+
+
 class Render(Base):
     preview_scale: float = F(
         0.125, gt=0, le=1, soft=(0.05, 1), step=0.025,
@@ -566,6 +574,8 @@ class Session(Base):
     output: str = F(..., desc="Output preset id.")
     overrides: Overrides = F(default_factory=Overrides)
     render: Render = F(default_factory=Render)
+    based_on: str | None = F(None, desc="Session preset an image's settings were copied from. For information only.")
+    presets: PresetCopies = F(default_factory=PresetCopies, desc="Copies of the presets in use, which replace the library's presets with the same id. Image sidecars hold all of them, so later preset changes don't affect the image.")
 
 
 PRESET_TYPES: dict[str, type[Base]] = {

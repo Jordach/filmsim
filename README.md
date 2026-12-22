@@ -78,10 +78,11 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 
 ## Using the GUI
 
-- **Images and sidecars:** opening `abc.RAF` loads the edits in `abc.RAF.rdv`
-  beside it. An image without one starts from the session preset in use, and the
-  sidecar is written with your first edit; from then on edits save themselves. It
-  holds only what differs from its session preset. *Save as session preset…* makes
+- **Images and sidecars:** opening `abc.RAF` loads its settings from `abc.RAF.rdv`
+  beside it. An image without one copies the session preset in use into a new
+  sidecar, and edits save themselves. A sidecar holds every setting, with copies of
+  the stock, development and output presets, so changing or deleting a preset never
+  changes your images. *Save as session preset…* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a

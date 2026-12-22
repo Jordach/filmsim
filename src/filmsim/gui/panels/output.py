@@ -109,10 +109,7 @@ class OutputPanel(QWidget):
             self.note.setText("No valid output preset.")
             refresh_tree(self.ref)
             return
-        self.note.setText(
-            f"Edits stay with this image or session, on top of '{t.preset_id}'." if t.mode == "override"
-            else f"Edits change preset '{t.preset_id}'" + (" (built-in: save under a new id)." if t.builtin else ".")
-        )
+        self.note.setText(t.note)
         mode = t.get(("mode",))
         for rb, m in ((self.scan_rb, "scan"), (self.print_rb, "print")):
             rb.blockSignals(True)

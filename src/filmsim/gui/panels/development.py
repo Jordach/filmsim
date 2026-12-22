@@ -58,9 +58,6 @@ class DevelopmentPanel(QWidget):
         self.form.setEnabled(t is not None)
         self.ov_box.setEnabled(t is not None)
         if t is not None:
-            self.note.setText(
-                f"Edits stay with this image or session, on top of '{t.preset_id}'." if t.mode == "override"
-                else f"Edits change preset '{t.preset_id}'" + (" (built-in: save under a new id)." if t.builtin else ".")
-            )
+            self.note.setText(t.note)
         self._rebuild_overrides()
         refresh_tree(self)

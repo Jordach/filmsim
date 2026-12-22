@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
         self.renderer.exported.connect(self._exported)
         self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
+        self._untouched: dict | None = None  # settings an image without a sidecar was opened with
 
         self.autosave = QTimer(self)  # sidecars save themselves shortly after an edit
         self.autosave.setSingleShot(True)
@@ -231,14 +232,18 @@ class MainWindow(QMainWindow):
                 return False
             if cur.image is None and cur.dirty and not self._confirm_discard():
                 return False
+            if new.inherits or not new.data.get("presets"):  # hand-written: make it complete
+                new.data = sidecar.freeze(new.data, self.library)
         else:
             moved = cur.image is None and cur.dirty
-            new = sidecar.new_sidecar(image, copy.deepcopy(cur.data) if moved else sidecar.blank(image, self._start_preset()))
-            new.data["name"] = image.name
-            if not moved:
-                new.mark_saved()  # written with the first edit
+            data = sidecar.blank(image, self._start_preset())
+            if moved:
+                data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
+            new = sidecar.new_sidecar(image, sidecar.freeze(data, self.library))
         sidecar.add_unique(self.library, new)
         self._switch_session(new.id)
+        self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)
+        self.save_sidecar()  # even if never edited: later preset changes must not reach this image
         if moved:  # the edits made before opening belong to the image now
             if cur.saved_text is not None:
                 cur.data = jsonio.loads(cur.saved_text)
@@ -248,7 +253,7 @@ class MainWindow(QMainWindow):
     def _start_preset(self) -> str:
         """Session preset for an image without a sidecar: the one in use."""
         cur = self.doc.session_entry
-        pid = cur.inherits if cur.image is not None else cur.id if cur.path is not None else None
+        pid = cur.data.get("based_on") if cur.image is not None else cur.id if cur.path is not None else None
         if pid is not None and self.library.get(pid) is not None:
             return pid
         if self.library.get(sidecar.DEFAULT_SESSION) is not None:
@@ -258,7 +263,7 @@ class MainWindow(QMainWindow):
     def close_image(self) -> None:
         if self.doc.session_entry.image is None or not self._leave_image():
             return
-        parent = self.library.get(self.doc.session_entry.inherits or "")
+        parent = self.library.get(self.doc.session_entry.data.get("based_on") or "")
         if parent is None or parent.builtin:
             parent = untitled_session(self.library)
         self._switch_session(parent.id)
@@ -282,8 +287,8 @@ class MainWindow(QMainWindow):
         return True
 
     def _leave_image(self) -> bool:
-        if self.save_sidecar():
-            return True
+        if self.save_sidecar() or self.doc.session_entry.data == self._untouched:
+            return True  # nothing is lost with an unedited image in a read-only folder
         r = QMessageBox.question(self, "Edits not saved", f"{self.doc.session_entry.path} could not be written. "
                                  "Leave the image and lose its latest edits?")
         return r == QMessageBox.StandardButton.Yes
@@ -513,7 +518,7 @@ class MainWindow(QMainWindow):
         if not pid:
             return
         if e.image is not None:
-            data = sidecar.as_preset(e.data, pid)
+            data = sidecar.as_preset(e.data, pid, self.doc.own_copies())
         else:
             data = copy.deepcopy(e.data)
             data["id"] = pid
@@ -546,6 +551,9 @@ class MainWindow(QMainWindow):
                 continue
             data = {"schema_version": 1, "type": kind, "id": pid, "name": f"{parent} (custom)", "notes": "",
                     "inherits": parent, **copy.deepcopy(ov[kind])}
+            if kind in self.doc.own_copies():  # the session's copy differs from the parent: save it whole
+                data = {**sidecar.snapshot(self.library.view([new_entry(copy.deepcopy(res.data))]), res.id),
+                        "id": pid, "name": f"{parent} (custom)", "notes": ""}
             new = new_entry(data)
             self.library.add(new)
             errs = self.entry_errors(new)
@@ -627,7 +635,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, ev) -> None:  # noqa: N802
         self.save_sidecar()
-        if self.doc.dirty_entries() and not getattr(self, "_skip_close_check", False):
+        lost = [e for e in self.doc.dirty_entries() if e.image is None or e.data != self._untouched]
+        if lost and not getattr(self, "_skip_close_check", False):
             r = QMessageBox.question(self, "Unsaved changes", "Save changes before closing?",
                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)
             if r == QMessageBox.StandardButton.Cancel or (r == QMessageBox.StandardButton.Save and not self.save()):

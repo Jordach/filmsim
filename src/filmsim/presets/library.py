@@ -148,6 +148,12 @@ class Library:
             n += 1
         return f"{base}-{n}"
 
+    def view(self, extra: Iterable[PresetEntry]) -> Library:
+        """This library with some entries added or replaced; the library itself is unchanged."""
+        v = copy.copy(self)
+        v.entries = {**self.entries, **{e.id: e for e in extra}}
+        return v
+
     # ------------------------------------------------------------ resolution
 
     def chain(self, preset_id: str) -> tuple[list[PresetEntry], list[Issue]]:
@@ -273,6 +279,10 @@ def load_file(path: Path, root: SearchRoot | None = None, expected_type: str | N
     if not isinstance(data, dict) or data.get("type") != "session":
         return PresetEntry(stem, None, {}, path, root, None, [Issue("error", "not a filmsim sidecar file", "$", (), stem, scope="file")])
     image = sidecar.image_of(path)
+    try:
+        sidecar.migrate_copies(data)
+    except MigrationError as e:
+        return PresetEntry(stem, None, {}, path, root, None, [Issue("error", f"preset copy: {e}", "$.presets", ("presets",), stem, scope="file")])
     e = entry_from_data(sidecar.bind(data, image), None, root)
     e.path, e.image = path, image
     return e

@@ -68,7 +68,8 @@ class RefCombo(QWidget):
                 self.combo.addItem(preset_label(e), e.id)
         i = self.combo.findData(cur)
         if i < 0 and cur is not None:
-            self.combo.addItem(f"{cur} (missing)", cur)
+            held = any(c.get("id") == cur for c in self.doc.sres.copies.values())
+            self.combo.addItem(f"{cur} ({'only in this image' if held else 'missing'})", cur)
             i = self.combo.count() - 1
         self.combo.setCurrentIndex(i)
         self.combo.blockSignals(False)
@@ -95,7 +96,7 @@ class RefCombo(QWidget):
         if self.kind == "session":
             self.doc.use_preset(self.path, v)
         else:
-            self.doc.revert_preset(v)
+            self.doc.renew_copy(self.path[-1], v)
 
     def flash(self) -> None:
         self.combo.setFocus()

@@ -72,7 +72,8 @@ class InputPanel(QWidget):
         self.path_field.setVisible(e.image is None)
         self.image_info.setVisible(e.image is not None)
         if e.image is not None and e.path is not None:
-            self.image_info.setText(f"{e.image}\nEdits: {e.path.name}, on top of {e.inherits or 'no session preset'}")
+            origin = e.data.get("based_on")
+            self.image_info.setText(f"{e.image}\nAll settings are in {e.path.name}" + (f", started from {origin}" if origin else ""))
 
     def _pick_ssf(self) -> None:
         fn, _ = QFileDialog.getOpenFileName(self, "Camera spectral sensitivity", "", "CSV (*.csv);;All files (*)")

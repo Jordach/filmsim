@@ -627,12 +627,9 @@ class StockPanel(QWidget):
         t = self.target
         mode_txt = ""
         if t is not None:
-            if t.mode == "override":
-                mode_txt = f"Edits stay with this image or session, on top of '{t.preset_id}'."
-            else:
-                mode_txt = f"Edits change preset '{t.preset_id}' itself" + (" (built-in: save it under a new id)." if t.builtin else ".")
+            mode_txt = t.note
             if self.kind == "paper_stock":
-                mode_txt = f"Paper stock '{t.preset_id}' of the print output. Paper edits always change the preset. " + ("(built-in: save under a new id)" if t.builtin else "")
+                mode_txt = f"Paper stock of the print output. {mode_txt}"
         self.paper_note.setText(mode_txt)
         self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors below.")
         self.tabs.setEnabled(t is not None)

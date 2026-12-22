@@ -311,6 +311,83 @@
       "title": "Overrides",
       "type": "object"
     },
+    "PresetCopies": {
+      "additionalProperties": false,
+      "properties": {
+        "stock": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Complete film stock preset.",
+          "title": "Stock"
+        },
+        "development": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Complete development preset.",
+          "title": "Development"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Complete output preset.",
+          "title": "Output"
+        },
+        "paper_stock": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Complete paper stock preset (print output).",
+          "title": "Paper Stock"
+        },
+        "paper_development": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Complete paper development preset (print output).",
+          "title": "Paper Development"
+        }
+      },
+      "title": "PresetCopies",
+      "type": "object"
+    },
     "Render": {
       "additionalProperties": false,
       "properties": {
@@ -434,6 +511,23 @@
     },
     "render": {
       "$ref": "#/$defs/Render"
+    },
+    "based_on": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Session preset an image's settings were copied from. For information only.",
+      "title": "Based On"
+    },
+    "presets": {
+      "$ref": "#/$defs/PresetCopies",
+      "description": "Copies of the presets in use, which replace the library's presets with the same id. Image sidecars hold all of them, so later preset changes don't affect the image."
     }
   },
   "required": [

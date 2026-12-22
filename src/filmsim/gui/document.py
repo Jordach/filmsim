@@ -16,6 +16,7 @@ import copy
 import time
 import weakref
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal
@@ -33,12 +34,12 @@ KINDS = ("session", "stock", "development", "output", "paper_stock", "paper_deve
 
 
 class SnapshotCommand(QUndoCommand):
-    def __init__(self, doc: Document, entry: PresetEntry, before: dict, after: dict, text: str, merge_key: Any):
+    def __init__(self, doc: Document, changes: list[tuple[PresetEntry, dict, dict]], text: str, merge_key: Any):
         super().__init__(text)
         self.doc = doc
-        self.entry = entry
-        self.before = before
-        self.after = after
+        self.entries = [e for e, _, _ in changes]
+        self.before = [b for _, b, _ in changes]
+        self.after = [a for _, _, a in changes]
         self.merge_key = merge_key
         self.stamp = time.monotonic()
         self._first = True
@@ -49,7 +50,7 @@ class SnapshotCommand(QUndoCommand):
     def mergeWith(self, other: QUndoCommand) -> bool:  # noqa: N802 - Qt API
         if (
             isinstance(other, SnapshotCommand)
-            and other.entry is self.entry
+            and other.entries == self.entries
             and other.merge_key == self.merge_key
             and other.stamp - self.stamp < MERGE_WINDOW_S
         ):
@@ -59,11 +60,14 @@ class SnapshotCommand(QUndoCommand):
         return False
 
     def redo(self) -> None:
-        self.entry.data = copy.deepcopy(self.after)
-        self.doc.notify()
+        self._put(self.after)
 
     def undo(self) -> None:
-        self.entry.data = copy.deepcopy(self.before)
+        self._put(self.before)
+
+    def _put(self, data: list[dict]) -> None:
+        for e, d in zip(self.entries, data, strict=True):
+            e.data = copy.deepcopy(d)
         self.doc.notify()
 
 
@@ -82,6 +86,7 @@ class Document(QObject):
         self.edit_mode = "override"  # or "preset"
         self.registry: dict[tuple[str, IdPath], weakref.ref] = {}
         self.sres: SessionResolution = resolve_session(library, session_id)
+        self._current: dict[str, bool] = {}
 
     # ------------------------------------------------------------ state
 
@@ -92,11 +97,13 @@ class Document(QObject):
         return e
 
     def notify(self) -> None:
+        self._current = {}
         self.sres = resolve_session(self.library, self.session_id)
         self.changed.emit()
 
     def set_session(self, session_id: str) -> None:
         self.session_id = session_id
+        self._current = {}
         self.undo_stack.clear()
         self.sres = resolve_session(self.library, session_id)
         self.session_switched.emit()
@@ -119,8 +126,60 @@ class Document(QObject):
         fn(after)
         if after == before:
             return False
-        self.undo_stack.push(SnapshotCommand(self, entry, before, after, text, merge_key))
+        if entry.image is not None:
+            sidecar.sync(after, self.library)
+        changes = [(entry, before, after)]
+        if entry is not self.session_entry:
+            changes += self._follow(entry, after)
+        self.undo_stack.push(SnapshotCommand(self, changes, text, merge_key))
         return True
+
+    # ------------------------------------------------------------ preset copies
+
+    def copy_is_current(self, kind: str) -> bool:
+        """Whether the session's own copy of a preset still equals the library's."""
+        if kind not in self._current:
+            c = self.sres.copies.get(kind)
+            e = self.library.get(c["id"]) if c is not None else None
+            self._current[kind] = e is not None and e.type == c["type"] and sidecar.same_look(c, sidecar.snapshot(self.library, e.id))
+        return self._current[kind]
+
+    def own_copies(self) -> list[str]:
+        """Parts whose copy in the session differs from the library's preset, or has none."""
+        return [k for k, ref in self.sres.references().items()
+                if self.sres.copies.get(k, {}).get("id") == ref and not self.copy_is_current(k)]
+
+    def _follow(self, entry: PresetEntry, after: dict) -> list[tuple[PresetEntry, dict, dict]]:
+        """An edit to a preset itself also updates the open session's copy, if that was up to date.
+
+        This lets a preset be tuned on a photo.  Other images never change.
+        """
+        kinds = [k for k in self.sres.copies if self.copy_is_current(k)]
+        s = self.session_entry
+        if not kinds or not isinstance(s.data.get("presets"), dict):
+            return []
+        edited = self.library.view([replace(entry, data=after)])
+        new = copy.deepcopy(s.data)
+        for k in kinds:
+            if new["presets"].get(k):
+                new["presets"][k] = sidecar.snapshot(edited, new["presets"][k]["id"])
+        if s.image is not None:
+            sidecar.sync(new, edited)  # the edit may have chosen another paper
+        return [(s, copy.deepcopy(s.data), new)] if new != s.data else []
+
+    def renew_copy(self, kind: str, preset_id: str) -> None:
+        """Choose the paper already in use again: take the library's version, without unsaved edits."""
+        s = self.session_entry
+        stale = kind in self.sres.copies and self.library.get(preset_id) is not None and not self.copy_is_current(kind)
+        if not stale:
+            self.revert_preset(preset_id)
+            return
+        text = f"Reset {preset_id}"
+        self.undo_stack.beginMacro(text)
+        self.edit(s, text, lambda d: d.get("presets", {}).pop(kind, None))
+        self.revert_preset(preset_id)
+        self.undo_stack.endMacro()
+        self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
 
     def set_session_value(self, path: IdPath, value: Any, text: str | None = None, merge: bool = True) -> None:
         entry = self.session_entry
@@ -144,7 +203,11 @@ class Document(QObject):
         same = paths.get(self.sres.session.data, path) == preset_id  # maybe inherited
         dropped = bool((session.data.get("overrides") or {}).get(kind))
 
+        stale = same and kind in self.sres.copies and self.library.get(preset_id) is not None and not self.copy_is_current(kind)
+
         def fn(d: dict) -> None:
+            if isinstance(d.get("presets"), dict) and (stale or not same):
+                d["presets"].pop(kind, None)
             if dropped:
                 d["overrides"][kind] = {}
             if not same:
@@ -156,7 +219,7 @@ class Document(QObject):
                 self.message.emit(f"Loaded {preset_id}. Edits to the previous {kind} preset were dropped; Undo brings them back.")
             return
         entry = self.library.get(preset_id)
-        if not dropped and (entry is None or not entry.dirty):
+        if not dropped and not stale and (entry is None or not entry.dirty):
             return
         self.undo_stack.beginMacro(f"Reset {preset_id}")  # one undo step for both
         self.edit(session, f"Reset {preset_id}", fn)
@@ -165,28 +228,29 @@ class Document(QObject):
         self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
 
     def apply_session(self, preset_id: str) -> None:
-        """Apply a session preset to the open image, dropping the image's own edits.
+        """Copy a session preset's settings into the open image, dropping the image's own edits.
 
         Applying the one already in use resets the image, and unsaved edits to
         the preset itself.
         """
         entry = self.session_entry
         assert entry.image is not None
-        after = sidecar.rebase(entry.data, preset_id)
-        same = entry.inherits == preset_id
+        same = entry.data.get("based_on") == preset_id
         preset = self.library.get(preset_id)
-        if entry.data == after and (preset is None or not preset.dirty):
+        revert = same and preset is not None and preset.dirty
+        if not revert and entry.data == sidecar.rebase(entry.data, preset_id, self.library):
             return
 
         def fn(d: dict) -> None:
+            after = sidecar.rebase(d, preset_id, self.library)
             d.clear()
             d.update(after)
 
         text = f"{'Reset to' if same else 'Apply'} {preset_id}"
         self.undo_stack.beginMacro(text)
-        self.edit(entry, text, fn)
-        if same:
+        if revert:
             self.revert_preset(preset_id)
+        self.edit(entry, text, fn)
         self.undo_stack.endMacro()
         self.message.emit(f"{'Reset' if same else 'Applied'} {preset_id}{' on' if same else ' to'} {entry.image.name}. "
                           "Undo brings the image's previous edits back.")
@@ -218,6 +282,10 @@ class Document(QObject):
         if res is None:
             return None
         mode = self.edit_mode if kind in OVERRIDE_KINDS else "preset"
+        if self.sres.copies.get(kind, {}).get("id") == res.id and mode == "preset":
+            # an edit to the preset would not show if the session's copy differs
+            if (kind not in OVERRIDE_KINDS and self.edit_mode == "override") or not self.copy_is_current(kind):
+                mode = "override" if kind in OVERRIDE_KINDS else "copy"
         return EditTarget(self, kind, mode, res.id)
 
     # ------------------------------------------------------------ navigation
@@ -266,7 +334,7 @@ class EditTarget:
 
     @property
     def owner(self) -> PresetEntry:
-        if self.mode == "override":
+        if self.mode != "preset":
             return self.doc.session_entry
         e = self.doc.library.get(self.preset_id)
         assert e is not None
@@ -276,7 +344,27 @@ class EditTarget:
     def label(self) -> str:
         return f"session:{self.doc.session_id}" if self.mode == "override" else self.preset_id
 
+    @property
+    def note(self) -> str:
+        """Where edits go, for the panel."""
+        pid = self.preset_id
+        if self.mode == "preset":
+            return f"Edits change preset '{pid}' itself" + (" (built-in: save it under a new id)." if self.builtin else ".")
+        text = f"Edits stay with this image or session, on top of '{pid}'."
+        if self.kind in self.doc.sres.copies and self.mode == "override" and not self.doc.copy_is_current(self.kind):
+            text += (" The preset has changed since this copy was made; choose it again to update."
+                     if self.doc.library.get(pid) is not None else " The preset no longer exists; this copy still works.")
+        return text
+
     def local_of(self, owner_data: dict, create: bool = True) -> dict:
+        if self.mode == "copy":
+            held = self.doc.sres.copies[self.kind]
+            if not create:
+                return held
+            presets = owner_data.setdefault("presets", {})
+            if not presets.get(self.kind):
+                presets[self.kind] = copy.deepcopy(held)
+            return presets[self.kind]
         if self.mode != "override":
             return owner_data
         if not create:
@@ -293,8 +381,8 @@ class EditTarget:
 
     @property
     def has_parent(self) -> bool:
-        if self.mode == "override":
-            return True
+        if self.mode != "preset":
+            return self.mode == "override"
         return self.owner.inherits is not None
 
     def parent_data(self) -> dict | None:

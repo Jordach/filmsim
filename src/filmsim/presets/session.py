@@ -8,9 +8,13 @@ from dataclasses import dataclass, field
 
 from ..schema.models import Development, Output, Session, Stock
 from .issues import Issue
-from .library import Library
+from .library import Library, PresetEntry
 from .paths import Ident
 from .resolve import Merger, Resolution
+
+# part of a session → type of the preset it uses
+COPY_TYPES = {"stock": "stock", "development": "development", "output": "output",
+              "paper_stock": "stock", "paper_development": "development"}
 
 
 @dataclass
@@ -30,6 +34,16 @@ class SessionResolution:
     session: Resolution
     parts: dict[str, Resolution | None] = field(default_factory=dict)
     extra_issues: list[Issue] = field(default_factory=list)
+    copies: dict[str, dict] = field(default_factory=dict)  # preset copies held by the session
+
+    def references(self) -> dict[str, str]:
+        """Part → id of the preset it uses."""
+        refs = {k: _reference(self.session.data, k) for k in ("stock", "development", "output")}
+        out = self.parts.get("output")
+        prn = out.data.get("print") if out is not None and out.data.get("mode") == "print" else None
+        if isinstance(prn, dict):
+            refs.update({k: prn.get(k) for k in ("paper_stock", "paper_development")})
+        return {k: r for k, r in refs.items() if isinstance(r, str)}
 
     @property
     def issues(self) -> list[Issue]:
@@ -75,6 +89,17 @@ def _reference(data: dict, kind: str) -> object:
     return film.get(kind) if isinstance(film, dict) else None
 
 
+def _copies(chain: list[PresetEntry]) -> dict[str, dict]:
+    """Preset copies in a session chain; the nearest session's copy wins whole."""
+    out: dict[str, dict] = {}
+    for e in chain:
+        presets = e.data.get("presets")
+        for kind, v in presets.items() if isinstance(presets, dict) else ():
+            if kind in COPY_TYPES and isinstance(v, dict) and isinstance(v.get("id"), str) and v.get("type") == COPY_TYPES[kind]:
+                out.setdefault(kind, v)
+    return out
+
+
 def session_overrides(sres: Resolution, kind: str) -> list[tuple[str, dict]]:
     """``(label, partial data)`` of the session chain's overrides on ``kind``, nearest first.
 
@@ -104,8 +129,11 @@ def merged_overrides(sres: Resolution, kind: str) -> dict:
 
 
 def resolve_session(lib: Library, session_id: str) -> SessionResolution:
+    copies = _copies(lib.chain(session_id)[0])
+    if copies:  # they stand in for the library's presets
+        lib = lib.view([PresetEntry(v["id"], v["type"], v) for v in copies.values()])
     sres = lib.resolve(session_id)
-    out = SessionResolution(sres)
+    out = SessionResolution(sres, copies=copies)
     data = sres.data
     film = data.get("film") if isinstance(data.get("film"), dict) else {}
     refs = {"stock": film.get("stock"), "development": film.get("development"), "output": data.get("output")}

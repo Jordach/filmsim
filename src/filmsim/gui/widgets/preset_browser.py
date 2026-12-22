@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...presets import jsonio, paths
+from ...presets import jsonio, paths, sidecar
 from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry, write_atomic
 from ...presets.templates import derived_preset, new_preset
 from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
@@ -126,7 +126,8 @@ class PresetBrowser(QWidget):
         s = self.doc.sres.session.data
         film = s.get("film") or {}
         entry = self.lib.get(self.doc.session_id)
-        used = {self.doc.session_id, entry.inherits if entry is not None else None, film.get("stock"), film.get("development"), s.get("output")}
+        origin = (entry.data.get("based_on") if entry.image is not None else entry.inherits) if entry is not None else None
+        used = {self.doc.session_id, origin, film.get("stock"), film.get("development"), s.get("output")}
         out = self.doc.sres.parts.get("output")
         if out is not None and isinstance(out.data.get("print"), dict):
             used |= {out.data["print"].get("paper_stock"), out.data["print"].get("paper_development")}
@@ -252,6 +253,10 @@ class PresetBrowser(QWidget):
         # inherited overrides stop applying once this session names another preset: keep them
         moved = {p: self.doc.effective_overrides(p[-1]) for p in (("film", "stock"), ("film", "development"), ("output",))
                  if paths.get(s, p) == old}
+        for p in list(moved):  # a copy that differs from the preset stays as it is
+            c = self.doc.sres.copies.get(p[-1])
+            if c is not None and not sidecar.same_look(c, sidecar.snapshot(self.lib, new)):
+                del moved[p]
 
         def fn(d: dict) -> None:
             if d.get("inherits") == old:

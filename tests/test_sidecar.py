@@ -10,9 +10,13 @@ import pytest
 import tifffile
 from PySide6.QtWidgets import QMessageBox
 
+from filmsim import spectral
 from filmsim.gui.main_window import TAB_INPUT, TAB_STOCK
+from filmsim.presets import sidecar
 from filmsim.presets.library import Library, load_file, new_entry
+from filmsim.presets.paths import Ident
 from filmsim.presets.session import resolve_session
+from filmsim.settings import spectral_grid
 from test_gui import _pick, ev, field, ids, no_dialogs, set_spin, win  # noqa: F401 - fixtures
 
 EXPOSURE = ("input", "exposure_offset_ev")
@@ -44,18 +48,20 @@ def value(w, path):
     return w.doc.target("session").get(path)
 
 
-def test_edits_save_themselves_beside_the_image(w, photos, qtbot):
+def test_settings_save_themselves_beside_the_image(w, photos, qtbot):
     side = photos / "a.tif.rdv"
     assert w.open_image(str(photos / "a.tif"))
-    assert not side.exists() and not w.doc.dirty_entries()  # looking at an image writes nothing
+    first = read(side)  # written at once, complete, although nothing was adjusted
+    assert not w.doc.dirty_entries() and first["inherits"] is None and first["based_on"] == "session-example"
+    assert first["input"]["path"] == "a.tif" and first["input"]["tone"]["contrast"] == 1
+    assert first["presets"]["stock"]["id"] == "generic-colour-neg-400" and len(first["presets"]["stock"]["layers"]) > 3
+    assert first["presets"]["development"] and first["presets"]["output"]
     assert "a.tif" in w.windowTitle()
     ev(w, TAB_INPUT)
     set_spin(field(w, "session", CONTRAST), 1.4)
-    qtbot.waitUntil(side.exists, timeout=5000)
-    assert read(side) == {
-        "schema_version": 1, "type": "session", "id": "image-a-tif", "name": "a.tif", "notes": "",
-        "inherits": "session-example", "input": {"path": "a.tif", "tone": {"contrast": 1.4}},
-    }  # only what differs from the preset
+    qtbot.waitUntil(lambda: read(side)["input"]["tone"]["contrast"] == 1.4, timeout=5000)
+    first["input"]["tone"]["contrast"] = 1.4
+    assert read(side) == first
     assert w.status_label.text() == "All saved"
     qtbot.waitUntil(lambda: "a.tif" in w.input_panel.status.text(), timeout=15000)  # found beside the sidecar
     assert "not found" not in w.input_panel.status.text()
@@ -101,16 +107,17 @@ def test_preset_from_a_sidecar_and_back_onto_another_image(w, photos, ids):  # n
     w.save_session_as()
     assert w.doc.session_entry.image is not None  # still on the image
     look = w.library.get("my-look")
-    assert look.data["input"] == {"path": None, "tone": {"contrast": 1.4}} and look.name == "my-look"
+    assert look.data["input"]["path"] is None and look.data["input"]["tone"]["contrast"] == 1.4
+    assert look.name == "my-look" and look.data["presets"] == {}  # refers to the library's presets
 
     w.open_image(str(photos / "b.tif"))
     w.doc.set_session_value(EXPOSURE, 1.0)
     w.use_preset("session", "my-look")
     e = w.doc.session_entry
-    assert e.data["inherits"] == "my-look" and e.data["input"] == {"path": "b.tif"}
+    assert e.data["based_on"] == "my-look" and e.data["inherits"] is None and value(w, EXPOSURE) == 0
     assert value(w, CONTRAST) == 1.4 and w.doc.target("stock").get(("box_iso",)) == 200
     w.doc.undo_stack.undo()
-    assert value(w, EXPOSURE) == 1 and value(w, CONTRAST) is None  # the default
+    assert value(w, EXPOSURE) == 1 and value(w, CONTRAST) == 1
     w.doc.undo_stack.redo()
     # tailoring the image leaves the preset alone, and applying it again resets the image
     w.doc.set_session_value(CONTRAST, 1.1)
@@ -126,10 +133,10 @@ def test_preset_from_a_sidecar_and_back_onto_another_image(w, photos, ids):  # n
     assert w.doc.session_id == "my-look"
     (photos / "b.tif.rdv").unlink()
     w.open_image(str(photos / "b.tif"))
-    assert w.doc.session_entry.inherits == "my-look"
+    assert w.doc.session_entry.data["based_on"] == "my-look" and value(w, CONTRAST) == 1.4
 
 
-def test_choosing_an_inherited_stock_or_another(w, photos):
+def test_choosing_the_same_stock_or_another(w, photos):
     lib = w.library
     look = new_entry({"type": "session", "id": "look", "name": "look", "notes": "", "inherits": "session-example",
                       "overrides": {"stock": {"layers": [{"id": "red", "thickness_um": 6.5}]}}})
@@ -141,9 +148,8 @@ def test_choosing_an_inherited_stock_or_another(w, photos):
     assert red() == 6.5
     ev(w, TAB_STOCK)
     w.doc.target("stock").set(("box_iso",), 100)
-    _pick(w.stock_panel.film_ref.combo, "generic-colour-neg-400")  # the inherited one: reset
-    assert w.doc.target("stock").get(("box_iso",)) == 400 and red() == 6.5
-    assert "film" not in w.doc.session_entry.data
+    _pick(w.stock_panel.film_ref.combo, "generic-colour-neg-400")  # the one in use: reset
+    assert w.doc.target("stock").get(("box_iso",)) == 400 and red() == 5.0
     _pick(w.stock_panel.film_ref.combo, "generic-bw-pan-400")  # has no red layer
     assert w.doc.sres.ok and w.doc.effective_overrides("stock") == {}
 
@@ -195,6 +201,153 @@ def test_sidecar_follows_its_file_name(w, photos):
     assert not e.dirty and not e.load_issues
 
 
+def test_csv_curves_are_written_out_unless_unreadable(tmp_path):
+    lib = Library()
+    ref = lib.get("generic-ra4-paper").data
+    found = []
+
+    def walk(n):
+        if isinstance(n, dict):
+            found.extend([n] if n.get("model") == "file" else [])
+            [walk(v) for v in n.values()]
+        elif isinstance(n, list):
+            [walk(v) for v in n]
+
+    walk(ref)
+    grid = spectral_grid()
+    out = sidecar._inline_curves(found[0], lib)
+    assert out["model"] == "sampled" and max(out["values"]) > 0
+    assert np.array_equal(spectral.evaluate(out, grid), spectral.evaluate(found[0], grid, lib.curve_roots))
+    for bad in ({**found[0], "path": "curves/gone.csv"}, {**found[0], "column": "nope"}):
+        assert sidecar._inline_curves(bad, lib) == bad  # not frozen as zeros: the error stays visible
+
+
+def _my_stock(w, ids):  # noqa: F811
+    ids.append("my-neg")
+    w.browser.select("stock", "generic-colour-neg-400")
+    e = w.browser.derive()
+    ids.append("look")
+    w.save_session_as()
+    return e
+
+
+def test_changing_or_deleting_a_preset_leaves_images_alone(w, photos, ids, tmp_path):  # noqa: F811
+    """The user's case: a preset is changed for good after a batch was made with it."""
+    e = _my_stock(w, ids)
+    a, side = str(photos / "a.tif"), photos / "a.tif.rdv"
+    w.open_image(a)
+    resolved, text = w.doc.sres.resolved, side.read_text(encoding="utf-8")
+    w.close_image()
+
+    e.data["box_iso"] = 25
+    e.data["layers"] = [{"id": "red", "thickness_um": 9.0}]
+    w.library.save(e)
+    look = w.library.get("look")
+    look.data["input"] = {"exposure_offset_ev": 3.0}
+    w.library.save(look)
+    w.open_image(a)
+    assert w.doc.sres.resolved == resolved and side.read_text(encoding="utf-8") == text
+    assert "has changed since" in w.doc.target("stock").note
+    # it still edits, resets and saves on its own copy
+    w.doc.target("stock").set(("box_iso",), 100)
+    assert w.doc.sres.resolved.stock.box_iso == 100
+    w.doc.target("stock").reset(("box_iso",))
+    assert w.doc.sres.resolved.stock == resolved.stock
+    # choosing the preset again takes its present version, undoably
+    ev(w, TAB_STOCK)
+    _pick(w.stock_panel.film_ref.combo, "my-neg")
+    assert w.doc.sres.resolved.stock.box_iso == 25 and w.doc.copy_is_current("stock")
+    w.doc.undo_stack.undo()
+    assert w.doc.sres.resolved == resolved
+    w.close_image()
+
+    for pid in ("look", "my-neg"):  # gone altogether
+        w.library.get(pid).path.unlink()
+        w.library.remove(pid) if pid != w.doc.session_id else None
+    w.new_session()
+    w.library.remove("look")
+    assert w.open_image(a) and w.doc.sres.ok and w.doc.sres.resolved == resolved
+    assert "no longer exists" in w.doc.target("stock").note
+    # and its stock can be recovered as a preset
+    w.doc.target("stock").set(("box_iso",), 320)
+    ids.append("rescued")
+    w.save_overrides_as_preset()
+    got = Library(w.library.roots).resolve("rescued").model
+    assert got.box_iso == 320 and got.layers == resolved.stock.layers
+
+
+def test_a_session_preset_from_an_outdated_image_keeps_its_look(w, photos, ids):  # noqa: F811
+    e = _my_stock(w, ids)
+    w.open_image(str(photos / "a.tif"))
+    e.data["box_iso"] = 25
+    w.library.save(e)
+    w.doc.notify()
+    ids.append("old-look")
+    w.save_session_as()
+    assert list(w.library.get("old-look").data["presets"]) == ["stock"]
+    w.open_image(str(photos / "b.tif"))
+    w.use_preset("session", "old-look")
+    assert w.doc.sres.resolved.stock.box_iso == 400
+    w.use_preset("session", "look")
+    assert w.doc.sres.resolved.stock.box_iso == 25
+
+
+def test_tuning_a_preset_on_a_photo(w, photos, ids):  # noqa: F811
+    e = _my_stock(w, ids)
+    w.open_image(str(photos / "a.tif"))
+    w.open_image(str(photos / "b.tif"))
+    w.doc.set_edit_mode("preset")
+    for v in (6.1, 6.2, 6.3):  # a drag is one undo step
+        w.doc.target("stock").set(("layers", Ident("red"), "thickness_um"), v)
+    red = lambda: w.doc.sres.parts["stock"].data["layers"][3]["thickness_um"]  # noqa: E731
+    assert red() == 6.3 and e.data["layers"] == [{"id": "red", "thickness_um": 6.3}]
+    assert w.doc.undo_stack.count() == 1
+    w.doc.undo_stack.undo()
+    assert red() == 5.0 and "layers" not in e.data and w.doc.copy_is_current("stock")
+    w.doc.undo_stack.redo()
+    w.save()
+    w.open_image(str(photos / "a.tif"))  # another image made with it keeps its copy
+    assert red() == 5.0
+    t = w.doc.target("stock")
+    assert t.mode == "override"  # an edit to the preset would not show here
+    # paper too is edited in the image, or in the preset
+    w.doc.set_edit_mode("override")
+    w.use_preset("output", "print-ra4-neutral")
+    paper = w.library.get(w.doc.sres.references()["paper_stock"])
+    w.doc.target("paper_stock").set(("box_iso",), 7)
+    assert w.doc.sres.parts["paper_stock"].data["box_iso"] == 7 and not paper.dirty
+    w.doc.renew_copy("paper_stock", paper.id)
+    assert w.doc.sres.parts["paper_stock"].data["box_iso"] != 7
+
+
+def test_unedited_image_in_a_read_only_folder_can_be_left(w, photos, monkeypatch):
+    monkeypatch.setattr(w.library, "save", lambda *a: (_ for _ in ()).throw(PermissionError("read-only")))
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: pytest.fail("asked")))
+    assert w.open_image(str(photos / "a.tif")) and w.open_image(str(photos / "b.tif"))
+
+
+@pytest.mark.parametrize("sid", ["session-example", "session-bw-example"])
+def test_frozen_settings_resolve_identically(sid, tmp_path):
+    lib = Library()
+    for stock in [e.id for e in lib.by_type("stock")]:
+        img = tmp_path / "x.raf"
+        live = {**sidecar.blank(img, sid), "film": {"stock": stock}}
+        want = sidecar._resolve(lib, live)
+        frozen = sidecar.freeze(live, lib)
+        empty = Library(roots=[], load=False)
+        empty.roots = lib.roots  # curves of overrides only
+        got = sidecar._resolve(empty, frozen)  # without any preset
+        assert [i for i in got.issues if i.is_error] == [i for i in want.issues if i.is_error] == []
+        for k in ("development", "output"):
+            assert getattr(got.resolved, k) == getattr(want.resolved, k)
+        g, x = (r.resolved.stock.model_dump(exclude={"inherits"}) for r in (got, want))
+        if "ra4" in stock:  # its CSV curve is written out as values
+            assert '"model": "file"' not in json.dumps(frozen)
+        else:
+            assert g == x
+        assert got.resolved.session.input == want.resolved.session.input and got.resolved.session.film == want.resolved.session.film
+
+
 def test_renaming_the_stock_in_use_keeps_the_look(w, photos, ids):  # noqa: F811
     ids.append("my-neg")
     w.browser.select("stock", "generic-colour-neg-400")
@@ -204,7 +357,7 @@ def test_renaming_the_stock_in_use_keeps_the_look(w, photos, ids):  # noqa: F811
     w.doc.target("stock").set(("box_iso",), 200)
     w.save()
     w.open_image(str(photos / "a.tif"))
-    assert w.doc.session_entry.inherits == "look"
+    assert w.doc.session_entry.data["based_on"] == "look"
     w.browser.select("stock", "my-neg")
     ids.append("my-neg-2")
     w.browser.rename()
