@@ -104,7 +104,7 @@ GEOMETRY = ((1.14, 18.5), (0.4, 2.16), (0.37, 1.0))
 NOTES = (
     "An approximation of 35 mm Tri-X 400, made from Kodak's datasheet F-4017 (2016); not made or endorsed by Kodak. "
     "From the datasheet: the D-76 curve (large tank, 20 °C, 7¾ min, between the published 6 and 8 min curves), base and fog, "
-    "spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak measured in HC-110). With bw-standard, filmsim "
+    "spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak measured in HC-110). With d76-standard, filmsim "
     "calibrate gives about ISO 390, the curve within 0.01 D up to 7 stops over mid-grey, and granularity 17. "
     "Assumed: everything beyond the chart (so also the maximum density), grain sizes and clumps, layer and base thickness, "
     "antihalation. The grains are parameters of the model, not Tri-X's own crystals. Development time still follows the general "
@@ -114,7 +114,7 @@ START = {"log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_e
 
 
 def development() -> Development:
-    return Development.model_validate(json.loads((ROOT / "presets/development/bw-standard.json").read_text(encoding="utf-8")))
+    return Development.model_validate(json.loads((ROOT / "presets/development/d76-standard.json").read_text(encoding="utf-8")))
 
 
 def _forget() -> None:

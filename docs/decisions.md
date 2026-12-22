@@ -9,7 +9,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D9 (batch) and D10 (white balance) are built. The first stock made
-  from a datasheet, `tri-x-400-style`, is in. The tests pass (290).
+  from a datasheet, `tri-x-400-style`, is in. The tests pass (292).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -104,6 +104,9 @@ colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data i
   is off, so existing sidecars and output presets render as before. Normal development is
   identical either way.
 
+- **`d76-standard`** (added 2026-12-22, the user missed it): the development `tri-x-400-style` is fitted
+  with. Its chemistry values equal `bw-standard`'s and are assumptions. Changing them needs a new
+  `make_film_stocks.py --fit`.
 - **`tri-x-400-style`** (built 2026-12-22): made by `tools/make_film_stocks.py` from the traced sheet.
   Curve within 0.01 D, about ISO 390, granularity 17. The notes in the preset say what is measured
   and what is assumed. The sheet's sensitivity legend is swapped (the lower density must be the
