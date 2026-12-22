@@ -173,6 +173,14 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 Portra, Gold, Kodachrome 64 or others, and which film and developer come first? Asked on
 2026-12-22, not answered yet. It doesn't block the mechanisms of D8 and D1–D3.
 
+The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
+`reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its
+recommendations, **not confirmed by the user yet:** an importer that converts a user's own copy
+into local presets (Portra 400 first), nothing derived from spektrafilm bundled, and bundled
+stocks digitised from the makers' datasheets, starting with Tri-X 400 in D-76 (Kodak F-4017).
+Datasheet sensitivities are per unit of energy, and filmsim counts photons: divide by the
+wavelength when importing any.
+
 **For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
 RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper
 development preset yet; only `ra4-standard`.
@@ -206,7 +214,7 @@ Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
 | 2.2 Environment | **Anaconda Python 3.13 + plain `venv`/pip** (not uv). `pyproject.toml` is standard, so uv can be adopted later. Tooling: ruff, pytest, pytest-qt. |
 | 2.3 Preset syntax | **Strict JSON on save**, `notes` on every preset; **JSONC accepted on load** (comments and trailing commas stripped). |
 | 2.4 Curve files | **Inline arrays and CSV references** (relative path), plus an **Embed** action that inlines a referenced curve as `sampled`. |
-| 2.5 Licence | **MIT**. Consequence: GPL-licensed data (e.g. agx-emulsion/darktable curves) must **not** be bundled. Check every data source's licence before importing. |
+| 2.5 Licence | **MIT**. Consequence: GPL-licensed data (e.g. agx-emulsion/darktable curves) must **not** be bundled. (Since 28 May 2026 spektrafilm's profiles, formerly agx-emulsion, are CC BY-SA 4.0 and its code GPLv3. Neither can become MIT, so this still holds.) Check every data source's licence before importing. |
 | 2.6 White balance into film | **None** by default; `as_shot` / `custom` behave like a conversion filter on the lens. |
 
 ## Implementation decisions taken during Phase 1
