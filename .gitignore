@@ -5,3 +5,6 @@ __pycache__/
 .ruff_cache/
 build/
 dist/
+
+# makers' datasheets: copyrighted, for reference on this machine only
+/datasheets/
