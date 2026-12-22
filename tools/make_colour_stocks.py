@@ -1,4 +1,4 @@
-"""Make the colour negative stock presets that follow a maker's datasheet.
+"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm).
 
     python tools/make_colour_stocks.py [--fit [film …]]
 
@@ -14,11 +14,13 @@ From the sheet:
 * **Sensitivities**: as measured, so behind the layers above; the light path is divided out again.
 * **MTF**: each layer's curve is split into a blur and the couplers' edge effect, which gives the couplers their
   strength.  This takes the curves to start from 100% at coarse detail.
-* **Granularity**: only its ratio between films, from the print grain index.
+* **Granularity**: Kodak gives only its ratio between films, from the print grain index.  Fujifilm gives an RMS
+  value, taken as a visual reading through all layers.
+* **Fourth layer** (Pro 400H): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
-dye's unwanted absorption, which layer inhibits which, that the couplers run out at a mid-grey, the yellow filter, absorptances, layer thicknesses, and the
-granularity of Portra 400.
+dye's unwanted absorption, which layer inhibits which, that the couplers run out at a mid-grey, the yellow filter,
+absorptances, layer thicknesses, the granularity of Portra 400, and how dense the fourth layer gets and how much it inhibits.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ from __future__ import annotations
 import json
 import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
@@ -36,16 +38,18 @@ from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.settings import spectral_grid
+from filmsim.sim import colour
 from filmsim.sim.calibrate import calibrate
+from filmsim.sim.emulsion import neutral_phi
 from filmsim.sim.fit import nelder_mead
 from filmsim.sim.grain import LN10
-from filmsim.sim.pipeline import clear_cache, mean_density, prepare
+from filmsim.sim.pipeline import clear_cache, covering, mean_density, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(__file__).resolve().parent / "film_data"
 GRID = np.arange(380, 781, 5)
 RGB = "RGB"
-LAYERS = {"R": "red", "G": "green", "B": "blue"}
+LAYERS = {"R": "red", "G": "green", "B": "blue", "C": "cyan"}  # C: a fourth layer, if the film has one
 
 # ISO 5-3 Status M: log10 of the relative spectral products (peak 5), every 10 nm
 STATUS_M = {
@@ -66,6 +70,17 @@ def curve(points) -> tuple[np.ndarray, np.ndarray]:
 
 def on_grid(points) -> np.ndarray:
     return np.interp(GRID, *curve(points))
+
+
+def order(data: dict) -> str:
+    """The film's emulsion layers, top to bottom."""
+    return "BGCR" if "C" in data["charts"]["log_sensitivity"]["curves"] else "BGR"
+
+
+def mtf_curve(data: dict, c: str) -> tuple[np.ndarray, np.ndarray]:
+    """(cycles/mm, %) of a layer; some sheets have one curve for the whole film."""
+    curves = data["charts"]["mtf"]["curves"]
+    return curve(curves[c] if c in curves else curves["all"])
 
 
 @cache
@@ -102,6 +117,9 @@ def spectra(data: dict) -> dict:
     d_min, mid = (on_grid(data["charts"]["dyes"]["curves"][k]) for k in ("d_min", "midscale"))
     base = float(d_min[(GRID >= 600) & (GRID <= 700)].min())
     mask = np.where(GRID < 640, np.maximum(d_min - base, 0.0), 0.0)
+    off = float(np.mean(tone(data)[1][0] - status_m(d_min)))
+    if abs(off) > 0.1:  # the two charts disagree on D-min; the tone chart is the one measured in Status M
+        base = max(base + off, 0.03)
     red_side = smoothstep(500, 6)
     net = np.maximum(mid - d_min, 0.0)
     seen = (GRID >= 405) & (GRID <= 695)
@@ -148,17 +166,25 @@ def dye_amounts(data: dict, sp: dict) -> tuple[np.ndarray, np.ndarray]:
 
 # ---------------------------------------------------------------- the stock
 
-ABSORPTANCE = {"B": 0.4, "G": 0.5, "R": 0.4}
-THICKNESS = {"B": 4.0, "G": 5.0, "R": 5.0}
-CLOUD_UM = {"B": 3.0, "G": 3.5, "R": 4.0}  # for Portra 400; finer-grained films have smaller ones
+ABSORPTANCE = {"B": 0.4, "G": 0.5, "R": 0.4, "C": 0.15}
+THICKNESS = {"B": 4.0, "G": 5.0, "R": 5.0, "C": 1.5}
+CLOUD_UM = {"B": 3.0, "G": 3.5, "R": 4.0, "C": 3.5}  # for Portra 400; finer-grained films have smaller ones
 GRAINS = {"B": ((1.2, 10.0), (0.6, 4.0), (0.35, 1.5)), "G": ((1.1, 12.0), (0.55, 4.0), (0.33, 1.5)),
           "R": ((1.15, 12.0), (0.55, 4.0), (0.33, 1.5))}  # (mean diameter µm, diameter ÷ thickness), as in the generic stock
 TURNS = 9
 SPREAD_UM = 30.0  # the sheets' MTFs are up by 5 to 9% at 5 cycles/mm already and peak at 10–15, which takes a reach of about this size
 # who inhibits whom: shares of the total each layer receives (assumed)
 SHARES = {"R": {"G": 0.7, "R": 0.3}, "G": {"R": 0.35, "B": 0.25, "G": 0.4}, "B": {"G": 0.6, "B": 0.4}}
+CYAN_SHARE = 0.35  # of what the red layer receives, taken over from the green layer when there is a cyan-sensitive one (assumed)
+CYAN_D_MAX = 0.15  # the cyan-sensitive layer's magenta against the green-sensitive one's (assumed; the sheet says "light")
 PORTRA_400_RMS = 9.0  # × 1000, 48 µm aperture, net density 1: assumed, as for the generic stock
 YELLOW_FILTER_D = 0.4  # the most that leaves every film's green layer more sensitive to green than to the blue that gets through
+
+
+def shares(data: dict) -> dict[str, dict[str, float]]:
+    if "C" not in order(data):
+        return SHARES
+    return SHARES | {"R": {"C": CYAN_SHARE, "G": SHARES["R"]["G"] - CYAN_SHARE, "R": SHARES["R"]["R"]}}
 
 
 def yellow_filter() -> np.ndarray:
@@ -176,7 +202,7 @@ def photon_sensitivities(data: dict) -> dict[str, np.ndarray]:
     The layers keep the sheet's relative heights: behind the layers above, the film's highest peak is 1.
     """
     above, out, seen = np.ones(len(GRID)), {}, {}
-    for c in "BGR":
+    for c in order(data):
         if c == "G":
             above = above * yellow_filter()
         x, y = curve(data["charts"]["log_sensitivity"]["curves"][c])
@@ -204,6 +230,9 @@ class Film:
     box_iso: float
     sheet: str
     mtf_from: str | None = None  # the film whose edge effect stands in when the sheet has no MTF chart
+    maker: str = "Kodak"
+    year: int = 2016
+    base_um: float = 125
 
 
 FILMS = {
@@ -211,6 +240,8 @@ FILMS = {
     "portra-160": Film("portra-160-style", "Portra 160 style", 160, "E-4051"),
     "ektar-100": Film("ektar-100-style", "Ektar 100 style", 100, "E-4046"),
     "gold-200": Film("gold-200-style", "Gold 200 style", 200, "E-7022", mtf_from="portra-400"),
+    "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122),
+    "pro-400h": Film("pro-400h-style", "Pro 400H style", 400, "AF3-176E", maker="Fujifilm", year=2005, base_um=122),
 }
 
 PGI = {"portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
@@ -221,8 +252,12 @@ def granularity_ratio(name: str) -> float:
     """Granularity against Portra 400's, from Kodak's print grain index for 35 mm.
 
     Enlarging a negative twice as much doubles its grain in the print, so a film whose print matches
-    Portra 400's at another magnification has the granularity of that ratio.
+    Portra 400's at another magnification has the granularity of that ratio.  Fujifilm gives an RMS value
+    instead; the fit finds the ratio that leads to it.
     """
+    if name not in PGI:
+        path = DATA / f"{name}.fit.json"
+        return json.loads(path.read_text(encoding="utf-8")).get("granularity_ratio", 0.8) if path.exists() else 0.8
     m, i = np.array(sorted(PGI["portra-400"].items()), float).T
     slope = np.polyfit(np.log(m), i, 1)
     inverse = []
@@ -237,15 +272,26 @@ def granularity_ratio(name: str) -> float:
 
 def notes(name: str) -> str:
     film, data = FILMS[name], load(name)
+    kodak = film.maker == "Kodak"
     gap = ("The sheet has no MTF chart, so sharpness is the model's own estimate. "
            if film.mtf_from else "")
+    if not kodak:
+        gap = "The sheet has one MTF curve, used for every layer. "
+    if "C" in order(data):
+        gap += ("The fourth, cyan-sensitive layer has the sheet's sensitivity and forms a light magenta; how dense that gets, its grains, "
+                "and how strongly it holds back the red-sensitive layer are assumed. ")
+    if not kodak:
+        x, want = tone(data)
+        at = [float(np.interp(want[0, i] + 0.15, want[:, i], x)) for i in range(3)]
+        gap += f"The sheet's tone curves read about ISO {round(math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2), -1):.0f} by the ISO 5800 rule; they are followed as printed. "
     measured = "characteristic curves, dye and D-min spectra, spectral sensitivities" + ("" if film.mtf_from else ", MTF")
     return (
-        f"An approximation of {data['film']}, made from Kodak's datasheet {film.sheet} (2016); not made or endorsed by Kodak. "
+        f"An approximation of {data['film']}, made from {film.maker}'s datasheet {film.sheet} ({film.year}); not made or endorsed by {film.maker}. "
         f"From the datasheet: {measured}. "
-        "Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. "
-        "The DIR couplers' strength comes from "
-        + ("Portra 400's sheet; " if film.mtf_from else "the edge effect in the MTF curves; ")
+        + ("Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. " if kodak else
+           f"Granularity is the sheet's RMS value ({data['granularity']['rms_x1000']}), taken as a visual reading through all layers. ")
+        + "The DIR couplers' strength comes from "
+        + ("Portra 400's sheet; " if film.mtf_from else "the edge effect in the MTF curves; " if kodak else "the edge effect in the MTF curve; ")
         + "that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. " + gap +
         "Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted "
         "absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, "
@@ -254,14 +300,15 @@ def notes(name: str) -> str:
 
 def stock(name: str, data: dict, fit: dict) -> dict:
     film, sp, sens = FILMS[name], spectra(data), photon_sensitivities(data)
-    finer = math.sqrt(granularity_ratio(name))
+    finer = math.sqrt(fit.get("granularity_ratio") or granularity_ratio(name))
     labels = {"B": ("Blue-sensitive, forms yellow dye", "yellow"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
-              "R": ("Red-sensitive, forms cyan dye", "cyan")}
+              "R": ("Red-sensitive, forms cyan dye", "cyan"), "C": ("Cyan-sensitive, forms light magenta dye", "magenta")}
     layers = []
-    for c in "BGR":
+    for c in order(data):
         f = fit["layers"][c]
         radius = round(CLOUD_UM[c] * finer, 2)
-        mask, dye = sp["mask"].get(c), sp["dye"][c]
+        like = "G" if c == "C" else c  # the fourth layer's dye and grains
+        mask, dye = sp["mask"].get(c), sp["dye"][like]
         coupler = None
         if mask is not None:  # as dye forms the mask goes; the dye's own unwanted absorption takes its place
             peak = float(mask.max())
@@ -269,9 +316,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             dye = dye + mask / f["max_density"]
         mtf = {"mode": "derived"}
         if "mtf" in data["charts"]:
-            x, y = curve(data["charts"]["mtf"]["curves"][c])
+            x, y = mtf_curve(data, c)
             # the couplers and the dye clouds make their own part of it
-            light = y / 100 / disc_mtf(radius, x) / np.array(fit["edge"][c])
+            light = y / 100 / disc_mtf(radius, x) / np.array(fit["edge"][like])
             mtf = {"mode": "sampled", "points": [[a, round(min(b, 1.0), 3)] for a, b in zip(x.tolist(), light.tolist(), strict=True)]}
         layers.append({
             "id": LAYERS[c], "role": "emulsion", "label": labels[c][0], "thickness_um": THICKNESS[c], "absorptance": ABSORPTANCE[c],
@@ -279,7 +326,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             "grain": {"shape": "tabular", "fog_probability": 0.0, "populations": [
                 {"id": i, "mean_diameter_um": round(d * finer, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
                  "hits_to_develop": 4, "aspect_ratio": a}
-                for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), GRAINS[c], f["log_sigma"], f["per_um2"],
+                for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), GRAINS[like], f["log_sigma"], f["per_um2"],
                                               f["quantum_efficiency"], strict=True)]},
             "response": {"mode": "emergent"},
             "dye": {"forms": labels[c][1], "spectral_density": sampled(dye), "max_density": f["max_density"],
@@ -292,13 +339,13 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "notes": notes(name), "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
-        "base": {"material": "triacetate", "thickness_um": 125, "base_density": round(sp["base"], 3),
+        "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
                  "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
             | {"runs_out_at": round(fit["runs_out_at"][src], 4)}
-            for to in "BGR" for src, share in SHARES[to].items()]},
+            for to in "BGR" for src, share in shares(data)[to].items()]},
         "optics": {"light_path": True},
         "scan_profile": {"mode": "dyes"},
     }
@@ -343,7 +390,7 @@ def edge_effect(data: dict) -> dict[str, float]:
     """
     out = {}
     for c in RGB:
-        f, y = curve(data["charts"]["mtf"]["curves"][c])
+        f, y = mtf_curve(data, c)
         rise = 1 - np.exp(-2 * (math.pi * f / 1000 * SPREAD_UM) ** 2)
 
         def loss(q, f=f, y=np.log(y / 100), rise=rise):
@@ -357,34 +404,45 @@ def edge_effect(data: dict) -> dict[str, float]:
 def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
     sp, dev = spectra(data), development()
     x, want = dye_amounts(data, sp)
-    ratio = granularity_ratio(name)
+    ratio, who = granularity_ratio(name), shares(data)
     top = want.max(axis=0)
-    cycles = curve(data["charts"]["mtf"]["curves"]["G"])[0] if "mtf" in data["charts"] else np.zeros(0)
-    fit = {"inhibition": dict.fromkeys(RGB, 0.6), "runs_out_at": dict.fromkeys(RGB, 0.3), "edge": {c: [1.0] * len(cycles) for c in RGB},
+    cycles = mtf_curve(data, "G")[0] if "mtf" in data["charts"] else np.zeros(0)
+    fit = {"inhibition": dict.fromkeys(RGB, 0.6), "runs_out_at": dict.fromkeys(order(data), 0.3), "edge": {c: [1.0] * len(cycles) for c in RGB},
            "layers": {c: {k: list(v) for k, v in START.items()} for c in RGB}}
 
     def set_d_max() -> None:
         """Room above the chart's last point, after what the other layers' couplers hold back."""
         for i, c in enumerate(RGB):
-            others = fit["inhibition"][c] * sum(s for k, s in SHARES[c].items() if k != c)
+            others = fit["inhibition"][c] * sum(s for k, s in who[c].items() if k != c)
             fit["layers"][c]["max_density"] = round((float(top[i]) + 0.4) * math.exp(others), 2)
+        fourth_layer()
+
+    def fourth_layer() -> None:
+        """The green-sensitive layer's grains, with less dye."""
+        if "C" in order(data):
+            g = fit["layers"]["G"]
+            fit["layers"]["C"] = {k: list(g[k]) for k in START} | {"max_density": round(CYAN_D_MAX * g["max_density"], 3)}
 
     set_d_max()
     for c in RGB:
         speed = FILMS[name].box_iso / 400 / float(photon_sensitivities(data)[c].max())
         fit["layers"][c]["quantum_efficiency"] = [q * speed for q in START["quantum_efficiency"]]
+    fourth_layer()
 
     ex = dev.developer.exhaustion
     goals = dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this
     for turn in range(TURNS):
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
-        models = {c: fm.layers[fm.index(LAYERS[c])] for c in RGB}
+        models = {c: fm.layers[fm.index(LAYERS[c])] for c in order(data)}
         h = 10.0**x
         frac = {c: np.asarray(m.developed_fraction([h * p.neutral_weight for p in m.pops]), float) for c, m in models.items()}
+        goal_amount = want.copy()  # of each colour's own layer
+        if "C" in models:
+            goal_amount[:, 1] -= mean_density(fm, x)[1][fm.index(LAYERS["C"])]
         for i, c in enumerate(RGB):
             m, tot = models[c], fit["inhibition"][c]
-            mine, f0 = tot * SHARES[c].get(c, 0.0), fit["runs_out_at"]
-            other = sum(tot * s * (1 - np.exp(-frac[k] / f0[k])) for k, s in SHARES[c].items() if k != c)
+            mine, f0 = tot * who[c].get(c, 0.0), fit["runs_out_at"]
+            other = sum(tot * s * (1 - np.exp(-frac[k] / f0[k])) for k, s in who[c].items() if k != c)
             phi = [h * p.neutral_weight for p in m.pops]
             start = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"]])
             dmax = fit["layers"][c]["max_density"]
@@ -402,10 +460,10 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
                 sd = np.sqrt(sum(b for _, b in mom) * cover**2 / AREA) / LN10
                 return amount, sd, (s, n, q)
 
-            def loss(p, i=i, goal=goal, start0=np.log(np.r_[START["log_sigma"], START["per_um2"]]), run=run):
+            def loss(p, i=i, goal=goal, goal_amount=goal_amount, start0=np.log(np.r_[START["log_sigma"], START["per_um2"]]), run=run):
                 amount, sd, _ = run(p)
                 grain = float(np.interp(1.0, amount, sd)) if amount[-1] > 1 else 1.0
-                return float(np.mean((amount - want[:, i]) ** 2) + (0.05 * math.log(grain / goal)) ** 2
+                return float(np.mean((amount - goal_amount[:, i]) ** 2) + (0.05 * math.log(grain / goal)) ** 2
                              + 1e-6 * float(((p[:6] - start0) ** 2).sum()))
 
             p = start
@@ -414,8 +472,15 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
             _, _, (s, n, q) = run(p)
             fit["layers"][c] |= {k: [float(f"{v:.4g}") for v in a] for k, a in
                                  (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q))}
+        fourth_layer()
         clear_cache()
         made = calibrate(Stock.model_validate(stock(name, data, fit)), dev).channels
+        if "granularity" in data:
+            seen = visual_rms(prepare(Stock.model_validate(stock(name, data, fit)), dev)) * 1000
+            better = ratio * data["granularity"]["rms_x1000"] / seen
+            goals = {c: g * better / ratio for c, g in goals.items()}
+            made = {c: replace(m, rms_granularity=m.rms_granularity * better / ratio) for c, m in made.items()}
+            ratio = fit["granularity_ratio"] = round(better, 4)
         goals = {c: g * PORTRA_400_RMS / 1000 * ratio / made[c].rms_granularity for c, g in goals.items()}
         clear_cache()
         if turn < TURNS - 2:
@@ -424,10 +489,11 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
             mid = float(np.interp(sp["midscale"]["G"], want[:, 1], x))
             got = edge_gain(fm, mid, np.array([1e4]))[0] - 1
             for i, c in enumerate(RGB):
+                fit["inhibition"][c] = round(float(np.clip(fit["inhibition"][c] * min(max(target[c] / got[i], 0.6), 1.5), 0.05, 1.5)), 4)
+            for c in order(data):
                 m = fm.layers[fm.index(LAYERS[c])]
                 f = float(m.developed_fraction([np.array([10.0**mid * p.neutral_weight]) for p in m.pops])[0])
                 fit["runs_out_at"][c] = round(math.sqrt(fit["runs_out_at"][c] * f), 4)
-                fit["inhibition"][c] = round(float(np.clip(fit["inhibition"][c] * min(max(target[c] / got[i], 0.6), 1.5), 0.05, 1.5)), 4)
             if len(cycles):
                 fit["edge"] = {c: np.round(edge_gain(fm, mid, cycles)[:, i], 4).tolist() for i, c in enumerate(RGB)}
             print(name, turn, "edge effect", got.round(3), "sheet", [round(target[c], 3) for c in RGB], fit["inhibition"], fit["runs_out_at"], flush=True)
@@ -443,14 +509,39 @@ def errors(name: str, data: dict, fit: dict) -> tuple[np.ndarray, np.ndarray]:
     return x, film_status_m(fm, x) - want + want[0] - film_status_m(fm, x[:1])[0]
 
 
+def film_spectrum(fm, amounts) -> np.ndarray:
+    """N×wavelengths density on the engine's grid, for each layer's dye amounts."""
+    d = np.broadcast_to(fm.fixed_density, (len(amounts[0]), spectral_grid().count)).copy()
+    for m, q in zip(fm.layers, amounts, strict=True):
+        d += np.outer(q, m.spectra.dye) + np.outer(np.maximum(1 - q / m.max_density, 0), m.spectra.mask)
+    return d
+
+
 def film_status_m(fm, log_h: np.ndarray) -> np.ndarray:
     """N×3 Status M density of a neutral wedge on a colour film."""
-    _, per = mean_density(fm, log_h)
-    grid = spectral_grid()
-    d = np.broadcast_to(fm.fixed_density, (len(log_h), grid.count)).copy()
-    for m, q in zip(fm.layers, per, strict=True):
-        d += np.outer(q, m.spectra.dye) + np.outer(np.maximum(1 - q / m.max_density, 0), m.spectra.mask)
-    return status_m(np.stack([np.interp(GRID, grid.wavelengths, row) for row in d]))
+    d = film_spectrum(fm, mean_density(fm, log_h)[1])
+    return status_m(np.stack([np.interp(GRID, spectral_grid().wavelengths, row) for row in d]))
+
+
+def visual_rms(fm) -> float:
+    """σ_D of a neutral patch as the eye sees it (all layers together), 1.0 above D-min, 48 µm aperture."""
+    g = spectral_grid()
+    eye = colour.cmf(g)[1] * colour.illuminant_photons(g) / g.wavelengths
+
+    def density(amounts):
+        return -np.log10(10.0 ** -film_spectrum(fm, amounts) @ (eye / eye.sum()))
+
+    x = np.linspace(-3.5, 1.0, 300)
+    d = density(mean_density(fm, x)[1])
+    phis = [neutral_phi(m, np.array([10.0 ** float(np.interp(d[0] + 1.0, d, x))])) for m in fm.layers]
+    covers = [m.coverage(p, c) for m, p, c in zip(fm.layers, phis, covering(fm, phis, 1.0, uniform=True), strict=True)]
+    q = [np.broadcast_to(m.lam_eff(a) / LN10, (1,)) for m, (a, _) in zip(fm.layers, covers, strict=True)]
+    total, step = 0.0, 0.02
+    for i, (m, (a, b)) in enumerate(zip(fm.layers, covers, strict=True)):
+        moved = [v + step * (k == i) for k, v in enumerate(q)]
+        slope = float((density(moved) - density(q))[0]) / step
+        total += slope**2 * float(np.sum([v.sum() for v in m.amount_variance(a, b, AREA)]))
+    return math.sqrt(total)
 
 
 def main() -> None:

@@ -59,7 +59,53 @@ LAYERS = {"kind": "nm → log10 1/(erg/cm²), for 0.2 above D-min", "page": 4, "
 DYES = {"kind": "nm → diffuse spectral density", "page": 4, "x": (400, 700), "y": (0, 2.5), "at": np.arange(400, 701, 5)}
 COLOUR_MTF = MTF | {"page": 4}
 
+
+
+def ticks(first, *positions, values, log=False):
+    """An axis read off its own gridlines: (position, value) pairs."""
+    v = np.log10(values) if log else np.asarray(values, float)
+    return tuple(zip((first, *positions), v.tolist(), strict=True))
+
+
+# Fujifilm's bulletins: one MTF curve for the whole film; sensitivities only relative to each other
+FUJI_NOTES = ("The sensitivity chart has no absolute scale, only the size of a factor of 10. One MTF curve stands for the whole film. ")
+FUJI_TONE = {"kind": "log H (lux·s, daylight) → Status M density", "at": LOG_H}
+FUJI_SENS = {"kind": "nm → relative log10 1/(J/cm²), for 1.0 above D-min", "at": np.arange(380, 721, 5)}
+FUJI_DYES = {"kind": "nm → diffuse spectral density", "at": np.arange(400, 721, 5)}
+FUJI_MTF = {"kind": "cycles/mm → response (%)", "at": CYCLES, "log": True}
+MTF_X, MTF_Y = (1, 5, 10, 20, 50, 100, 200), (150, 100, 70, 50, 30, 20, 10, 7, 5, 3, 2)
+
 SHEETS = {
+    "superia-xtra-400": {
+        "film": "Fujicolor Superia X-TRA 400 [CH]", "source": "Fujifilm product information bulletin AF3-0217E, October 2006", "process": "CN-16 (C-41)",
+        "granularity": {"rms_x1000": 4, "net_density": 1.0, "aperture_um": 48},
+        "notes": FUJI_NOTES,
+        "charts": {
+            "tone": FUJI_TONE | {"page": 6, "frame": (85.1, 104.5, 280.8, 277.5), "x": (-4, 0.5), "y": (0, 4), "curves": {40: "B", 41: "G", 39: "R"}},
+            "log_sensitivity": FUJI_SENS | {"page": 6, "x_ticks": ticks(350.4, 407.9, 464.9, 521.9, values=(400, 500, 600, 700)),
+                                            "y_ticks": ticks(219.1, 161.9, values=(0, 1)), "curves": {46: "B", 47: "G", 48: "R"}},
+            "dyes": FUJI_DYES | {"page": 6, "x_ticks": ticks(344.9, 405.3, 465.7, 527.3, values=(400, 500, 600, 700)),
+                                 "y_ticks": ticks(536.8, 507.1, 477.7, 447.4, 418.3, values=(0, 0.5, 1, 1.5, 2)), "curves": {50: "midscale", 51: "d_min"}},
+            "mtf": FUJI_MTF | {"page": 6, "x_ticks": ticks(93.4, 149.0, 171.9, 194.2, 223.2, 246.6, 270.7, values=MTF_X, log=True),
+                               "y_ticks": ticks(389.5, 403.4, 415.3, 426.2, 444.0, 457.9, 480.6, 494.1, 505.3, 523.2, 537.3, values=MTF_Y, log=True),
+                               "curves": {49: "all"}},
+        },
+    },
+    "pro-400h": {
+        "film": "Fujicolor Pro 400H Professional", "source": "Fujifilm product information bulletin AF3-176E, 2005", "process": C41,
+        "granularity": {"rms_x1000": 4, "net_density": 1.0, "aperture_um": 48},
+        "notes": FUJI_NOTES + "C is the fourth, cyan-sensitive layer, which forms a light magenta image.",
+        "charts": {
+            "tone": FUJI_TONE | {"page": 8, "frame": (78.6, 105.0, 285.5, 249.6), "x": (-4, 1), "y": (0, 3.5), "curves": {53: "B", 54: "G", 55: "R"}},
+            "log_sensitivity": FUJI_SENS | {"page": 8, "x_ticks": ticks(346.9, 399.3, 452.0, 504.5, values=(400, 500, 600, 700)),
+                                            "y_ticks": ticks(207.0, 155.8, values=(0, 1)), "curves": {403: "B", 404: "G", 405: "R", 406: "C"}},
+            "dyes": FUJI_DYES | {"page": 8, "x_ticks": ticks(334.9, 397.2, 459.8, 522.7, values=(400, 500, 600, 700)),
+                                 "y_ticks": ticks(538.7, 502.2, 462.6, 424.0, 386.0, values=(0, 0.5, 1, 1.5, 2)), "curves": {712: "midscale", 713: "d_min"}},
+            "mtf": FUJI_MTF | {"page": 8, "x_ticks": ticks(85.8, 149.3, 174.0, 199.1, 230.3, 256.0, 283.9, values=MTF_X, log=True),
+                               "y_ticks": ticks(374.3, 389.7, 403.5, 415.8, 435.3, 451.6, 477.2, 490.5, 503.7, 523.3, 538.9, values=MTF_Y, log=True),
+                               "curves": {541: "all"}},
+        },
+    },
     "portra-400": {
         "film": "Kodak Professional Portra 400", "source": "Kodak Alaris publication E-4050, revised February 2016", "process": C41,
         "charts": {
@@ -242,8 +288,9 @@ def polyline(path, steps: int = 24) -> np.ndarray:
     for op, *p in path:
         if op in ("m", "l"):
             pts.append(p[0])
-        elif op == "c":
-            a, b, c, d = (np.array(v, float) for v in (pts[-1], *p))
+        elif op in ("c", "v", "y"):  # v: the first handle is the start point; y: the second is the end point
+            handles = {"c": p, "v": (pts[-1], *p), "y": (*p, p[-1])}[op]
+            a, b, c, d = (np.array(v, float) for v in (pts[-1], *handles))
             for t in np.linspace(0, 1, steps + 1)[1:]:
                 pts.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t**3 * d))
         elif op != "h":
@@ -277,8 +324,18 @@ def trace_time(page, chart: dict) -> dict[str, list[list[float]]]:
     return out
 
 
+def scaled(pos: np.ndarray, scale) -> np.ndarray:
+    """Positions on the page → values, straight between the scale's marks and beyond the outer ones."""
+    p, v = np.array(sorted(scale), float).T
+    i = np.clip(np.searchsorted(p, pos) - 1, 0, len(p) - 2)
+    return v[i] + (pos - p[i]) * (v[i + 1] - v[i]) / (p[i + 1] - p[i])
+
+
 def trace(page, chart: dict) -> dict[str, list[list[float]]]:
-    x0, top, x1, bottom = chart["frame"]
+    if "frame" in chart:
+        x0, top, x1, bottom = chart["frame"]
+    x_scale = chart.get("x_ticks") or tuple(zip((x0, x1), chart["x"], strict=True))
+    y_scale = chart.get("y_ticks") or tuple(zip((bottom, top), chart["y"], strict=True))
     out = {}
     for index, name in chart["curves"].items():
         pieces = index if isinstance(index, tuple) else (index,)
@@ -286,8 +343,7 @@ def trace(page, chart: dict) -> dict[str, list[list[float]]]:
             q = np.array(sorted(sum((centre_line(page.curves[i]["path"], np.arange(x0, x1, 0.5) + 0.01) for i in pieces), [])))
         else:
             q = np.concatenate([polyline(page.curves[i]["path"]) for i in pieces])
-        x = chart["x"][0] + (q[:, 0] - x0) / (x1 - x0) * (chart["x"][1] - chart["x"][0])
-        y = chart["y"][0] + (bottom - q[:, 1]) / (bottom - top) * (chart["y"][1] - chart["y"][0])
+        x, y = scaled(q[:, 0], x_scale), scaled(q[:, 1], y_scale)
         order = np.argsort(x, kind="stable")
         x, y = x[order], y[order]
         at = np.sort(np.asarray(chart["at"], float))

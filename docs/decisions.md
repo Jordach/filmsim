@@ -10,7 +10,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
   pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (429).
+  six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H). The tests pass (449).
 - **Next** is **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -56,7 +56,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *D1 couplers:* each datasheet stock has its own strengths (below). The generic stocks keep theirs, so
     that existing images don't change.
 - **Colour stocks from datasheets** (`tools/make_colour_stocks.py`; its docstring says what is measured
-  and what is assumed). With `c41-standard`, greatest error against Kodak's Status M curves, above D-min:
+  and what is assumed). With `c41-standard`, greatest error against the maker's Status M curves, above D-min:
 
 | Stock | Error | Speed: sheet's curve / filmsim | Granularity (relative to Portra 400) | Edge effect R / G / B, as on the sheet |
 |---|---|---|---|---|
@@ -64,13 +64,26 @@ the file is the history, by phase. Where they disagree, this section wins.
 | `portra-160-style` | 0.010 D | 146 / 152 | 7.1 | 0.23 / 0.27 / 0.27 |
 | `ektar-100-style` | 0.012 D | 100 / 99 | 4.9 | 0.40 / 0.39 / 0.42 |
 | `gold-200-style` | 0.023 D | 196 / 190 | 11.2 | Portra 400's (no MTF chart) |
+| `superia-xtra-400-style` | 0.010 D | 607 / 613 | 6.3 | 0.24 (one curve for the film) |
+| `pro-400h-style` | 0.009 D | 206 / 206 | 6.3 | 0.13 (one curve for the film) |
+
+  - *Fuji's sheets* (2026-12-22). Speeds follow the printed tone curves, which don't agree with the box (400) for either
+    film; metering stays at the box speed. Sensitivities have only a relative scale. Superia's D-min is an even 0.12 D
+    higher in the dye chart than in the tone chart; the tone chart is used.
+  - *Fuji's granularity (4)* is taken as a visual reading through all layers (`visual_rms`), an interpretation. Read that way
+    Portra 400 has 4.8, Portra 160 3.8, Ektar 2.9 and Gold 5.8, so the scales fit together. Kodak's still-film sheets
+    give no RMS. Vision3 500T's chart shows about 5 / 7–8 / 18–20 (R / G / B, read by eye) at 1.0 above D-min: Portra 400's
+    assumed 9 in every layer is about right on average, but the blue layer should probably be grainier than the others.
+  - *Pro 400H's fourth layer* is a real layer with the sheet's sensitivity (peak near 520 nm, 0.9 log below green). Assumed: it makes 15%
+    as much magenta as the green layer, and gives half of the green layer's inhibition of red. Its effect on colour is
+    tiny (chroma 0.357 with it, 0.355 without), because the sheet's MTF leaves this film little inhibition to share.
 
   - *Couplers that run out* (user, 2026-12-22). `couplers.dir[].runs_out_at` F₀: the inhibitor released is
     1 − e^(−F/F₀) of the developed share F, instead of F itself. Empty = as before. Without it the edge effect
     had a ceiling of about 0.23: inhibition that keeps growing works against a curve that has to keep climbing.
   - *Strength per layer* comes from splitting each MTF curve into a blur and an edge effect, with 100% at coarse
     detail. If that level is left free, the films' ranking doesn't hold.
-  - *Assumed:* F₀ is the share developed at a mid-grey, and all four films share one pattern of which layer
+  - *Assumed:* F₀ is the share developed at a mid-grey, and all films share one pattern of which layer
     inhibits which. The MTF can't tell inhibition within a layer from inhibition between layers, and only the
     latter makes colour. So saturation is still an estimate, but the films now differ by their own data: on
     eight test colours Ektar is 9% more colourful than Portra 400 (4% before) and 24% more than Portra 160 (14%).
@@ -217,7 +230,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | Group | Stocks | Needs first |
 |---|---|---|
 | B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, Fomapan, T-Max 100 and 400, Plus-X |
-| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100. Superia and Pro 400H have a fourth, cyan-sensitive layer that acts through inhibition. |
+| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | CineStill is cinema film without its remjet, hence the red glow. Vision3 needs an ECN-2 development preset. See the tungsten note below. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
@@ -264,7 +277,7 @@ one and the same 1999 sheet.
 - *Vector charts, readable exactly with `tools/trace_datasheet.py` (add an entry per sheet):* Portra 160
   and 400, Ektar 100, Gold 200, Royal Gold 400, T-Max 100 and 400, Plus-X, the 1999 Tri-X, Fomapan
   100–400, and the chart pages of Pro 400H, Superia X-TRA 400, Velvia 50 and 100 and Provia 100F.
-  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100 and Gold 200. The Fuji sheets and
+  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100, Gold 200, Superia and Pro 400H. The Fuji slide films and
   Royal Gold 400 are only judged from the PDFs' contents.
 - *Mostly pictures, to be traced by hand or from pixels:* HP5+, Pan F+, Delta 3200, SFX, XP2, Neopan 400,
   Acros II, 2443 (Aerochrome), Vision3 250D and 500T.
