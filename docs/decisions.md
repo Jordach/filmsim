@@ -8,7 +8,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### Where the project is
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
-  negative. D9 (batch) and D10 (white balance) are built. The tests pass (284).
+  negative. D9 (batch) and D10 (white balance) are built. The first stock made
+  from a datasheet, `tri-x-400-style`, is in. The tests pass (290).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -66,7 +67,9 @@ so that existing sidecars keep their look.
 - **D7: match development to published data, behind a checkbox at the top of the Development
   tab.** Off = the present model. On = time and contrast follow curves measured for that film
   and developer. Disabled, with the reason shown, when there is no data for the combination.
-  Still needed: which film and developer first, and data with a usable licence.
+  Tri-X 400 in D-76 has the data now: curves at 6, 8, 10 and 12 min in `tools/film_data/tri-x-400.json`.
+  The present model, set to those times, is off by up to 0.10 / 0.02 / 0.12 / 0.26 D. (Which film
+  and developer comes first is Claude's suggestion, not confirmed by the user.)
 - **D8: model how light passes through the film, accurately,** both when exposing and when
   scanning.
   - *Exposing:* each emulsion layer absorbs part of the light, by wavelength, so lower layers
@@ -101,6 +104,11 @@ colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data i
   is off, so existing sidecars and output presets render as before. Normal development is
   identical either way.
 
+- **`tri-x-400-style`** (built 2026-12-22): made by `tools/make_film_stocks.py` from the traced sheet.
+  Curve within 0.01 D, about ISO 390, granularity 17. The notes in the preset say what is measured
+  and what is assumed. The sheet's sensitivity legend is swapped (the lower density must be the
+  more sensitive curve). Its MTF is capped at 100%: the part above is the developer's edge effect,
+  which the development model adds itself. Sensitivities are divided by the wavelength.
 - **D9: batch work, with a sidecar per image** (built 2026-12-22). `batch.py` does the work;
   `filmsim batch apply` / `batch export` and *File → Batch…* use it.
   - Applying a session preset writes each image its own complete `.rdv`. Existing ones stay
@@ -180,6 +188,19 @@ into local presets (Portra 400 first), nothing derived from spektrafilm bundled,
 stocks digitised from the makers' datasheets, starting with Tri-X 400 in D-76 (Kodak F-4017).
 Datasheet sensitivities are per unit of energy, and filmsim counts photons: divide by the
 wavelength when importing any.
+
+**Datasheets (2026-12-22).** The user collected 31 PDFs in `datasheets/` of the main checkout. They are
+copyrighted: the folder is git-ignored, and only points we trace ourselves are committed. Tri-X 400
+itself comes from Kodak's F-4017 (2016), downloaded from Kodak; the two Tri-X files in the folder are
+one and the same 1999 sheet.
+- *Vector charts, readable exactly with `tools/trace_datasheet.py` (add an entry per sheet):* Portra 160
+  and 400, Ektar 100, Gold 200, Royal Gold 400, T-Max 100 and 400, Plus-X, the 1999 Tri-X, Fomapan
+  100–400, and the chart pages of Pro 400H, Superia X-TRA 400, Velvia 50 and 100 and Provia 100F.
+  Only Tri-X's have been traced and checked by eye; the rest is judged from the PDFs' contents.
+- *Mostly pictures, to be traced by hand or from pixels:* HP5+, Pan F+, Delta 3200, SFX, XP2, Neopan 400,
+  Acros II, 2443 (Aerochrome), Vision3 250D and 500T.
+- *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
+  has unreadable text; Ektachrome 100D 5294 has outlined text.
 
 **For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
 RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper

@@ -71,7 +71,8 @@ src/filmsim/
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)
 schemas/     exported JSON Schema (checked in; a test fails if stale)
-tools/       make_builtin_presets.py regenerates presets/
+tools/       make_builtin_presets.py makes the generic presets; make_film_stocks.py those that follow a datasheet,
+             from curves that trace_datasheet.py reads out of its PDF (tools/film_data/)
 ```
 
 Built-in presets are read-only: the app never writes to their folder, and a
