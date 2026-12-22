@@ -628,7 +628,7 @@ class StockPanel(QWidget):
         mode_txt = ""
         if t is not None:
             if t.mode == "override":
-                mode_txt = f"Edits are written as session overrides on '{t.preset_id}'."
+                mode_txt = f"Edits stay with this image or session, on top of '{t.preset_id}'."
             else:
                 mode_txt = f"Edits change preset '{t.preset_id}' itself" + (" (built-in: save it under a new id)." if t.builtin else ".")
             if self.kind == "paper_stock":

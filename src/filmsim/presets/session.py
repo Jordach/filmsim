@@ -3,13 +3,14 @@ it references with the session's overrides merged on top."""
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 
 from ..schema.models import Development, Output, Session, Stock
 from .issues import Issue
 from .library import Library
 from .paths import Ident
-from .resolve import Resolution
+from .resolve import Merger, Resolution
 
 
 @dataclass
@@ -67,21 +68,53 @@ class SessionResolution:
         )
 
 
+def _reference(data: dict, kind: str) -> object:
+    if kind == "output":
+        return data.get("output")
+    film = data.get("film")
+    return film.get(kind) if isinstance(film, dict) else None
+
+
+def session_overrides(sres: Resolution, kind: str) -> list[tuple[str, dict]]:
+    """``(label, partial data)`` of the session chain's overrides on ``kind``, nearest first.
+
+    Overrides are edits to the preset their session refers to.  Once a child
+    session (or an image's sidecar) refers to another preset, the parent's
+    overrides no longer apply.
+    """
+    want = _reference(sres.data, kind)
+    out = []
+    for i, (label, local) in enumerate(sres.chain):
+        ref = next((r for _, d in sres.chain[i:] if (r := _reference(d, kind)) is not None), None)
+        if ref != want:
+            break
+        ov = local.get("overrides")
+        body = ov.get(kind) if isinstance(ov, dict) else None
+        if isinstance(body, dict) and body:
+            out.append((f"session:{label}", body))
+    return out
+
+
+def merged_overrides(sres: Resolution, kind: str) -> dict:
+    """The applied overrides on ``kind`` as one partial preset."""
+    out: dict = {}
+    for label, body in reversed(session_overrides(sres, kind)):
+        out = Merger(label).merge(out, {"overrides": {kind: body}})
+    return copy.deepcopy(out.get("overrides", {}).get(kind, {}))
+
+
 def resolve_session(lib: Library, session_id: str) -> SessionResolution:
     sres = lib.resolve(session_id)
     out = SessionResolution(sres)
     data = sres.data
     film = data.get("film") if isinstance(data.get("film"), dict) else {}
-    ov = data.get("overrides") if isinstance(data.get("overrides"), dict) else {}
-    label = f"session:{session_id}"
     refs = {"stock": film.get("stock"), "development": film.get("development"), "output": data.get("output")}
     for kind, ref in refs.items():
         e = lib.get(ref) if isinstance(ref, str) else None
         if e is None or e.type != kind:
             out.parts[kind] = None  # reported by the session checks
             continue
-        body = ov.get(kind) if isinstance(ov.get(kind), dict) else None
-        out.parts[kind] = lib.resolve(ref, overrides=body or None, override_label=label)
+        out.parts[kind] = lib.resolve(ref, overrides=session_overrides(sres, kind))
 
     # development layer overrides must name layers of the stock
     st, dv = out.parts.get("stock"), out.parts.get("development")
@@ -113,4 +146,4 @@ def resolve_session(lib: Library, session_id: str) -> SessionResolution:
     return out
 
 
-__all__ = ["ResolvedSession", "SessionResolution", "resolve_session", "Ident"]
+__all__ = ["ResolvedSession", "SessionResolution", "merged_overrides", "resolve_session", "session_overrides", "Ident"]

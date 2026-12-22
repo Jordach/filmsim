@@ -110,7 +110,7 @@ class OutputPanel(QWidget):
             refresh_tree(self.ref)
             return
         self.note.setText(
-            f"Edits are written as session overrides on '{t.preset_id}'." if t.mode == "override"
+            f"Edits stay with this image or session, on top of '{t.preset_id}'." if t.mode == "override"
             else f"Edits change preset '{t.preset_id}'" + (" (built-in: save under a new id)." if t.builtin else ".")
         )
         mode = t.get(("mode",))

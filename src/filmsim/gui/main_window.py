@@ -4,6 +4,7 @@ validation (bottom)."""
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QUrl
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..presets import jsonio
+from ..presets import jsonio, sidecar
 from ..presets.issues import Issue
 from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
@@ -40,6 +41,7 @@ from .widgets.preview import PreviewPane
 from .widgets.validation_panel import ValidationPanel
 
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
+AUTOSAVE_MS = 800
 KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT,
             "paper_development": TAB_DEV}
 
@@ -74,7 +76,7 @@ class MainWindow(QMainWindow):
 
         # inspector
         self.inspector = QTabWidget()
-        self.input_panel = InputPanel(self.doc)
+        self.input_panel = InputPanel(self.doc, open_image=self.open_image)
         self.stock_panel = StockPanel(self.doc)
         self.dev_panel = DevelopmentPanel(self.doc)
         self.output_panel = OutputPanel(self.doc, show_paper=self.show_paper_stock)
@@ -116,6 +118,11 @@ class MainWindow(QMainWindow):
         self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
 
+        self.autosave = QTimer(self)  # sidecars save themselves shortly after an edit
+        self.autosave.setSingleShot(True)
+        self.autosave.setInterval(AUTOSAVE_MS)
+        self.autosave.timeout.connect(self.save_sidecar)
+
         self.doc.changed.connect(self.on_changed)
         self.doc.message.connect(lambda m: self.statusBar().showMessage(m, 10000))
         self.doc.library_changed.connect(self.browser.refresh)
@@ -127,14 +134,17 @@ class MainWindow(QMainWindow):
     def _build_actions(self) -> None:
         m = self.menuBar()
         f = m.addMenu("&File")
-        self.act_new = f.addAction("New session", self.new_session)
-        self.act_open = f.addAction("Open session…", self.open_session)
         f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+I"))
+        self.act_close_image = f.addAction("Close image", self.close_image)
+        self.act_close_image.setToolTip("Go back to the image's session preset, to edit the preset itself.")
+        f.addSeparator()
+        self.act_new = f.addAction("New session preset", self.new_session)
+        self.act_open = f.addAction("Open session preset…", self.open_session)
         self.act_export = f.addAction("Export full size…", self.export_image, QKeySequence("Ctrl+E"))
         self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG or PNG.")
         f.addSeparator()
         self.act_save = f.addAction("Save", self.save, QKeySequence.StandardKey.Save)
-        f.addAction("Save session as…", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
+        f.addAction("Save as session preset…", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
         f.addSeparator()
         f.addAction("Quit", self.close, QKeySequence.StandardKey.Quit)
         e = m.addMenu("&Edit")
@@ -157,14 +167,18 @@ class MainWindow(QMainWindow):
         tb.addSeparator()
         tb.addWidget(QLabel(" Edits to stock / development / output go to: "))
         self.mode_combo = QComboBox()
-        self.mode_combo.addItems(["Session overrides", "The preset file"])
-        self.mode_combo.setToolTip("Session overrides (default) leave the presets untouched; "
+        self.mode_combo.addItems(["This image / session", "The preset file"])
+        self.mode_combo.setToolTip("This image / session (default) leaves the presets untouched; "
                                    "'Save overrides as new preset…' turns them into a child preset.")
         self.mode_combo.currentIndexChanged.connect(lambda i: self.doc.set_edit_mode("override" if i == 0 else "preset"))
         tb.addWidget(self.mode_combo)
         sov = QAction("Save overrides as preset…", self)
         sov.triggered.connect(self.save_overrides_as_preset)
         tb.addAction(sov)
+        ses = QAction("Save as session preset…", self)
+        ses.setToolTip("Make a session preset from everything set for this image, to use on other images.")
+        ses.triggered.connect(self.save_session_as)
+        tb.addAction(ses)
         self.addToolBar(tb)
 
     # ------------------------------------------------------------ refresh
@@ -176,16 +190,117 @@ class MainWindow(QMainWindow):
         self.refresh_current_panel()
         self.validation.set_issues(self.doc.sres.issues)
         self.browser.refresh()
-        dirty = self.doc.dirty_entries()
-        names = ", ".join(e.id for e in dirty)
-        self.setWindowTitle(f"filmsim — {self.doc.session_id}{' *' if dirty else ''}  [Phase 2: B&W simulation]")
-        self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
+        self._show_saved_state()
+        e = self.doc.session_entry
+        self.act_close_image.setEnabled(e.image is not None)
+        if e.image is not None and e.dirty:
+            self.autosave.start()
         self.renderer.schedule()
+
+    def _show_saved_state(self) -> None:
+        e = self.doc.session_entry
+        dirty = self.doc.dirty_entries()
+        names = ", ".join(x.path.name if x.image is not None and x.path is not None else x.id for x in dirty)
+        title = e.image.name if e.image is not None else self.doc.session_id
+        self.setWindowTitle(f"filmsim — {title}{' *' if dirty else ''}")
+        self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
+
+    # ------------------------------------------------------------ images and their sidecars
+
+    def open_image(self, fn: str) -> bool:
+        """Open an image with the edits in its sidecar, or start one from the current session preset."""
+        image = Path(os.path.abspath(fn))
+        if sidecar.is_sidecar(image):
+            image = sidecar.image_of(image)
+        cur = self.doc.session_entry
+        if not image.is_file():
+            QMessageBox.warning(self, "Open image", f"File not found: {image}")
+            return False
+        if cur.image is not None and cur.image.exists() and os.path.samefile(cur.image, image):
+            return True
+        if not self._leave_image():
+            return False
+        path = sidecar.sidecar_path(image)
+        moved = False
+        if path.exists():
+            new = load_file(path)
+            if new.type is None:  # never overwrite edits we can't read
+                QMessageBox.warning(self, "Open image", f"Cannot read the edits in {path}:\n"
+                                    + "\n".join(i.message for i in new.load_issues)
+                                    + "\n\nThe image was not opened. Fix, move or delete that file first.")
+                return False
+            if cur.image is None and cur.dirty and not self._confirm_discard():
+                return False
+        else:
+            moved = cur.image is None and cur.dirty
+            new = sidecar.new_sidecar(image, copy.deepcopy(cur.data) if moved else sidecar.blank(image, self._start_preset()))
+            new.data["name"] = image.name
+            if not moved:
+                new.mark_saved()  # written with the first edit
+        sidecar.add_unique(self.library, new)
+        self._switch_session(new.id)
+        if moved:  # the edits made before opening belong to the image now
+            if cur.saved_text is not None:
+                cur.data = jsonio.loads(cur.saved_text)
+            self.doc.notify()
+        return True
+
+    def _start_preset(self) -> str:
+        """Session preset for an image without a sidecar: the one in use."""
+        cur = self.doc.session_entry
+        pid = cur.inherits if cur.image is not None else cur.id if cur.path is not None else None
+        if pid is not None and self.library.get(pid) is not None:
+            return pid
+        if self.library.get(sidecar.DEFAULT_SESSION) is not None:
+            return sidecar.DEFAULT_SESSION
+        return untitled_session(self.library).id
+
+    def close_image(self) -> None:
+        if self.doc.session_entry.image is None or not self._leave_image():
+            return
+        parent = self.library.get(self.doc.session_entry.inherits or "")
+        if parent is None or parent.builtin:
+            parent = untitled_session(self.library)
+        self._switch_session(parent.id)
+
+    def save_sidecar(self) -> bool:
+        """Write the open image's sidecar if it changed.  True if nothing is left to save."""
+        self.autosave.stop()
+        e = self.library.get(self.doc.session_id)
+        if e is None or e.image is None or not e.dirty:
+            return True
+        ok = self._write_sidecar(e)
+        self._show_saved_state()
+        return ok
+
+    def _write_sidecar(self, e: PresetEntry) -> bool:
+        try:  # errors in the settings don't matter here: the file must hold what is on screen
+            self.library.save(e)
+        except (OSError, ValueError) as ex:
+            self.statusBar().showMessage(f"Could not save {e.path}: {ex}", 10000)
+            return False
+        return True
+
+    def _leave_image(self) -> bool:
+        if self.save_sidecar():
+            return True
+        r = QMessageBox.question(self, "Edits not saved", f"{self.doc.session_entry.path} could not be written. "
+                                 "Leave the image and lose its latest edits?")
+        return r == QMessageBox.StandardButton.Yes
+
+    def _switch_session(self, session_id: str) -> None:
+        """Show another session.  A sidecar leaves the library with its image; call _leave_image first."""
+        old = self.doc.session_entry
+        self.autosave.stop()
+        self.doc.set_session(session_id)
+        if old.image is not None and old.id != session_id:
+            self.library.remove(old.id)
+        self.doc.library_changed.emit()
 
     # ------------------------------------------------------------ export
 
     def _default_export_path(self) -> str:
-        s = self.doc.session_entry.data or {}
+        s = self.doc.sres.session.data
         src = (s.get("input") or {}).get("path")
         stock = (s.get("film") or {}).get("stock") or "render"
         if src:
@@ -248,6 +363,9 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ presets / sessions
 
     def use_preset(self, type_name: str, preset_id: str) -> None:
+        if type_name == "session" and self.doc.session_entry.image is not None:
+            self.doc.apply_session(preset_id)
+            return
         if type_name == "session":
             if preset_id == self.doc.session_id:
                 if self.doc.session_entry.dirty and self._confirm_reset():
@@ -277,16 +395,13 @@ class MainWindow(QMainWindow):
         return r == QMessageBox.StandardButton.Yes
 
     def new_session(self) -> None:
-        e = untitled_session(self.library)
-        self.doc.library_changed.emit()
-        self.doc.set_session(e.id)
+        if self._leave_image():
+            self._switch_session(untitled_session(self.library).id)
 
     def open_session(self) -> None:
         fn, _ = QFileDialog.getOpenFileName(self, "Open session", "", "Session (*.json *.jsonc)")
         if not fn:
             return
-        from pathlib import Path
-
         e = load_file(Path(fn))
         if e.type != "session":
             QMessageBox.warning(self, "Open session", "Not a session preset.")
@@ -298,7 +413,8 @@ class MainWindow(QMainWindow):
                 return
             self.library.add(e)
             self.doc.library_changed.emit()
-        self.doc.set_session(e.id)
+        if self._leave_image():
+            self._switch_session(e.id)
 
     def open_user_presets(self) -> None:
         root = self.library.user_root
@@ -307,6 +423,7 @@ class MainWindow(QMainWindow):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(root.path)))
 
     def reload_presets(self) -> None:
+        self.save_sidecar()
         if self.doc.dirty_entries():
             QMessageBox.warning(self, "Reload", "Save or undo your changes first.")
             return
@@ -346,6 +463,8 @@ class MainWindow(QMainWindow):
         return True
 
     def _save_entry(self, e: PresetEntry) -> bool:
+        if e.image is not None:
+            return self._write_sidecar(e)
         errs = self.entry_errors(e)
         if errs:
             QMessageBox.warning(self, "Cannot save", f"{e.id!r} has {len(errs)} error(s); fix them first.\n\n"
@@ -389,11 +508,15 @@ class MainWindow(QMainWindow):
 
     def save_session_as(self) -> None:
         e = self.doc.session_entry
-        pid = ask_id(self, "Save session as", self.library.unique_id(e.id if e.id != "untitled-session" else "my-session"), self.library)
+        own = e.image is None and e.id != "untitled-session"
+        pid = ask_id(self, "Save as session preset", self.library.unique_id(e.id if own else "my-session"), self.library)
         if not pid:
             return
-        data = copy.deepcopy(e.data)
-        data["id"] = pid
+        if e.image is not None:
+            data = sidecar.as_preset(e.data, pid)
+        else:
+            data = copy.deepcopy(e.data)
+            data["id"] = pid
         new = new_entry(data)
         if [i for i in self.library.resolve(e.id).issues if i.is_error]:
             QMessageBox.warning(self, "Save session", "Fix the session's errors first.")
@@ -402,14 +525,16 @@ class MainWindow(QMainWindow):
             return
         self.library.add(new)
         self.doc.library_changed.emit()
-        self.doc.set_session(pid)
+        if e.image is None:
+            self.doc.set_session(pid)
+        else:
+            self.statusBar().showMessage(f"Saved session preset {pid}. {e.image.name} keeps its own edits.", 8000)
 
     def save_overrides_as_preset(self) -> None:
-        s = self.doc.session_entry.data
-        ov = s.get("overrides") or {}
-        kinds = [k for k in ("stock", "development", "output") if ov.get(k)]
+        ov = {k: self.doc.effective_overrides(k) for k in ("stock", "development", "output")}
+        kinds = [k for k in ov if ov[k]]
         if not kinds:
-            QMessageBox.information(self, "Save overrides", "The session has no overrides.")
+            QMessageBox.information(self, "Save overrides", "There are no edits on the stock, development or output preset.")
             return
         for kind in kinds:
             res = self.doc.sres.parts.get(kind)
@@ -501,6 +626,7 @@ class MainWindow(QMainWindow):
             pass
 
     def closeEvent(self, ev) -> None:  # noqa: N802
+        self.save_sidecar()
         if self.doc.dirty_entries() and not getattr(self, "_skip_close_check", False):
             r = QMessageBox.question(self, "Unsaved changes", "Save changes before closing?",
                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)

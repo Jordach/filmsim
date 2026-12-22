@@ -32,6 +32,7 @@ class PresetEntry:
     saved_text: str | None = None
     load_issues: list[Issue] = field(default_factory=list)
     shadows: PresetEntry | None = None  # built-in hidden by this user preset
+    image: Path | None = None  # set for a sidecar: the image it belongs to
 
     @property
     def builtin(self) -> bool:
@@ -43,6 +44,9 @@ class PresetEntry:
             return jsonio.format_preset(self.data) != self.saved_text
         except ValueError:
             return True
+
+    def mark_saved(self) -> None:
+        self.saved_text = jsonio.format_preset(self.data)
 
     @property
     def name(self) -> str:
@@ -133,7 +137,8 @@ class Library:
         return self.entries.get(preset_id)
 
     def by_type(self, type_name: str) -> list[PresetEntry]:
-        return sorted((e for e in self.entries.values() if e.type == type_name), key=lambda e: e.id)
+        """Presets of one type (sidecars belong to an image and are not presets)."""
+        return sorted((e for e in self.entries.values() if e.type == type_name and e.image is None), key=lambda e: e.id)
 
     def unique_id(self, base: str) -> str:
         if base not in self.entries:
@@ -183,8 +188,7 @@ class Library:
         self,
         preset_id: str,
         *,
-        overrides: dict | None = None,
-        override_label: str = "session overrides",
+        overrides: list[tuple[str, dict]] | None = None,
         validate: bool = True,
     ) -> Resolution:
         from .validate import validate_resolution  # local: validate imports library types
@@ -192,8 +196,8 @@ class Library:
         entries, issues = self.chain(preset_id)
         type_name = entries[0].type if entries else None
         chain = [(e.id, e.data) for e in entries]
-        if overrides:
-            chain = [(override_label, overrides), *chain]
+        if overrides:  # (label, partial data), nearest first
+            chain = [*overrides, *chain]
         merged, merge_issues = merge_chain(list(reversed(chain)))
         res = Resolution(type=type_name or "?", id=preset_id, data=merged, chain=chain, issues=issues + merge_issues)
         if type_name in PRESET_TYPES and not any(i.is_error for i in issues):
@@ -262,7 +266,16 @@ def load_file(path: Path, root: SearchRoot | None = None, expected_type: str | N
         data = jsonio.loads(text)
     except jsonio.JsonSyntaxError as e:
         return PresetEntry(stem, None, {}, path, root, None, [Issue("error", f"invalid JSON: {e}", "$", (), stem, scope="file")])
-    return entry_from_data(data, path, root, expected_type, text)
+    from . import sidecar  # local: it builds on this module
+
+    if not sidecar.is_sidecar(path):
+        return entry_from_data(data, path, root, expected_type, text)
+    if not isinstance(data, dict) or data.get("type") != "session":
+        return PresetEntry(stem, None, {}, path, root, None, [Issue("error", "not a filmsim sidecar file", "$", (), stem, scope="file")])
+    image = sidecar.image_of(path)
+    e = entry_from_data(sidecar.bind(data, image), None, root)
+    e.path, e.image = path, image
+    return e
 
 
 def entry_from_data(

@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...presets import jsonio
+from ...presets import jsonio, paths
 from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry, write_atomic
 from ...presets.templates import derived_preset, new_preset
 from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
@@ -105,7 +105,7 @@ class PresetBrowser(QWidget):
             self.tabs.addTab(lw, title)
         self.tabs.currentChanged.connect(lambda *_: self._update_buttons())
         lay.addWidget(self.tabs)
-        hint = "Double-click to use in the session; again to reset your changes to it. 🔒 built-in (read-only) · ⚠ shadows a built-in · ● unsaved"
+        hint = "Double-click to use for the open image; again to reset your changes to it. 🔒 built-in (read-only) · ⚠ shadows a built-in · ● unsaved"
         self.setToolTip(hint)
         self.refresh()
 
@@ -125,7 +125,8 @@ class PresetBrowser(QWidget):
     def in_use(self) -> set[str]:
         s = self.doc.sres.session.data
         film = s.get("film") or {}
-        used = {self.doc.session_id, film.get("stock"), film.get("development"), s.get("output")}
+        entry = self.lib.get(self.doc.session_id)
+        used = {self.doc.session_id, entry.inherits if entry is not None else None, film.get("stock"), film.get("development"), s.get("output")}
         out = self.doc.sres.parts.get("output")
         if out is not None and isinstance(out.data.get("print"), dict):
             used |= {out.data["print"].get("paper_stock"), out.data["print"].get("paper_development")}
@@ -238,7 +239,7 @@ class PresetBrowser(QWidget):
         self.lib.save(e, e.path)
         if old_path is not None and old_path != e.path and old_path.exists():
             old_path.unlink()
-        refs = [x.id for x in self.lib.entries.values() if x.inherits == old_id]
+        refs = [x.id for x in self.lib.entries.values() if x.inherits == old_id and x.image is None]
         self._retarget_session(old_id, pid)
         if refs:
             QMessageBox.information(self, "Rename", f"These presets still inherit {old_id!r}: {', '.join(refs)}. Update them by hand.")
@@ -246,13 +247,21 @@ class PresetBrowser(QWidget):
         self.doc.notify()
 
     def _retarget_session(self, old: str, new: str) -> None:
-        s = self.doc.session_entry.data
-        film = s.get("film") or {}
-        for path in (("film", "stock"), ("film", "development")):
-            if film.get(path[1]) == old:
-                self.doc.set_session_value(path, new, f"Use {new}", merge=False)
-        if s.get("output") == old:
-            self.doc.set_session_value(("output",), new, f"Use {new}", merge=False)
+        entry = self.doc.session_entry
+        s = self.doc.sres.session.data  # the reference may be inherited
+        # inherited overrides stop applying once this session names another preset: keep them
+        moved = {p: self.doc.effective_overrides(p[-1]) for p in (("film", "stock"), ("film", "development"), ("output",))
+                 if paths.get(s, p) == old}
+
+        def fn(d: dict) -> None:
+            if d.get("inherits") == old:
+                d["inherits"] = new
+            for p, ov in moved.items():
+                paths.set_(d, p, new)
+                if ov:
+                    paths.set_(d, ("overrides", p[-1]), ov)
+
+        self.doc.edit(entry, f"Use {new}", fn)
 
     def delete(self) -> None:
         e = self.current_entry()
@@ -260,8 +269,8 @@ class PresetBrowser(QWidget):
             return
         if QMessageBox.question(self, "Delete preset", f"Delete {e.id!r} ({e.path})? This cannot be undone.") != QMessageBox.StandardButton.Yes:
             return
-        if e.id == self.doc.session_id:
-            QMessageBox.warning(self, "Delete preset", "Cannot delete the open session.")
+        if e.id in (self.doc.session_id, self.doc.session_entry.inherits):
+            QMessageBox.warning(self, "Delete preset", "Cannot delete the session preset in use.")
             return
         if e.path is not None and e.path.exists():
             e.path.unlink()

@@ -72,7 +72,7 @@ class FilmFormatEditor(QWidget):
         rs = self.doc.sres.resolved
         if rs is not None:
             return rs.session.film.format
-        data = ((self.doc.session_entry.data or {}).get("film") or {}).get("format") or {}
+        data = (self.doc.sres.session.data.get("film") or {}).get("format") or {}
         try:
             return FilmFormat.model_validate(data)
         except Exception:  # noqa: BLE001 - half-edited

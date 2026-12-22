@@ -492,6 +492,25 @@ Started 2026-12-22. **Q** marks open questions for the user.
   the paper view. Choosing the preset already in use, from the sidebar or the
   dropdown, resets it: overrides and unsaved edits to the preset itself go, as one
   undo step. For a session this asks first, because it includes the opened image.
+- **Sidecar files (user's choice, 2026-12-22).** Each image has its own edits in
+  `abc.RAF.rdv` beside it, as in darktable. The file is a session (same schema)
+  that inherits a session preset and stores only the differences.
+  - Edits save themselves about a second after the last change, even when the
+    settings have errors. Opening an image without editing it writes nothing.
+  - The id and image path always come from the file name, so a sidecar can be
+    copied onto another image. One that can't be read is never overwritten: the
+    image is not opened.
+  - An image without a sidecar starts from the session preset in use, or the
+    previous image's preset (never its edits), else `session-example`. Unsaved
+    session edits made before opening the image move into its sidecar.
+  - Choosing a session preset applies it to the open image and drops the image's
+    edits in one undo step; choosing it again resets the image.
+  - Inheritance is live: changing a session or stock preset changes the images that
+    use it. Renaming or deleting one breaks sidecars that name it (an error is shown).
+  - Overrides inherited from a parent session apply only while the child uses the
+    same stock, development or output. Before, they landed on whichever preset the
+    child chose.
+  - A session preset that already names an image still opens as before, without a sidecar.
 
 ## Later (small items)
 

@@ -15,8 +15,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("filmsim")
     win = MainWindow()
     if len(argv) > 1:
-        win.doc.set_session_value(("input", "path"), argv[1], "Open image", merge=False)
-        win.doc.undo_stack.clear()
+        win.open_image(argv[1])
     win.show()
     return app.exec()
 

@@ -126,7 +126,7 @@ def test_three_level_chain_and_provenance(make_lib, colour_neg):
 
 def test_session_overrides_on_top(make_lib, colour_neg):
     lib = make_lib(colour_neg)
-    r = lib.resolve("generic-colour-neg-400", overrides={"box_iso": 1600}, override_label="session:x")
+    r = lib.resolve("generic-colour-neg-400", overrides=[("session:x", {"box_iso": 1600})])
     assert r.data["box_iso"] == 1600
     assert r.ok and r.data["id"] == "generic-colour-neg-400"  # envelope from the preset, not overrides
     assert r.provenance(("box_iso",)) == "session:x"

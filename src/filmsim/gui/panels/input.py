@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFileDialog,
     QGroupBox,
@@ -21,19 +24,24 @@ IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.
 
 
 class InputPanel(QWidget):
-    def __init__(self, doc: Document, open_image=None):
+    def __init__(self, doc: Document, open_image: Callable[[str], object]):
         super().__init__()
         self.doc = doc
         self.open_image_cb = open_image
         lay = QVBoxLayout(self)
-        lay.addWidget(ModelForm(doc, "session", Session, (), include=("name", "notes"), labels={"name": "session name", "notes": "session notes"}))
+        lay.addWidget(ModelForm(doc, "session", Session, (), include=("name", "notes"), labels={"name": "name", "notes": "notes"}))
         row = QHBoxLayout()
         b = QPushButton("Open RAW / TIFF / PNG…")
         b.clicked.connect(self.open_image)
         row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
-        lay.addWidget(FieldEditor(doc, "session", ("input", "path"), Input, "path", "file"))
+        self.path_field = FieldEditor(doc, "session", ("input", "path"), Input, "path", "file")
+        lay.addWidget(self.path_field)
+        self.image_info = QLabel()  # instead, when the image has a sidecar: it can't point elsewhere
+        self.image_info.setWordWrap(True)
+        self.image_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(self.image_info)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setStyleSheet("color: #888;")
@@ -51,11 +59,20 @@ class InputPanel(QWidget):
         ss.addWidget(pick)
         lay.addLayout(ss)
         lay.addStretch(1)
+        self._show_image()
 
     def open_image(self) -> None:
-        fn, _ = QFileDialog.getOpenFileName(self, "Open image", "", IMAGE_FILTER)
+        image = self.doc.session_entry.image
+        fn, _ = QFileDialog.getOpenFileName(self, "Open image", str(image.parent) if image else "", IMAGE_FILTER)
         if fn:
-            self.doc.set_session_value(("input", "path"), fn, "Open image", merge=False)
+            self.open_image_cb(fn)
+
+    def _show_image(self) -> None:
+        e = self.doc.session_entry
+        self.path_field.setVisible(e.image is None)
+        self.image_info.setVisible(e.image is not None)
+        if e.image is not None and e.path is not None:
+            self.image_info.setText(f"{e.image}\nEdits: {e.path.name}, on top of {e.inherits or 'no session preset'}")
 
     def _pick_ssf(self) -> None:
         fn, _ = QFileDialog.getOpenFileName(self, "Camera spectral sensitivity", "", "CSV (*.csv);;All files (*)")
@@ -67,6 +84,7 @@ class InputPanel(QWidget):
 
     def refresh(self) -> None:
         refresh_tree(self)
+        self._show_image()
 
 
 class LensEditor(QGroupBox):

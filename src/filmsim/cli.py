@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from .presets import jsonio
+from .presets import jsonio, sidecar
 from .presets.library import Library, load_file
 from .presets.search_paths import SearchRoot, default_roots
 from .schema.models import TYPE_DIRS
@@ -101,6 +101,14 @@ def cmd_schema_export(args: argparse.Namespace) -> int:
 def _lib_and_id(ref: str) -> tuple[Library, str, Path | None]:
     """A preset given as a file path or as an id from the search paths."""
     p = Path(ref)
+    if p.is_file() and p.suffix.lower() not in (".json", ".jsonc", sidecar.SUFFIX):  # an image
+        side = sidecar.sidecar_path(p.resolve())
+        if not side.is_file():
+            lib = Library(default_roots())
+            e = sidecar.new_sidecar(p.resolve(), sidecar.blank(p.resolve(), sidecar.DEFAULT_SESSION))
+            sidecar.add_unique(lib, e)
+            return lib, e.id, side
+        p = side
     if p.is_file():
         lib, entries = _library_with([p])
         e = entries[0]
@@ -264,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
     se.add_argument("--out", help="output directory (default: repo schemas/)")
     se.set_defaults(fn=cmd_schema_export)
     rd = sub.add_parser("render", help="render a session to an image file")
-    rd.add_argument("session", help="session file or id")
+    rd.add_argument("session", help="an image (rendered with its .rdv sidecar if it has one), a sidecar, or a session file or id")
     rd.add_argument("-o", "--out", required=True, help="output .png or .tif (16-bit)")
     rd.add_argument("--input", help="image to render instead of the session's input.path")
     rd.add_argument("--scale", type=float, help="render scale relative to the full-resolution RAW; 1 = every sensor pixel (default: session preview_scale)")

@@ -46,6 +46,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim validate presets\*\*.json
 .venv\Scripts\filmsim resolve presets\stocks\impossible-no-yellow-filter.json --provenance
 .venv\Scripts\filmsim schema export          # regenerate schemas/
+.venv\Scripts\filmsim render photo.RAF -o out.png          # with photo.RAF.rdv if present
 .venv\Scripts\filmsim render session-bw-example -o out.png [--input photo.ARW] [--scale 0.5] [--grain monte_carlo]
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
@@ -77,7 +78,13 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 
 ## Using the GUI
 
-- **Presets (left):** double-click to use a preset in the session. 🔒 marks a
+- **Images and sidecars:** opening `abc.RAF` loads the edits in `abc.RAF.rdv`
+  beside it. An image without one starts from the session preset in use, and the
+  sidecar is written with your first edit; from then on edits save themselves. It
+  holds only what differs from its session preset. *Save as session preset…* makes
+  a preset from an image, and double-clicking a session preset applies it to the
+  open image. *File → Close image* goes back to editing the session preset.
+- **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.
 - **Inspector (right):** Input · Stock · Development · Output · Render.
@@ -96,7 +103,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   reason. Try the `session-bw-example` session. Monte Carlo grain
   (Render tab) is slow on the CPU and needs a preview scale of about 0.5 or
   more to resolve fine grain.
-- **Toolbar → "Edits … go to":** *Session overrides* (default) leaves preset
+- **Toolbar → "Edits … go to":** *This image / session* (default) leaves preset
   files untouched. Use *Presets → Save overrides as new preset…* to turn the
   overrides into a child preset. *The preset file* edits the preset itself;
   saving a built-in asks for a new id.

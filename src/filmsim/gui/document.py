@@ -21,11 +21,11 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoCommand, QUndoStack
 
-from ..presets import jsonio, paths
+from ..presets import jsonio, paths, sidecar
 from ..presets.library import Library, PresetEntry
 from ..presets.paths import IdPath
 from ..presets.resolve import Resolution, merge_chain
-from ..presets.session import SessionResolution, resolve_session
+from ..presets.session import SessionResolution, merged_overrides, resolve_session
 
 MERGE_WINDOW_S = 2.0
 OVERRIDE_KINDS = ("stock", "development", "output")
@@ -141,13 +141,14 @@ class Document(QObject):
         """
         kind = path[-1]
         session = self.session_entry
-        same = paths.get(session.data, path) == preset_id
+        same = paths.get(self.sres.session.data, path) == preset_id  # maybe inherited
         dropped = bool((session.data.get("overrides") or {}).get(kind))
 
         def fn(d: dict) -> None:
             if dropped:
                 d["overrides"][kind] = {}
-            paths.set_(d, path, preset_id)
+            if not same:
+                paths.set_(d, path, preset_id)
 
         if not same:
             self.edit(session, text or f"Use {preset_id}", fn)
@@ -162,6 +163,37 @@ class Document(QObject):
         self.revert_preset(preset_id)
         self.undo_stack.endMacro()
         self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
+
+    def apply_session(self, preset_id: str) -> None:
+        """Apply a session preset to the open image, dropping the image's own edits.
+
+        Applying the one already in use resets the image, and unsaved edits to
+        the preset itself.
+        """
+        entry = self.session_entry
+        assert entry.image is not None
+        after = sidecar.rebase(entry.data, preset_id)
+        same = entry.inherits == preset_id
+        preset = self.library.get(preset_id)
+        if entry.data == after and (preset is None or not preset.dirty):
+            return
+
+        def fn(d: dict) -> None:
+            d.clear()
+            d.update(after)
+
+        text = f"{'Reset to' if same else 'Apply'} {preset_id}"
+        self.undo_stack.beginMacro(text)
+        self.edit(entry, text, fn)
+        if same:
+            self.revert_preset(preset_id)
+        self.undo_stack.endMacro()
+        self.message.emit(f"{'Reset' if same else 'Applied'} {preset_id}{' on' if same else ' to'} {entry.image.name}. "
+                          "Undo brings the image's previous edits back.")
+
+    def effective_overrides(self, kind: str) -> dict:
+        """Overrides applied to ``kind``, including those inherited from a session preset."""
+        return merged_overrides(self.sres.session, kind)
 
     def revert_preset(self, preset_id: str) -> bool:
         """Undo-able return of a preset to its saved state.  False if there was nothing to revert."""
