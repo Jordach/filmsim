@@ -640,7 +640,7 @@
             }
           ],
           "default": null,
-          "description": "Radius of the dye cloud around a developed grain. Larger clouds overlap more pixels, so grain gets softer and coarser. Not used by silver layers.",
+          "description": "Radius of the dye cloud around a developed grain. Larger clouds soften both the image and its grain, at the size of the cloud. Not used by silver layers.",
           "soft_max": 15,
           "soft_min": 0,
           "step": 0.1,

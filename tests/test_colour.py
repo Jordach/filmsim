@@ -15,7 +15,7 @@ from filmsim.render.physical import PhysicalRenderer
 from filmsim.schema.models import Clumping, MaskManual
 from filmsim.sim import pipeline
 from filmsim.sim.calibrate import calibrate, channel_granularity
-from filmsim.sim.dye import cloud_aperture
+from filmsim.sim.dye import cloud_aperture, cloud_kernels, convolve
 from filmsim.sim.emulsion import neutral_phi, white_exposure
 
 STOCK = "generic-colour-neg-400"
@@ -136,11 +136,54 @@ def test_dye_clouds_monte_carlo_matches_analytic(lib, px):
     assert q.mean() == pytest.approx(float(lam.mean()) / math.log(10), rel=0.01)
     var = float(sum(v.mean() for v in m.amount_variance(lam, lam2, px * px)))
     assert q.std() == pytest.approx(math.sqrt(var), rel=0.06)
-    lag = np.corrcoef(q[:, 1:].ravel(), q[:, :-1].ravel())[0, 1]
-    assert (lag > 0.5) if px < 3 else (lag < 0.4)  # neighbours share clouds
     a = pipeline.analytic_dye(m, phis[i], covers[i], px, (0, 0), 3, i)
     assert a.mean() == pytest.approx(q.mean(), rel=0.01) and a.std() == pytest.approx(q.std(), rel=0.06)
-    assert abs(np.corrcoef(a[:, 1:].ravel(), a[:, :-1].ravel())[0, 1]) < 0.05  # never blurred
+
+    def lag(f, dy, dx):
+        f = f - f.mean()
+        return float((f[dy:, dx:] * f[: n - dy, : n - dx]).mean() / f.var())
+
+    for d in ((0, 1), (1, 1), (0, 2), (0, 3), (0, 5)):  # neighbours share clouds, alike in both modes
+        assert lag(a, *d) == pytest.approx(lag(q, *d), abs=0.05)
+    assert (lag(a, 0, 1) > 0.5) if px < 3 else (0.05 < lag(a, 0, 1) < 0.4)
+
+
+def test_dye_clouds_soften_edges_like_monte_carlo(lib):
+    fm = _film(lib)
+    i, px, n = fm.index("green"), 1.5, 256
+    m = fm.layers[i]
+    # a 3:1 edge: Monte Carlo interpolates exposure between pixel centres, which shifts very contrasty edges
+    lit = np.full((n, n), 0.01, np.float32)
+    lit[:, n // 2 :] = 0.03
+    ph = [lit * np.float32(p.neutral_weight) for p in m.pops]
+    cv = np.full((n, n), m.covering, np.float32)
+    q, _ = pipeline.mc.render_layer(m, ph, cv, px, (0.0, 0.0), 3, i)
+    a = pipeline.analytic_dye(m, ph, cv, px, (0, 0), 3, i)
+    pa, pq = a.mean(axis=0), q.mean(axis=0)
+    c = slice(n // 2 - 8, n // 2 + 8)
+    assert np.allclose(pa[c], pq[c], atol=0.08 * (pq.max() - pq.min()))
+    reach = math.ceil(m.cloud / px) + 1  # hard-edged clouds: nothing lands further away
+    far = pipeline.analytic_dye(m, ph, cv, px, (0, 0), 3, i)[:, : n // 2 - reach - 6]
+    assert far.mean() == pytest.approx(pa[:40].mean(), rel=0.05)
+
+
+def test_analytic_dye_grain_is_fixed_on_the_film(lib):
+    fm = _film(lib)
+    m = fm.layers[0]
+    ph = [np.full((60, 60), 0.02 * p.neutral_weight, np.float32) for p in m.pops]
+    cv = np.full((60, 60), m.covering, np.float32)
+    full = pipeline.analytic_dye(m, ph, cv, 4.0, (0, 0), 3, 0)
+    part = pipeline.analytic_dye(m, [p[:30, :30] for p in ph], cv[:30, :30], 4.0, (20, 10), 3, 0)
+    assert np.allclose(full[10:40, 20:50], part, atol=1e-5)
+
+
+def test_cloud_kernels_direct_and_fft_agree():
+    img = np.random.default_rng(0).random((90, 100)).astype(np.float32)
+    k = cloud_kernels(9.0, 2.0)[0]  # reach 10 px: FFT
+    r = k.shape[0] // 2
+    want = [[(img[y : y + 2 * r + 1, x : x + 2 * r + 1] * k).sum() for x in (0, 7)] for y in (0, 5)]
+    assert np.allclose(convolve(img, k)[np.ix_([0, 5], [0, 7])], want, atol=1e-5)
+    assert cloud_kernels(1.0, 100.0) is None
 
 
 def test_clumped_dye_layer_matches_monte_carlo(lib):

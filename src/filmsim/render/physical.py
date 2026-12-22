@@ -102,8 +102,6 @@ class PhysicalRenderer:
         t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
             notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
-        elif mode != "monte_carlo" and any(m.is_dye and 2.0 * m.cloud > px_um for m in fm.layers):
-            notes.append("dye clouds are larger than a pixel: only Monte Carlo draws their shapes")
         cancel.check()
 
         ref = reference_curve(fm)

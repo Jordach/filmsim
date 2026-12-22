@@ -21,7 +21,7 @@ from ..settings import spectral_grid
 from . import colour, mc, upsample
 from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
-from .dye import channel_transmittance
+from .dye import channel_transmittance, cloud_kernels, convolve
 from .emulsion import LayerModel, build_layers, neutral_phi
 from .fit import fit_layer
 from .grain import LN10
@@ -198,18 +198,34 @@ def analytic_dye(
     m: LayerModel, phis: list[np.ndarray], cover: np.ndarray, px_um: float,
     origin_px: tuple[int, int], seed: int, stream: int,
 ) -> np.ndarray:
-    """Analytic-preview dye amount per pixel: exact mean and variance, independent pixels."""
+    """Analytic-preview dye amount per pixel, with the statistics of the real dye clouds.
+
+    Dye lands where its cloud reaches, so clouds that cross pixel edges carry
+    both image and grain into the neighbours (see ``dye.cloud_kernels``).  The
+    noise is addressed by film position, so it doesn't depend on the ROI.
+    """
     lam, lam2 = m.coverage(phis, cover)
     h, w = lam.shape
+    ox, oy = origin_px
     if m.clump is not None and explicit_needed(m.clump.radius, px_um):
-        s = mc.clump_density(m.clump, h, w, px_um, (origin_px[0] * px_um, origin_px[1] * px_um), seed, stream)
+        s = mc.clump_density(m.clump, h, w, px_um, (ox * px_um, oy * px_um), seed, stream)
         q = lam * s / LN10
         var = m.amount_variance(lam, lam2 * s, px_um * px_um)[0]
     else:
         q = lam.astype(np.float64) / LN10
         var = sum(m.amount_variance(lam, lam2, px_um * px_um))
-    s2 = np.log1p(var / np.maximum(q * q, 1e-300))
-    z = normal_field(h, w, origin_px[0], origin_px[1], seed, stream)
+    kernels = cloud_kernels(m.cloud, px_um)
+    if kernels is None:
+        z = normal_field(h, w, ox, oy, seed, stream)
+    else:
+        spread_k, noise_k = kernels
+        r = noise_k.shape[0] // 2
+        q = np.maximum(convolve(np.pad(q, r, mode="edge"), spread_k), 0.0)
+        sd = np.pad(np.sqrt(var), r, mode="edge")
+        num = convolve(sd * normal_field(h + 2 * r, w + 2 * r, ox - r, oy - r, seed, stream), noise_k)
+        var = np.maximum(convolve(sd * sd, noise_k**2), 0.0)
+        z = num / np.sqrt(np.maximum(var, 1e-30))
+    s2 = np.log1p(var / np.maximum(q * q, 1e-30))
     return (q * np.exp(np.sqrt(s2) * z - 0.5 * s2)).astype(np.float32)
 
 

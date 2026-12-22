@@ -206,7 +206,7 @@ class Dye(Base):
     )
     cloud_radius_um: float = F(
         3.0, unit="µm", ge=0, le=100, soft=(0, 15), step=0.1,
-        desc="Radius of the dye cloud around a developed grain. Larger clouds overlap more pixels, so grain gets softer and coarser. Not used by silver layers.",
+        desc="Radius of the dye cloud around a developed grain. Larger clouds soften both the image and its grain, at the size of the cloud. Not used by silver layers.",
     )
     masking_coupler: MaskingCoupler | None = F(None, desc="Coloured masking coupler (orange mask).")
 

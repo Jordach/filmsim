@@ -373,14 +373,15 @@ def clump_density(cl, h: int, w: int, px_um: float, origin_um: tuple[float, floa
     """Per pixel: mean grain-density factor s_k from the clumps placed one by one.
 
     ``_clump_tiles`` averages exp(−o·s_k·Λ); at a tiny o that gives s_k itself.
+    Uses the clumps' own radius: the dye clouds are spread afterwards.
     """
     o = 1e-6
-    ss = min(32, max(1, math.ceil(px_um / (cl.radius_eff / 3.0))))
+    ss = min(32, max(1, math.ceil(px_um / (cl.radius / 3.0))))
     tile = max(1, min(64, 1024 // ss))
     out_t = np.empty((h, w), np.float64)
     out_g = np.empty((h, w), np.float64)
     ntiles = ((h + tile - 1) // tile) * ((w + tile - 1) // tile)
-    _clump_tiles(np.ones((h, w), np.float64), cl.f, cl.m, cl.lp, cl.radius_eff, clump_cell(cl.radius), int(seed),
+    _clump_tiles(np.ones((h, w), np.float64), cl.f, cl.lp * math.pi * cl.radius**2, cl.lp, cl.radius, clump_cell(cl.radius), int(seed),
                  int(layer_index), float(px_um), float(origin_um[0]), float(origin_um[1]), int(ss), int(tile),
                  1.0, np.zeros(2), o, 0, ntiles, out_t, out_g)
     return -np.log(out_t) / o

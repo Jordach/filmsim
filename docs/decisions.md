@@ -423,12 +423,20 @@ Started 2026-12-22. **Q** marks open questions for the user.
   is the plain sum, without silver's opaque-grain overlap. `max_density` is the
   dye amount at full development. A dye's spectral density is used as written:
   peak near 1, plus weaker bands for unwanted absorption.
-- **Clouds** are hard-edged discs of area π·R² + the grain's own. This is where
-  the dye sits on the film, not a filter over pixels. Monte Carlo draws every
-  cloud. The analytic preview has the exact per-pixel variance but, under the
-  no-blur rule, never correlates neighbouring pixels. **At full resolution on
-  135 film (about 4.7 µm per pixel) a 6–8 µm cloud spans pixels, so analytic
-  grain looks finer and more pixel-like than Monte Carlo**; the badge says so.
+- **Clouds** are hard-edged discs of area π·R² + the grain's own. Monte Carlo
+  draws every cloud.
+- **Dye clouds may soften the image (user, 2026-12-22).** The no-blur rule is
+  aimed at "retro" filters that fake film with a Gaussian blur; softness that
+  comes from the film itself is wanted. So the analytic preview now has real
+  cloud structure too (`dye.cloud_kernels`): each pixel's dye is spread over the
+  cloud's disc, and grain noise has the exact covariance of overlapping discs
+  seen through square pixels. Both follow from the geometry, with no tuned
+  radius and no Gaussian. Analytic and Monte Carlo agree on noise strength,
+  pixel-to-pixel correlation and edge softness (tests). This replaces the
+  first version, whose analytic colour grain was independent per pixel.
+  Silver grain is unchanged. One small difference remains: Monte Carlo
+  interpolates exposure between pixel centres, so extreme edges (100:1) sit about
+  a quarter pixel towards the dark side there.
 - **Approximation:** the pixel's mean dye amount goes through the exponential,
   rather than averaging transmittance inside the pixel. It is small while many
   clouds overlap, and grows for cloud radii near 0.
