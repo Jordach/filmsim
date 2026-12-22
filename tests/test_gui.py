@@ -612,6 +612,29 @@ def test_picking_another_stock_does_not_reset_unsaved_edits_to_it(win):
     win.renderer.wait()
 
 
+def test_focal_length_is_offered_from_the_file(win):
+    ev(win, TAB_INPUT)
+    win.renderer.timer.stop()
+    win.renderer.wait()
+    lens = win.input_panel.lens
+    fe = field(win, "session", ("input", "lens", "focal_length_mm"))
+    value = lambda: win.doc.session_entry.data["input"].get("lens", {}).get("focal_length_mm")  # noqa: E731
+    lens.set_file_lens(None, "")
+    assert lens.use_btn.isHidden()
+    lens.set_file_lens(33.0, "HELIOS BOOST")
+    assert "HELIOS BOOST" in lens.info.text() and value() is None  # offered, not applied
+    fe.enable.setChecked(True)
+    assert value() == 33
+    set_spin(fe, 35.0)
+    assert value() == 35
+    lens.use_btn.click()
+    assert value() == 33 and fe.editor.spin.value() == 33
+    fe.enable.setChecked(False)
+    assert value() is None
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
 def test_choosing_the_same_session_resets_it(win):
     sid = win.doc.session_id
     win.doc.set_session_value(("input", "exposure_offset_ev"), 1.5, merge=False)

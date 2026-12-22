@@ -8,6 +8,7 @@ three passes, and averaged 2×2 for half size (see ``_decode``).  ``LinearImage.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -93,6 +94,13 @@ def _reconstructed(raw, wb: list[float], mode: str, half_size: bool) -> np.ndarr
     return np.maximum(cam @ _camera_to_srgb(raw).astype(np.float32).T, 0.0)
 
 
+def _lens_info(raw) -> tuple[float | None, str]:
+    """(focal length in mm, lens name) recorded in the file; older rawpy versions don't expose them."""
+    focal = float(getattr(getattr(raw, "other", None), "focal_length", 0.0) or 0.0)
+    name = str(getattr(getattr(raw, "lens", None), "model", "") or "").strip("\0 ")
+    return (round(focal, 1) if math.isfinite(focal) and focal > 0 else None), name
+
+
 def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: str = "none",
               with_reference: bool = True) -> LinearImage:
     import rawpy
@@ -101,6 +109,7 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: s
         with rawpy.imread(str(p)) as raw:
             kwargs: dict = {"output_color": rawpy.ColorSpace.sRGB}
             flip = int(raw.sizes.flip)
+            focal, lens_name = _lens_info(raw)
             # before decoding: a half-size decode halves the "visible" view's
             # size, which would leave only the sensor's top-left quarter
             vis = raw.raw_image_visible
@@ -138,7 +147,7 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: s
     clip = _clip_mask(clip_full, flip, h, w)
     # half_size output is ceil(sensor / 2); measure the scale on the long edge
     scale = 0.5 if half_size else 1.0
-    return LinearImage(data, clip, str(p), wb, True, scale, reference, lens_distortion(p))
+    return LinearImage(data, clip, str(p), wb, True, scale, reference, lens_distortion(p), focal, lens_name)
 
 
 def _as_shot_wb(raw) -> list[float]:

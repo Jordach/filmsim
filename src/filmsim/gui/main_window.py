@@ -240,6 +240,7 @@ class MainWindow(QMainWindow):
         self.input_panel.set_status(msg)
         img = self.renderer.current_image()
         self.stock_panel.set_image_hw(img.full_hw if img is not None else None)
+        self.input_panel.lens.set_file_lens(*((img.focal_length_mm, img.lens_name) if img is not None else (None, "")))
 
     def _blocked(self, msg: str) -> None:
         self.preview.canvas.set_message(msg)

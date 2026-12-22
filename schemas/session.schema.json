@@ -310,11 +310,11 @@
           "description": "Lens distortion correction. embedded: the profile the camera stored in the file (Fujifilm RAF). manual: k1 and k2.",
           "title": "Correction"
         },
-        "k1": {
+        "focal_length_mm": {
           "anyOf": [
             {
-              "maximum": 0.2,
-              "minimum": -0.2,
+              "maximum": 5000,
+              "minimum": 1,
               "type": "number"
             },
             {
@@ -322,7 +322,45 @@
             }
           ],
           "default": null,
-          "description": "Manual distortion, main term: negative corrects barrel, positive pincushion.",
+          "description": "Focal length for the manual k1 and k2. Set: they are lens-calibration (OpenCV) coefficients, with the radius measured in focal lengths. Blank: the radius is relative to the image corner. With a speed booster or teleconverter, use the resulting focal length.",
+          "soft_max": 400,
+          "soft_min": 8,
+          "step": 0.5,
+          "title": "Focal Length Mm",
+          "unit": "mm"
+        },
+        "sensor_width_mm": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Long edge of the sensor, used with the focal length. 23.5 = Fujifilm X and most APS-C, 22.3 = Canon APS-C, 36 = full frame, 43.8 = Fujifilm GFX, 17.3 = Micro Four Thirds.",
+          "soft_max": 60,
+          "soft_min": 4,
+          "step": 0.1,
+          "title": "Sensor Width Mm",
+          "unit": "mm"
+        },
+        "k1": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": -50,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Manual distortion, main term: negative corrects barrel, positive pincushion. Measured in focal lengths or image corners, see the focal length.",
           "soft_max": 0.12,
           "soft_min": -0.12,
           "step": 0.001,
@@ -331,8 +369,8 @@
         "k2": {
           "anyOf": [
             {
-              "maximum": 0.05,
-              "minimum": -0.05,
+              "maximum": 1000,
+              "minimum": -1000,
               "type": "number"
             },
             {

@@ -373,6 +373,14 @@ open questions for the user.
   cameras store in the RAF, `manual` is k1 and k2. Checked against the camera
   JPEGs of X-T5 files with −10% to +4% distortion: what remains is a uniform
   0.3% scale (the JPEG's own crop). It is one Catmull–Rom resampling before scaling down.
+- **Focal length for manual correction (user's choice, 2026-12-22).** With
+  `focal_length_mm` set, k1 and k2 are OpenCV-style calibration coefficients:
+  the radius is in focal lengths, on a sensor `sensor_width_mm` wide (default
+  23.5, Fujifilm X). Blank keeps the corner-relative radius, so older sessions
+  render the same. The file's focal length is offered, never applied by itself.
+  The hard limits on k1 and k2 are wider, because long lenses need large values
+  in these units; above 30% at the corner the render says to check them. Not
+  supported: k3, tangential terms (p1, p2) and an off-centre optical axis.
 - **Contrast and gamma before the film** (`input.tone`) act on scene luminance
   after the exposure offset: contrast pivots on mid-grey, gamma on white.
 - **"Before" shows only the exposure offset**: daylight decode, no

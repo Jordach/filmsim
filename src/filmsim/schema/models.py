@@ -474,8 +474,10 @@ class Highlights(Base):
 class Lens(Base):
     correction: Literal["none", "embedded", "manual"] = F(
         "none", desc="Lens distortion correction. embedded: the profile the camera stored in the file (Fujifilm RAF). manual: k1 and k2.")
-    k1: float = F(0.0, ge=-0.2, le=0.2, soft=(-0.12, 0.12), step=0.001, desc="Manual distortion, main term: negative corrects barrel, positive pincushion.")
-    k2: float = F(0.0, ge=-0.05, le=0.05, soft=(-0.05, 0.05), step=0.001, desc="Manual distortion, corner term.")
+    focal_length_mm: float | None = F(None, unit="mm", ge=1, le=5000, soft=(8, 400), step=0.5, desc="Focal length for the manual k1 and k2. Set: they are lens-calibration (OpenCV) coefficients, with the radius measured in focal lengths. Blank: the radius is relative to the image corner. With a speed booster or teleconverter, use the resulting focal length.")
+    sensor_width_mm: float = F(23.5, unit="mm", ge=1, le=300, soft=(4, 60), step=0.1, desc="Long edge of the sensor, used with the focal length. 23.5 = Fujifilm X and most APS-C, 22.3 = Canon APS-C, 36 = full frame, 43.8 = Fujifilm GFX, 17.3 = Micro Four Thirds.")
+    k1: float = F(0.0, ge=-50, le=50, soft=(-0.12, 0.12), step=0.001, desc="Manual distortion, main term: negative corrects barrel, positive pincushion. Measured in focal lengths or image corners, see the focal length.")
+    k2: float = F(0.0, ge=-1000, le=1000, soft=(-0.05, 0.05), step=0.001, desc="Manual distortion, corner term.")
     fill_frame: bool = F(True, desc="Scale the corrected image to fill the frame without empty edges.")
 
 

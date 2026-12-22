@@ -226,6 +226,7 @@ class FieldEditor(QWidget):
         self.meta = meta_from_fieldinfo(key, fi)
         self.annotation, self.optional = _strip_optional(fi.annotation)
         self.default = None if fi.is_required() else fi.get_default(call_default_factory=True)
+        self.suggested: float | None = None  # value to start from when an optional field is switched on
         self._updating = False
 
         lay = QHBoxLayout(self)
@@ -365,6 +366,8 @@ class FieldEditor(QWidget):
         self.reset_btn.setVisible(local)
 
     def _fallback_value(self) -> Any:
+        if self.suggested is not None:
+            return self.suggested
         if self.annotation is float or self.annotation is int:
             lo = self.meta.soft_min if self.meta.soft_min is not None else 0
             hi = self.meta.soft_max if self.meta.soft_max is not None else lo

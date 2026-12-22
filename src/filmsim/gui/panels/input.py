@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-from ...schema.models import Input, Session
+from ...schema.models import Input, Lens, Session
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
 from .common import refresh_tree
@@ -30,7 +38,11 @@ class InputPanel(QWidget):
         self.status.setWordWrap(True)
         self.status.setStyleSheet("color: #888;")
         lay.addWidget(self.status)
-        lay.addWidget(ModelForm(doc, "session", Input, ("input",), exclude=("path", "camera_spectral_sensitivity")))
+        after_lens = ("tone", "spectral_upsampling")
+        lay.addWidget(ModelForm(doc, "session", Input, ("input",), exclude=("path", "camera_spectral_sensitivity", "lens", *after_lens)))
+        self.lens = LensEditor(doc)
+        lay.addWidget(self.lens)
+        lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=after_lens))
         ss = QHBoxLayout()
         ss.addWidget(FieldEditor(doc, "session", ("input", "camera_spectral_sensitivity"), Input,
                                  "camera_spectral_sensitivity", "camera SSF file"), 1)
@@ -55,3 +67,44 @@ class InputPanel(QWidget):
 
     def refresh(self) -> None:
         refresh_tree(self)
+
+
+class LensEditor(QGroupBox):
+    """Lens correction, with the focal length recorded in the opened file on offer."""
+
+    PATH = ("input", "lens", "focal_length_mm")
+
+    def __init__(self, doc: Document):
+        super().__init__("lens")
+        self.doc = doc
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(6, 4, 6, 4)
+        self.form = ModelForm(doc, "session", Lens, ("input", "lens"))
+        lay.addWidget(self.form)
+        row = QHBoxLayout()
+        self.info = QLabel()
+        self.info.setStyleSheet("color: #888;")
+        self.info.setWordWrap(True)
+        row.addWidget(self.info, 1)
+        self.use_btn = QPushButton()
+        self.use_btn.setToolTip("Set the focal length to the one recorded in the file.")
+        self.use_btn.clicked.connect(self._use)
+        row.addWidget(self.use_btn)
+        lay.addLayout(row)
+        self.focal: float | None = None
+        self.set_file_lens(None, "")
+
+    def set_file_lens(self, focal: float | None, name: str) -> None:
+        self.focal = focal
+        known = focal is not None
+        self.info.setText(f"File: {name or 'unnamed lens'}, {focal:g} mm" if known else "The file records no focal length.")
+        self.use_btn.setText(f"Use {focal:g} mm" if known else "")
+        self.use_btn.setVisible(known)
+        ed = self.form.editors["focal_length_mm"]
+        if ed.suggested != focal:
+            ed.suggested = focal
+            ed.refresh()
+
+    def _use(self) -> None:
+        if self.focal is not None:
+            self.doc.set_session_value(self.PATH, self.focal, "Focal length from file", merge=False)

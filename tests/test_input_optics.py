@@ -73,6 +73,27 @@ def test_lens_manual_direction_and_fill():
     assert out[100].sum(-1).argmax() > 270
 
 
+def test_lens_focal_length_uses_the_opencv_convention():
+    """Undistorted (x, y) in focal lengths maps to (x, y)·(1 + k1 r² + k2 r⁴), centred on the image."""
+    h, w, f, sw, k1, k2 = 200, 300, 25.0, 23.5, -0.12, 0.05
+    ln = Lens(correction="manual", focal_length_mm=f, sensor_width_mm=sw, k1=k1, k2=k2)
+    fpx = f / sw * w  # focal length in pixels, OpenCV's fx
+    fn, note = lens.factor_fn(ln, None, (h, w))
+    assert note == ""
+    for x, y in ((40.0, 10.0), (140.0, -90.0)):
+        r2 = (x * x + y * y) / fpx**2
+        u = (x * x + y * y) / (np.hypot(h, w) / 2) ** 2
+        assert fn(u) == pytest.approx(1 + k1 * r2 + k2 * r2 * r2, rel=1e-9)
+    # portrait and landscape agree, and a longer lens needs less correction for the same k
+    assert lens.factor_fn(ln, None, (w, h))[0](1.0) == pytest.approx(fn(1.0))
+    longer = ln.model_copy(update={"focal_length_mm": 50.0})
+    assert abs(lens.factor_fn(longer, None, (h, w))[0](1.0) - 1) < 0.3 * abs(fn(1.0) - 1)
+    # blank: relative to the corner, whatever the sensor
+    blank = ln.model_copy(update={"focal_length_mm": None, "sensor_width_mm": 36.0})
+    assert lens.factor_fn(blank, None, (h, w))[0](1.0) == pytest.approx(1 + k1 + k2)
+    assert "check k1" in lens.factor_fn(ln.model_copy(update={"k1": 5.0}), None, (h, w))[1]
+
+
 def test_lens_off_and_missing_profile_leave_the_image_alone():
     im = _img()
     assert lens.correct(im.data, im.clipped, Lens(k1=0.1), None)[0] is im.data

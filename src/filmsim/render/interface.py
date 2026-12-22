@@ -55,6 +55,8 @@ class LinearImage:
     reference: np.ndarray | None = None
     # embedded lens distortion: (radii, source radius factor), 1 = corner
     lens_profile: tuple[np.ndarray, np.ndarray] | None = None
+    focal_length_mm: float | None = None  # as recorded in the file
+    lens_name: str = ""
 
     def resize_factor(self, scale: float) -> float:
         """Resize factor for a render at ``scale`` of the full source."""

@@ -4,6 +4,10 @@ Radii are normalised to the half-diagonal (1 = corner).  An output pixel at
 radius r is read from radius ``r · f(r)``:
 
 * ``manual``: ``f = 1 + k1·r² + k2·r⁴`` (k1 < 0 corrects barrel, > 0 pincushion);
+  With a focal length set, k1 and k2 are instead in the pinhole convention of
+  lens calibration (OpenCV): the radius is measured in focal lengths, on a
+  sensor ``sensor_width_mm`` wide, and centred on the image.  The mapping is the
+  same (undistorted → distorted), so calibrated values can be used as they are;
 * ``embedded``: the profile the camera wrote into the file (``io/raf.py``).
 
 ``fill_frame`` scales the result to the largest view with no empty edges.
@@ -23,14 +27,28 @@ from ..schema.models import Lens
 
 R2_MAX = 6.0  # table range in r², room for fill_frame scales
 TABLE = 8192
+STRONG = 0.3  # corner distortion beyond which manual values are probably a mistake
 
 
-def factor_fn(lens: Lens, profile) -> tuple[object, str]:
-    """(f(r²) or None for no correction, note)."""
+def corner_radius(lens: Lens, h: int, w: int) -> float:
+    """The image corner's radius in the units of k1 and k2: focal lengths, or 1."""
+    if lens.focal_length_mm is None:
+        return 1.0
+    return lens.sensor_width_mm * math.hypot(h, w) / max(h, w) / 2.0 / lens.focal_length_mm
+
+
+def factor_fn(lens: Lens, profile, hw: tuple[int, int] = (2, 3)) -> tuple[object, str]:
+    """(f(r²) or None for no correction, note), r = 1 at the corner of an image of shape ``hw``."""
     if lens.correction == "manual":
         if lens.k1 == 0 and lens.k2 == 0:
             return None, ""
-        return (lambda u: 1.0 + lens.k1 * u + lens.k2 * u * u), ""
+        a = corner_radius(lens, *hw) ** 2
+        k1, k2 = lens.k1 * a, lens.k2 * a * a
+        edge = k1 + k2
+        note = ""
+        if abs(edge) > STRONG:
+            note = f"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width"
+        return (lambda u: 1.0 + k1 * u + k2 * u * u), note
     if lens.correction == "embedded":
         if profile is None:
             return None, "no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected"
@@ -103,7 +121,7 @@ def _remap(img, table, u_step, scale):
 
 def correct(img: np.ndarray, clipped: np.ndarray, lens: Lens, profile=None) -> tuple[np.ndarray, np.ndarray, str]:
     """(image, clip mask, note) with the distortion removed; same size."""
-    fn, note = factor_fn(lens, profile)
+    fn, note = factor_fn(lens, profile, img.shape[:2])
     if fn is None:
         return img, clipped, note
     h, w = img.shape[:2]
