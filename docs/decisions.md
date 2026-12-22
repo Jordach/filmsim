@@ -1,5 +1,76 @@
 # Decisions log
 
+## Start here (state on 2026-12-22)
+
+This section is the current picture: update it when something here changes. The rest of
+the file is the history, by phase. Where they disagree, this section wins.
+
+### Where the project is
+
+- **Phases 1–3 are done** against the brief: presets and GUI, B&W film, colour negative.
+- **Next is Phase 4:** colour reversal, paper and print (with variable-contrast B&W paper).
+  These still use the placeholder renderer. Then Phase 5: batch export, tiled full-size
+  rendering, speed.
+- Work is done in a git worktree on a branch. The user merges into `master` themselves;
+  there is no remote. Tests need `PYTHONPATH=src` in a worktree, because the installed
+  package points at the main checkout. After a schema change run
+  `python -m filmsim.cli schema export`.
+
+### Rules the user has set
+
+- **No fake softness.** No Gaussian "retro" blur and no invented scanner flaws. Softness
+  that comes from the film itself (dye clouds, layer MTF, halation) is wanted.
+- **Images stand alone.** An `.rdv` sidecar holds every setting and copies of its presets.
+  Anything new that affects the result must be stored in it.
+- **Opening an image never asks anything.** The usual job is a batch under one preset,
+  then exposure and contrast per image.
+- **"Before" shows only the exposure offset.**
+- **Factory presets are read-only.**
+- When physics is unclear, leave a TODO and ask. Never show placeholder output as simulation.
+
+### Open decisions for the user
+
+None of these blocks Phase 4, but D1–D3 set the look of the negative that prints are made
+from, so they are best settled first, together, with side-by-side renders of real RAFs.
+
+| # | Question | Now | Recommendation |
+|---|----------|-----|----------------|
+| D1 | **Colour saturation:** should the DIR couplers between layers be stronger? | The brief's strengths. Mild: a red object gains about 3% more cyan dye relative to grey. | Raise them, then re-fit the stock, because they also lower contrast. |
+| D2 | **Scanner colour:** should the scan get a colour matrix? | The three channels are shown directly as sRGB. | Yes, fitted together with D1, since both change saturation. Keep "none" as an option. |
+| D3 | **Halation colour:** should the glow be redder? | Amber: the green layer gets 65% of the red layer's share. | Yes. It means assuming that the emulsion absorbs more light than the present constant (30% reaches the base). |
+| D4 | **`auto_balance` off by default:** is that right? The brief had it on. | Off, by Claude's choice: it turned snow cyan and dulled a green leaf. | Keep it off, as an option. |
+| D5 | **Scan brightness when time or contrast change:** fixed, or re-metered per frame? | Fixed, by Claude's choice: more development gives a denser negative and a brighter picture. | Keep it fixed, and perhaps add a "hold mid-grey" switch to the scan. |
+| D6 | **What `contrast_scale` acts on:** density per grain, or the spread of grain thresholds? | Density per grain, so grain gets coarser too. | Leave it until there is datasheet data to compare with (see D7). |
+| D7 | **Development constants:** match them to published time/gamma curves? | Plausible exponents, not measured. | Yes, when the user picks a film and developer with usable data. Check the data's licence. |
+| D8 | **Light lost to upper layers:** should emulsions dim the light for the layers below? | Only filter layers do. Needs a new stock field. | Later. It changes layer balance, so every colour stock needs a re-fit. |
+| D9 | **Batch work:** bring it forward from Phase 5? | Images are opened and exported one at a time. | Yes, before or alongside Phase 4: a folder as a filmstrip, one preset for all, export all. |
+| D10 | **White balance:** which extra controls? | `none` (daylight), `as_shot`, `custom` RGB. | Colour temperature and tint first, then a grey-point picker. |
+
+**For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
+RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper
+development preset yet; only `ra4-standard`.
+
+### Known gaps (no decision needed)
+
+- The scanner's colour bands (660/545/450 nm) are plausible values, not a measured scanner.
+- Halation and MTF constants (30% and 1.5) are plausible, not measured.
+- Daylight is a 6504 K blackbody rather than real D65, and the native blue sensitivity is
+  an approximate curve. Both wait for data with a suitable licence.
+- Camera spectral sensitivity files and the `smits`, `jakob_hanika` and `camera_ssf`
+  upsampling methods do nothing yet, and are marked "no preview".
+- Sidecars don't freeze a CSV curve chosen as an edit on the image itself, or the
+  simulation: fixing the engine can change how old settings render.
+- Paper edits made on an image can be kept only with "Save as session preset…".
+
+### Settled questions that older entries still mention
+
+- *Semi-transparent silver* (Phase 2 Q): added as `dye.grain_transmittance`.
+- *Granularity and long latitude together* (Phase 2 finding): solved with tabular grains
+  and three populations.
+- *Dye clouds blurring the image:* allowed, see the rules above.
+
+## Confirmed before Phase 1
+
 Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
 
 | § | Decision |
@@ -40,8 +111,8 @@ Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
 
 ## Phase 2 (B&W pipeline): implementation decisions
 
-Started 2026-12-21. These are first-model choices. The ones marked **Q** are
-open questions for the user.
+Started 2026-12-21. These are first-model choices. Open questions are listed as D1–D10
+under "Start here".
 
 ### Engine and scope
 
@@ -100,8 +171,7 @@ open questions for the user.
   Consequence: `max_density` sets the density scale, the populations set the
   shape of the curve, speed and grain, and at a fixed D-max, granularity
   depends mainly on grain count and size dispersion, not on mean size.
-  **Q:** add an optional per-grain opacity (semi-transparent silver)? Real
-  films reach σ_D ≈ 0.015–0.02 with fewer grains than this model needs.
+  (Per-grain opacity was added later: `dye.grain_transmittance`.)
 - **Development probability** = regularised incomplete gamma `P(k, qe·a·φ)`.
   This is exact for integer `hits_to_develop` and continuous for the
   fractional thresholds that development time produces. Fog:
@@ -123,12 +193,12 @@ open questions for the user.
   base]` under standard development, before adjacency effects. QE and
   `hits_to_develop` are kept.
 
-### Development (all constants in `sim/develop.py`; **Q:** calibrate against datasheet time/gamma families)
+### Development (all constants in `sim/develop.py`; open: D7)
 
 - `time_scale` t: threshold × t^−0.3 (speed), covering × t^0.5 (density,
   contrast, coarser grain), fog × t^1.5.
-- `contrast_scale`: covering multiplier. **Q:** should it act on covering
-  power (as now) or on the threshold distribution?
+- `contrast_scale`: covering multiplier (covering power, not the threshold
+  distribution; open: D6).
 - `solvent_action` s: developed area × (1 − 0.4 s) (finer grain), threshold ×
   (1 + 0.5 s) (speed loss).
 - **Exhaustion and DIR couplers** are a single inhibition mechanism. A layer
@@ -153,7 +223,7 @@ open questions for the user.
   contrast and density, fog veils the blacks, and developing one layer differently
   gives a colour cast. Standard development renders as before. Solvent, exhaustion and
   DIR strength stay in the reference, so they change grain, edges and colour separation
-  but not overall contrast.
+  but not overall contrast. Mid-grey is not re-metered (open: D5).
 - `invert: auto` inverts negatives and leaves reversal-processed film as a
   positive (viewed `T / T_clear`).
 
@@ -164,7 +234,7 @@ open questions for the user.
   and measures ISO 395, average gradient 0.69, D-max 2.62 and σ_D×1000 ≈ 38
   (analytic and Monte Carlo agree). The other starter stocks are unchanged
   until their phases.
-- **Finding (Q):** in this model a grain's sensitivity comes only from its
+- **Finding (solved later with tabular grains):** in this model a grain's sensitivity comes only from its
   area × QE. Long latitude then needs either very broad size distributions,
   which gives coarse grain, or several populations staggered in efficiency.
   Two populations could not give both γ ≈ 0.6 over four decades *and*
@@ -217,7 +287,8 @@ open questions for the user.
 
 ### Grain clumping and the no-blur rule (added after review)
 
-- **No blurring, anywhere.** Scans are treated as perfect digital negatives:
+- **No blurring, anywhere.** (Later narrowed by the user: softness that comes from the film
+  itself, such as dye clouds, is fine. See Phase 3.) Scans are treated as perfect digital negatives:
   no scanner aperture or MTF is modelled, and noise is never low-pass
   filtered. The analytic preview's old Gaussian blur of the noise field (for
   grains larger than ~0.6 px) is gone. Input downscaling averages pixel areas,
@@ -349,16 +420,15 @@ open questions for the user.
   masking-coupler density curve and manual mask removal already worked; their
   flags were out of date. Names, notes, labels, process and base material are
   descriptive and no longer flagged, so the marker always means "not built
-  yet". Still flagged: dye spectral density, dye cloud radius, camera SSF and
-  the other upsampling methods (Phase 3), and everything under Print (Phase 4).
+  yet". Still flagged since Phase 3: camera SSF and the other upsampling methods, and
+  everything under Print (Phase 4).
 - **Halation and MTF were brought forward from Phase 3**, at the user's
   request, as options. The stock has `optics.halation` and `optics.mtf`, both
   **off by default**, so existing stocks render as before. The no-blur rule
   stands: they spread the *light* before development, and never touch grain
   or scanned pixels.
-- **Presets set the switches.** Applying a stock preset drops a session
-  override of `optics` left from the previous stock (same undo step), so the
-  preset's own setting wins. Other overrides stay, as before.
+- **Presets set the switches.** Applying a stock preset sets halation and MTF. (Since
+  Phase 3, choosing a preset drops all edits to the previous one.)
 - **Derived MTF** (`sim/optics.py`): Frieser's curve with K = 1.5 × the depth of
   the layer's lower face, so layer, filter and spacer thickness now matter.
   A 10 µm emulsion has 50% at 49 cycles/mm.
@@ -367,7 +437,7 @@ open questions for the user.
   `back_reflectance` below it. A dyed base absorbs along the path; remjet also
   removes the total reflection. 30% of the light is assumed to reach the base.
   Total: 17% without antihalation, 1.8% for generic-bw-pan-400 (dyed base, 0.7).
-  **Q:** that 30% and the 1.5 above are plausible constants, not measurements.
+  That 30% and the 1.5 above are plausible constants, not measurements.
 - **Uniform areas keep their exposure** with halation on: box speed is measured
   on film that has its halation.
 - **`removed_in_processing: false`** adds the filter's visual density to the
@@ -433,7 +503,7 @@ open questions for the user.
 
 ## Phase 3 (colour negative): implementation decisions
 
-Started 2026-12-22. **Q** marks open questions for the user.
+Started 2026-12-22. Open questions are listed as D1–D10 under "Start here".
 
 - **Scope.** The physical renderer now also handles stocks that form dyes. Colour
   reversal (a `colour_reversal` stock, or `reversal` development of a dye
@@ -464,12 +534,12 @@ Started 2026-12-22. **Q** marks open questions for the user.
 - **Masking couplers** lose density in proportion to the dye formed:
   `density · (1 − q / max_density)`.
 - **Scanner channels** average transmittance over Gaussian bands at 660, 545 and
-  450 nm, 30 nm wide. **Q:** plausible LED-like values, not a measured scanner.
-- **Inversion is per channel**, each through its own neutral curve. That removes
+  450 nm, 30 nm wide. These are plausible LED-like values, not a measured scanner.
+- **Inversion is per channel**, each through its own neutral curve in normal development. That removes
   the mask, evens out the layers' contrasts and makes daylight greys neutral at
   every exposure. The three channels are shown directly as sRGB, with no
-  colour matrix. **Q:** should the scanner get a colour matrix or profile?
-- **`auto_balance` is now off by default** and in `scan-neutral` (the brief had
+  colour matrix (open: D2).
+- **`auto_balance` is now off by default** (open: D4) and in `scan-neutral` (the brief had
   it on). It is a grey-world correction: on real colour photos it turned snow
   cyan and took the green out of a leaf. The per-channel inversion already
   balances the film. It remains as an option for removing a cast from the light,
@@ -479,10 +549,10 @@ Started 2026-12-22. **Q** marks open questions for the user.
   reaches the base is shared out by thickness. The red layer gets the most and
   the blue layer, above the yellow filter, almost none. A single B&W layer is
   unchanged. New preset: `generic-colour-neg-400-halation`. The green layer still gets
-  65% of red's share, so the glow is amber. **Q:** real film's is often redder,
-  which would need stronger emulsion absorption than the 30% constant gives.
+  65% of red's share, so the glow is amber. Real film's is often redder,
+  which would need stronger emulsion absorption than the 30% constant gives (open: D3).
 - **Not modelled (TODO):** how much light upper emulsion layers take from lower
-  ones in the direct exposure. The schema has no field for it. **Q:** add one?
+  ones in the direct exposure. The schema has no field for it (open: D8).
 - **Calibration for colour** reports each scanner channel. Speed follows
   ISO 5800: √2 / H, from the green and the slowest channel at D-min + 0.15.
 - **`generic-colour-neg-400` was re-fitted**: three tabular populations per layer,
@@ -491,8 +561,8 @@ Started 2026-12-22. **Q** marks open questions for the user.
   Magenta and cyan got weak secondary absorptions (0.15 at 440 nm; 0.12 at
   535 nm and 0.08 at 440 nm); the brief's mask densities cancel the main ones.
 - **DIR couplers work across layers**, but at the brief's strengths the effect is
-  mild: a red object gains about 3% more cyan dye relative to grey. **Q:** raise
-  them for more saturation?
+  mild: a red object gains about 3% more cyan dye relative to grey
+  (open: D1).
 - **Still flagged "no preview":** camera SSF and the other upsampling methods, and
   everything under Print (Phase 4).
 
@@ -504,7 +574,7 @@ Started 2026-12-22. **Q** marks open questions for the user.
   the earlier rule that dropped only `optics`. Choosing a film stock also leaves
   the paper view. Choosing the preset already in use, from the sidebar or the
   dropdown, resets it: overrides and unsaved edits to the preset itself go, as one
-  undo step. For a session this asks first, because it includes the opened image.
+  undo step. Resetting an open session preset asks first; applying one to an image doesn't.
 - **Sidecar files (user's choice, 2026-12-22).** Each image has its own settings in
   `abc.RAF.rdv` beside it, as in darktable.
   - **They stand alone (user's correction).** A sidecar inherits nothing. It stores
@@ -538,9 +608,3 @@ Started 2026-12-22. **Q** marks open questions for the user.
   Overrides inherited from a parent session apply only while the child uses the same
   stock, development or output. A session preset that already names an image still
   opens as before, without a sidecar.
-
-## Later (small items)
-
-- **More white-balance options** for the input: today `none` (daylight), `as_shot`
-  and `custom` RGB multipliers. To be specified (e.g. colour temperature and
-  tint, illuminant presets, a grey-point picker).
