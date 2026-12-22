@@ -298,6 +298,7 @@ class DirCoupler(Base):
     to: str = F(..., desc="Layer whose development is inhibited (may equal from).")
     strength: float = F(0.1, ge=0, le=5, soft=(0, 1), step=0.01, desc="Inhibition strength.")
     spread_um: float = F(10, unit="µm", ge=0, le=500, soft=(0, 50), step=0.5, desc="Diffusion distance of the inhibitor.")
+    runs_out_at: float | None = F(None, gt=0, le=10, soft=(0.05, 1), step=0.01, desc="Share of the releasing layer's grains developed at which the coupler is mostly (63%) used up: the inhibition then levels off, which leaves the highlights their contrast. Empty: it never runs out.")
 
 
 class Couplers(Base):

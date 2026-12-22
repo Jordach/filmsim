@@ -10,7 +10,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
   pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (414).
+  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (421).
 - **Next** is **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -58,16 +58,22 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Colour stocks from datasheets** (`tools/make_colour_stocks.py`; its docstring says what is measured
   and what is assumed). With `c41-standard`, greatest error against Kodak's Status M curves, above D-min:
 
-| Stock | Error | Speed: sheet's curve / filmsim | Granularity (relative to Portra 400) | Coupler strength |
+| Stock | Error | Speed: sheet's curve / filmsim | Granularity (relative to Portra 400) | Edge effect R / G / B, as on the sheet |
 |---|---|---|---|---|
-| `portra-400-style` | 0.009 D | 400 / 407 | 9.0 (assumed) | 0.40 |
-| `portra-160-style` | 0.012 D | 146 / 152 | 7.0 | 0.72 |
-| `ektar-100-style` | 0.015 D | 100 / 99 | 4.9 | 0.59 |
-| `gold-200-style` | 0.024 D | 196 / 191 | 11.2 | Portra 400's (no MTF chart) |
+| `portra-400-style` | 0.008 D | 400 / 406 | 9.0 (assumed) | 0.31 / 0.35 / 0.34 |
+| `portra-160-style` | 0.010 D | 146 / 152 | 7.1 | 0.23 / 0.27 / 0.27 |
+| `ektar-100-style` | 0.012 D | 100 / 99 | 4.9 | 0.40 / 0.39 / 0.42 |
+| `gold-200-style` | 0.023 D | 196 / 190 | 11.2 | Portra 400's (no MTF chart) |
 
-  - *Coupler strength* is read from how far green's MTF rises above 100%, so it is rather too low than too
-    high. *Which layer inhibits which* is on no sheet: all four share one assumed pattern. So colour
-    saturation between the films is an estimate; Ektar comes out about as saturated as Portra.
+  - *Couplers that run out* (user, 2026-12-22). `couplers.dir[].runs_out_at` F₀: the inhibitor released is
+    1 − e^(−F/F₀) of the developed share F, instead of F itself. Empty = as before. Without it the edge effect
+    had a ceiling of about 0.23: inhibition that keeps growing works against a curve that has to keep climbing.
+  - *Strength per layer* comes from splitting each MTF curve into a blur and an edge effect, with 100% at coarse
+    detail. If that level is left free, the films' ranking doesn't hold.
+  - *Assumed:* F₀ is the share developed at a mid-grey, and all four films share one pattern of which layer
+    inhibits which. The MTF can't tell inhibition within a layer from inhibition between layers, and only the
+    latter makes colour. So saturation is still an estimate, but the films now differ by their own data: on
+    eight test colours Ektar is 9% more colourful than Portra 400 (4% before) and 24% more than Portra 160 (14%).
   - *Yellow filter:* density 0.4, assumed. The first version had 1.0, which made the green layers' own sensitivity
     peak at 405 nm once the filter was divided out, so they absorbed violet instead of green (found by the user in
     the Spectral tab). Sensitivities now keep the sheet's relative heights, and the tab has a logarithmic view to
@@ -238,9 +244,6 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
   reference should use the light the film is balanced for, which means a new stock field.
 
 ### Still open: questions for the user
-
-**Colour saturation per film:** the sheets don't give it (see the colour pass). Should couplers be
-strengthened by eye, for example for Ektar? That would be a judgement, and labelled so.
 
 The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
 `reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its

@@ -30,7 +30,9 @@ How each development control acts on the grain model
   inhibition (see ``inhibition``).  Development is reduced where nearby
   development was heavy.  At an edge, the dense side borders a thin area,
   sees less inhibition and gets denser (border and fringe effects), and large
-  dense areas are compressed (compensating development).
+  dense areas are compressed (compensating development).  A DIR coupler with
+  ``runs_out_at`` F₀ releases ``1 − e^(−F/F₀)`` instead of the developed share F
+  itself: there is only so much of it in the film.
 * ``reversal``: first developer, bleach, fog, second developer.  The image is
   formed by the grains the first developer did *not* develop.
 
@@ -94,6 +96,22 @@ class InhibitionSource:
     target: str
     strength: float
     spread_um: float
+    runs_out_at: float | None = None
+
+    def released(self, fraction):
+        """Inhibitor released (per unit of strength) where this share of the source's grains is developed."""
+        return fraction if self.runs_out_at is None else 1.0 - np.exp(-fraction / self.runs_out_at)
+
+
+class SelfInhibition:
+    """What a layer does to itself in a large even area, as a function of its developed share."""
+
+    def __init__(self, sources=()):
+        self.linear = sum((s.strength for s in sources if s.runs_out_at is None), 0.0)
+        self.limited = [s for s in sources if s.runs_out_at is not None]
+
+    def __call__(self, fraction):
+        return self.linear * fraction + sum(s.strength * s.released(fraction) for s in self.limited)
 
 
 def inhibition_sources(stock, dev: Development) -> list[InhibitionSource]:
@@ -106,7 +124,7 @@ def inhibition_sources(stock, dev: Development) -> list[InhibitionSource]:
                 out.append(InhibitionSource(lay.id, lay.id, ex, dev.developer.exhaustion_spread_um))
     for e in stock.couplers.dir:
         if e.strength > 0 and dev.dir_scale > 0:
-            out.append(InhibitionSource(e.from_, e.to, e.strength * dev.dir_scale, e.spread_um))
+            out.append(InhibitionSource(e.from_, e.to, e.strength * dev.dir_scale, e.spread_um, e.runs_out_at))
     return out
 
 

@@ -23,7 +23,7 @@ from ..document import Document
 
 
 class CouplerDialog(QDialog):
-    def __init__(self, parent, frm: str, to: str, strength: float, spread: float, exists: bool):
+    def __init__(self, parent, frm: str, to: str, strength: float, spread: float, exists: bool, runs_out_at: float | None = None):
         super().__init__(parent)
         self.setWindowTitle(f"DIR coupler {frm} → {to}")
         self.removed = False
@@ -39,6 +39,15 @@ class CouplerDialog(QDialog):
         self.spread.setValue(spread)
         lay.addRow("strength", self.strength)
         lay.addRow("spread µm", self.spread)
+        self.runs_out = QDoubleSpinBox()
+        self.runs_out.setRange(0, 10)
+        self.runs_out.setSingleStep(0.01)
+        self.runs_out.setDecimals(3)
+        self.runs_out.setSpecialValueText("never")  # shown at 0
+        self.runs_out.setValue(runs_out_at or 0.0)
+        self.runs_out.setToolTip("Share of the releasing layer's grains developed at which the coupler is mostly used up. "
+                                 "The inhibition then levels off, which leaves the highlights their contrast.")
+        lay.addRow("runs out at", self.runs_out)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         if exists:
             rm = QPushButton("Remove coupler")
@@ -61,8 +70,8 @@ class CouplerMatrix(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         info = QLabel("Rows: layer whose development releases inhibitor. Columns: inhibited layer. "
                       "Diagonal = same-layer inhibition (edge effects). Click a cell to edit. "
-                      "Preview: in the B&W simulation, a diagonal cell inhibits development locally over its spread "
-                      "(edge effects); in the placeholder, strength drives a saturation/acutance boost.")
+                      "A coupler that runs out stops adding inhibition in the highlights. "
+                      "In the placeholder preview, strength drives a saturation/acutance boost.")
         info.setWordWrap(True)
         info.setStyleSheet("color: #888;")
         lay.addWidget(info)
@@ -102,7 +111,8 @@ class CouplerMatrix(QWidget):
                     item.setText(f"{e.get('strength', 0):g}\n{e.get('spread_um', 0):g} µm")
                     path = ("couplers", "dir", Ident((a, b)))
                     inherited = t.is_inherited(path)
-                    item.setToolTip(f"strength {e.get('strength')}, spread {e.get('spread_um')} µm\nfrom {t.provenance(path + ('strength',))}")
+                    item.setToolTip(f"strength {e.get('strength')}, spread {e.get('spread_um')} µm"
+                                    + (f", runs out at {e['runs_out_at']}" if e.get("runs_out_at") else "") + f"\nfrom {t.provenance(path + ('strength',))}")
                     alpha = int(60 + 150 * min(1.0, float(e.get("strength", 0) or 0) / 0.3))
                     item.setBackground(QColor(58, 123, 213, alpha))
                     if inherited:
@@ -118,11 +128,13 @@ class CouplerMatrix(QWidget):
             return
         a, b = self.ids[r], self.ids[c]
         e = self._edges().get((a, b))
-        dlg = CouplerDialog(self, a, b, float((e or {}).get("strength", 0.1)), float((e or {}).get("spread_um", 10)), e is not None)
+        dlg = CouplerDialog(self, a, b, float((e or {}).get("strength", 0.1)), float((e or {}).get("spread_um", 10)), e is not None,
+                            (e or {}).get("runs_out_at"))
         if not dlg.exec():
             return
         if dlg.removed:
             t.apply(f"Remove coupler {a}→{b}", lambda loc, par, res: stock_ops.remove_coupler(loc, par, a, b))
         else:
             s, sp = dlg.strength.value(), dlg.spread.value()
-            t.apply(f"Set coupler {a}→{b}", lambda loc, par, res: stock_ops.set_coupler(loc, par, a, b, s, sp))
+            out = dlg.runs_out.value() or None
+            t.apply(f"Set coupler {a}→{b}", lambda loc, par, res: stock_ops.set_coupler(loc, par, a, b, s, sp, out))

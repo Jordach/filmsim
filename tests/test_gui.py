@@ -275,6 +275,10 @@ def test_build_stock_from_scratch(win, ids):
     t().apply("coupler", lambda loc, par, res: stock_ops.set_coupler(loc, par, "emulsion_2", "emulsion", 0.2, 8))
     sp.couplers.refresh()
     assert sp.couplers.table.item(0, 1).text().startswith("0.2")
+    from filmsim.gui.widgets.coupler_matrix import CouplerDialog
+
+    assert CouplerDialog(sp, "a", "b", 0.2, 8, True).runs_out.value() == 0  # shown as "never"
+    assert CouplerDialog(sp, "a", "b", 0.2, 8, True, 0.3).runs_out.value() == pytest.approx(0.3)
     assert not [i for i in win.doc.sres.issues if i.is_error], [i.format() for i in win.doc.sres.issues]
     entry = win.library.get("scratch-stock")
     data_before = copy.deepcopy(entry.data)

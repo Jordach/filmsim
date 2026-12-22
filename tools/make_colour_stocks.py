@@ -12,13 +12,12 @@ From the sheet:
 * **Dyes**: the spectrum of a mid-grey patch above D-min is exactly the sum of the three dyes.
 * **Masks**: the D-min spectrum above the clear base.
 * **Sensitivities**: as measured, so behind the layers above; the light path is divided out again.
-* **MTF**, and how far green's rises above 100%: that is the couplers' edge effect, which gives their total strength.
-  The same total goes to every layer: the lower layers' peaks are already lowered by scattered light.  Green's is a
-  little lowered too, so the strength is rather too low than too high.
+* **MTF**: each layer's curve is split into a blur and the couplers' edge effect, which gives the couplers their
+  strength.  This takes the curves to start from 100% at coarse detail.
 * **Granularity**: only its ratio between films, from the print grain index.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
-dye's unwanted absorption, which layer inhibits which, the yellow filter, absorptances, layer thicknesses, and the
+dye's unwanted absorption, which layer inhibits which, that the couplers run out at a mid-grey, the yellow filter, absorptances, layer thicknesses, and the
 granularity of Portra 400.
 """
 
@@ -154,6 +153,7 @@ THICKNESS = {"B": 4.0, "G": 5.0, "R": 5.0}
 CLOUD_UM = {"B": 3.0, "G": 3.5, "R": 4.0}  # for Portra 400; finer-grained films have smaller ones
 GRAINS = {"B": ((1.2, 10.0), (0.6, 4.0), (0.35, 1.5)), "G": ((1.1, 12.0), (0.55, 4.0), (0.33, 1.5)),
           "R": ((1.15, 12.0), (0.55, 4.0), (0.33, 1.5))}  # (mean diameter µm, diameter ÷ thickness), as in the generic stock
+TURNS = 9
 SPREAD_UM = 30.0  # the sheets' MTFs are up by 5 to 9% at 5 cycles/mm already and peak at 10–15, which takes a reach of about this size
 # who inhibits whom: shares of the total each layer receives (assumed)
 SHARES = {"R": {"G": 0.7, "R": 0.3}, "G": {"R": 0.35, "B": 0.25, "G": 0.4}, "B": {"G": 0.6, "B": 0.4}}
@@ -237,16 +237,16 @@ def granularity_ratio(name: str) -> float:
 
 def notes(name: str) -> str:
     film, data = FILMS[name], load(name)
-    gap = ("The sheet has no MTF chart, so sharpness is the model's own estimate and the couplers' total strength is Portra 400's. "
+    gap = ("The sheet has no MTF chart, so sharpness is the model's own estimate. "
            if film.mtf_from else "")
     measured = "characteristic curves, dye and D-min spectra, spectral sensitivities" + ("" if film.mtf_from else ", MTF")
     return (
         f"An approximation of {data['film']}, made from Kodak's datasheet {film.sheet} (2016); not made or endorsed by Kodak. "
         f"From the datasheet: {measured}. "
         "Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. "
-        "The DIR couplers' total strength comes from "
-        + ("" if film.mtf_from else "how far the MTF rises above 100%; ") + ("Portra 400; " if film.mtf_from else "")
-        + "which layer inhibits which is assumed, so colour separation is an estimate. " + gap +
+        "The DIR couplers' strength comes from "
+        + ("Portra 400's sheet; " if film.mtf_from else "the edge effect in the MTF curves; ")
+        + "that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. " + gap +
         "Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted "
         "absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, "
         "grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.")
@@ -296,7 +296,8 @@ def stock(name: str, data: dict, fit: dict) -> dict:
                  "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
-            {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"] * share, 4), "spread_um": SPREAD_UM}
+            {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
+            | {"runs_out_at": round(fit["runs_out_at"][src], 4)}
             for to in "BGR" for src, share in SHARES[to].items()]},
         "optics": {"light_path": True},
         "scan_profile": {"mode": "dyes"},
@@ -329,24 +330,43 @@ def edge_gain(fm, log_h: float, f_mm: np.ndarray) -> np.ndarray:
         for s in fm.inhibition:
             if s.target == LAYERS[c]:
                 f = frac[ids.index(s.source)]
-                lost += s.strength * (f[1] - f[0]) / (2 * d) * (1 - np.exp(-2 * (math.pi * f_mm / 1000 * s.spread_um) ** 2))
+                r = s.released(f)
+                lost += s.strength * (r[1] - r[0]) / (2 * d) * (1 - np.exp(-2 * (math.pi * f_mm / 1000 * s.spread_um) ** 2))
         out[:, k] = 1 + lost / slope
     return out
 
 
-def fit_film(name: str, data: dict, inhibition: float | None = None) -> dict:
+def edge_effect(data: dict) -> dict[str, float]:
+    """How much each layer's fine detail gains over coarse detail, from its MTF curve.
+
+    The curve is the edge effect × a blur that falls off as 1 / (1 + (f/f₀)^p), with 100% at coarse detail.
+    """
+    out = {}
+    for c in RGB:
+        f, y = curve(data["charts"]["mtf"]["curves"][c])
+        rise = 1 - np.exp(-2 * (math.pi * f / 1000 * SPREAD_UM) ** 2)
+
+        def loss(q, f=f, y=np.log(y / 100), rise=rise):
+            return float(np.mean((np.log1p(math.exp(q[0]) * rise) - np.log1p((f / math.exp(q[1])) ** (1 + math.exp(q[2]))) - y) ** 2))
+
+        tries = [nelder_mead(loss, np.array([math.log(e), math.log(k), 0.3]), step=0.3, iters=900, tol=1e-12) for e in (0.1, 0.4) for k in (40, 80)]
+        out[c] = math.exp(min(tries, key=loss)[0])
+    return out
+
+
+def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
     sp, dev = spectra(data), development()
     x, want = dye_amounts(data, sp)
     ratio = granularity_ratio(name)
     top = want.max(axis=0)
     cycles = curve(data["charts"]["mtf"]["curves"]["G"])[0] if "mtf" in data["charts"] else np.zeros(0)
-    fit = {"inhibition": inhibition or 0.4, "edge": {c: [1.0] * len(cycles) for c in RGB},
+    fit = {"inhibition": dict.fromkeys(RGB, 0.6), "runs_out_at": dict.fromkeys(RGB, 0.3), "edge": {c: [1.0] * len(cycles) for c in RGB},
            "layers": {c: {k: list(v) for k, v in START.items()} for c in RGB}}
 
     def set_d_max() -> None:
         """Room above the chart's last point, after what the other layers' couplers hold back."""
         for i, c in enumerate(RGB):
-            others = fit["inhibition"] * sum(s for k, s in SHARES[c].items() if k != c)
+            others = fit["inhibition"][c] * sum(s for k, s in SHARES[c].items() if k != c)
             fit["layers"][c]["max_density"] = round((float(top[i]) + 0.4) * math.exp(others), 2)
 
     set_d_max()
@@ -356,28 +376,28 @@ def fit_film(name: str, data: dict, inhibition: float | None = None) -> dict:
 
     ex = dev.developer.exhaustion
     goals = dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this
-    for turn in range(6):
+    for turn in range(TURNS):
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
         models = {c: fm.layers[fm.index(LAYERS[c])] for c in RGB}
         h = 10.0**x
         frac = {c: np.asarray(m.developed_fraction([h * p.neutral_weight for p in m.pops]), float) for c, m in models.items()}
         for i, c in enumerate(RGB):
-            m, tot = models[c], fit["inhibition"]
-            own = ex + tot * SHARES[c].get(c, 0.0)
-            other = sum(tot * s * frac[k] for k, s in SHARES[c].items() if k != c)
+            m, tot = models[c], fit["inhibition"][c]
+            mine, f0 = tot * SHARES[c].get(c, 0.0), fit["runs_out_at"]
+            other = sum(tot * s * (1 - np.exp(-frac[k] / f0[k])) for k, s in SHARES[c].items() if k != c)
             phi = [h * p.neutral_weight for p in m.pops]
             start = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"]])
             dmax = fit["layers"][c]["max_density"]
             goal = goals[c]
 
-            def run(p, m=m, phi=phi, other=other, own=own, dmax=dmax):
+            def run(p, m=m, phi=phi, other=other, mine=mine, f0=f0[c], dmax=dmax):
                 s, n, q = np.clip(np.exp(p[:3]), 0.2, 0.8), np.clip(np.exp(p[3:6]), 0.1, 500), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
                 pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, 0.0, o.weights, o.tail_blue, o.tail_red, o.thickness)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
                 cap = sum(o.per_um2 * o.mean_silver for o in pops)
                 mom = [o.moments(f) for o, f in zip(pops, phi, strict=True)]
                 part = sum(a for a, _ in mom) / cap
-                cover = dmax * LN10 / cap * np.exp(own - own * part - other)
+                cover = dmax * LN10 / cap * np.exp(ex * (1 - part) + mine * (np.exp(-part / f0) - math.exp(-1 / f0)) - other)
                 amount = part * cap * cover / LN10
                 sd = np.sqrt(sum(b for _, b in mom) * cover**2 / AREA) / LN10
                 return amount, sd, (s, n, q)
@@ -398,16 +418,19 @@ def fit_film(name: str, data: dict, inhibition: float | None = None) -> dict:
         made = calibrate(Stock.model_validate(stock(name, data, fit)), dev).channels
         goals = {c: g * PORTRA_400_RMS / 1000 * ratio / made[c].rms_granularity for c, g in goals.items()}
         clear_cache()
-        if len(cycles) and turn < 4:
-            # couplers: the total strength that lifts green's MTF as far above 100% as on the sheet
+        if turn < TURNS - 2:
+            # couplers: they run out in the midtones, and each layer gets the strength that gives its edge effect
             fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
-            y = curve(data["charts"]["mtf"]["curves"]["G"])[1] / 100
-            k = int(np.argmax(y))
-            gain = edge_gain(fm, float(np.interp(sp["midscale"]["G"], want[:, 1], x)), cycles)
-            peak = y[k] / disc_mtf(CLOUD_UM["G"] * math.sqrt(ratio), cycles[k : k + 1])[0]
-            fit["inhibition"] = round(float(np.clip(fit["inhibition"] * (1 + 1.2 * (peak - gain[k, 1]) / (gain[k, 1] - 1)), 0.05, 1.0)), 4)
-            fit["edge"] = {c: np.round(gain[:, i], 4).tolist() for i, c in enumerate(RGB)}
-            print(name, turn, f"edge effect at {cycles[k]:.0f}/mm: {gain[k, 1]:.3f}, sheet {peak:.3f}, strength {fit['inhibition']}", flush=True)
+            mid = float(np.interp(sp["midscale"]["G"], want[:, 1], x))
+            got = edge_gain(fm, mid, np.array([1e4]))[0] - 1
+            for i, c in enumerate(RGB):
+                m = fm.layers[fm.index(LAYERS[c])]
+                f = float(m.developed_fraction([np.array([10.0**mid * p.neutral_weight]) for p in m.pops])[0])
+                fit["runs_out_at"][c] = round(math.sqrt(fit["runs_out_at"][c] * f), 4)
+                fit["inhibition"][c] = round(float(np.clip(fit["inhibition"][c] * min(max(target[c] / got[i], 0.6), 1.5), 0.05, 1.5)), 4)
+            if len(cycles):
+                fit["edge"] = {c: np.round(edge_gain(fm, mid, cycles)[:, i], 4).tolist() for i, c in enumerate(RGB)}
+            print(name, turn, "edge effect", got.round(3), "sheet", [round(target[c], 3) for c in RGB], fit["inhibition"], fit["runs_out_at"], flush=True)
             set_d_max()
             clear_cache()
     return fit
@@ -437,8 +460,8 @@ def main() -> None:
             continue  # so that films can be fitted at the same time
         data, path = load(name), DATA / f"{name}.fit.json"
         if name in refit:
-            other = json.loads((DATA / f"{film.mtf_from}.fit.json").read_text(encoding="utf-8"))["inhibition"] if film.mtf_from else None
-            path.write_text(json.dumps(fit_film(name, data, other), indent=1) + "\n", encoding="utf-8", newline="\n")
+            target = edge_effect(load(film.mtf_from) if film.mtf_from else data)
+            path.write_text(json.dumps(fit_film(name, data, target), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
         write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", jsonio.format_preset(stock(name, data, fit)))
 

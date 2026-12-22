@@ -262,6 +262,24 @@
           "title": "Spread Um",
           "type": "number",
           "unit": "µm"
+        },
+        "runs_out_at": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of the releasing layer's grains developed at which the coupler is mostly (63%) used up: the inhibition then levels off, which leaves the highlights their contrast. Empty: it never runs out.",
+          "soft_max": 1,
+          "soft_min": 0.05,
+          "step": 0.01,
+          "title": "Runs Out At"
         }
       },
       "required": [

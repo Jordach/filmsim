@@ -40,7 +40,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..schema.models import Development, PublishedDevelopment, Stock
-from .develop import LayerDevelopment, layer_development
+from .develop import LayerDevelopment, SelfInhibition, layer_development
 from .grain import LN10, PopulationModel
 
 FACTOR_RANGE = (0.2, 5.0)
@@ -126,7 +126,7 @@ class _Film:
 
     pops: list[PopulationModel]  # at standard development
     covering: float
-    inhibition: float
+    inhibition: SelfInhibition
     clump: object | None
     opacity: float
 
@@ -143,7 +143,7 @@ class _Film:
         return sum(p.per_um2 * p.mean_silver for p in self.pops)
 
     def coverage(self, fraction: np.ndarray, ld: LayerDevelopment) -> np.ndarray:
-        return self.covering * ld.covering_scale * np.exp(-self.inhibition * fraction) * fraction * self.capacity
+        return self.covering * ld.covering_scale * np.exp(-self.inhibition(fraction)) * fraction * self.capacity
 
     def density(self, log_h: np.ndarray, ld: LayerDevelopment) -> np.ndarray:
         lam = self.opacity * self.coverage(self.fraction(log_h, ld), ld)
@@ -189,7 +189,7 @@ def _fit(film: _Film, x: np.ndarray, want: np.ndarray, start: LayerDevelopment) 
 
 def match(
     stock: Stock, dev: Development, pub: PublishedDevelopment, pops: list[PopulationModel], covering: float,
-    inhibition: float, clump, opacity: float,
+    inhibition: SelfInhibition, clump, opacity: float,
 ) -> Match | None:
     """``pops`` and ``covering`` at standard development; ``inhibition`` as for ``build_layers``."""
     film = _Film(pops, covering, inhibition, clump, opacity)

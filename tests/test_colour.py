@@ -420,3 +420,23 @@ def test_dye_profile_separates_the_layers_and_keeps_greys(lib):
     assert pipeline.scan_profile(_film(lib, st.model_copy(update={"scan_profile": None})))[0] is None
     own = MatrixProfile(r=(1.2, -0.1, -0.1))
     assert np.allclose(pipeline.scan_profile(_film(lib, st.model_copy(update={"scan_profile": own})))[0], [[1.2, -0.1, -0.1], [0, 1, 0], [0, 0, 1]])
+
+
+def test_couplers_can_run_out(lib):
+    st = lib.resolve(STOCK).model
+    assert all(e.runs_out_at is None for e in st.couplers.dir)
+
+    def film(at, strength=0.6):
+        edges = [e.model_copy(update={"runs_out_at": at, "strength": strength}) for e in st.couplers.dir if e.from_ == e.to]
+        return _film(lib, st.model_copy(update={"couplers": st.couplers.model_copy(update={"dir": edges})}))
+
+    x = np.linspace(-3.0, 3.0, 61)
+    never, late, early = (pipeline.mean_density(film(at), x)[1][1] for at in (None, 10.0, 0.2))
+    # hardly used up even at full development: as good as proportional (at 10 times less strength)
+    weak = pipeline.mean_density(film(None, 0.06), x)[1][1]
+    assert np.allclose(late, weak, rtol=0.01)
+    # full development gives the layer's max_density whatever the couplers do
+    assert early[-1] == pytest.approx(never[-1], rel=0.03)
+    # used up early: the highlights keep more of their contrast
+    top = (x > 0.0) & (x < 1.0)
+    assert np.diff(np.log(early[top])).mean() > np.diff(np.log(never[top])).mean()

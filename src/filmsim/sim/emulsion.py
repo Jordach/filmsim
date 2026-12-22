@@ -43,7 +43,7 @@ from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, St
 from ..settings import SpectralGrid, spectral_grid
 from . import colour, upsample
 from .clump import ClumpModel
-from .develop import LayerDevelopment, layer_development
+from .develop import LayerDevelopment, SelfInhibition, layer_development
 from .dye import DyeSpectra, cloud_aperture
 from .grain import (
     LN10,
@@ -454,15 +454,15 @@ def build_layers(
     roots: Sequence[Path] = (),
     grid: SpectralGrid | None = None,
     fitted: dict[str, list] | None = None,
-    self_inhibition: dict[str, float] | None = None,
+    self_inhibition: dict[str, SelfInhibition] | None = None,
     published: PublishedDevelopment | None = None,
 ) -> list[LayerModel]:
     """One LayerModel per emulsion layer, top to bottom.
 
     ``fitted`` maps layer id → replacement populations (response target mode).
-    ``self_inhibition`` maps layer id → total same-layer inhibitor strength
+    ``self_inhibition`` maps layer id → same-layer inhibition
     (exhaustion + same-layer DIR).  ``max_density`` is the D-max of the
-    *developed* film, so the covering factor is raised by exp(strength) to
+    *developed* film, so the covering factor is raised by exp(inhibition) to
     cancel the inhibition a uniform, fully developed area gets.
     ``published``: curves the (single) emulsion layer follows, from ``published.find``.
     """
@@ -481,8 +481,8 @@ def build_layers(
         std_pops = population_models(lay, above, grid, roots, std, pops_src)
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
-        inhibition = (self_inhibition or {}).get(lay.id, 0.0)
-        c0 *= math.exp(inhibition)
+        inhibition = (self_inhibition or {}).get(lay.id) or SelfInhibition()
+        c0 *= math.exp(inhibition(1.0))
         matched = None
         if published is not None:
             matched = match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))

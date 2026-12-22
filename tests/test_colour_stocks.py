@@ -99,6 +99,25 @@ def test_layers_peak_in_their_own_colour_at_the_sheets_heights(name):
         assert e["effective"].max() == pytest.approx(want[c] / max(want.values()), rel=0.03)
 
 
+@each
+def test_edge_effect_and_mtf_match_the_sheet(name):
+    film = cs.FILMS[name]
+    target = cs.edge_effect(DATA[film.mtf_from or name])
+    st = Library().resolve(film.id).model
+    fm = prepare(st, cs.development())
+    x, q = cs.dye_amounts(DATA[name], sp := cs.spectra(DATA[name]))
+    mid = float(np.interp(sp["midscale"]["G"], q[:, 1], x))
+    got = cs.edge_gain(fm, mid, np.array([1e4]))[0] - 1
+    assert np.allclose(got, [target[c] for c in cs.RGB], atol=0.03)
+    if film.mtf_from:
+        return
+    for i, c in enumerate(cs.RGB):  # light × dye clouds × couplers gives the published curve
+        lay = next(lay for lay in st.layers if lay.id == cs.LAYERS[c])
+        f, light = np.array(lay.mtf.points).T
+        whole = light * cs.disc_mtf(lay.dye.cloud_radius_um, f) * cs.edge_gain(fm, mid, f)[:, i]
+        assert np.abs(whole - cs.curve(DATA[name]["charts"]["mtf"]["curves"][c])[1] / 100).max() < 0.09
+
+
 def test_couplers_and_profile_make_colour():
     lib = Library()
     for name in DATA:
@@ -113,6 +132,12 @@ def test_preset_is_what_the_tool_makes(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
     made = Stock.model_validate(cs.stock(name, DATA[name], fit))
     assert made == Library().resolve(cs.FILMS[name].id).model
+
+
+def test_ektar_is_more_colourful_than_the_portras():
+    # follows from the sheets' MTF curves: nothing in the presets says so
+    k = {n: np.mean(list(cs.edge_effect(DATA[n]).values())) for n in ("ektar-100", "portra-400", "portra-160")}
+    assert k["ektar-100"] > k["portra-400"] > k["portra-160"]
 
 
 def test_granularity_ratios_follow_the_print_grain_index():

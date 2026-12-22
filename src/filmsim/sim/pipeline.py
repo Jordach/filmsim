@@ -20,7 +20,7 @@ from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
 from . import colour, mc, published, upsample
 from .clump import explicit_needed
-from .develop import InhibitionSource, inhibition_factor, inhibition_sources
+from .develop import InhibitionSource, SelfInhibition, inhibition_factor, inhibition_sources
 from .dye import channel_transmittance, cloud_kernels, convolve
 from .emulsion import LayerModel, build_layers, light_above, neutral_phi
 from .fit import fit_layer
@@ -86,10 +86,7 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
             if math.isfinite(rms):
                 notes.append(f"{lay.id}: populations fitted to target (RMS ΔD {rms:.3f})")
     inhib = inhibition_sources(stock, dev)
-    self_inhib: dict[str, float] = {}
-    for src in inhib:
-        if src.source == src.target:
-            self_inhib[src.target] = self_inhib.get(src.target, 0.0) + src.strength
+    self_inhib = {i: SelfInhibition([s for s in inhib if s.source == s.target == i]) for i in {s.target for s in inhib}}
     pub = None
     if dev.match_published:
         pub, why = published.find(stock, dev)
@@ -154,8 +151,8 @@ def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[lis
 def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform: bool = False) -> list[np.ndarray]:
     """Covering-factor field per layer: development × local inhibition × published tone (if any).
 
-    The inhibitor released by a layer is proportional to the fraction of its
-    grains developed, before inhibition (one fixed-point step).  ``uniform``
+    The inhibitor released by a layer follows the fraction of its grains
+    developed (``InhibitionSource.released``), before inhibition (one fixed-point step).  ``uniform``
     treats the input as large uniform areas (no blur), which is what a
     densitometer reading of a step wedge sees.
     """
@@ -165,7 +162,7 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
         i_from, i_to = fm.index(src.source), fm.index(src.target)
         if i_from is None or i_to is None:
             continue
-        d = base[i_from]
+        d = src.released(base[i_from])
         if not uniform and d.ndim >= 2:
             d = gaussian_blur(d, src.spread_um / px_um)
         inhib[i_to] = inhib[i_to] + src.strength * d

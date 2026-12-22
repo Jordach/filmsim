@@ -99,3 +99,14 @@ def test_placeholder_render_all_builtin_stocks():
     neg = r.render(rs, img, None, 1.0, CancelToken()).data
     assert abs(neg.mean() - base.mean()) > 0.05
     assert Ident("x") == Ident("x")
+
+
+def test_coupler_that_runs_out_can_be_set_and_cleared(make_lib, colour_neg):
+    local = {}
+    stock_ops.set_coupler(local, None, "green", "red", 0.2, 30, 0.3)
+    assert local["couplers"]["dir"][0]["runs_out_at"] == 0.3
+    parent, child_data = local, {}
+    stock_ops.set_coupler(child_data, parent, "green", "red", 0.2, 30, None)
+    assert child_data["couplers"]["dir"][0]["runs_out_at"] is None  # said outright, or the parent's would come back
+    stock_ops.set_coupler(plain := {}, None, "green", "red", 0.2, 30)
+    assert "runs_out_at" not in plain["couplers"]["dir"][0]

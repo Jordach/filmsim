@@ -127,10 +127,13 @@ def _edges(data: dict | None) -> list[dict]:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
-def set_coupler(local: dict, parent: dict | None, frm: str, to: str, strength: float, spread_um: float) -> None:
+def set_coupler(local: dict, parent: dict | None, frm: str, to: str, strength: float, spread_um: float,
+                runs_out_at: float | None = None) -> None:
     edges = local.setdefault("couplers", {}).setdefault("dir", [])
     i = paths.find_entry(edges, "dir", (frm, to))
     entry = {"from": frm, "to": to, "strength": strength, "spread_um": spread_um}
+    if runs_out_at is not None or any((e.get("from"), e.get("to")) == (frm, to) and e.get("runs_out_at") for e in _edges(parent)):
+        entry["runs_out_at"] = runs_out_at
     if i >= 0:
         edges[i] = entry
     else:

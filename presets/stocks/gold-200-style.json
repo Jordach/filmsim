@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "gold-200-style",
   "name": "Gold 200 style",
-  "notes": "An approximation of Kodak Gold 200, made from Kodak's datasheet E-7022 (2016); not made or endorsed by Kodak. From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' total strength comes from Portra 400; which layer inhibits which is assumed, so colour separation is an estimate. The sheet has no MTF chart, so sharpness is the model's own estimate and the couplers' total strength is Portra 400's. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "notes": "An approximation of Kodak Gold 200, made from Kodak's datasheet E-7022 (2016); not made or endorsed by Kodak. From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from Portra 400's sheet; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has no MTF chart, so sharpness is the model's own estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",
@@ -39,27 +39,27 @@
           {
             "id": "fast",
             "mean_diameter_um": 1.34,
-            "log_sigma": 0.3895,
-            "per_um2": 11.68,
-            "quantum_efficiency": 0.04218,
+            "log_sigma": 0.3864,
+            "per_um2": 7.853,
+            "quantum_efficiency": 0.03887,
             "hits_to_develop": 4,
             "aspect_ratio": 10.0
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.67,
-            "log_sigma": 0.7371,
-            "per_um2": 67.0,
-            "quantum_efficiency": 0.00205,
+            "log_sigma": 0.6868,
+            "per_um2": 51.48,
+            "quantum_efficiency": 0.003314,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.391,
-            "log_sigma": 0.5821,
-            "per_um2": 121.2,
-            "quantum_efficiency": 0.0001904,
+            "log_sigma": 0.7949,
+            "per_um2": 49.0,
+            "quantum_efficiency": 9.97e-05,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -74,7 +74,7 @@
           "step_nm": 5,
           "values": [0.3344, 0.3895, 0.4486, 0.5109, 0.5752, 0.644, 0.6999, 0.7599, 0.8216, 0.8854, 0.9378, 0.966, 0.9831, 0.9955, 1.0, 0.9961, 0.9911, 0.9707, 0.9256, 0.8717, 0.8138, 0.7517, 0.6908, 0.6342, 0.5773, 0.5179, 0.4501, 0.3846, 0.3295, 0.2777, 0.2303, 0.1916, 0.1591, 0.1303, 0.1054, 0.08331, 0.06523, 0.05028, 0.03763, 0.02795, 0.02086, 0.01562, 0.01169, 0.008599, 0.006215, 0.004406, 0.003074, 0.002113, 0.001432, 0.0009588, 0.0006367, 0.0004203, 0.0002744, 0.000177, 0.0001129, 7.158e-05, 4.48e-05, 2.759e-05, 1.686e-05, 1.022e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
-        "max_density": 2.79,
+        "max_density": 3.05,
         "cloud_radius_um": 3.35,
         "masking_coupler": null
       },
@@ -115,9 +115,9 @@
           {
             "id": "fast",
             "mean_diameter_um": 1.228,
-            "log_sigma": 0.5183,
-            "per_um2": 9.387,
-            "quantum_efficiency": 0.06392,
+            "log_sigma": 0.5223,
+            "per_um2": 8.066,
+            "quantum_efficiency": 0.05698,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
@@ -125,17 +125,17 @@
             "id": "medium",
             "mean_diameter_um": 0.614,
             "log_sigma": 0.8,
-            "per_um2": 47.23,
-            "quantum_efficiency": 0.002597,
+            "per_um2": 51.32,
+            "quantum_efficiency": 0.003185,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.368,
-            "log_sigma": 0.471,
-            "per_um2": 106.3,
-            "quantum_efficiency": 0.0003979,
+            "log_sigma": 0.3271,
+            "per_um2": 83.4,
+            "quantum_efficiency": 0.0007671,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -148,9 +148,9 @@
           "model": "sampled",
           "start_nm": 380,
           "step_nm": 5,
-          "values": [0.2373, 0.2373, 0.2373, 0.2373, 0.2373, 0.2373, 0.2519, 0.2727, 0.2952, 0.3129, 0.3275, 0.3374, 0.3426, 0.3426, 0.3376, 0.3294, 0.3202, 0.3119, 0.3058, 0.3033, 0.3061, 0.3146, 0.3301, 0.3546, 0.3925, 0.451, 0.5259, 0.6151, 0.7193, 0.8153, 0.8902, 0.9537, 0.9948, 1.0, 0.9685, 0.8953, 0.8, 0.6868, 0.5588, 0.4404, 0.3405, 0.2577, 0.1904, 0.1348, 0.09162, 0.05958, 0.03723, 0.02237, 0.01293, 0.007213, 0.003893, 0.002039, 0.001031, 0.0005026, 0.0002365, 0.000108, 4.749e-05, 2.006e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+          "values": [0.2149, 0.2149, 0.2149, 0.2149, 0.2149, 0.2149, 0.2282, 0.247, 0.2674, 0.2834, 0.2967, 0.3056, 0.3104, 0.3104, 0.306, 0.2988, 0.2908, 0.2839, 0.2794, 0.2786, 0.2835, 0.2944, 0.3129, 0.3411, 0.3832, 0.4454, 0.523, 0.6138, 0.7187, 0.815, 0.8901, 0.9536, 0.9948, 1.0, 0.9685, 0.8953, 0.8, 0.6868, 0.5588, 0.4404, 0.3405, 0.2577, 0.1904, 0.1348, 0.09162, 0.05958, 0.03723, 0.02237, 0.01293, 0.007213, 0.003893, 0.002039, 0.001031, 0.0005026, 0.0002365, 0.000108, 4.749e-05, 2.006e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
-        "max_density": 2.21,
+        "max_density": 2.44,
         "cloud_radius_um": 3.91,
         "masking_coupler": {
           "spectral_density": {
@@ -186,27 +186,27 @@
           {
             "id": "fast",
             "mean_diameter_um": 1.284,
-            "log_sigma": 0.4493,
-            "per_um2": 14.47,
-            "quantum_efficiency": 0.1044,
+            "log_sigma": 0.4623,
+            "per_um2": 16.1,
+            "quantum_efficiency": 0.09007,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.614,
-            "log_sigma": 0.7622,
-            "per_um2": 88.97,
-            "quantum_efficiency": 0.005482,
+            "log_sigma": 0.7846,
+            "per_um2": 116.6,
+            "quantum_efficiency": 0.004918,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.368,
-            "log_sigma": 0.8,
-            "per_um2": 109.2,
-            "quantum_efficiency": 0.0001811,
+            "log_sigma": 0.2949,
+            "per_um2": 119.6,
+            "quantum_efficiency": 0.001801,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -219,9 +219,9 @@
           "model": "sampled",
           "start_nm": 380,
           "step_nm": 5,
-          "values": [7.107e-05, 9.581e-05, 0.0001286, 0.0001717, 0.0002282, 0.0003035, 0.0003946, 0.0005159, 0.0006762, 0.0008893, 0.001158, 0.001476, 0.001874, 0.002387, 0.003045, 0.0039, 0.005064, 0.006613, 0.008681, 0.01176, 0.01669, 0.02491, 0.03872, 0.0602, 0.08829, 0.117, 0.1395, 0.1549, 0.1659, 0.1758, 0.1866, 0.1993, 0.2142, 0.2299, 0.2469, 0.2646, 0.2834, 0.3022, 0.3161, 0.3289, 0.3428, 0.3603, 0.3834, 0.4104, 0.4403, 0.472, 0.5052, 0.5398, 0.5744, 0.6099, 0.6473, 0.688, 0.7272, 0.7648, 0.8007, 0.8387, 0.873, 0.8999, 0.9268, 0.9527, 0.9807, 0.9985, 1.0, 0.9977, 0.9996, 0.9947, 0.9851, 0.971, 0.9525, 0.93, 0.9037, 0.874, 0.8413, 0.806, 0.7684, 0.7292, 0.6887, 0.6474, 0.6057, 0.5639, 0.5226]
+          "values": [7.107e-05, 9.581e-05, 0.0001286, 0.0001717, 0.0002282, 0.0003035, 0.0003946, 0.0005159, 0.0006762, 0.0008893, 0.001158, 0.001476, 0.001873, 0.002385, 0.003042, 0.003893, 0.005049, 0.00658, 0.008609, 0.0116, 0.01636, 0.02425, 0.03741, 0.05785, 0.08454, 0.1119, 0.1333, 0.1482, 0.159, 0.1689, 0.1796, 0.1923, 0.2071, 0.2229, 0.24, 0.2577, 0.2767, 0.2956, 0.3099, 0.3232, 0.338, 0.3565, 0.3806, 0.4084, 0.439, 0.4712, 0.5048, 0.5396, 0.5743, 0.6099, 0.6473, 0.688, 0.7272, 0.7648, 0.8007, 0.8387, 0.873, 0.8999, 0.9268, 0.9527, 0.9807, 0.9985, 1.0, 0.9977, 0.9996, 0.9947, 0.9851, 0.971, 0.9525, 0.93, 0.9037, 0.874, 0.8413, 0.806, 0.7684, 0.7292, 0.6887, 0.6474, 0.6057, 0.5639, 0.5226]
         },
-        "max_density": 3.48,
+        "max_density": 3.7,
         "cloud_radius_um": 4.47,
         "masking_coupler": {
           "spectral_density": {
@@ -238,13 +238,13 @@
   ],
   "couplers": {
     "dir": [
-      { "from": "green", "to": "blue", "strength": 0.2376, "spread_um": 30.0 },
-      { "from": "blue", "to": "blue", "strength": 0.1584, "spread_um": 30.0 },
-      { "from": "red", "to": "green", "strength": 0.1386, "spread_um": 30.0 },
-      { "from": "blue", "to": "green", "strength": 0.099, "spread_um": 30.0 },
-      { "from": "green", "to": "green", "strength": 0.1584, "spread_um": 30.0 },
-      { "from": "green", "to": "red", "strength": 0.2772, "spread_um": 30.0 },
-      { "from": "red", "to": "red", "strength": 0.1188, "spread_um": 30.0 }
+      { "from": "green", "to": "blue", "strength": 0.3261, "spread_um": 30.0, "runs_out_at": 0.2639 },
+      { "from": "blue", "to": "blue", "strength": 0.2174, "spread_um": 30.0, "runs_out_at": 0.2678 },
+      { "from": "red", "to": "green", "strength": 0.1961, "spread_um": 30.0, "runs_out_at": 0.2832 },
+      { "from": "blue", "to": "green", "strength": 0.1401, "spread_um": 30.0, "runs_out_at": 0.2678 },
+      { "from": "green", "to": "green", "strength": 0.2241, "spread_um": 30.0, "runs_out_at": 0.2639 },
+      { "from": "green", "to": "red", "strength": 0.3387, "spread_um": 30.0, "runs_out_at": 0.2639 },
+      { "from": "red", "to": "red", "strength": 0.1451, "spread_um": 30.0, "runs_out_at": 0.2832 }
     ]
   },
   "scan_profile": { "mode": "dyes" }
