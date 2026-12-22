@@ -5,8 +5,8 @@ A film emulsion simulator for camera RAW files, built around the idea that
 sensitivity, stack position, grain populations, response, dye, couplers) is an
 editable object, and presets are plain JSON with inheritance.
 
-**Status: Phase 2 (initial B&W pipeline).** Presets, validation, CLI and the
-editor GUI from Phase 1, plus a physical **B&W film simulation**:
+**Status: Phase 3 (B&W and colour negative film).** Presets, validation, CLI and
+the editor GUI, plus a physical **film simulation**:
 
 - lens distortion correction (the profile embedded in Fujifilm RAFs, or manual),
   clipped-highlight reconstruction, contrast and gamma before the film;
@@ -17,11 +17,14 @@ editor GUI from Phase 1, plus a physical **B&W film simulation**:
   grain);
 - development: time, contrast, fog, solvent, exhaustion and DIR adjacency
   effects, reversal;
-- a scanner that inverts through the stock's own curve;
+- colour negative: a stack of layers and filters, dye clouds, masking couplers,
+  DIR couplers between layers, and halation that favours the bottom layer;
+- a scanner that reads the film spectrally and inverts each channel through the
+  stock's own curve, which removes the orange mask;
 - a calibration harness.
 
-Colour stocks, paper and print output still use the **placeholder
-renderer** (red badge) until Phases 3–4. See
+Colour reversal, paper and print output still use the **placeholder
+renderer** (red badge) until Phase 4. See
 [`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
 questions.
@@ -57,7 +60,7 @@ src/filmsim/
   presets/   JSON(C) I/O, id-paths, inheritance + provenance, validation, library, session, stock ops
   sim/       film engine: colorimetry, spectral upsampling, exposure, grain (analytic + numba
              Monte Carlo), development, scanner, denoise, target fitting, calibration harness
-  render/    Renderer protocol, PhysicalRenderer (B&W), PlaceholderRenderer, analytic curve estimate
+  render/    Renderer protocol, PhysicalRenderer (B&W, colour negative), PlaceholderRenderer, analytic curve estimate
   io/        RAW (rawpy, linear; half size up to preview scale 0.5, full size above) / TIFF / PNG loading
   gui/       document (undo stack, edit targets), panels, widgets
   cli.py

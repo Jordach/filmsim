@@ -65,20 +65,31 @@ presets: dict[str, dict] = {}
 
 # ---- stocks -----------------------------------------------------------------
 presets["stocks/generic-colour-neg-400"] = {
-    **env("stock", "generic-colour-neg-400", "Generic colour negative 400", NOTE),
+    **env("stock", "generic-colour-neg-400", "Generic colour negative 400",
+          NOTE + " Grain populations fitted with the calibration harness (filmsim calibrate) to straight "
+          "curves with the couplers on: with c41-standard the film measures about ISO 400, channel "
+          "gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). "
+          "The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking "
+          "couplers are set to cancel that. The targets are plausible, not measured."),
     "kind": "film", "process_type": "colour_negative", "box_iso": 400, "base": base(),
     "layers": [
         emulsion("blue", "Blue-sensitive, forms yellow dye", 4.0, 1.0, bands(), "cubic",
-                 [pop("fast", 1.1, 0.35, 2.5), pop("slow", 0.55, 0.3, 9.0)],
+                 [pop("fast", 1.2, 0.5, 8.76, 0.0463, ar=10.0),
+                  pop("medium", 0.6, 0.5, 27.9, 0.0145, ar=4.0),
+                  pop("slow", 0.35, 0.5, 63.8, 0.00381, ar=1.5)],
                  ("yellow", bands((450, 70, 1.0))), 2.2, 3.0),
         YELLOW_FILTER,
         emulsion("green", "Green-sensitive, forms magenta dye", 5.0, 1.0, bands((545, 60, 1.0)), "tabular",
-                 [pop("fast", 1.3, 0.35, 2.0, 0.45), pop("slow", 0.6, 0.3, 8.0, 0.45)],
-                 ("magenta", bands((550, 80, 1.0))), 2.4, 3.5,
+                 [pop("fast", 1.1, 0.5, 8.24, 0.085, ar=12.0),
+                  pop("medium", 0.55, 0.5, 23.5, 0.0363, ar=4.0),
+                  pop("slow", 0.33, 0.5, 80.6, 0.0084, ar=1.5)],
+                 ("magenta", bands((550, 80, 1.0), (440, 80, 0.15))), 2.4, 3.5,
                  mask={"spectral_density": bands((445, 60, 1.0)), "density": 0.35}, aspect=6.0),
         emulsion("red", "Red-sensitive, forms cyan dye", 5.0, 1.0, bands((645, 55, 1.0)), "cubic",
-                 [pop("fast", 1.2, 0.35, 2.2), pop("slow", 0.6, 0.3, 8.5)],
-                 ("cyan", bands((680, 110, 1.0))), 2.4, 4.0,
+                 [pop("fast", 1.15, 0.5, 8.13, 0.0816, ar=12.0),
+                  pop("medium", 0.55, 0.5, 25.7, 0.033, ar=4.0),
+                  pop("slow", 0.33, 0.5, 74.7, 0.00763, ar=1.5)],
+                 ("cyan", bands((680, 110, 1.0), (535, 80, 0.12), (440, 70, 0.08))), 2.4, 4.0,
                  mask={"spectral_density": bands((530, 70, 1.0)), "density": 0.3},
                  mtf={"mode": "sampled", "points": [[2, 1.02], [10, 0.95], [20, 0.8], [40, 0.5], [80, 0.2]]}),
     ],
@@ -117,6 +128,15 @@ presets["stocks/generic-bw-pan-400-halation"] = {
     **env("stock", "generic-bw-pan-400-halation", "Generic B&W panchromatic 400, halation and MTF",
           NOTE + " The parent stock with light spread switched on and no antihalation layer, so bright "
           "areas glow. Shows how a preset sets the halation and MTF switches.", inherits="generic-bw-pan-400"),
+    "base": {"antihalation": {"type": "none"}},
+    "optics": {"halation": True, "mtf": True},
+}
+
+presets["stocks/generic-colour-neg-400-halation"] = {
+    **env("stock", "generic-colour-neg-400-halation", "Generic colour negative 400, halation and MTF",
+          NOTE + " The parent stock without its antihalation layer and with light spread switched on. "
+          "Highlights glow amber: light coming back from the base reaches the red layer first, then green, and "
+          "the yellow filter keeps it out of the blue layer.", inherits="generic-colour-neg-400"),
     "base": {"antihalation": {"type": "none"}},
     "optics": {"halation": True, "mtf": True},
 }
@@ -207,7 +227,7 @@ presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4
 lv = {"black": 0.0, "white": 1.0, "gamma": 1.0}
 presets["output/scan-neutral"] = {
     **env("output", "scan-neutral", "Neutral scan"), "mode": "scan",
-    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": True,
+    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False,
              "channels": {"r": dict(lv), "g": dict(lv), "b": dict(lv)}, "blur_px": 0.0,
              "sharpen": {"amount": 0.0, "radius_px": 1.0}, "output_colourspace": "sRGB"},
     "print": None,

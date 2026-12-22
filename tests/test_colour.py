@@ -1,0 +1,217 @@
+"""Phase 3: colour negative (dye clouds, masking and DIR couplers, halation, per-channel scan)."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from filmsim.presets.library import Library
+from filmsim.presets.search_paths import default_roots
+from filmsim.presets.session import resolve_session
+from filmsim.render.interface import CancelToken, LinearImage
+from filmsim.render.physical import PhysicalRenderer
+from filmsim.schema.models import Clumping, MaskManual
+from filmsim.sim import pipeline
+from filmsim.sim.calibrate import calibrate, channel_granularity
+from filmsim.sim.dye import cloud_aperture
+from filmsim.sim.emulsion import neutral_phi, white_exposure
+
+STOCK = "generic-colour-neg-400"
+
+
+@pytest.fixture(scope="module")
+def lib():
+    return Library(default_roots())
+
+
+def _dev(lib, **upd):
+    return lib.resolve("c41-standard").model.model_copy(update=upd)
+
+
+def _film(lib, stock=None, **dev):
+    return pipeline.prepare(stock or lib.resolve(STOCK).model, _dev(lib, **dev), lib.curve_roots)
+
+
+def _edit(st, lid, **dye):
+    layers = [lay.model_copy(update={"dye": lay.dye.model_copy(update=dye)}) if lay.id == lid else lay for lay in st.layers]
+    return st.model_copy(update={"layers": layers})
+
+
+def _render(lib, rgb, stock=None, scan=None, size=(24, 36), scale=1.0):
+    rs = resolve_session(lib, "session-example").resolved
+    if stock is not None:
+        rs.stock = stock
+    if scan:
+        rs.output = rs.output.model_copy(update={"scan": rs.output.scan.model_copy(update=scan)})
+    data = np.broadcast_to(np.asarray(rgb, np.float32), (*size, 3)).copy()
+    img = LinearImage(data, np.zeros(size, bool), "t", "none", False)
+    return PhysicalRenderer(lib.curve_roots).render(rs, img, None, scale, CancelToken())
+
+
+def test_builtin_stock_calibrates(lib):
+    cal = calibrate(lib.resolve(STOCK).model, _dev(lib), lib.curve_roots)
+    assert cal.iso == pytest.approx(400, rel=0.05)
+    r, g, b = (cal.channels[c] for c in "RGB")
+    assert r.d_min < 0.15 < g.d_min < b.d_min  # orange mask
+    for c in (r, g, b):
+        local = np.diff(np.interp(np.arange(-2.4, 0.0, 0.3), c.log_h, c.density)) / 0.3
+        assert np.ptp(local) < 0.12  # straight
+        assert 0.005 < c.rms_granularity < 0.012
+
+
+def test_daylight_greys_scan_neutral_at_every_exposure(lib):
+    for v in (0.045, 0.09, 0.18, 0.36, 0.72):
+        m = _render(lib, (v, v, v)).data.mean(axis=(0, 1))
+        assert np.ptp(m) < 0.03
+    mid = _render(lib, (0.18, 0.18, 0.18)).data.mean()
+    assert mid == pytest.approx(0.46, abs=0.03)  # sRGB of 18% grey
+
+
+def test_colours_keep_their_hue(lib):
+    for c in range(3):
+        rgb = [0.05] * 3
+        rgb[c] = 0.35
+        assert int(np.argmax(_render(lib, rgb).data.mean(axis=(0, 1)))) == c
+
+
+def test_uninverted_negative_is_orange(lib):
+    fm = _film(lib)
+    d = pipeline.mean_density(fm, np.array([-5.0]))[0][0]
+    t = 10.0 ** -(d - d.min())
+    assert t[0] > t[1] > t[2]
+    # auto mask removal cancels it; a manual base of (1, 1, 1) leaves the film as it is
+    assert np.ptp(_render(lib, (0.0, 0.0, 0.0), scan={"invert": "never"}).data.mean(axis=(0, 1))) < 0.03
+    raw = _render(lib, (0.0, 0.0, 0.0), scan={"invert": "never", "mask_removal": MaskManual(base_rgb=(1, 1, 1))})
+    r, g, b = raw.data.mean(axis=(0, 1))
+    assert r > g + 0.05 > b + 0.05
+
+
+def test_masking_coupler_cancels_unwanted_absorption(lib):
+    """Forming magenta dye must not change the blue channel much; without the mask it does."""
+    st = lib.resolve(STOCK).model
+    names = [lay.id for lay in st.layers if lay.role == "emulsion"]
+
+    def blue_shift(stock):
+        fm = _film(lib, stock)
+        per = [np.array([0.0, 1.5 if n == "green" else 0.0]) for n in names]
+        d = pipeline.layers_density(fm, per)
+        return d[1, 2] - d[0, 2]
+
+    assert abs(blue_shift(st)) < 0.05
+    assert blue_shift(_edit(st, "green", masking_coupler=None)) > 0.15
+
+
+def test_dir_couplers_raise_colour_contrast(lib):
+    """Interimage effect: a red object gets more cyan dye than a grey of the same red exposure."""
+    def red_gain(scale):
+        fm = _film(lib, dir_scale=scale)
+        h = white_exposure(400)
+
+        def cyan(rgb):
+            ph = pipeline.exposure(fm, np.full((1, 1, 3), rgb, np.float32), h)
+            cv = pipeline.covering(fm, ph, 1.0, uniform=True)
+            i = fm.index("red")
+            return float(fm.layers[i].coverage(ph[i], cv[i])[0][0, 0])
+
+        return cyan([0.5, 0.05, 0.05]) / cyan([0.5, 0.5, 0.5])
+
+    gains = [red_gain(s) for s in (0.0, 1.0, 3.0)]
+    assert gains[1] > 1.02 * gains[0] and gains[2] > 1.02 * gains[1]
+
+
+@pytest.mark.parametrize("px", [2.0, 6.0])
+def test_dye_clouds_monte_carlo_matches_analytic(lib, px):
+    """Per layer: mean dye amount and pixel noise, for pixels smaller and larger than a cloud."""
+    fm = _film(lib)
+    n = 192
+    h = 10.0**-1.7
+    phis = [[np.full((n, n), h * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+    covers = pipeline.covering(fm, phis, px, uniform=True)
+    i = fm.index("green")
+    m = fm.layers[i]
+    q, _ = pipeline.mc.render_layer(m, phis[i], covers[i], px, (0.0, 0.0), 3, i)
+    lam, lam2 = m.coverage(phis[i], covers[i])
+    assert q.mean() == pytest.approx(float(lam.mean()) / math.log(10), rel=0.01)
+    var = float(sum(v.mean() for v in m.amount_variance(lam, lam2, px * px)))
+    assert q.std() == pytest.approx(math.sqrt(var), rel=0.06)
+    lag = np.corrcoef(q[:, 1:].ravel(), q[:, :-1].ravel())[0, 1]
+    assert (lag > 0.5) if px < 3 else (lag < 0.4)  # neighbours share clouds
+    a = pipeline.analytic_dye(m, phis[i], covers[i], px, (0, 0), 3, i)
+    assert a.mean() == pytest.approx(q.mean(), rel=0.01) and a.std() == pytest.approx(q.std(), rel=0.06)
+    assert abs(np.corrcoef(a[:, 1:].ravel(), a[:, :-1].ravel())[0, 1]) < 0.05  # never blurred
+
+
+def test_clumped_dye_layer_matches_monte_carlo(lib):
+    st = lib.resolve(STOCK).model
+    st = st.model_copy(update={"layers": [
+        lay.model_copy(update={"grain": lay.grain.model_copy(update={"clumping": Clumping(radius_um=8, grains_per_clump=800, fraction=0.3)})})
+        if lay.id == "green" else lay for lay in st.layers]})
+    fm = _film(lib, st)
+    i, px, n = fm.index("green"), 8.0, 128
+    phis = [[np.full((n, n), 0.02 * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+    cv = pipeline.covering(fm, phis, px, uniform=True)[i]
+    q, _ = pipeline.mc.render_layer(fm.layers[i], phis[i], cv, px, (0.0, 0.0), 3, i)
+    a = pipeline.analytic_dye(fm.layers[i], phis[i], cv, px, (0, 0), 3, i)
+    assert a.mean() == pytest.approx(q.mean(), rel=0.02)
+    assert a.std() == pytest.approx(q.std(), rel=0.1)
+    assert np.corrcoef(a.ravel(), q.ravel())[0, 1] > 0.3  # the same clumps in both modes
+
+
+def test_channel_granularity_matches_monte_carlo(lib):
+    fm = _film(lib)
+    from filmsim.sim.calibrate import mc_granularity
+
+    sd, _ = mc_granularity(fm, -1.2, n_ap=20)
+    assert sd == pytest.approx(channel_granularity(fm, -1.2), rel=0.15)  # 400 apertures: ±3.5% sampling
+
+
+def test_cloud_aperture_limits():
+    assert cloud_aperture(1.0, 1000.0) == pytest.approx(1.0, abs=0.01)
+    assert cloud_aperture(10.0, 0.5) == pytest.approx(0.25 / (math.pi * 100), rel=0.05)
+
+
+def test_dye_spectrum_and_cloud_radius_change_the_render(lib):
+    st = lib.resolve(STOCK).model
+    base = _render(lib, (0.3, 0.1, 0.1), size=(64, 64)).data
+    red = next(lay for lay in st.layers if lay.id == "red")
+    shifted = red.dye.spectral_density.model_copy(update={"bands": [red.dye.spectral_density.bands[0].model_copy(update={"peak_nm": 560})]})
+    assert not np.allclose(base, _render(lib, (0.3, 0.1, 0.1), _edit(st, "red", spectral_density=shifted), size=(64, 64)).data, atol=0.02)
+    big = st
+    for lid in ("blue", "green", "red"):
+        big = _edit(big, lid, cloud_radius_um=60.0)
+    # 1000 µm pixels at this size: use the pixel statistics directly instead
+    v = [m.amount_variance(np.array([1.0]), np.array([0.01]), 25.0)[0][0] for m in (_film(lib).layers[0], _film(lib, big).layers[0])]
+    assert v[1] < 0.05 * v[0]
+
+
+def test_colour_halation_favours_the_bottom_layer(lib):
+    st = lib.resolve("generic-colour-neg-400-halation").model
+    fm = _film(lib, st)
+    rho = {m.id: m.pops[0].halation_ratio for m in fm.layers}
+    assert rho["red"] == pytest.approx(1.0, abs=0.02)
+    assert rho["red"] > rho["green"] > 10 * rho["blue"]
+    # a bright spot on black: the glow around it is red
+    lin = np.zeros((120, 120, 3), np.float32)
+    lin[56:64, 56:64] = 1.0
+    img = LinearImage(lin, np.zeros((120, 120), bool), "t", "none", False)
+    from filmsim.sim.optics import spread
+
+    px = 40.0
+    ph = pipeline.exposure(fm, img.data, 1.0)
+    out = spread(ph, st, px, None, pipeline.returning_exposure(fm, img.data, 1.0, ph))
+    glow = [o[0][60, 70] / neutral_phi(m, np.array([1.0]))[0][0] for m, o in zip(fm.layers, out, strict=True)]
+    assert glow[2] > glow[1] > glow[0] >= 0
+    # a uniform grey keeps its exposure
+    lin[:] = 0.18
+    ph = pipeline.exposure(fm, lin, 1.0)
+    out = spread(ph, st, px, None, pipeline.returning_exposure(fm, lin, 1.0, ph))
+    for a, b in zip(ph, out, strict=True):
+        assert np.allclose(a[0], b[0], rtol=2e-3)
+
+
+def test_yellow_filter_removal_changes_colours(lib):
+    a = _render(lib, (0.05, 0.08, 0.40)).data.mean(axis=(0, 1))
+    b = _render(lib, (0.05, 0.08, 0.40), lib.resolve("impossible-no-yellow-filter").model).data.mean(axis=(0, 1))
+    assert (a[2] - a[0]) > 1.2 * (b[2] - b[0])  # blue light also exposes green and red: less saturated

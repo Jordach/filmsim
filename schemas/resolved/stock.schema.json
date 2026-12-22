@@ -250,7 +250,7 @@
           "type": "string"
         },
         "spectral_density": {
-          "description": "Spectral density of the formed dye.",
+          "description": "Spectral density of the formed dye per unit amount: peak near 1, plus weaker bands for unwanted absorption. Not used by silver layers.",
           "discriminator": {
             "mapping": {
               "bands": "#/$defs/BandsCurve",
@@ -278,7 +278,6 @@
               "$ref": "#/$defs/NeutralCurve"
             }
           ],
-          "preview": false,
           "title": "Spectral Density"
         },
         "max_density": {
@@ -295,7 +294,7 @@
         },
         "grain_transmittance": {
           "default": 0.0,
-          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas).",
+          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas). Silver layers only.",
           "maximum": 0.95,
           "minimum": 0,
           "soft_max": 0.9,
@@ -306,10 +305,9 @@
         },
         "cloud_radius_um": {
           "default": 3.0,
-          "description": "Radius of the dye cloud around a developed grain.",
+          "description": "Radius of the dye cloud around a developed grain. Larger clouds overlap more pixels, so grain gets softer and coarser. Not used by silver layers.",
           "maximum": 100,
           "minimum": 0,
-          "preview": false,
           "soft_max": 15,
           "soft_min": 0,
           "step": 0.1,

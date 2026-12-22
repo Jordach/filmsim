@@ -48,8 +48,8 @@ def test_merge_populations_by_id(make_lib, colour_neg):
     r = lib.resolve("c")
     assert r.ok, [i.format() for i in r.issues]
     pops = layer(r, "blue")["grain"]["populations"]
-    assert [p["id"] for p in pops] == ["fast", "tiny"]
-    assert pops[0]["mean_diameter_um"] == 1.5 and pops[0]["log_sigma"] == 0.35
+    assert [p["id"] for p in pops] == ["fast", "medium", "tiny"]
+    assert pops[0]["mean_diameter_um"] == 1.5 and pops[0]["log_sigma"] == 0.5
 
 
 def test_merge_couplers_by_from_to(make_lib, colour_neg):

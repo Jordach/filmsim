@@ -38,7 +38,7 @@ def new_interlayer(lid: str) -> dict:
 NEW_LAYER = {"emulsion": new_emulsion, "filter": new_filter, "interlayer": new_interlayer}
 
 DEFAULT_SCAN = {
-    "invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": True,
+    "invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False,
     "channels": {c: {"black": 0.0, "white": 1.0, "gamma": 1.0} for c in "rgb"},
     "blur_px": 0.0, "sharpen": {"amount": 0.0, "radius_px": 1.0}, "output_colourspace": "sRGB",
 }

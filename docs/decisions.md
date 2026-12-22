@@ -410,6 +410,63 @@ open questions for the user.
 - This replaces the offer to "shadow" a built-in id. A shadowing file placed in
   the user folder by hand still loads, with its warning.
 
+## Phase 3 (colour negative): implementation decisions
+
+Started 2026-12-22. **Q** marks open questions for the user.
+
+- **Scope.** The physical renderer now also handles stocks that form dyes. Colour
+  reversal (a `colour_reversal` stock, or `reversal` development of a dye
+  stock), paper and print stay on the placeholder until Phase 4. B&W output is
+  unchanged (checked against Phase 2: differences below 1e-6).
+- **Dye amounts add** (`sim/dye.py`). The silver is bleached out, and each
+  developed grain leaves a dye cloud. Dye doesn't hide dye, so a layer's density
+  is the plain sum, without silver's opaque-grain overlap. `max_density` is the
+  dye amount at full development. A dye's spectral density is used as written:
+  peak near 1, plus weaker bands for unwanted absorption.
+- **Clouds** are hard-edged discs of area π·R² + the grain's own. This is where
+  the dye sits on the film, not a filter over pixels. Monte Carlo draws every
+  cloud. The analytic preview has the exact per-pixel variance but, under the
+  no-blur rule, never correlates neighbouring pixels. **At full resolution on
+  135 film (about 4.7 µm per pixel) a 6–8 µm cloud spans pixels, so analytic
+  grain looks finer and more pixel-like than Monte Carlo**; the badge says so.
+- **Approximation:** the pixel's mean dye amount goes through the exponential,
+  rather than averaging transmittance inside the pixel. It is small while many
+  clouds overlap, and grows for cloud radii near 0.
+- **Masking couplers** lose density in proportion to the dye formed:
+  `density · (1 − q / max_density)`.
+- **Scanner channels** average transmittance over Gaussian bands at 660, 545 and
+  450 nm, 30 nm wide. **Q:** plausible LED-like values, not a measured scanner.
+- **Inversion is per channel**, each through its own neutral curve. That removes
+  the mask, evens out the layers' contrasts and makes daylight greys neutral at
+  every exposure. The three channels are shown directly as sRGB, with no
+  colour matrix. **Q:** should the scanner get a colour matrix or profile?
+- **`auto_balance` is now off by default** and in `scan-neutral` (the brief had
+  it on). It is a grey-world correction: on real colour photos it turned snow
+  cyan and took the green out of a leaf. The per-channel inversion already
+  balances the film. It remains as an option for removing a cast from the light,
+  and it now moves the black points too, so shadows no longer go blue.
+- **Halation by layer.** Returning light has passed every filter once and passes
+  those below a layer again. Emulsions absorb as well: the existing 30% that
+  reaches the base is shared out by thickness. The red layer gets the most and
+  the blue layer, above the yellow filter, almost none. A single B&W layer is
+  unchanged. New preset: `generic-colour-neg-400-halation`. The green layer still gets
+  65% of red's share, so the glow is amber. **Q:** real film's is often redder,
+  which would need stronger emulsion absorption than the 30% constant gives.
+- **Not modelled (TODO):** how much light upper emulsion layers take from lower
+  ones in the direct exposure. The schema has no field for it. **Q:** add one?
+- **Calibration for colour** reports each scanner channel. Speed follows
+  ISO 5800: √2 / H, from the green and the slowest channel at D-min + 0.15.
+- **`generic-colour-neg-400` was re-fitted**: three tabular populations per layer,
+  straight curves with the couplers on. ISO 400, gradients 0.54 / 0.58 / 0.63
+  (R/G/B), granularity about 9. The brief's values were several stops too fast.
+  Magenta and cyan got weak secondary absorptions (0.15 at 440 nm; 0.12 at
+  535 nm and 0.08 at 440 nm); the brief's mask densities cancel the main ones.
+- **DIR couplers work across layers**, but at the brief's strengths the effect is
+  mild: a red object gains about 3% more cyan dye relative to grey. **Q:** raise
+  them for more saturation?
+- **Still flagged "no preview":** camera SSF and the other upsampling methods, and
+  everything under Print (Phase 4).
+
 ## Later (small items)
 
 - **More white-balance options** for the input: today `none` (daylight), `as_shot`

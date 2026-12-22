@@ -55,7 +55,7 @@ def test_couplers_and_populations_in_child(make_lib, colour_neg):
     pid = stock_ops.add_population(local, parent, lib.resolve("c").data, "red")
     stock_ops.remove_population(local, parent, "red", "slow")
     pops = [p["id"] for p in lib.resolve("c").data["layers"][3]["grain"]["populations"]]
-    assert pops == ["fast", pid]
+    assert pops == ["fast", "medium", pid]
     assert lib.resolve("c").ok
 
 

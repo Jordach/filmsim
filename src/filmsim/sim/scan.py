@@ -1,9 +1,9 @@
 """Scanner stage (§3.9): film transmittance → display image.
 
 The scanner measures transmittance per pixel, and the pixel is the aperture.
-B&W film is neutral, so all channels see the same density.  For colour
-(Phase 3), each channel will integrate the dye densities against the
-scanner's spectral response.
+B&W film is neutral, so all channels see the same density.  For colour film
+each channel has its own transmittance (``dye.channel_transmittance``) and
+its own reference curve.
 
 Inversion is done the way a lab scanner does it, using the stock's own
 characteristic curve, which the model knows exactly:
@@ -11,6 +11,9 @@ characteristic curve, which the model knows exactly:
 * ``D_ref(log H)`` is the large-area neutral curve of this stock and
   development.  It includes the base, fog, and the exhaustion that a uniform
   area would get.
+  Colour film has one per channel, and each channel is inverted with its
+  own: that removes the orange mask, evens out the layers' contrasts, and
+  makes daylight greys neutral at every exposure.
 * Mask removal: ``auto`` uses the modelled base + fog density (D-min).
   ``manual`` uses ``−log10(base_rgb)`` per channel.
 * **Invert** maps density back to scene exposure through the curve's average
@@ -24,7 +27,9 @@ characteristic curve, which the model knows exactly:
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
-* ``auto_balance`` equalises the channels' log-means.  It has no effect on
+* ``auto_balance`` equalises the channels' log-means ("grey world"), black
+  points included.  It corrects the light's colour, not the film's, and it
+  shifts scenes dominated by one colour, so it is off by default.  No effect on
   B&W, where all channels are equal.
 """
 
@@ -45,26 +50,26 @@ GRADIENT_SPAN = (-0.9, 0.6)  # logH range around metered mid-grey for γ̄
 @dataclass
 class ReferenceCurve:
     log_h: np.ndarray
-    density: np.ndarray  # total diffuse density incl. base
+    density: np.ndarray  # total diffuse density incl. base: N, or N×3 (scanner R, G, B)
     log_h_mid: float
 
-    @property
-    def d_min(self) -> float:
-        return float(self.density[0]) if self.gamma > 0 else float(self.density.min())
+    def _at(self, x: float) -> np.ndarray:
+        d = self.density.reshape(len(self.log_h), -1)
+        return np.array([np.interp(x, self.log_h, d[:, c]) for c in range(d.shape[1])])
 
     @property
-    def d_clear(self) -> float:
-        return float(self.density.min())
+    def d_clear(self) -> np.ndarray:
+        """Per channel (length 1 for B&W), as are ``d_mid`` and ``gamma``."""
+        return self.density.reshape(len(self.log_h), -1).min(axis=0)
 
     @property
-    def d_mid(self) -> float:
-        return float(np.interp(self.log_h_mid, self.log_h, self.density))
+    def d_mid(self) -> np.ndarray:
+        return self._at(self.log_h_mid)
 
     @property
-    def gamma(self) -> float:
+    def gamma(self) -> np.ndarray:
         a, b = self.log_h_mid + GRADIENT_SPAN[0], self.log_h_mid + GRADIENT_SPAN[1]
-        da, db = np.interp([a, b], self.log_h, self.density)
-        return float((db - da) / (b - a))
+        return (self._at(b) - self._at(a)) / (b - a)
 
 
 def display_shoulder(y: np.ndarray) -> np.ndarray:
@@ -80,26 +85,28 @@ def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hi
         t = np.repeat(t[..., None], 3, axis=-1)
     d = -np.log10(np.maximum(t, 1e-7))
     gamma = ref.gamma
-    is_negative = gamma > 0 if negative_hint is None else negative_hint
+    is_negative = bool(gamma.mean() > 0) if negative_hint is None else negative_hint
     invert = sc.invert == "always" or (sc.invert == "auto" and is_negative)
     note = ""
     if isinstance(sc.mask_removal, MaskManual):
         d_base = -np.log10(np.clip(np.asarray(sc.mask_removal.base_rgb, np.float32), 1e-4, 1.0))
-        d = d - (d_base - ref.d_clear)[None, None, :]
+        d = d - (d_base - ref.d_clear)
     if invert:
-        g = max(abs(gamma), 0.05)
-        if abs(gamma) < 0.05:
+        g = np.maximum(np.abs(gamma), 0.05)
+        if (np.abs(gamma) < 0.05).any():
             note = "stock curve is nearly flat; inversion uses γ = 0.05"
         # denser → brighter: a negative becomes positive, a positive becomes negative
         lg = (d - ref.d_mid) / g
+        shift = np.zeros(3)
         if sc.auto_balance:
             mean = lg.reshape(-1, 3).mean(axis=0)
-            lg = lg - (mean - mean.mean())[None, None, :]
+            shift = mean - mean.mean()
+            lg = lg - shift
         y = 0.18 * 10.0 ** np.clip(lg, -8, 8)
         # black point: clear film (base + fog, or the manual base) is black, mid-grey stays 0.18
-        y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g)
-        if y_black < 0.9 * 0.18:
-            y = 0.18 * (y - y_black) / (0.18 - y_black)
+        y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g - shift)
+        y_black = np.where(y_black < 0.9 * 0.18, y_black, 0.0)
+        y = 0.18 * (y - y_black) / (0.18 - y_black)
         lin = display_shoulder(y)
     else:
         lin = 10.0 ** -(d - ref.d_clear)

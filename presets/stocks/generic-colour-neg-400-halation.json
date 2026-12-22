@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "generic-colour-neg-400-halation",
+  "name": "Generic colour negative 400, halation and MTF",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. The parent stock without its antihalation layer and with light spread switched on. Highlights glow amber: light coming back from the base reaches the red layer first, then green, and the yellow filter keeps it out of the blue layer.",
+  "inherits": "generic-colour-neg-400",
+  "base": {
+    "antihalation": { "type": "none" }
+  },
+  "optics": { "halation": true, "mtf": true }
+}

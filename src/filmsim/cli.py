@@ -197,6 +197,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
             "avg_gradient": cal.avg_gradient, "log_h_speed": cal.log_h_speed,
             "rms_granularity_x1000": cal.rms_granularity * 1000,
             "rms_granularity_mc_x1000": None if cal.rms_granularity_mc is None else cal.rms_granularity_mc * 1000,
+            "channels": {
+                n: {"d_min": c.d_min, "d_max": c.d_max, "avg_gradient": c.avg_gradient, "log_h_speed": c.log_h_speed,
+                    "rms_granularity_x1000": c.rms_granularity * 1000,
+                    "rms_granularity_mc_x1000": None if c.rms_granularity_mc is None else c.rms_granularity_mc * 1000,
+                    "curve": c.table(args.step)}
+                for n, c in cal.channels.items()
+            },
             "clumps": cal.clumps, "curve": cal.table(args.step), "notes": cal.notes,
         }, indent=2))
         return 0
@@ -204,6 +211,21 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     def f(v, fmt):
         return format(v, fmt) if v is not None and math.isfinite(v) else "n/a"
 
+    if cal.channels:
+        print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D per scanner channel)")
+        print(f"  speed          ISO {f(cal.iso, '.0f')}   (√2 / H, green and slowest channel at D-min + 0.15)")
+        for n, c in cal.channels.items():
+            gran = f"{f(c.rms_granularity * 1000, '.1f')}"
+            if c.rms_granularity_mc is not None:
+                gran += f" (Monte Carlo {f(c.rms_granularity_mc * 1000, '.1f')})"
+            print(f"  {n}  D-min {f(c.d_min, '.3f')}  D-max {f(c.d_max, '.2f')}  gradient {f(c.avg_gradient, '.3f')}  "
+                  f"speed point {f(c.log_h_speed, '.2f')}  σD×1000 {gran}")
+        for n in cal.notes:
+            print(f"  note: {n}")
+        print("  log H     R       G       B")
+        for rows in zip(*(c.table(args.step) for c in cal.channels.values()), strict=True):
+            print(f"  {rows[0][0]:5.2f}  " + "  ".join(f"{d:6.3f}" for _, d in rows))
+        return 0
     print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D is total diffuse density)")
     print(f"  speed          ISO {f(cal.iso, '.0f')}   (0.8 / H at D-min + 0.1; log H {f(cal.log_h_speed, '.2f')})")
     print(f"  D-min / D-max  {f(cal.d_min, '.3f')} / {f(cal.d_max, '.2f')}")
@@ -224,6 +246,9 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # a piped Windows console may lack σ, √ and µ
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(prog="filmsim", description="Film emulsion simulator")
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="validate preset files (exit 1 on errors)")

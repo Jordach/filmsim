@@ -21,6 +21,7 @@ from ..settings import spectral_grid
 from . import colour, mc, upsample
 from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
+from .dye import channel_transmittance
 from .emulsion import LayerModel, build_layers, neutral_phi
 from .fit import fit_layer
 from .grain import LN10
@@ -38,6 +39,11 @@ class FilmModel:
     inhibition: list[InhibitionSource]
     notes: list[str] = field(default_factory=list)
     filter_density: float = 0.0
+    fixed_density: np.ndarray | None = None  # base + retained filters, on the spectral grid
+
+    @property
+    def is_colour(self) -> bool:
+        return any(m.is_dye for m in self.layers)
 
     @property
     def base_density(self) -> float:
@@ -85,10 +91,11 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     for m in layers:
         notes.extend(f"{m.id}: {n}" for n in m.notes)
     # The B&W scan is monochrome, so a coloured filter counts by its visual density.
-    # TODO(Phase 3): per channel, against the scanner's spectral response.
+    # Colour scans use its full spectrum (``fixed_density``).
     vis = colour.illuminant(grid) * colour.cmf(grid)[1]
     filter_density = -math.log10(max(float((kept * vis).sum() / vis.sum()), 1e-6))
-    fm = FilmModel(stock, dev, layers, inhib, notes, filter_density)
+    fixed = stock.base.base_density - np.log10(np.maximum(kept, 1e-6))
+    fm = FilmModel(stock, dev, layers, inhib, notes, filter_density, fixed)
     if len(_PREP_CACHE) > 16:
         _PREP_CACHE.clear()
     _PREP_CACHE[key] = fm
@@ -97,6 +104,28 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
 
 def exposure(fm: FilmModel, lin: np.ndarray, h_white: float) -> list[list[np.ndarray]]:
     """Per layer, per population: effective photons/µm² (H×W float32)."""
+    return _expose(fm, lin, h_white, lambda p: (p.weights, p.tail_blue, p.tail_red))
+
+
+def returning_exposure(
+    fm: FilmModel, lin: np.ndarray, h_white: float, direct: list[list[np.ndarray]],
+) -> list[list[tuple[np.ndarray, float]]]:
+    """As ``exposure``, for light coming back from the base (halation), with its ratio ρ for grey.
+
+    Reuses the direct field where the two spectra are the same (one layer, no filters).
+    """
+    def hal(p):
+        return p.hal_weights, p.hal_tail_blue, p.hal_tail_red
+
+    same = [[np.array_equal(p.hal_weights, p.weights) for p in m.pops] for m in fm.layers]
+    ret = None if all(all(x) for x in same) else _expose(fm, lin, h_white, hal)
+    return [
+        [(direct[i][j] if same[i][j] else ret[i][j], p.halation_ratio) for j, p in enumerate(m.pops)]
+        for i, m in enumerate(fm.layers)
+    ]
+
+
+def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[list[np.ndarray]]:
     tl = upsample.tails()
     r_blue = upsample.clamp_tail(lin, tl.b_blue.astype(np.float32)).astype(np.float32)
     r_red = upsample.clamp_tail(lin, tl.b_red.astype(np.float32)).astype(np.float32)
@@ -105,12 +134,11 @@ def exposure(fm: FilmModel, lin: np.ndarray, h_white: float) -> list[list[np.nda
     for m in fm.layers:
         layer = []
         for p in m.pops:
-            key = np.r_[p.weights, p.tail_blue, p.tail_red].tobytes()
-            if key in shared:
-                layer.append(shared[key])
-                continue
-            phi = lin @ p.weights.astype(np.float32) + np.float32(p.tail_blue) * r_blue + np.float32(p.tail_red) * r_red
-            shared[key] = np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32)
+            w, t_blue, t_red = weights(p)
+            key = np.r_[w, t_blue, t_red].tobytes()
+            if key not in shared:
+                phi = lin @ w.astype(np.float32) + np.float32(t_blue) * r_blue + np.float32(t_red) * r_red
+                shared[key] = np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32)
             layer.append(shared[key])
         out.append(layer)
     return out
@@ -166,6 +194,25 @@ def analytic_layer(
     return np.clip(t, 0.0, 1.0).astype(np.float32)
 
 
+def analytic_dye(
+    m: LayerModel, phis: list[np.ndarray], cover: np.ndarray, px_um: float,
+    origin_px: tuple[int, int], seed: int, stream: int,
+) -> np.ndarray:
+    """Analytic-preview dye amount per pixel: exact mean and variance, independent pixels."""
+    lam, lam2 = m.coverage(phis, cover)
+    h, w = lam.shape
+    if m.clump is not None and explicit_needed(m.clump.radius, px_um):
+        s = mc.clump_density(m.clump, h, w, px_um, (origin_px[0] * px_um, origin_px[1] * px_um), seed, stream)
+        q = lam * s / LN10
+        var = m.amount_variance(lam, lam2 * s, px_um * px_um)[0]
+    else:
+        q = lam.astype(np.float64) / LN10
+        var = sum(m.amount_variance(lam, lam2, px_um * px_um))
+    s2 = np.log1p(var / np.maximum(q * q, 1e-300))
+    z = normal_field(h, w, origin_px[0], origin_px[1], seed, stream)
+    return (q * np.exp(np.sqrt(s2) * z - 0.5 * s2)).astype(np.float32)
+
+
 def transmittance(
     fm: FilmModel,
     phis: list[list[np.ndarray]],
@@ -176,36 +223,62 @@ def transmittance(
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
 ) -> tuple[np.ndarray, dict]:
-    """Total film transmittance (base × all silver layers), H×W."""
+    """Total film transmittance: H×W for silver-only film, H×W×3 (scanner RGB) with dyes."""
     covers = covering(fm, phis, px_um)
     h, w = phis[0][0].shape if phis and phis[0] else (0, 0)
-    t = np.full((h, w), 10.0 ** -fm.base_density, np.float32)
+    t = np.full((h, w), 1.0 if fm.is_colour else 10.0 ** -fm.base_density, np.float32)
     info: dict = {}
+    amounts = []
     for li, (m, ph, cv) in enumerate(zip(fm.layers, phis, covers, strict=True)):
         if check is not None:
             check()
         if not m.pops:
+            if m.is_dye:
+                amounts.append(np.zeros((h, w), np.float32))
             continue
         if mode == "monte_carlo":
             origin_um = (origin_px[0] * px_um, origin_px[1] * px_um)
             tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, li, check, quality)
+        elif m.is_dye:
+            tl = analytic_dye(m, ph, cv, px_um, origin_px, seed, li)
         else:
             tl = analytic_layer(m, ph, cv, px_um, origin_px, seed, li)
-        t = t * tl
+        if m.is_dye:
+            amounts.append(tl)
+        else:
+            t = t * tl
+    if fm.is_colour:
+        t = t[..., None] * _dye_channels(fm, amounts)
     return t, info
 
 
+def _dye_channels(fm: FilmModel, amounts: list[np.ndarray]) -> np.ndarray:
+    return channel_transmittance(amounts, [m.spectra for m in fm.layers if m.is_dye], fm.fixed_density)
+
+
 def mean_density(fm: FilmModel, log_h: np.ndarray, uniform: bool = True) -> tuple[np.ndarray, list[np.ndarray]]:
-    """Large-area neutral density (incl. base) and per-layer densities vs log H."""
+    """Large-area neutral density (incl. base) and per-layer densities vs log H.
+
+    With dyes, the density is N×3 (scanner R, G, B) and a dye layer's own
+    density is its dye amount.
+    """
     h = 10.0 ** np.asarray(log_h, np.float64)
     phis = [neutral_phi(m, h) for m in fm.layers]
     covers = covering(fm, phis, 1.0, uniform=uniform)
     per = []
     for m, ph, cv in zip(fm.layers, phis, covers, strict=True):
         lam, _ = m.coverage(ph, cv)
-        per.append(m.lam_eff(lam) / LN10)
-    total = fm.base_density + (np.sum(per, axis=0) if per else np.zeros_like(h))
-    return total, per
+        per.append(np.broadcast_to(m.lam_eff(lam) / LN10, h.shape))
+    return layers_density(fm, per), per
+
+
+def layers_density(fm: FilmModel, per: list[np.ndarray]) -> np.ndarray:
+    """Total density from per-layer densities: N, or N×3 with dyes."""
+    if not fm.is_colour:
+        return fm.base_density + np.sum(per, axis=0)
+    silver = sum((d for m, d in zip(fm.layers, per, strict=True) if not m.is_dye), np.zeros(np.shape(per[0])))
+    t = _dye_channels(fm, [d for m, d in zip(fm.layers, per, strict=True) if m.is_dye])
+    return silver[..., None] - np.log10(np.maximum(t, 1e-12).astype(np.float64))
 
 
 def reference_curve(fm: FilmModel) -> ReferenceCurve:

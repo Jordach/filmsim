@@ -16,6 +16,8 @@ Per tile of output pixels:
    the grains covering each sub-sample.  Pixel transmittance is the mean of
    τ^count (τ = grain transmittance; 0 = opaque) over its sub-samples, which
    is an exact area average, not a blur.
+   Dye layers instead add up each grain's dye amount over its cloud (a disc
+   of area π·R² + c·silver), and a pixel is the mean amount (see ``dye.py``).
 4. Clumped grains (``grain.clumping``) are drawn around hashed clump centres,
    which ``render_clumps`` shares, so clumps sit at the same place in every
    mode.
@@ -36,6 +38,7 @@ from .grain import SIZE_TAIL_SIGMAS, develop_probability, lognormal_mu
 from .rng import key, normal, poisson, uniform
 
 MAX_SUBSAMPLES_PER_PX = 16384
+INV_LN10 = 1.0 / math.log(10.0)
 
 
 @njit(cache=True, inline="always")
@@ -54,6 +57,7 @@ def _bilinear(img, fy, fx):
     return a * (1 - ty) + b * ty
 
 
+CLOUD_SUB = 0.4  # finer sub-samples for dye clouds than for opaque grains
 CLUMP_STREAM = 900_000
 OFFSPRING_STREAM = 1_000_000
 OFFSPRING_STRIDE = 1 << 22  # RNG indices per clump (≤ 500k grains per population per clump)
@@ -65,9 +69,13 @@ def clump_cell(radius_um: float) -> float:
 
 
 @njit(cache=True, inline="always")
-def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
            px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw):
-    """Develop one grain and rasterise it, if developed, as an opaque disc."""
+    """Develop one grain and, if developed, rasterise its disc.
+
+    Silver (``cloud`` < 0) counts discs in ``buf``; dye adds each cloud's
+    density to ``amt``.
+    """
     d = math.exp(mu[p] + sg[p] * normal(k, base // 2 + 1))
     if d > dcap[p]:
         d = dcap[p]
@@ -87,6 +95,12 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thi
         return
     t = thick[p] if thick[p] > 0.0 else d  # thickness: shared (tabular) or own diameter (cubic)
     r = 0.5 * d * math.sqrt(c * t)  # developed disc: area c · (π/4)d² · thickness
+    dens = 0.0
+    if cloud >= 0.0:
+        grain2 = r * r
+        r2c = cloud * cloud + grain2
+        dens = grain2 / r2c * INV_LN10  # dye amount c·s/ln 10 over the cloud's area
+        r = math.sqrt(r2c)
     if gx + r < fx0 or gx - r > fx1 or gy + r < fy0 or gy - r > fy1:
         return
     r2 = r * r
@@ -101,15 +115,18 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thi
             continue
         for jx in range(jx0, jx1 + 1):
             dx = fx0 + (jx + 0.5) * sub - gx
-            if dx * dx + dy2 <= r2 and buf[jy, jx] < 255:
-                buf[jy, jx] += 1
+            if dx * dx + dy2 <= r2:
+                if cloud >= 0.0:
+                    amt[jy, jx] += dens
+                elif buf[jy, jx] < 255:
+                    buf[jy, jx] += 1
 
 
 @njit(cache=True, parallel=True)
 def _render_tiles(
     phi, cover, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
-    clumped, lp, crad, ccell, mu_off, tpow,
+    clumped, lp, crad, ccell, mu_off, tpow, cloud,
     tile_lo, tile_hi, out,
 ):
     P = phi.shape[0]
@@ -127,7 +144,9 @@ def _render_tiles(
             continue
         bh = th * ss
         bw = tw * ss
-        buf = np.zeros((bh, bw), np.uint8)
+        dye = cloud >= 0.0
+        buf = np.zeros((1, 1) if dye else (bh, bw), np.uint8)
+        amt = np.zeros((bh, bw) if dye else (1, 1), np.float32)
         fx0 = ox_um + px0 * px_um
         fy0 = oy_um + py0 * px_um
         fx1 = fx0 + tw * px_um
@@ -148,7 +167,7 @@ def _render_tiles(
                         base = 8 * (i + 1)
                         gx = (cx + uniform(k, base)) * cell_um
                         gy = (cy + uniform(k, base + 1)) * cell_um
-                        _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+                        _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         if clumped:
             # clumped grains: Poisson(μ_p) per clump, uniform over a disc of radius R
@@ -178,7 +197,7 @@ def _render_tiles(
                                 ang = 6.283185307179586 * uniform(kk, base + 1)
                                 gx = cxp + rr * math.cos(ang)
                                 gy = cyp + rr * math.sin(ang)
-                                _grain(buf, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+                                _grain(buf, amt, cloud, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                        px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         inv = 1.0 / (ss * ss)
         for yy in range(th):
@@ -187,7 +206,10 @@ def _render_tiles(
                 for a2 in range(ss):
                     row = yy * ss + a2
                     for b2 in range(ss):
-                        s += tpow[buf[row, xx * ss + b2]]  # τ^(grains covering)
+                        if dye:
+                            s += amt[row, xx * ss + b2]
+                        else:
+                            s += tpow[buf[row, xx * ss + b2]]  # τ^(grains covering)
                 out[py0 + yy, px0 + xx] = s * inv
 
 
@@ -216,10 +238,11 @@ def render_layer(
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
 ) -> tuple[np.ndarray, dict]:
-    """Monte Carlo transmittance of one layer.  Returns (T, info)."""
+    """Monte Carlo transmittance of a silver layer, or mean dye amount of a dye layer.  Returns (field, info)."""
+    dye = layer_model.is_dye
     pops = layer_model.pops
     h, w = cover.shape
-    out = np.ones((h, w), np.float32)
+    out = np.zeros((h, w), np.float32) if dye else np.ones((h, w), np.float32)
     if not pops:
         return out, {}
     phi = np.ascontiguousarray(np.stack([np.asarray(p, np.float32) for p in phis]))
@@ -247,6 +270,9 @@ def render_layer(
     thick_max = np.where(thick > 0, thick, dcap)
     rmax = float((0.5 * dcap * np.sqrt(max(cmax, 1e-6) * thick_max)).max())
     rmin = float(min(0.5 * p.mean_d * math.sqrt(max(cmed, 1e-6) * (p.thickness or p.mean_d)) for p in pops))
+    if dye:  # clouds are drawn at their own radius, finely enough to keep each one's dye amount
+        rmax = math.hypot(rmax, layer_model.cloud_radius)
+        rmin = math.hypot(rmin, layer_model.cloud_radius) * CLOUD_SUB
     ss, tile, sub = plan(px_um, rmin, w, h, quality)
     under = sub > 1.5 * rmin
     cell = max(1.0, 2.0 * rmax)
@@ -261,6 +287,7 @@ def render_layer(
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,
+            float(layer_model.cloud_radius) if dye else -1.0,
             lo, min(ntiles, lo + step), out,
         )
     return out, {"subsamples": ss, "sub_um": sub, "tile_px": tile, "cell_um": cell, "under_resolved": under}
@@ -340,6 +367,23 @@ def _clump_tiles(lam, f, m, lp, crad, ccell, seed, layer, px_um, ox_um, oy_um, s
                             sgv += gtab[i0] * (1.0 - fr) + gtab[i0 + 1] * fr
                 out_t[py0 + yy, px0 + xx] = st * inv
                 out_g[py0 + yy, px0 + xx] = sgv * inv
+
+
+def clump_density(cl, h: int, w: int, px_um: float, origin_um: tuple[float, float], seed: int, layer_index: int) -> np.ndarray:
+    """Per pixel: mean grain-density factor s_k from the clumps placed one by one.
+
+    ``_clump_tiles`` averages exp(−o·s_k·Λ); at a tiny o that gives s_k itself.
+    """
+    o = 1e-6
+    ss = min(32, max(1, math.ceil(px_um / (cl.radius_eff / 3.0))))
+    tile = max(1, min(64, 1024 // ss))
+    out_t = np.empty((h, w), np.float64)
+    out_g = np.empty((h, w), np.float64)
+    ntiles = ((h + tile - 1) // tile) * ((w + tile - 1) // tile)
+    _clump_tiles(np.ones((h, w), np.float64), cl.f, cl.m, cl.lp, cl.radius_eff, clump_cell(cl.radius), int(seed),
+                 int(layer_index), float(px_um), float(origin_um[0]), float(origin_um[1]), int(ss), int(tile),
+                 1.0, np.zeros(2), o, 0, ntiles, out_t, out_g)
+    return -np.log(out_t) / o
 
 
 def render_clumps(layer_model, lam: np.ndarray, px_um: float, origin_um: tuple[float, float],

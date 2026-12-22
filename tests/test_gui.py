@@ -85,7 +85,7 @@ def test_open_every_panel_and_render(win, qtbot):
         win.stock_panel.tabs.setCurrentIndex(i)
     qtbot.waitUntil(lambda: win.renderer.renders >= 1, timeout=15000)
     c = win.preview.canvas
-    assert c.after is not None and c.placeholder  # PLACEHOLDER badge drawn
+    assert c.after is not None and not c.placeholder and "SIMULATION" in c.note
     win.preview.split_btn.setChecked(True)
     win.preview.clip_btn.setChecked(True)
     c.set_zoom(1.0)
@@ -339,7 +339,7 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.input_panel.status.text(), timeout=15000)
     c = win.preview.canvas
     assert (c.after.width(), c.after.height()) == (38, 25)  # 300×200 TIFF at the default preview_scale 0.125
-    assert c.placeholder
+    assert not c.placeholder
     # a missing file falls back to the test chart with a message
     win.doc.set_session_value(("input", "path"), str(tmp_path / "missing.arw"), "Open image", merge=False)
     start = win.renderer.renders
@@ -540,7 +540,7 @@ def test_only_later_phases_are_marked_no_preview(win):
         if fe.kind != "paper_stock" and any(c.objectName() == "noPreview" for c in fe.children() if hasattr(c, "objectName")):
             if "print" not in fe.path:
                 marked.add(fe.path[-1])
-    assert marked == {"camera_spectral_sensitivity", "spectral_upsampling", "cloud_radius_um"}
+    assert marked == {"camera_spectral_sensitivity", "spectral_upsampling"}
     win.renderer.timer.stop()
     win.renderer.wait()
 

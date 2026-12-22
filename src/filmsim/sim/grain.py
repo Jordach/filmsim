@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 import numpy as np
-from numba import njit, vectorize
+from numba import njit, prange, vectorize
 
 LN10 = math.log(10.0)
 N_NODES = 121  # quadrature nodes over the log-normal size distribution
@@ -154,6 +154,9 @@ class PopulationModel:
     tail_blue: float = 0.0  # × clamped blue-tail reflectance (see upsample)
     tail_red: float = 0.0  # × clamped red-tail reflectance
     thickness: float = 0.0  # µm, shared by a tabular population; 0 = cubic (each grain as thick as wide)
+    hal_weights: np.ndarray | None = None  # as weights and tails, for light coming back from the base
+    hal_tail_blue: float = 0.0
+    hal_tail_red: float = 0.0
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
     silver: np.ndarray = field(init=False)
@@ -168,6 +171,13 @@ class PopulationModel:
     def neutral_weight(self) -> float:
         """Effective photons/µm² per lux·s for grey (flat reflectance)."""
         return float(self.weights.sum()) + self.tail_blue + self.tail_red
+
+    @property
+    def halation_ratio(self) -> float:
+        """Returning ÷ direct exposure for grey, before the base's own losses (1 for one layer)."""
+        if self.hal_weights is None or self.neutral_weight <= 0:
+            return 1.0
+        return (float(self.hal_weights.sum()) + self.hal_tail_blue + self.hal_tail_red) / self.neutral_weight
 
     @property
     def mean_area(self) -> float:
@@ -192,6 +202,22 @@ class PopulationModel:
         return m1, m2
 
 
+@njit(cache=True, parallel=True)
+def _lut_lookup(phi, lo, per_unit, m1, m2, o1, o2):
+    """Linear interpolation of two tables that are uniform in log10 φ."""
+    last = m1.shape[0] - 1
+    floor = 10.0**lo
+    for i in prange(phi.shape[0]):
+        x = (math.log10(max(float(phi[i]), floor)) - lo) * per_unit
+        if x >= last:
+            o1[i], o2[i] = m1[last], m2[last]
+            continue
+        j = int(max(x, 0.0))
+        f = max(x, 0.0) - j
+        o1[i] = m1[j] + (m1[j + 1] - m1[j]) * f
+        o2[i] = m2[j] + (m2[j + 1] - m2[j]) * f
+
+
 @dataclass
 class MomentLUT:
     """m1, m2 of a population tabulated over log10 φ, for fast per-pixel lookup."""
@@ -207,8 +233,11 @@ class MomentLUT:
         return cls(lp, m1, m2)
 
     def __call__(self, phi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        lp = np.log10(np.maximum(phi, 10.0 ** LUT_LOG_PHI[0]))
-        return np.interp(lp, self.log_phi, self.m1).astype(np.float32), np.interp(lp, self.log_phi, self.m2).astype(np.float32)
+        phi = np.asarray(phi)
+        flat = np.ascontiguousarray(phi, dtype=np.float64 if phi.dtype == np.float64 else np.float32).reshape(-1)
+        o1, o2 = np.empty(flat.size, np.float32), np.empty(flat.size, np.float32)
+        _lut_lookup(flat, LUT_LOG_PHI[0], (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0]), self.m1, self.m2, o1, o2)
+        return o1.reshape(phi.shape), o2.reshape(phi.shape)
 
 
 # --------------------------------------------------------------- variance

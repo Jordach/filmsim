@@ -194,18 +194,19 @@ class Dye(Base):
         ..., desc="What this layer forms on development."
     )
     spectral_density: SpectralCurve = F(
-        default_factory=BandsCurve, desc="Spectral density of the formed dye.", preview=False
+        default_factory=BandsCurve, desc="Spectral density of the formed dye per unit amount: peak near 1, plus weaker bands for unwanted absorption. Not used by silver layers."
     )
     max_density: float = F(2.4, unit="D", ge=0, le=6, soft=(0, 4), step=0.05, desc="Maximum density.")
     grain_transmittance: float = F(
         0.0, ge=0, le=0.95, soft=(0, 0.9), step=0.01,
         desc="Light one developed grain lets through (0 = opaque disc); developed silver is porous and "
              "filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each "
-             "grain adds the same density, and granularity drops only where grains overlap (dense areas).",
+             "grain adds the same density, and granularity drops only where grains overlap (dense areas). "
+             "Silver layers only.",
     )
     cloud_radius_um: float = F(
         3.0, unit="µm", ge=0, le=100, soft=(0, 15), step=0.1,
-        desc="Radius of the dye cloud around a developed grain.", preview=False,
+        desc="Radius of the dye cloud around a developed grain. Larger clouds overlap more pixels, so grain gets softer and coarser. Not used by silver layers.",
     )
     masking_coupler: MaskingCoupler | None = F(None, desc="Coloured masking coupler (orange mask).")
 
@@ -402,7 +403,7 @@ class Sharpen(Base):
 class Scan(Base):
     invert: Literal["auto", "always", "never"] = F("auto", desc="auto inverts negatives but not reversal stocks.")
     mask_removal: MaskRemoval = F(default_factory=MaskAuto)
-    auto_balance: bool = F(True, desc="Balance channels automatically (equal channel log-means; no effect on B&W).")
+    auto_balance: bool = F(False, desc="Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)

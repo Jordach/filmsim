@@ -589,8 +589,7 @@
             }
           ],
           "default": null,
-          "description": "Spectral density of the formed dye.",
-          "preview": false
+          "description": "Spectral density of the formed dye per unit amount: peak near 1, plus weaker bands for unwanted absorption. Not used by silver layers."
         },
         "max_density": {
           "anyOf": [
@@ -623,7 +622,7 @@
             }
           ],
           "default": null,
-          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas).",
+          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas). Silver layers only.",
           "soft_max": 0.9,
           "soft_min": 0,
           "step": 0.01,
@@ -641,8 +640,7 @@
             }
           ],
           "default": null,
-          "description": "Radius of the dye cloud around a developed grain.",
-          "preview": false,
+          "description": "Radius of the dye cloud around a developed grain. Larger clouds overlap more pixels, so grain gets softer and coarser. Not used by silver layers.",
           "soft_max": 15,
           "soft_min": 0,
           "step": 0.1,

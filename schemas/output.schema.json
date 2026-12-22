@@ -408,7 +408,7 @@
             }
           ],
           "default": null,
-          "description": "Balance channels automatically (equal channel log-means; no effect on B&W).",
+          "description": "Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.",
           "title": "Auto Balance"
         },
         "channels": {

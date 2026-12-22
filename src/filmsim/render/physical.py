@@ -1,12 +1,13 @@
-"""Physical renderer (Phase 2: B&W film, scanned).
+"""Physical renderer (B&W film and colour negative, scanned).
 
 Linear RAW → lens correction, denoise, contrast and gamma (``input_stage``) →
 spectral exposure per population → optional light spread (MTF, halation) → development
 (threshold, fog, covering power, adjacency/DIR inhibition, reversal) →
-Boolean-model grain (analytic preview or Monte Carlo) → silver transmittance →
-scanner (inversion via the stock's own curve) → display.
+grain (analytic preview or Monte Carlo) → silver transmittance, or dye clouds and
+masking couplers read by the scanner's channels → scanner (inversion via the
+stock's own curves) → display.
 
-Stocks the engine can't simulate yet (colour dyes, paper, print output) go to
+Stocks the engine can't simulate yet (colour reversal, paper, print output) go to
 the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 ``select_renderer``.
 """
@@ -21,13 +22,13 @@ from ..sim import upsample
 from ..sim.develop import exposure_scale
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
-from ..sim.pipeline import exposure, prepare, reference_curve, transmittance
+from ..sim.pipeline import exposure, prepare, reference_curve, returning_exposure, transmittance
 from ..sim.scan import scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
 
-ENGINE_LABEL = "SIMULATION · Phase 2 B&W"
+ENGINE_LABEL = "SIMULATION"
 
 
 def support(rs: ResolvedSession) -> tuple[bool, str]:
@@ -40,8 +41,8 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     if not ems:
         return False, "stock has no emulsion layer"
-    if any(lay.dye.forms != "silver" for lay in ems):
-        return False, "colour dyes are Phase 3"
+    if any(lay.dye.forms != "silver" for lay in ems) and (rs.development.reversal or stock.process_type == "colour_reversal"):
+        return False, "colour reversal is Phase 4"
     return True, ""
 
 
@@ -82,9 +83,15 @@ class PhysicalRenderer:
         notes.extend(fm.notes)
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(dev))
-        phis = spread(exposure(fm, lin, h_white), stock, px_um, cancel.check)
+        phis = exposure(fm, lin, h_white)
+        ret = returning_exposure(fm, lin, h_white, phis) if stock.optics.halation else None
+        phis = spread(phis, stock, px_um, cancel.check, ret)
         if stock.optics.halation:
-            notes.append(f"halation {halation_strength(stock):.1%}")
+            h = halation_strength(stock)
+            if fm.is_colour:
+                notes.append("halation " + ", ".join(f"{m.id} {h * m.pops[0].halation_ratio:.1%}" for m in fm.layers if m.pops))
+            else:
+                notes.append(f"halation {h:.1%}")
         if stock.optics.mtf:
             notes.append("layer MTF")
         if roi is not None and (stock.optics.halation or stock.optics.mtf):
@@ -95,6 +102,8 @@ class PhysicalRenderer:
         t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
             notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
+        elif mode != "monte_carlo" and any(m.is_dye and 2.0 * m.cloud > px_um for m in fm.layers):
+            notes.append("dye clouds are larger than a pixel: only Monte Carlo draws their shapes")
         cancel.check()
 
         ref = reference_curve(fm)
@@ -108,7 +117,7 @@ class PhysicalRenderer:
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"
         fmt = s.film.format
-        head = (f"{ENGINE_LABEL} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
+        head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
                 f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")
         return DisplayImage(
             data=img,

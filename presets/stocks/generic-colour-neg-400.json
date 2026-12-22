@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "generic-colour-neg-400",
   "name": "Generic colour negative 400",
-  "notes": "Illustrative starter values. Not calibrated to any real stock.",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to straight curves with the couplers on: with c41-standard the film measures about ISO 400, channel gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking couplers are set to cancel that. The targets are plausible, not measured.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",
@@ -34,19 +34,30 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.1,
-            "log_sigma": 0.35,
-            "per_um2": 2.5,
-            "quantum_efficiency": 0.4,
-            "hits_to_develop": 4
+            "mean_diameter_um": 1.2,
+            "log_sigma": 0.5,
+            "per_um2": 8.76,
+            "quantum_efficiency": 0.0463,
+            "hits_to_develop": 4,
+            "aspect_ratio": 10.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.6,
+            "log_sigma": 0.5,
+            "per_um2": 27.9,
+            "quantum_efficiency": 0.0145,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.55,
-            "log_sigma": 0.3,
-            "per_um2": 9.0,
-            "quantum_efficiency": 0.4,
-            "hits_to_develop": 4
+            "mean_diameter_um": 0.35,
+            "log_sigma": 0.5,
+            "per_um2": 63.8,
+            "quantum_efficiency": 0.00381,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
           }
         ]
       },
@@ -94,19 +105,30 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.3,
-            "log_sigma": 0.35,
-            "per_um2": 2.0,
-            "quantum_efficiency": 0.45,
-            "hits_to_develop": 4
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.5,
+            "per_um2": 8.24,
+            "quantum_efficiency": 0.085,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.5,
+            "per_um2": 23.5,
+            "quantum_efficiency": 0.0363,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.6,
-            "log_sigma": 0.3,
-            "per_um2": 8.0,
-            "quantum_efficiency": 0.45,
-            "hits_to_develop": 4
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.5,
+            "per_um2": 80.6,
+            "quantum_efficiency": 0.0084,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
           }
         ]
       },
@@ -116,7 +138,8 @@
         "spectral_density": {
           "model": "bands",
           "bands": [
-            { "peak_nm": 550, "fwhm_nm": 80, "gain": 1.0 }
+            { "peak_nm": 550, "fwhm_nm": 80, "gain": 1.0 },
+            { "peak_nm": 440, "fwhm_nm": 80, "gain": 0.15 }
           ]
         },
         "max_density": 2.4,
@@ -153,19 +176,30 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.2,
-            "log_sigma": 0.35,
-            "per_um2": 2.2,
-            "quantum_efficiency": 0.4,
-            "hits_to_develop": 4
+            "mean_diameter_um": 1.15,
+            "log_sigma": 0.5,
+            "per_um2": 8.13,
+            "quantum_efficiency": 0.0816,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.5,
+            "per_um2": 25.7,
+            "quantum_efficiency": 0.033,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.6,
-            "log_sigma": 0.3,
-            "per_um2": 8.5,
-            "quantum_efficiency": 0.4,
-            "hits_to_develop": 4
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.5,
+            "per_um2": 74.7,
+            "quantum_efficiency": 0.00763,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
           }
         ]
       },
@@ -175,7 +209,9 @@
         "spectral_density": {
           "model": "bands",
           "bands": [
-            { "peak_nm": 680, "fwhm_nm": 110, "gain": 1.0 }
+            { "peak_nm": 680, "fwhm_nm": 110, "gain": 1.0 },
+            { "peak_nm": 535, "fwhm_nm": 80, "gain": 0.12 },
+            { "peak_nm": 440, "fwhm_nm": 70, "gain": 0.08 }
           ]
         },
         "max_density": 2.4,

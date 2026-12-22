@@ -19,9 +19,13 @@ is
   ``8 / box_iso`` lux·s, about one decade above the ISO speed point
   ``0.8 / iso``.  The session exposure offset and push/pull scale that.
 
-TODO(physics, Phase 3): emulsion layers above also absorb light (their own
-sensitivity).  Phase 2 only multiplies filter transmittances, as the Phase 1
-spectral overview does.
+* ``hal_*``: the same for light coming back from the base (halation).  It has
+  passed every filter on the way down and passes those below the layer again,
+  plus the emulsion layers below it (see ``optics.return_share``).
+
+TODO(physics): emulsion layers above also absorb light (their own
+sensitivity).  Only filter transmittances are multiplied here, as the spectral
+overview does; how much each layer absorbs is not in the schema.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from ..settings import SpectralGrid, spectral_grid
 from . import colour, upsample
 from .clump import ClumpModel
 from .develop import LayerDevelopment, layer_development
+from .dye import DyeSpectra, cloud_aperture
 from .grain import (
     LN10,
     MomentLUT,
@@ -48,6 +53,7 @@ from .grain import (
     covariance_integral,
     pixel_variance,
 )
+from .optics import return_share
 
 MID_GREY = 0.18
 MID_GREY_H_ISO = 8.0  # lux·s × iso at metered mid-grey
@@ -89,10 +95,18 @@ class LayerModel:
     notes: list[str] = field(default_factory=list)
     clump: ClumpModel | None = None
     opacity: float = 1.0  # 1 − grain transmittance
+    spectra: DyeSpectra | None = None  # dye layers; None = silver
+    cloud_radius: float = 0.0  # µm, from the preset
+    cloud: float = 0.0  # µm, cloud radius including the developed grain
+
+    @property
+    def is_dye(self) -> bool:
+        return self.spectra is not None
 
     def build_luts(self) -> None:
         self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
-        self._build_kappa()
+        if not self.is_dye:
+            self._build_kappa()
 
     def _build_kappa(self) -> None:
         """κ(Λ) along the neutral axis: exact covariance integral / a_eff·F(Λ)."""
@@ -135,7 +149,12 @@ class LayerModel:
         return np.exp(-2.0 * o * x) * boolean_f(o * o * x) * self._kappa(x)
 
     def lam_eff(self, lam: np.ndarray) -> np.ndarray:
-        """−ln E[T] over a large area: opacity × coverage, lowered by clumping."""
+        """−ln E[T] over a large area: opacity × coverage, lowered by clumping.
+
+        Dye amounts simply add, whatever the clumping.
+        """
+        if self.is_dye:
+            return np.asarray(lam, np.float64)
         ol = self.opacity * np.asarray(lam, np.float64)
         return self.clump.lam_eff(ol) if self.clump is not None else ol
 
@@ -155,6 +174,17 @@ class LayerModel:
         grain, clump = self.variance_parts(lam, lam2, area_px)
         et = self.mean_t(np.asarray(lam, np.float64))
         return np.minimum(grain + clump, et * (1.0 - et))
+
+    def amount_variance(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
+        """(grain, clump) variance of the mean dye amount over a square aperture."""
+        side = math.sqrt(max(area_px, 1e-12))
+        lam64 = np.asarray(lam, np.float64)
+        grain = np.asarray(lam2, np.float64) * cloud_aperture(self.cloud, side) / max(area_px, 1e-12)
+        clump = np.zeros_like(lam64)
+        if self.clump is not None:
+            cl = self.clump
+            clump = (cl.f * lam64) ** 2 / (cl.lp * area_px) * cloud_aperture(cl.radius_eff, side)
+        return grain / LN10**2, clump / LN10**2
 
     def variance_parts(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
         """(grain-level, clump-level) variance over a square aperture of ``area_px`` µm²."""
@@ -188,12 +218,17 @@ class LayerModel:
 
 def covering_factor(
     max_density: float, pops: list[PopulationModel], clump: ClumpModel | None = None, opacity: float = 1.0,
+    dye: bool = False,
 ) -> tuple[float, str]:
     """c0 such that every grain developed (P = 1) gives ``max_density``.
+
+    Dye amounts add up, so ``dye`` ignores opacity and clumping.
 
     Solved in opacity × coverage (what sets density), then divided by the
     opacity: semi-transparent silver must cover more area.
     """
+    if dye:
+        clump, opacity = None, 1.0
     cap = sum(p.per_um2 * p.mean_silver for p in pops) * max(opacity, 1e-6)
     if cap <= 0:
         return 0.0, "layer has no grains"
@@ -219,8 +254,24 @@ def developed_radius(pops: list[PopulationModel], covering: float) -> float:
     return num / den if den > 0 else 0.0
 
 
+def is_dye(lay: EmulsionLayer) -> bool:
+    return lay.dye.forms != "silver"
+
+
 def layer_opacity(lay: EmulsionLayer) -> float:
-    return 1.0 - float(lay.dye.grain_transmittance)
+    return 1.0 if is_dye(lay) else 1.0 - float(lay.dye.grain_transmittance)
+
+
+def dye_spectra(lay: EmulsionLayer, grid: SpectralGrid, roots: Sequence[Path]) -> DyeSpectra | None:
+    if not is_dye(lay):
+        return None
+
+    def curve(c) -> np.ndarray:
+        return np.maximum(spectral.evaluate(c.model_dump(by_alias=True), grid, roots), 0.0)
+
+    mc = lay.dye.masking_coupler
+    mask = curve(mc.spectral_density) * mc.density if mc is not None else np.zeros(grid.count)
+    return DyeSpectra(curve(lay.dye.spectral_density), mask, lay.dye.max_density)
 
 
 def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: float | None = None) -> ClumpModel | None:
@@ -230,8 +281,12 @@ def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: fl
     model = ClumpModel.from_schema(cl, total)
     if model is None:
         return None
-    c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model, layer_opacity(lay))
-    return ClumpModel.from_schema(cl, total, developed_radius(pops, c0))
+    c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model, layer_opacity(lay),
+                            is_dye(lay))
+    r = developed_radius(pops, c0)
+    if is_dye(lay):
+        r = math.hypot(r, lay.dye.cloud_radius_um)
+    return ClumpModel.from_schema(cl, total, r)
 
 
 TABULAR_DEFAULT_ASPECT = 8.0
@@ -256,7 +311,9 @@ def population_models(
     roots: Sequence[Path],
     ld: LayerDevelopment,
     populations=None,
+    filt_return: np.ndarray | None = None,
 ) -> list[PopulationModel]:
+    """``filt_return``: transmittance for light coming back from the base (None = as ``filt_above``)."""
     layer_sens = spectral.sensitivity(layer.sensitivity.model_dump(by_alias=True), grid, roots)
     out = []
     for p in populations if populations is not None else layer.grain.populations:
@@ -265,6 +322,7 @@ def population_models(
         else:
             s = layer_sens
         w, t_blue, t_red = exposure_weights(s * filt_above, grid)
+        hal = (w, t_blue, t_red) if filt_return is None else exposure_weights(s * filt_return, grid)
         out.append(
             PopulationModel(
                 id=p.id,
@@ -278,8 +336,33 @@ def population_models(
                 weights=w,
                 tail_blue=t_blue,
                 tail_red=t_red,
+                hal_weights=hal[0],
+                hal_tail_blue=hal[1],
+                hal_tail_red=hal[2],
             )
         )
+    return out
+
+
+def return_transmittance(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) -> dict[str, np.ndarray]:
+    """Per emulsion layer: what the layers do to light coming back from the base.
+
+    All filters on the way down, then the filters and emulsions below the
+    layer on the way up.  1 for a single layer without filters.
+    """
+    filt = {
+        lay.id: np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
+        for lay in stock.layers if lay.role == "filter"
+    }
+    down = np.prod(list(filt.values()), axis=0) if filt else np.ones(grid.count)
+    share = return_share(stock)
+    out: dict[str, np.ndarray] = {}
+    up = np.ones(grid.count)
+    for lay in reversed(stock.layers):
+        if lay.role == "filter":
+            up = up * filt[lay.id]
+        elif lay.role == "emulsion":
+            out[lay.id] = down * up * share[lay.id]
     return out
 
 
@@ -301,6 +384,7 @@ def build_layers(
     """
     grid = grid or spectral_grid()
     above = np.ones(grid.count)
+    returning = return_transmittance(stock, grid, roots)
     out = []
     for lay in stock.layers:
         if lay.role == "filter":
@@ -314,9 +398,12 @@ def build_layers(
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
         std_pops = population_models(lay, above, grid, roots, std, pops_src)
         clump = clump_model(lay, std_pops)
-        c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay))
+        c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
         c0 *= math.exp((self_inhibition or {}).get(lay.id, 0.0))
-        pops = population_models(lay, above, grid, roots, ld, pops_src)
+        pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id])
+        spectra = dye_spectra(lay, grid, roots)
+        if spectra is not None and not spectra.dye.any():
+            note = note or "the dye has no spectral density, so it is invisible"
         m = LayerModel(
             id=lay.id,
             label=lay.label,
@@ -329,7 +416,11 @@ def build_layers(
             notes=[note] if note else [],
             clump=clump,
             opacity=layer_opacity(lay),
+            spectra=spectra,
         )
+        if spectra is not None:
+            m.cloud_radius = lay.dye.cloud_radius_um
+            m.cloud = math.hypot(lay.dye.cloud_radius_um, developed_radius(pops, m.covering))
         m.build_luts()
         out.append(m)
     return out

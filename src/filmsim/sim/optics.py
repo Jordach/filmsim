@@ -24,12 +24,19 @@ which makes the classic ring at about 1.8 × the base thickness.  Below it,
 
 **Explicit** is a Gaussian of σ = ``spread_um`` and total ``strength``.
 
-The spread is normalised, ``(φ + h · K∗φ) / (1 + h)``: a uniform area keeps
-its exposure, because box speed is measured on film that has its halation.
+**Which layers it reaches.**  The returning light has passed every filter once
+and passes the filters below a layer again, so a yellow filter keeps halation
+out of the blue layer above it.  Emulsion layers absorb too: together they let
+``EMULSION_TRANSMITTANCE`` through, shared out by thickness, so the bottom
+(usually red) layer catches the most.  ``φ_r`` is that returning exposure; for
+a single layer without filters it equals the direct exposure φ.
+
+The spread is normalised, ``(φ + h · K∗φ_r) / (1 + h·ρ)`` with ρ = φ_r/φ for
+grey: a uniform grey area keeps its exposure, because box speed is measured on
+film that has its halation.
 
 TODO(physics): SCATTER and EMULSION_TRANSMITTANCE are plausible constants,
-not measurements.  Returning light passes all layers alike here; in colour
-film the bottom layer catches it first (Phase 3).
+not measurements.  Emulsion absorption is taken as equal at all wavelengths.
 """
 
 from __future__ import annotations
@@ -77,8 +84,19 @@ def halation_strength(stock: Stock) -> float:
     return hal.strength if hal.mode == "explicit" else float(halation_rays(stock)[1].sum())
 
 
-def halation_transfer(stock: Stock, f: np.ndarray) -> np.ndarray:
-    """(1 + h·K̂(f)) / (1 + h) at spatial frequencies f (cycles/µm)."""
+def return_share(stock: Stock) -> dict[str, float]:
+    """Share of the returning light left after the emulsion layers below each layer."""
+    ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
+    total = sum(lay.thickness_um for lay in ems)
+    out, below = {}, 0.0
+    for lay in reversed(ems):
+        out[lay.id] = EMULSION_TRANSMITTANCE ** (below / total) if total > 0 else 1.0
+        below += lay.thickness_um
+    return out
+
+
+def halation_kernel(stock: Stock, f: np.ndarray) -> tuple[np.ndarray, float]:
+    """(h·K̂(f), h): the returning light's transfer and total, at spatial frequencies f (cycles/µm)."""
     hal = stock.base.halation
     if hal.mode == "explicit":
         h = hal.strength
@@ -87,6 +105,12 @@ def halation_transfer(stock: Stock, f: np.ndarray) -> np.ndarray:
         r, w = halation_rays(stock)
         h = float(w.sum())
         back = np.concatenate([j0(2 * math.pi * c[:, None] * r[None, :]) @ w for c in np.array_split(f, max(1, f.size // 1000))])
+    return back, h
+
+
+def halation_transfer(stock: Stock, f: np.ndarray) -> np.ndarray:
+    """(1 + h·K̂(f)) / (1 + h): direct and returning light together, for a single layer."""
+    back, h = halation_kernel(stock, f)
     return (1.0 + back) / (1.0 + h)
 
 
@@ -139,10 +163,16 @@ def _fast_size(n: int) -> int:
         n += 1
 
 
-def spread(phis: list[list[np.ndarray]], stock: Stock, px_um: float, check=None) -> list[list[np.ndarray]]:
+def spread(
+    phis: list[list[np.ndarray]], stock: Stock, px_um: float, check=None,
+    returning: list[list[tuple[np.ndarray, float]]] | None = None,
+) -> list[list[np.ndarray]]:
     """Apply the enabled light spread to every population's photon density.
 
     ``phis`` is per emulsion layer, top to bottom, as from ``pipeline.exposure``.
+    ``returning`` holds, per population, the exposure from light coming back
+    from the base and its ratio ρ for grey (``pipeline.returning_exposure``).
+    Without it, the returning light exposes every layer like the direct light.
     """
     opt = stock.optics
     if not (opt.mtf or opt.halation) or not phis or not phis[0]:
@@ -157,21 +187,33 @@ def spread(phis: list[list[np.ndarray]], stock: Stock, px_um: float, check=None)
     # dense at low frequencies, where the halation transfer has structure
     knee = min(f_max, 0.1)
     grid = np.r_[np.linspace(0.0, knee, 4000), np.linspace(knee, f_max, 1001)[1:]] if f_max > knee else np.linspace(0.0, f_max, 4000)
-    hal = halation_transfer(stock, grid) if opt.halation else np.ones_like(grid)
+    back, strength = halation_kernel(stock, grid) if opt.halation else (np.zeros_like(grid), 0.0)
+
+    def fft(ph: np.ndarray) -> np.ndarray:
+        return np.fft.rfft2(np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric"))
+
+    def on_f(t: np.ndarray) -> np.ndarray:
+        return np.interp(f, grid, t).astype(np.float32)
+
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     out = []
-    for lay, layer_phis in zip(ems, phis, strict=True):
-        t = hal * mtf(stock, lay, grid) if opt.mtf else hal
-        tf = np.interp(f, grid, t).astype(np.float32)
-        done: dict[int, np.ndarray] = {}  # populations sharing one exposure
+    for li, (lay, layer_phis) in enumerate(zip(ems, phis, strict=True)):
+        m = mtf(stock, lay, grid) if opt.mtf else np.ones_like(grid)
+        done: dict[tuple[int, int], np.ndarray] = {}  # populations sharing one exposure
         res = []
-        for ph in layer_phis:
-            if id(ph) not in done:
+        for pi, ph in enumerate(layer_phis):
+            ret, rho = returning[li][pi] if returning is not None else (ph, 1.0)
+            k = (id(ph), id(ret))
+            if k not in done:
                 if check is not None:
                     check()
-                p = np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric")
-                s = np.fft.irfft2(np.fft.rfft2(p) * tf, s=(nh, nw))
-                done[id(ph)] = np.maximum(s[pad : pad + h, pad : pad + w], 0.0).astype(np.float32)
-            res.append(done[id(ph)])
+                norm = 1.0 + strength * rho
+                if ret is ph or strength <= 0.0:
+                    spec = fft(ph) * on_f((1.0 + back) / norm * m)
+                else:
+                    spec = fft(ph) * on_f(m / norm) + fft(ret) * on_f(back * m / norm)
+                s = np.fft.irfft2(spec, s=(nh, nw))
+                done[k] = np.maximum(s[pad : pad + h, pad : pad + w], 0.0).astype(np.float32)
+            res.append(done[k])
         out.append(res)
     return out
