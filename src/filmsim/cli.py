@@ -133,10 +133,11 @@ def _print_issues(issues) -> bool:
 def cmd_render(args: argparse.Namespace) -> int:
     import numpy as np
 
-    from .io.raw import load_image, needs_full_size, synthetic_test_image
+    from .io.raw import chart_source, load_image, needs_full_size
     from .presets.session import resolve_session
     from .render.interface import CancelToken, Rect
     from .render.physical import select_renderer
+    from .sim.white_balance import WhiteBalance
 
     lib, sid, spath = _lib_and_id(args.session)
     sres = resolve_session(lib, sid)
@@ -159,11 +160,10 @@ def cmd_render(args: argparse.Namespace) -> int:
             p = spath.parent / p
     scale = args.scale if args.scale is not None else rs.session.render.preview_scale
     if path:
-        img = load_image(p, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None,
-                         half_size=not needs_full_size(scale), highlights=inp.highlights.reconstruction,
+        img = load_image(p, WhiteBalance.of(inp), half_size=not needs_full_size(scale), highlights=inp.highlights.reconstruction,
                          with_reference=bool(args.before))
     else:
-        img = synthetic_test_image()
+        img = chart_source().develop(WhiteBalance.of(inp), inp.highlights.reconstruction)
     roi = Rect(*[int(v) for v in args.roi.split(",")]) if args.roi else None
     renderer, why = select_renderer(rs, lib.curve_roots)
     out = renderer.render(rs, img, roi, scale, CancelToken())

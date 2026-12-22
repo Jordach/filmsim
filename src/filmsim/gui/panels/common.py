@@ -11,7 +11,7 @@ from ...presets.paths import IdPath
 from ..document import Document
 
 REFRESHABLE = ("FieldEditor", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
-               "SpectralOverview", "RefCombo")
+               "SpectralOverview", "RefCombo", "WhiteBalanceEditor")
 
 
 def refresh_tree(root: QWidget) -> None:

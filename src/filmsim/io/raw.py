@@ -4,6 +4,10 @@ RAWs decode at half size (LibRaw bins 2×2 photosites: fast, and no demosaic
 artefacts) when the render needs no more than half the sensor's resolution,
 and at full size (demosaiced) otherwise.  X-Trans is always demosaiced, in
 three passes, and averaged 2×2 for half size (see ``_decode``).  ``LinearImage.scale`` records which.
+
+Decoding is slow and doesn't depend on the settings, so it is separate from
+them: ``open_source`` decodes, and ``Source.develop`` applies the white-balance
+filter and the highlight reconstruction to a decode it keeps.
 """
 
 from __future__ import annotations
@@ -12,8 +16,10 @@ import math
 from pathlib import Path
 
 import numpy as np
+from numba import njit, prange
 
 from ..render.interface import LinearImage
+from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
 from .raf import lens_distortion
 
 RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
@@ -24,7 +30,14 @@ RASTER_EXTS = {".tif", ".tiff", ".png", ".jpg", ".jpeg"}
 SRGB_TO_XYZ = np.array([[0.412453, 0.357580, 0.180423], [0.212671, 0.715160, 0.072169], [0.019334, 0.119193, 0.950227]])
 
 
+PICK_RADIUS = 0.003  # half the size of the picked spot, in long edges
+
+
 class ImageLoadError(Exception):
+    pass
+
+
+class PickError(Exception):
     pass
 
 
@@ -47,7 +60,7 @@ def needs_full_size(scale: float) -> bool:
 
 def load_image(
     path: str | Path,
-    white_balance: str = "none",
+    white_balance: str | WhiteBalance = "none",
     custom_wb: tuple[float, float, float] | None = None,
     half_size: bool = True,
     highlights: str = "none",
@@ -59,15 +72,72 @@ def load_image(
     the white balance or the highlights differ from it; for RAWs that is a
     second decode.
     """
+    wb = white_balance if isinstance(white_balance, WhiteBalance) else WhiteBalance(white_balance, custom_wb)
+    return open_source(path, half_size).develop(wb, highlights, with_reference)
+
+
+def open_source(path: str | Path, half_size: bool = True) -> Source:
     p = Path(path)
     if not p.is_file():
         raise ImageLoadError(f"file not found: {p}")
     ext = p.suffix.lower()
     if ext in RAW_EXTS:
-        return _load_raw(p, white_balance, custom_wb, half_size, highlights, with_reference)
+        return RawSource(p, half_size)
     if ext in RASTER_EXTS:
-        return _load_raster(p, white_balance, custom_wb, highlights)
+        return _open_raster(p)
     raise ImageLoadError(f"unsupported file type {ext!r}")
+
+
+class Source:
+    """An image as decoded, before any setting: linear sRGB, or camera RGB for RAWs."""
+
+    is_raw = False
+    lens_profile: tuple[np.ndarray, np.ndarray] | None = None
+    from_xyz = np.linalg.inv(SRGB_TO_XYZ)  # XYZ → the channels the filter acts on
+
+    def __init__(self, name: str, data: np.ndarray, clipped: np.ndarray, clips: bool = True):
+        self.name, self.data, self.clipped, self.clips = name, data, clipped, clips
+
+    def gains(self, wb: WhiteBalance) -> np.ndarray:
+        """The filter, relative to daylight."""
+        if wb.mode == "custom" and wb.custom:
+            g = np.asarray(wb.custom, float)
+        elif wb.mode == "temperature" and (wb.temperature_k, wb.tint) != (NEUTRAL_K, 0.0):
+            g = light_gains(wb.temperature_k, wb.tint, self.from_xyz)
+        else:
+            g = np.ones(3)
+        return g * wb.trim
+
+    def unfiltered(self) -> np.ndarray:
+        """Linear channels in daylight balance, with nothing clipped away."""
+        return self.data
+
+    def neutral_at(self, x: float, y: float) -> tuple[float, float, float]:
+        """Filter that makes the spot around (x, y), as fractions of the frame, neutral."""
+        a = self.unfiltered()
+        h, w = a.shape[:2]
+        r = max(1, round(max(h, w) * PICK_RADIUS))
+        cx, cy = min(max(int(x * w), 0), w - 1), min(max(int(y * h), 0), h - 1)
+        box = np.s_[max(cy - r, 0) : cy + r + 1, max(cx - r, 0) : cx + r + 1]
+        ok = ~self.clipped[box]
+        if ok.mean() < 0.5:
+            raise PickError("That spot is clipped in the camera, so its colour is lost. Pick a darker one.")
+        rgb = a[box][ok].astype(float).mean(axis=0)
+        if rgb.min() < 1e-4:
+            raise PickError("That spot is too dark to measure its colour. Pick a brighter one.")
+        return neutral_gains(rgb)
+
+    def develop(self, wb: WhiteBalance = WhiteBalance(), highlights: str = "none", with_reference: bool = True) -> LinearImage:
+        data = self.data
+        if highlights != "none" and self.clips:
+            from ..sim.highlights import reconstruct
+
+            data = reconstruct(data, (1.0, 1.0, 1.0), highlights)
+        g = self.gains(wb)
+        if (g != 1.0).any():
+            data = data * g.astype(np.float32)
+        return LinearImage(data, self.clipped, self.name, wb.mode, False,
+                           reference=None if data is self.data else self.data, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz)
 
 
 def _camera_to_srgb(raw) -> np.ndarray:
@@ -78,22 +148,6 @@ def _camera_to_srgb(raw) -> np.ndarray:
     return np.linalg.inv(m / m.sum(axis=1, keepdims=True))
 
 
-def _reconstructed(raw, wb: list[float], mode: str, half_size: bool) -> np.ndarray:
-    """Decode without clipping in camera RGB, rebuild highlights, convert to sRGB."""
-    import rawpy
-
-    from ..sim.highlights import reconstruct
-
-    mult = np.asarray(wb[:3], float)
-    cam = _decode(raw, half_size, user_wb=wb, output_color=rawpy.ColorSpace.raw,
-                  highlight_mode=rawpy.HighlightMode.Ignore)
-    # Ignore scales by the largest multiplier, so nothing overflows; the
-    # default decode scales by the smallest.  Undo that.
-    cam *= np.float32(max(wb) / min(wb) / 65535.0)
-    cam = reconstruct(cam, mult / min(wb), mode)
-    return np.maximum(cam @ _camera_to_srgb(raw).astype(np.float32).T, 0.0)
-
-
 def _lens_info(raw) -> tuple[float | None, str]:
     """(focal length in mm, lens name) recorded in the file; older rawpy versions don't expose them."""
     focal = float(getattr(getattr(raw, "other", None), "focal_length", 0.0) or 0.0)
@@ -101,53 +155,131 @@ def _lens_info(raw) -> tuple[float | None, str]:
     return (round(focal, 1) if math.isfinite(focal) and focal > 0 else None), name
 
 
-def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: str = "none",
-              with_reference: bool = True) -> LinearImage:
-    import rawpy
+class RawSource(Source):
+    """A RAW file.  Its two decodes are made when first needed, then kept.
 
-    try:
-        with rawpy.imread(str(p)) as raw:
-            kwargs: dict = {"output_color": rawpy.ColorSpace.sRGB}
-            flip = int(raw.sizes.flip)
-            focal, lens_name = _lens_info(raw)
-            # before decoding: a half-size decode halves the "visible" view's
-            # size, which would leave only the sensor's top-left quarter
-            vis = raw.raw_image_visible
-            white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
-            clip_full = vis >= 0.98 * white
-            daylight = _daylight_wb(raw)
-            if wb == "as_shot":
-                kwargs["user_wb"] = _as_shot_wb(raw)
-            elif wb == "custom" and custom_wb:
-                # a conversion filter on the lens: relative to daylight, as for TIFF/PNG
-                r, g, b = custom_wb
-                d = daylight
-                kwargs["user_wb"] = [d[0] * float(r), d[1] * float(g), d[2] * float(b), d[3] * float(g)]
-            else:
-                # none: the film sees scene light.  LibRaw's camera → sRGB matrix
-                # expects white-balanced input, so use the camera's *daylight*
-                # multipliers: a daylight-lit grey stays neutral, and tungsten
-                # light stays orange, as on daylight film.  Unit multipliers
-                # would leave the camera's native (green) cast in the image.
-                kwargs["user_wb"] = daylight
-            plain = kwargs["user_wb"] == daylight
-            reference = None
-            if highlights == "none":
-                data = _decode(raw, half_size, **kwargs) / 65535.0
-            else:
-                data = _reconstructed(raw, kwargs["user_wb"], highlights, half_size)
-                plain = False
-            if with_reference and not plain:
-                reference = _decode(raw, half_size, **{**kwargs, "user_wb": daylight}) / 65535.0
-    except ImageLoadError:
-        raise
-    except Exception as e:  # rawpy raises several LibRaw error types
-        raise ImageLoadError(f"cannot decode RAW {p.name}: {e}") from e
-    h, w = data.shape[:2]
-    clip = _clip_mask(clip_full, flip, h, w)
-    # half_size output is ceil(sensor / 2); measure the scale on the long edge
-    scale = 0.5 if half_size else 1.0
-    return LinearImage(data, clip, str(p), wb, True, scale, reference, lens_distortion(p), focal, lens_name)
+    * plain: LibRaw's own conversion to sRGB with the daylight multipliers, for
+      the image without a filter;
+    * camera: camera RGB with the same multipliers and nothing clipped, to
+      which any filter can be applied afterwards.  Decoding with the filtered
+      multipliers instead gives the same picture, apart from small differences
+      in how the demosaic resolves edges.
+    """
+
+    is_raw = True
+
+    def __init__(self, path: Path, half_size: bool):
+        self.path, self.name, self.half_size = path, str(path), half_size
+        self._plain: np.ndarray | None = None
+        self._camera: np.ndarray | None = None
+        self._read(None)
+        self.lens_profile = lens_distortion(path)
+
+    def _read(self, kind: str | None) -> None:
+        """Read the file's metadata (``None``) or make one of the decodes."""
+        import rawpy
+
+        try:
+            with rawpy.imread(str(self.path)) as raw:
+                daylight = _daylight_wb(raw)
+                if kind is None:
+                    self._metadata(raw, daylight)
+                elif kind == "plain":
+                    # none: the film sees scene light.  LibRaw's camera → sRGB matrix
+                    # expects white-balanced input, so use the camera's *daylight*
+                    # multipliers: a daylight-lit grey stays neutral, and tungsten
+                    # light stays orange, as on daylight film.  Unit multipliers
+                    # would leave the camera's native (green) cast in the image.
+                    self._plain = _decode(raw, self.half_size, user_wb=daylight, output_color=rawpy.ColorSpace.sRGB) / 65535.0
+                else:
+                    # Ignore scales by the largest multiplier, so nothing overflows
+                    cam = _decode(raw, self.half_size, user_wb=daylight, output_color=rawpy.ColorSpace.raw,
+                                  highlight_mode=rawpy.HighlightMode.Ignore)
+                    cam *= np.float32(max(daylight) / 65535.0)
+                    self._camera = cam
+        except Exception as e:  # rawpy raises several LibRaw error types
+            raise ImageLoadError(f"cannot decode RAW {self.path.name}: {e}") from e
+
+    def _metadata(self, raw, daylight: list[float]) -> None:
+        self.focal, self.lens_name = _lens_info(raw)
+        self.daylight = np.asarray(daylight[:3], float)
+        self.as_shot = np.asarray(_as_shot_wb(raw)[:3], float) / self.daylight
+        try:
+            self.to_srgb: np.ndarray | None = _camera_to_srgb(raw)
+            self.from_xyz = np.asarray(raw.rgb_xyz_matrix, float)[:3]
+        except (ImageLoadError, np.linalg.LinAlgError):
+            self.to_srgb = None  # as LibRaw: camera RGB is taken for sRGB
+        # read before decoding: a half-size decode halves the "visible" view's
+        # size, which would leave only the sensor's top-left quarter
+        white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
+        sat = raw.raw_image_visible >= 0.98 * white
+        h, w = np.rot90(sat, ROT90.get(int(raw.sizes.flip), 0)).shape[:2]
+        if self.half_size:
+            h, w = (h + 1) // 2, (w + 1) // 2
+        self.clipped = _clip_mask(sat, int(raw.sizes.flip), h, w)
+
+    def plain(self) -> np.ndarray:
+        if self._plain is None:
+            self._read("plain")
+            self._fit_mask(self._plain)
+        return self._plain  # type: ignore[return-value]
+
+    def unfiltered(self) -> np.ndarray:
+        if self._camera is None:
+            self._read("camera")
+            self._fit_mask(self._camera)
+        return self._camera  # type: ignore[return-value]
+
+    def _fit_mask(self, a) -> None:
+        if self.clipped.shape != a.shape[:2]:  # an unusual decode size: better no mask than a wrong one
+            self.clipped = np.zeros(a.shape[:2], bool)
+
+    def gains(self, wb: WhiteBalance) -> np.ndarray:
+        return self.as_shot * wb.trim if wb.mode == "as_shot" else super().gains(wb)
+
+    def develop(self, wb: WhiteBalance = WhiteBalance(), highlights: str = "none", with_reference: bool = True) -> LinearImage:
+        g = self.gains(wb)
+        plain = highlights == "none" and (g == 1.0).all()
+        data = self.plain() if plain else self._filtered(wb, g, highlights)
+        # half_size output is ceil(sensor / 2); measure the scale on the long edge
+        return LinearImage(data, self.clipped, self.name, wb.mode, True, 0.5 if self.half_size else 1.0,
+                           self.plain() if with_reference and not plain else None, self.lens_profile, self.focal,
+                           self.lens_name, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz)
+
+    def _filtered(self, wb: WhiteBalance, g: np.ndarray, highlights: str) -> np.ndarray:
+        if highlights != "none" and self.to_srgb is None:
+            raise ImageLoadError("no camera colour matrix, so highlights cannot be reconstructed")
+        # where each channel clips (the camera decode clips at the daylight multipliers)
+        level = self.daylight * g
+        base = level / wb.trim
+        # LibRaw's rule, kept for the modes that used to be decoded by it: the
+        # smallest multiplier is 1.  Otherwise green stays put.
+        scale = 1.0 / (base.min() if wb.mode in ("as_shot", "custom") else base[1])
+        level, gain = level * scale, g * scale
+        cam = self.unfiltered()
+        to_srgb = np.eye(3) if self.to_srgb is None else self.to_srgb
+        if highlights == "none":
+            # cut every channel at the lowest clipping level, so that clipped areas
+            # stay neutral, and the result at that white, as the plain decode does
+            return _apply_filter(cam, gain, float(level.min()), to_srgb)
+        from ..sim.highlights import reconstruct
+
+        cam = reconstruct(cam * gain.astype(np.float32), level, highlights)
+        return _apply_filter(cam, np.ones(3), np.inf, to_srgb)
+
+
+@njit(parallel=True, cache=True)
+def _apply_filter(cam, gain, ceiling, m):
+    h, w, _ = cam.shape
+    out = np.empty((h, w, 3), np.float32)
+    for y in prange(h):
+        for x in range(w):
+            r = min(cam[y, x, 0] * gain[0], ceiling)
+            g = min(cam[y, x, 1] * gain[1], ceiling)
+            b = min(cam[y, x, 2] * gain[2], ceiling)
+            for c in range(3):
+                out[y, x, c] = min(max(m[c, 0] * r + m[c, 1] * g + m[c, 2] * b, 0.0), ceiling)
+    return out
 
 
 def _as_shot_wb(raw) -> list[float]:
@@ -222,7 +354,7 @@ def _clip_mask(photosites: np.ndarray, flip: int, h: int, w: int) -> np.ndarray:
     return np.ascontiguousarray(m) if m.shape == (h, w) else np.zeros((h, w), bool)
 
 
-def _load_raster(p: Path, wb: str, custom_wb, highlights: str = "none") -> LinearImage:
+def _open_raster(p: Path) -> Source:
     ext = p.suffix.lower()
     if ext in (".tif", ".tiff"):
         import tifffile
@@ -245,18 +377,14 @@ def _load_raster(p: Path, wb: str, custom_wb, highlights: str = "none") -> Linea
     clipped = (data >= 0.999).any(axis=-1) if maxv is not None else np.zeros(data.shape[:2], bool)
     if not linear:
         data = srgb_to_linear(np.clip(data, 0, 1))
-    plain = data
-    if highlights != "none" and maxv is not None:
-        from ..sim.highlights import reconstruct
-
-        data = reconstruct(data, (1.0, 1.0, 1.0), highlights)
-    if wb == "custom" and custom_wb:
-        data = data * np.asarray(custom_wb, np.float32)
-    return LinearImage(np.ascontiguousarray(data, dtype=np.float32), clipped, str(p), wb, False,
-                       reference=None if data is plain else plain)
+    return Source(str(p), np.ascontiguousarray(data, dtype=np.float32), clipped, clips=maxv is not None)
 
 
 def synthetic_test_image(h: int = 1440, w: int = 2160) -> LinearImage:
+    return chart_source(h, w).develop()
+
+
+def chart_source(h: int = 1440, w: int = 2160) -> Source:
     """A built-in test chart, so the app shows something before a file is opened."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     data = np.zeros((h, w, 3), np.float32)
@@ -283,4 +411,4 @@ def synthetic_test_image(h: int = 1440, w: int = 2160) -> LinearImage:
         data[2 * band + band // 4 : 2 * band + 3 * band // 4, x0 : x0 + pw] = c
     data[h - 6 :, : w // 4] = 2.0  # deliberately clipped strip
     clipped = (data >= 1.0).any(-1)
-    return LinearImage(np.minimum(data, 1.0).astype(np.float32), clipped, "<test chart>", "none", False)
+    return Source("<test chart>", np.minimum(data, 1.0).astype(np.float32), clipped)

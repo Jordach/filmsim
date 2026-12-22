@@ -115,6 +115,10 @@ class MainWindow(QMainWindow):
         self.renderer.rendered.connect(self._rendered)
         self.renderer.blocked.connect(self._blocked)
         self.renderer.exported.connect(self._exported)
+        self.renderer.picked.connect(self._picked)
+        self.input_panel.wb.pick_requested.connect(self.preview.canvas.set_picking)
+        self.preview.canvas.picked.connect(self.renderer.pick_neutral)
+        self.preview.canvas.pick_ended.connect(lambda: self.input_panel.wb.pick_btn.setChecked(False))
         self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
         self._untouched: dict | None = None  # settings an image without a sidecar was opened with
@@ -361,7 +365,14 @@ class MainWindow(QMainWindow):
         self.input_panel.set_status(msg)
         img = self.renderer.current_image()
         self.stock_panel.set_image_hw(img.full_hw if img is not None else None)
+        self.input_panel.wb.set_filter(img)
         self.input_panel.lens.set_file_lens(*((img.focal_length_mm, img.lens_name) if img is not None else (None, "")))
+
+    def _picked(self, gains, msg: str) -> None:
+        if gains is None:
+            self.statusBar().showMessage(msg, 10000)
+        else:
+            self.input_panel.wb.set_picked(gains)
 
     def _blocked(self, msg: str) -> None:
         self.preview.canvas.set_message(msg)

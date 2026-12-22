@@ -493,10 +493,14 @@ class Tone(Base):
 class Input(Base):
     path: str | None = F(None, desc="RAW (or TIFF/PNG) file.")
     exposure_offset_ev: float = F(0.0, unit="EV", ge=-12, le=12, soft=(-5, 5), step=0.1, desc="Exposure offset applied to the linear RAW.")
-    white_balance: Literal["none", "as_shot", "custom"] = F(
-        "none", desc="none: film sees scene light; as_shot/custom act as a conversion filter."
+    white_balance: Literal["none", "as_shot", "temperature", "custom"] = F(
+        "none", desc="A colour filter in front of the film. none: the film sees the scene's own light. as_shot: the camera's white balance. temperature: makes light of the given temperature and tint neutral. custom: multipliers, also set by the neutral picker."
     )
-    custom_wb: tuple[float, float, float] | None = F(None, desc="RGB multipliers for white_balance = custom.")
+    custom_wb: tuple[float, float, float] | None = F(None, desc="RGB multipliers for white_balance = custom, relative to daylight.")
+    wb_temperature_k: float = F(6500.0, unit="K", ge=1800, le=25000, soft=(2000, 10000), step=50, desc="Colour temperature of the light that becomes neutral, for white_balance = temperature. 6500 = no filter; lower values cool the picture, higher ones warm it.")
+    wb_tint: float = F(0.0, ge=-150, le=150, soft=(-100, 100), step=1, desc="Tint of that light: positive for greenish light, which makes the picture more magenta; negative makes it greener.")
+    wb_red_ev: float = F(0.0, unit="EV", ge=-4, le=4, soft=(-1, 1), step=0.01, desc="More or less red light, on top of any white balance.")
+    wb_blue_ev: float = F(0.0, unit="EV", ge=-4, le=4, soft=(-1, 1), step=0.01, desc="More or less blue light, on top of any white balance.")
     noise: Noise = F(default_factory=Noise)
     highlights: Highlights = F(default_factory=Highlights)
     lens: Lens = F(default_factory=Lens)

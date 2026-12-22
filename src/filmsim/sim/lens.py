@@ -119,6 +119,17 @@ def _remap(img, table, u_step, scale):
     return out
 
 
+def source_point(x: float, y: float, h: int, w: int, lens: Lens, profile=None) -> tuple[float, float]:
+    """Where a point of the corrected image comes from, both as fractions of the frame."""
+    fn, _ = factor_fn(lens, profile, (h, w))
+    if fn is None:
+        return x, y
+    scale = fill_scale(fn, h, w) if lens.fill_frame else 1.0
+    dx, dy = (x - 0.5) * w * scale, (y - 0.5) * h * scale
+    f = float(fn(np.float64((dx * dx + dy * dy) * 4.0 / (h * h + w * w))))
+    return 0.5 + dx * f / w, 0.5 + dy * f / h
+
+
 def correct(img: np.ndarray, clipped: np.ndarray, lens: Lens, profile=None) -> tuple[np.ndarray, np.ndarray, str]:
     """(image, clip mask, note) with the distortion removed; same size."""
     fn, note = factor_fn(lens, profile, img.shape[:2])

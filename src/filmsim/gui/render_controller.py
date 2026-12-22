@@ -14,9 +14,11 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from ..io.export import save_image
-from ..io.raw import ImageLoadError, load_image, needs_full_size, synthetic_test_image
+from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
 from ..render.interface import Cancelled, CancelToken, LinearImage
 from ..render.physical import select_renderer
+from ..sim.lens import source_point
+from ..sim.white_balance import WhiteBalance
 from .document import Document
 
 DEBOUNCE_MS = 150
@@ -24,6 +26,51 @@ DEBOUNCE_MS = 150
 
 class _Signals(QObject):
     done = Signal(int, object, str)  # generation, DisplayImage | None, message
+    picked = Signal(object, object, str)  # image path, gains | None, message
+
+
+class ImageCache:
+    """Decoded files, and the image the last render used.
+
+    Decodes don't depend on the settings, so changing the white balance or the
+    highlights only repeats the cheap part.  Used from the render thread only,
+    apart from ``image``.
+    """
+
+    MAX_SOURCES = 2
+
+    def __init__(self) -> None:
+        self.sources: dict[tuple, tuple[Source, str]] = {}  # (path, half size) → source, message
+        self.key: tuple | None = None
+        self.image: LinearImage | None = None
+
+    def source(self, path: str | None, half: bool) -> tuple[Source, str]:
+        k = (path, half)
+        if k not in self.sources:
+            while len(self.sources) >= self.MAX_SOURCES:
+                self.sources.pop(next(iter(self.sources)))
+            if path is None:
+                self.sources[k] = chart_source(), "No image: showing the built-in test chart."
+            else:
+                self.sources[k] = open_source(path, half), ""
+        return self.sources[k]
+
+    def get(self, key: tuple) -> tuple[LinearImage, str]:
+        path, wb, highlights, half = key
+        try:
+            src, msg = self.source(path, half)
+            if key != self.key or self.image is None:
+                self.image = None  # frees it before the next one is made
+                self.image = src.develop(wb, highlights)
+                self.key = key
+        except ImageLoadError as e:
+            msg = f"{e}. Showing the test chart."
+            self.sources[(path, half)] = chart_source(), msg
+            self.image, self.key = self.sources[(path, half)][0].develop(wb, highlights), key
+        if not msg:
+            fh, fw = self.image.full_hw
+            msg = f"{Path(path).name}: {fw}×{fh}, decoded at {'half' if half else 'full'} size"
+        return self.image, msg
 
 
 class RenderJob(QRunnable):
@@ -33,28 +80,9 @@ class RenderJob(QRunnable):
         self.roots, self.token, self.signals = roots, token, signals
 
     def run(self) -> None:
-        msg = ""
         try:
-            img = self.cache.get(self.image_key)
-            if img is None:
-                path, wb, custom, highlights, half = self.image_key
-                if path is None:
-                    img = synthetic_test_image()
-                    msg = "No image: showing the built-in test chart."
-                else:
-                    try:
-                        img = load_image(path, wb, custom, half_size=half, highlights=highlights)
-                        fh, fw = img.full_hw
-                        msg = f"{Path(path).name}: {fw}×{fh}, decoded at {'half' if half else 'full'} size"
-                    except ImageLoadError as e:
-                        img = synthetic_test_image()
-                        msg = f"{e}. Showing the test chart."
-                if len(self.cache) > 3:
-                    self.cache.clear()
-                self.cache[self.image_key] = img
-                self.cache[("msg", self.image_key)] = msg
-            else:
-                msg = self.cache.get(("msg", self.image_key), "")
+            self.token.check()
+            img, msg = self.cache.get(self.image_key)
             self.token.check()
             renderer, why = select_renderer(self.rs, self.roots)
             out = renderer.render(self.rs, img, None, self.rs.session.render.preview_scale, self.token)
@@ -66,6 +94,28 @@ class RenderJob(QRunnable):
         except Exception as e:  # noqa: BLE001 - report renderer bugs in the UI
             traceback.print_exc()
             self.signals.done.emit(self.gen, None, f"render failed: {e}")
+
+
+class PickJob(QRunnable):
+    """Measure the filter that makes one spot neutral."""
+
+    def __init__(self, image_key, lens, x, y, cache, signals):
+        super().__init__()
+        self.image_key, self.lens, self.x, self.y = image_key, lens, x, y
+        self.cache, self.signals = cache, signals
+
+    def run(self) -> None:
+        path, _wb, _highlights, half = self.image_key
+        try:
+            src, _ = self.cache.source(path, half)
+            h, w = src.clipped.shape
+            gains = src.neutral_at(*source_point(self.x, self.y, h, w, self.lens, src.lens_profile))
+            self.signals.picked.emit(path, gains, "")
+        except (PickError, ImageLoadError) as e:
+            self.signals.picked.emit(path, None, str(e))
+        except Exception as e:  # noqa: BLE001 - report in the UI
+            traceback.print_exc()
+            self.signals.picked.emit(path, None, f"Pick failed: {e}")
 
 
 class _ExportSignals(QObject):
@@ -82,8 +132,9 @@ class ExportJob(QRunnable):
 
     def run(self) -> None:
         try:
-            path, wb, custom, highlights, _half = self.image_key
-            img = load_image(path, wb, custom, half_size=False, highlights=highlights, with_reference=False) if path else synthetic_test_image()
+            path, wb, highlights, _half = self.image_key
+            src = open_source(path, half_size=False) if path else chart_source()
+            img = src.develop(wb, highlights, with_reference=False)
             self.token.check()
             renderer, why = select_renderer(self.rs, self.roots)
             out = renderer.render(self.rs, img, None, 1.0, self.token)
@@ -103,6 +154,7 @@ class RenderController(QObject):
     rendered = Signal(object, str)  # DisplayImage, message
     blocked = Signal(str)
     exported = Signal(str, str)  # path ("" on failure or cancel), message
+    picked = Signal(object, str)  # gains | None, message
 
     def __init__(self, doc: Document):
         super().__init__()
@@ -115,9 +167,10 @@ class RenderController(QObject):
         self.pool.setMaxThreadCount(1)
         self.gen = 0
         self.token: CancelToken | None = None
-        self.cache: dict = {}
+        self.cache = ImageCache()
         self.signals = _Signals()
         self.signals.done.connect(self._done)
+        self.signals.picked.connect(self._picked)
         self.renders = 0  # completed renders (tests)
         self.last_key: tuple | None = None
         self.export_pool = QThreadPool(self)  # separate, so previews keep working
@@ -139,8 +192,18 @@ class RenderController(QObject):
                 p = (sp.parent / p) if sp is not None else p
             path = str(p)
         half = not needs_full_size(rs.session.render.preview_scale)
-        return (path, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None,
-                inp.highlights.reconstruction, half)
+        return (path, WhiteBalance.of(inp), inp.highlights.reconstruction, half)
+
+    def pick_neutral(self, x: float, y: float) -> None:
+        """Measure the spot at (x, y), fractions of the picture shown; ``picked`` has the result."""
+        rs = self.doc.sres.resolved
+        if rs is not None:
+            self.pool.start(PickJob(self._image_key(rs), copy.deepcopy(rs.session.input.lens), x, y, self.cache, self.signals))
+
+    def _picked(self, path, gains, msg: str) -> None:
+        rs = self.doc.sres.resolved
+        if rs is not None and self._image_key(rs)[0] == path:  # else another image was opened meanwhile
+            self.picked.emit(gains, msg)
 
     def _start(self) -> None:
         if self.token is not None:
@@ -191,11 +254,4 @@ class RenderController(QObject):
 
     def current_image(self) -> LinearImage | None:
         """The image the latest render used (None before the first render)."""
-        img = self.cache.get(self.last_key) if self.last_key is not None else None
-        return img if isinstance(img, LinearImage) else None
-
-    def image(self) -> LinearImage | None:
-        for v in self.cache.values():
-            if isinstance(v, LinearImage):
-                return v
-        return None
+        return self.cache.image if self.last_key is not None and self.cache.key == self.last_key else None

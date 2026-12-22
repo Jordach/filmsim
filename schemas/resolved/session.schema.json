@@ -109,10 +109,11 @@
         },
         "white_balance": {
           "default": "none",
-          "description": "none: film sees scene light; as_shot/custom act as a conversion filter.",
+          "description": "A colour filter in front of the film. none: the film sees the scene's own light. as_shot: the camera's white balance. temperature: makes light of the given temperature and tint neutral. custom: multipliers, also set by the neutral picker.",
           "enum": [
             "none",
             "as_shot",
+            "temperature",
             "custom"
           ],
           "title": "White Balance",
@@ -141,8 +142,55 @@
             }
           ],
           "default": null,
-          "description": "RGB multipliers for white_balance = custom.",
+          "description": "RGB multipliers for white_balance = custom, relative to daylight.",
           "title": "Custom Wb"
+        },
+        "wb_temperature_k": {
+          "default": 6500.0,
+          "description": "Colour temperature of the light that becomes neutral, for white_balance = temperature. 6500 = no filter; lower values cool the picture, higher ones warm it.",
+          "maximum": 25000,
+          "minimum": 1800,
+          "soft_max": 10000,
+          "soft_min": 2000,
+          "step": 50,
+          "title": "Wb Temperature K",
+          "type": "number",
+          "unit": "K"
+        },
+        "wb_tint": {
+          "default": 0.0,
+          "description": "Tint of that light: positive for greenish light, which makes the picture more magenta; negative makes it greener.",
+          "maximum": 150,
+          "minimum": -150,
+          "soft_max": 100,
+          "soft_min": -100,
+          "step": 1,
+          "title": "Wb Tint",
+          "type": "number"
+        },
+        "wb_red_ev": {
+          "default": 0.0,
+          "description": "More or less red light, on top of any white balance.",
+          "maximum": 4,
+          "minimum": -4,
+          "soft_max": 1,
+          "soft_min": -1,
+          "step": 0.01,
+          "title": "Wb Red Ev",
+          "type": "number",
+          "unit": "EV"
+        },
+        "wb_blue_ev": {
+          "default": 0.0,
+          "description": "More or less blue light, on top of any white balance.",
+          "maximum": 4,
+          "minimum": -4,
+          "soft_max": 1,
+          "soft_min": -1,
+          "step": 0.01,
+          "title": "Wb Blue Ev",
+          "type": "number",
+          "unit": "EV"
         },
         "noise": {
           "$ref": "#/$defs/Noise"

@@ -42,9 +42,12 @@ def clip_overlay(rgb: np.ndarray, sensor: np.ndarray | None) -> tuple[QImage | N
 
 class PreviewCanvas(QWidget):
     zoom_changed = Signal(float)
+    picked = Signal(float, float)  # a click in pick mode, as fractions of the picture
+    pick_ended = Signal()
 
     def __init__(self) -> None:
         super().__init__()
+        self.picking = False
         self.after: QImage | None = None
         self.before: QImage | None = None
         self.clip: QImage | None = None
@@ -63,6 +66,7 @@ class PreviewCanvas(QWidget):
         self._drag_split = False
         self.setMinimumSize(320, 240)
         self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
 
     def set_result(self, after: np.ndarray, before: np.ndarray | None, clipped: np.ndarray | None,
                    placeholder: bool = True, note: str = "", before_clipped: np.ndarray | None = None) -> None:
@@ -170,11 +174,38 @@ class PreviewCanvas(QWidget):
         r = self.image_rect()
         return self.split and abs(x - (r.left() + r.width() * self.split_pos)) < 8
 
+    def set_picking(self, on: bool) -> None:
+        """The next click picks a spot.  Right-click or Esc cancels."""
+        if on == self.picking:
+            return
+        self.picking = on
+        self.setCursor(Qt.CursorShape.CrossCursor if on else Qt.CursorShape.ArrowCursor)
+        if on:
+            self.setFocus()
+        else:
+            self.pick_ended.emit()
+
+    def keyPressEvent(self, ev) -> None:  # noqa: N802
+        if self.picking and ev.key() == Qt.Key.Key_Escape:
+            self.set_picking(False)
+        else:
+            super().keyPressEvent(ev)
+
     def mousePressEvent(self, ev) -> None:  # noqa: N802
+        if self.picking:
+            r, p = self.image_rect(), ev.position()
+            if ev.button() == Qt.MouseButton.LeftButton:
+                if not r.contains(p):
+                    return
+                self.picked.emit((p.x() - r.left()) / r.width(), (p.y() - r.top()) / r.height())
+            self.set_picking(False)
+            return
         self._drag = ev.position()
         self._drag_split = self._near_split(ev.position().x())
 
     def mouseMoveEvent(self, ev) -> None:  # noqa: N802
+        if self.picking:
+            return
         self.setCursor(Qt.CursorShape.SplitHCursor if self._near_split(ev.position().x()) else Qt.CursorShape.ArrowCursor)
         if self._drag is None:
             return
