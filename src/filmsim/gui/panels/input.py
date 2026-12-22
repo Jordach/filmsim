@@ -156,6 +156,8 @@ class WhiteBalanceEditor(QGroupBox):
         row.addWidget(self.pick_btn)
         self.sources = QComboBox()
         self.sources.setToolTip("Set the temperature and tint of a typical light source, which becomes neutral.")
+        self.sources.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.sources.setMinimumContentsLength(12)
         self.sources.addItem("Light source…")
         for name, (k, tint) in LIGHT_SOURCES.items():
             self.sources.addItem(f"{name} ({k:g} K)", (float(k), float(tint)))
@@ -172,15 +174,16 @@ class WhiteBalanceEditor(QGroupBox):
         # "custom" is an error without multipliers: start from the filter in use
         self.mode.editor.currentIndexChanged.disconnect()
         self.mode.editor.currentIndexChanged.connect(self._mode_chosen)
-        row = QHBoxLayout()
         self.info = QLabel()
         self.info.setStyleSheet("color: #888;")
         self.info.setWordWrap(True)
-        row.addWidget(self.info, 1)
+        lay.addWidget(self.info)
+        row = QHBoxLayout()
         self.to_temp = QPushButton("Edit as temperature")
         self.to_temp.setToolTip("Switch to the temperature and tint that match the filter in use, to fine-tune them.")
         self.to_temp.clicked.connect(self._as_temperature)
         row.addWidget(self.to_temp)
+        row.addStretch(1)
         lay.addLayout(row)
         self.gains = (1.0, 1.0, 1.0)
         self.light: tuple[float, float] | None = None

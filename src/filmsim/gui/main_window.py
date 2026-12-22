@@ -28,6 +28,7 @@ from ..presets.issues import Issue
 from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
 from ..presets.templates import new_preset
+from .batch_window import BatchWindow
 from .document import Document
 from .panels.common import scrolled
 from .panels.development import DevelopmentPanel
@@ -121,6 +122,7 @@ class MainWindow(QMainWindow):
         self.preview.canvas.pick_ended.connect(lambda: self.input_panel.wb.pick_btn.setChecked(False))
         self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
+        self.batch = BatchWindow(self)
         self._untouched: dict | None = None  # settings an image without a sidecar was opened with
 
         self.autosave = QTimer(self)  # sidecars save themselves shortly after an edit
@@ -147,6 +149,7 @@ class MainWindow(QMainWindow):
         self.act_open = f.addAction("Open session preset…", self.open_session)
         self.act_export = f.addAction("Export full size…", self.export_image, QKeySequence("Ctrl+E"))
         self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG or PNG.")
+        f.addAction("Batch…", self.open_batch, QKeySequence("Ctrl+B"))
         f.addSeparator()
         self.act_save = f.addAction("Save", self.save, QKeySequence.StandardKey.Save)
         f.addAction("Save as session preset…", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
@@ -346,6 +349,11 @@ class MainWindow(QMainWindow):
         self._export_progress = dlg
         self.act_export.setEnabled(False)
         self.statusBar().showMessage(f"Exporting {Path(path).name}…")
+
+    def open_batch(self) -> None:
+        self.batch.refresh()
+        self.batch.show()
+        self.batch.raise_()
 
     def _exported(self, path: str, msg: str) -> None:
         if self._export_progress is not None:
@@ -647,6 +655,9 @@ class MainWindow(QMainWindow):
             pass
 
     def closeEvent(self, ev) -> None:  # noqa: N802
+        if not self.batch.may_close():
+            ev.ignore()
+            return
         self.save_sidecar()
         lost = [e for e in self.doc.dirty_entries() if e.image is None or e.data != self._untouched]
         if lost and not getattr(self, "_skip_close_check", False):
@@ -657,5 +668,6 @@ class MainWindow(QMainWindow):
                 return
         if self.renderer.token is not None:
             self.renderer.token.cancel()
+        self.batch.stop()
         self.renderer.wait(3000)
         ev.accept()

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
-from ..io.export import save_image
+from ..batch import render_file
 from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
 from ..render.interface import Cancelled, CancelToken, LinearImage
 from ..render.physical import select_renderer
@@ -132,17 +132,9 @@ class ExportJob(QRunnable):
 
     def run(self) -> None:
         try:
-            path, wb, highlights, _half = self.image_key
-            src = open_source(path, half_size=False) if path else chart_source()
-            img = src.develop(wb, highlights, with_reference=False)
-            self.token.check()
-            renderer, why = select_renderer(self.rs, self.roots)
-            out = renderer.render(self.rs, img, None, 1.0, self.token)
-            self.token.check()
-            p = save_image(self.out_path, out.data, colourspace=self.rs.output.colourspace)
-            h, w = out.data.shape[:2]
+            (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, cancel=self.token)
             note = f" Placeholder render ({why}): not a simulation." if why else ""
-            self.signals.done.emit(str(p), f"Exported {p.name} ({w}×{h}).{note}")
+            self.signals.done.emit(str(self.out_path), f"Exported {Path(self.out_path).name} ({w}×{h}).{note}")
         except Cancelled:
             self.signals.done.emit("", "Export cancelled.")
         except Exception as e:  # noqa: BLE001 - report in the UI

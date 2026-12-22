@@ -8,6 +8,7 @@ editable object, and presets are plain JSON with inheritance.
 **Status: Phase 3 (B&W and colour negative film).** Presets, validation, CLI and
 the editor GUI, plus a physical **film simulation**:
 
+- a white-balance filter in front of the film: neutral picker, temperature and tint, light sources, red and blue;
 - lens distortion correction (the profile embedded in Fujifilm RAFs, or manual),
   clipped-highlight reconstruction, brightness, contrast, gamma, saturation and hue before the film;
 - spectral exposure from linear RAW;
@@ -48,6 +49,8 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim schema export          # regenerate schemas/
 .venv\Scripts\filmsim render photo.RAF -o out.png          # with photo.RAF.rdv if present
 .venv\Scripts\filmsim render session-bw-example -o out.png [--input photo.ARW] [--scale 0.5] [--grain monte_carlo]
+.venv\Scripts\filmsim batch apply session-example photos\        # each RAW gets its own .rdv; existing ones stay
+.venv\Scripts\filmsim batch export photos\ -o exported\ [--format tif]   # each with its own settings
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
@@ -64,6 +67,7 @@ src/filmsim/
   render/    Renderer protocol, PhysicalRenderer (B&W, colour negative), PlaceholderRenderer, analytic curve estimate
   io/        RAW (rawpy, linear; half size up to preview scale 0.5, full size above) / TIFF / PNG loading
   gui/       document (undo stack, edit targets), panels, widgets
+  batch.py   one preset over many images, and export with each image's own sidecar
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)
 schemas/     exported JSON Schema (checked in; a test fails if stale)
@@ -85,6 +89,10 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   changes your images. *Save as session preset…* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
+- **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
+  and exports them. Double-click an image in the list to open and correct it first.
+- **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as
+  temperature* turns the result into temperature and tint sliders.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.

@@ -1,0 +1,190 @@
+"""Batch work: one preset over many images, export with each image's own settings."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pytest
+import tifffile
+from PIL import Image
+
+from filmsim import batch
+from filmsim.cli import main
+from filmsim.gui.main_window import TAB_INPUT
+from filmsim.presets.library import Library
+from filmsim.render.interface import CancelToken
+from test_gui import ev, no_dialogs, win  # noqa: F401 - fixtures
+
+BW = "session-bw-example"
+
+
+def read(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def brighten(side, ev_):
+    d = read(side)
+    d["input"]["exposure_offset_ev"] = ev_
+    side.write_text(json.dumps(d), encoding="utf-8")
+
+
+@pytest.fixture
+def photos(tmp_path):
+    d = tmp_path / "photos"
+    d.mkdir()
+    for n in ("a.tif", "b.tif", "c.tif"):
+        tifffile.imwrite(d / n, np.full((40, 60, 3), 0.18, np.float32), photometric="rgb")
+    return d
+
+
+def names(d):
+    return [d / n for n in ("a.tif", "b.tif", "c.tif")]
+
+
+def test_find_images(photos):
+    for n in ("z.RAF", "Y.raf", "z.RAF.rdv"):
+        (photos / n).write_bytes(b"")
+    (photos / "sub.raf").mkdir()
+    found = batch.find_images([photos, photos / "a.tif", photos / "z.RAF.rdv", photos / "a.tif"])
+    assert [p.name for p in found] == ["Y.raf", "z.RAF", "a.tif"]  # RAWs only from a folder, no duplicates
+
+
+def test_apply_gives_each_image_its_own_complete_sidecar(photos):
+    lib = Library()
+    rep = batch.apply_preset(lib, names(photos)[:2], BW)
+    assert rep.summary() == "2 done"
+    d = read(photos / "a.tif.rdv")
+    assert d["inherits"] is None and d["based_on"] == BW and d["input"]["path"] == "a.tif"
+    assert d["presets"]["stock"]["id"] == "generic-bw-pan-400"
+    assert read(photos / "b.tif.rdv")["input"]["path"] == "b.tif"
+    # a second preset only reaches the image without settings, unless asked
+    brighten(photos / "a.tif.rdv", 1.5)
+    rep = batch.apply_preset(lib, names(photos), "session-example")
+    assert [i.status for i in rep.items] == ["skipped", "skipped", "done"]
+    assert read(photos / "a.tif.rdv")["input"]["exposure_offset_ev"] == 1.5
+    rep = batch.apply_preset(lib, names(photos), "session-example", overwrite=True)
+    d = read(photos / "a.tif.rdv")
+    assert rep.summary() == "3 done" and d["based_on"] == "session-example" and d["input"]["exposure_offset_ev"] == 0
+
+
+def test_apply_reports_failures_and_goes_on(photos):
+    (photos / "b.tif.rdv").write_text("{ broken", encoding="utf-8")
+    (photos / "x.txt").write_text("no image")
+    images = [photos / "gone.tif", photos / "b.tif", photos / "x.txt", photos / "a.tif"]
+    rep = batch.apply_preset(Library(), images, BW, overwrite=True)
+    assert [i.status for i in rep.items] == ["failed", "failed", "failed", "done"]
+    assert (photos / "b.tif.rdv").read_text(encoding="utf-8") == "{ broken"  # edits we can't read stay
+    assert not (photos / "gone.tif.rdv").exists() and not (photos / "x.txt.rdv").exists()
+    for bad in ("generic-bw-pan-400", "nope"):
+        with pytest.raises(ValueError, match="not a session preset"):
+            batch.apply_preset(Library(), images, bad)
+
+
+def test_export_uses_each_images_own_settings(photos, tmp_path):
+    lib, out = Library(), tmp_path / "out"
+    batch.apply_preset(lib, names(photos), BW)
+    brighten(photos / "b.tif.rdv", 2.0)
+    (photos / "c.tif").write_bytes(b"not a tiff")
+    seen = []
+    images = [photos / "c.tif", photos / "a.tif", photos / "b.tif"]
+    rep = batch.export(lib, images, out, ".png", progress=lambda n, t, i: seen.append((n, t, i.status)))
+    assert seen == [(1, 3, "failed"), (2, 3, "done"), (3, 3, "done")]
+    assert rep.of("failed")[0].image == photos / "c.tif" and rep.of("failed")[0].message
+    files = sorted(p.name for p in out.iterdir())
+    assert files == ["a_generic-bw-pan-400.png", "b_generic-bw-pan-400.png"]  # and no leftovers
+    a, b = (np.asarray(Image.open(out / f)).mean() for f in files)
+    assert b > a + 40
+    # existing pictures stay unless asked
+    (out / files[0]).write_bytes(b"mine")
+    assert batch.export(lib, images[1:2], out, ".png").items[0].status == "skipped"
+    assert (out / files[0]).read_bytes() == b"mine"
+    assert batch.export(lib, images[1:2], out, ".png", overwrite=True).items[0].status == "done"
+
+
+def test_export_needs_settings_and_keeps_same_names_apart(photos, tmp_path):
+    other = photos / "other"
+    other.mkdir()
+    (other / "a.tif").write_bytes((photos / "a.tif").read_bytes())
+    lib = Library()
+    batch.apply_preset(lib, [photos / "a.tif", other / "a.tif"], BW)
+    rep = batch.export(lib, [photos / "a.tif", other / "a.tif", photos / "b.tif"], tmp_path / "out")
+    assert [i.status for i in rep.items] == ["done", "done", "skipped"] and "apply a preset" in rep.items[2].message
+    assert len(list((tmp_path / "out").iterdir())) == 2
+    assert not (photos / "b.tif.rdv").exists()  # exporting writes no settings
+
+
+def test_export_can_be_cancelled(photos, tmp_path):
+    lib, tok = Library(), CancelToken()
+    batch.apply_preset(lib, names(photos), BW)
+    rep = batch.export(lib, names(photos), tmp_path / "out", progress=lambda *_: tok.cancel(), cancel=tok)
+    assert rep.cancelled and len(rep.items) == 1 and len(list((tmp_path / "out").iterdir())) == 1
+
+
+def test_cli(photos, tmp_path, capsys):
+    files = [str(p) for p in names(photos)[:2]]
+    assert main(["batch", "apply", BW, *files]) == 0
+    assert main(["batch", "export", *files, "-o", str(tmp_path / "out"), "--format", "tif", "--scale", "0.5"]) == 0
+    assert tifffile.imread(tmp_path / "out" / "a_generic-bw-pan-400.tif").shape == (20, 30, 3)
+    capsys.readouterr()
+    assert main(["batch", "export", str(photos / "gone.tif"), *files, "-o", str(tmp_path / "out2")]) == 1
+    got = capsys.readouterr()
+    assert "2 done, 1 failed" in got.out and "gone.tif: file not found" in got.err
+    assert main(["batch", "apply", BW, str(tmp_path / "out")]) == 1  # a folder without RAWs
+
+
+# ---------------------------------------------------------------- GUI
+
+
+@pytest.fixture
+def b(win):  # noqa: F811
+    win.open_batch()
+    yield win.batch
+    win.batch.stop()
+    win.autosave.stop()
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def column(b, c):
+    return [b.list.topLevelItem(i).text(c) for i in range(b.list.topLevelItemCount())]
+
+
+def test_window_applies_and_exports(b, photos, tmp_path, qtbot):
+    w = b.main
+    assert not b.apply_box.isEnabled()
+    b.add(names(photos)[:2])
+    b.add(names(photos)[1:])  # no duplicates
+    assert column(b, 0) == ["a.tif", "b.tif", "c.tif"] and column(b, 1) == ["none yet"] * 3
+    b.preset.setCurrentIndex(b.preset.findData(BW))
+    b.apply_btn.click()
+    assert column(b, 1) == ["own settings"] * 3 and column(b, 2) == ["done"] * 3
+    # fix one image in the main window; its latest edit is exported although it was not saved yet
+    b.list.itemDoubleClicked.emit(b.list.topLevelItem(1), 0)
+    assert w.doc.session_entry.image == photos / "b.tif"
+    ev(w, TAB_INPUT)
+    w.doc.set_session_value(("input", "exposure_offset_ev"), 2.0)
+    b.folder.setText(str(tmp_path / "out"))
+    b.format.setCurrentIndex(b.format.findData(".png"))
+    b.export_btn.click()
+    assert not b.apply_box.isEnabled() and b.cancel_btn.isVisibleTo(b)
+    qtbot.waitUntil(lambda: b.token is None, timeout=60000)
+    assert "3 done" in b.status.text() and b.export_box.isEnabled()
+    means = [np.asarray(Image.open(p)).mean() for p in sorted((tmp_path / "out").iterdir())]
+    assert means[1] > means[0] + 40 and abs(means[2] - means[0]) < 5
+
+
+def test_replacing_settings_of_the_open_image_can_be_undone(b, photos):
+    w = b.main
+    assert w.open_image(str(photos / "a.tif"))
+    w.doc.set_session_value(("input", "exposure_offset_ev"), 1.0)
+    b.add(names(photos)[:2])
+    b.preset.setCurrentIndex(b.preset.findData(BW))
+    b.apply_btn.click()  # keeps it
+    assert w.doc.target("session").get(("input", "exposure_offset_ev")) == 1.0
+    b.replace_settings.setChecked(True)
+    b.apply_btn.click()
+    assert w.doc.target("session").get(("film", "stock")) == "generic-bw-pan-400" and column(b, 2) == ["done"] * 2
+    assert read(photos / "a.tif.rdv")["based_on"] == BW
+    w.doc.undo_stack.undo()
+    assert w.doc.target("session").get(("input", "exposure_offset_ev")) == 1.0

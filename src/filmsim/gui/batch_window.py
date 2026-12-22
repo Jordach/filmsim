@@ -1,0 +1,293 @@
+"""Batch window: give many images a preset, and export them with their own settings.
+
+It stays open beside the main window: double-click an image to open and correct
+it there, then export.
+"""
+
+from __future__ import annotations
+
+import traceback
+from dataclasses import replace
+from pathlib import Path
+
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+)
+
+from .. import batch
+from ..presets import sidecar
+from ..render.interface import CancelToken
+from .panels.common import preset_label
+from .panels.input import IMAGE_FILTER
+
+FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
+PATH = Qt.ItemDataRole.UserRole
+
+
+class _Signals(QObject):
+    progress = Signal(int, int, object)  # finished, total, batch.Item
+    done = Signal(object, str)  # Report | None, error
+
+
+class _ExportJob(QRunnable):
+    def __init__(self, lib, images, folder, ext, overwrite, token, signals):
+        super().__init__()
+        self.args = (lib, images, folder, ext)
+        self.overwrite, self.token, self.signals = overwrite, token, signals
+
+    def run(self) -> None:
+        try:
+            rep = batch.export(*self.args, overwrite=self.overwrite, progress=self.signals.progress.emit, cancel=self.token)
+            self.signals.done.emit(rep, "")
+        except Exception as e:  # noqa: BLE001 - report in the UI
+            traceback.print_exc()
+            self.signals.done.emit(None, f"Export failed: {e}")
+
+
+class BatchWindow(QDialog):
+    def __init__(self, main):
+        super().__init__(main)
+        self.main = main  # MainWindow
+        self.setWindowTitle("Batch")
+        self.resize(760, 620)
+        lay = QVBoxLayout(self)
+
+        row = QHBoxLayout()
+        self.add_btn = QPushButton("Add images…")
+        self.add_btn.clicked.connect(self._ask_images)
+        self.folder_btn = QPushButton("Add folder…")
+        self.folder_btn.setToolTip("Adds the RAW files in a folder, without its subfolders.")
+        self.folder_btn.clicked.connect(self._ask_folder)
+        self.remove_btn = QPushButton("Remove selected")
+        self.remove_btn.setToolTip("Take the selected images off this list. The files stay.")
+        self.remove_btn.clicked.connect(self._remove)
+        for b in (self.add_btn, self.folder_btn, self.remove_btn):
+            row.addWidget(b)
+        row.addStretch(1)
+        lay.addLayout(row)
+
+        self.list = QTreeWidget()
+        self.list.setHeaderLabels(["Image", "Settings", "Result"])
+        self.list.setRootIsDecorated(False)
+        self.list.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
+        self.list.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        self.list.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.list.setToolTip("Double-click to open an image in the main window and adjust its own settings.")
+        self.list.itemDoubleClicked.connect(lambda it, _c: self.main.open_image(str(it.data(0, PATH))) and self.refresh())
+        lay.addWidget(self.list, 1)
+
+        self.apply_box = QGroupBox("1. Give every image in the list a preset")
+        row = QHBoxLayout(self.apply_box)
+        self.preset = QComboBox()
+        row.addWidget(self.preset, 1)
+        self.replace_settings = QCheckBox("Also replace existing settings")
+        self.replace_settings.setToolTip("Off: images that already have a .rdv file keep it.\n"
+                                         "On: their own adjustments are lost.")
+        row.addWidget(self.replace_settings)
+        self.apply_btn = QPushButton("Apply")
+        self.apply_btn.clicked.connect(self.apply)
+        row.addWidget(self.apply_btn)
+        lay.addWidget(self.apply_box)
+
+        self.export_box = QGroupBox("2. Export at full size, each image with its own settings")
+        v = QVBoxLayout(self.export_box)
+        row = QHBoxLayout()
+        self.folder = QLineEdit()
+        self.folder.setPlaceholderText("Folder for the exported pictures")
+        row.addWidget(self.folder, 1)
+        b = QPushButton("Browse…")
+        b.clicked.connect(self._ask_target)
+        row.addWidget(b)
+        v.addLayout(row)
+        row = QHBoxLayout()
+        self.format = QComboBox()
+        for name, ext in FORMATS:
+            self.format.addItem(name, ext)
+        row.addWidget(self.format)
+        self.replace_files = QCheckBox("Replace existing pictures")
+        row.addWidget(self.replace_files)
+        row.addStretch(1)
+        self.export_btn = QPushButton("Export")
+        self.export_btn.clicked.connect(self.export)
+        row.addWidget(self.export_btn)
+        v.addLayout(row)
+        lay.addWidget(self.export_box)
+
+        row = QHBoxLayout()
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        row.addWidget(self.status, 1)
+        self.bar = QProgressBar()
+        self.bar.setVisible(False)
+        row.addWidget(self.bar)
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.setVisible(False)
+        self.cancel_btn.clicked.connect(self.cancel)
+        row.addWidget(self.cancel_btn)
+        lay.addLayout(row)
+
+        self.pool = QThreadPool(self)
+        self.pool.setMaxThreadCount(1)
+        self.token: CancelToken | None = None
+        self.signals = _Signals()
+        self.signals.progress.connect(self._progress)
+        self.signals.done.connect(self._done)
+        self.refresh()
+
+    # ------------------------------------------------------------ the list
+
+    def images(self) -> list[Path]:
+        return [self.list.topLevelItem(i).data(0, PATH) for i in range(self.list.topLevelItemCount())]
+
+    def add(self, paths) -> None:
+        have = {str(p).lower() for p in self.images()}
+        found = batch.find_images(paths)
+        for p in found:
+            if str(p).lower() not in have:
+                it = QTreeWidgetItem([p.name, "", ""])
+                it.setData(0, PATH, p)
+                it.setToolTip(0, str(p))
+                self.list.addTopLevelItem(it)
+        self.status.setText("" if found else "No RAW files in that folder. Add other images with “Add images…”.")
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Which images have settings, and which presets there are."""
+        for i in range(self.list.topLevelItemCount()):
+            it = self.list.topLevelItem(i)
+            it.setText(1, "own settings" if sidecar.sidecar_path(it.data(0, PATH)).exists() else "none yet")
+        cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.DEFAULT_SESSION
+        self.preset.clear()
+        for e in self.main.library.by_type("session"):
+            if e.image is None and e.path is not None:
+                self.preset.addItem(preset_label(e), e.id)
+        self.preset.setCurrentIndex(max(self.preset.findData(cur), 0))
+        self._set_enabled()
+
+    def _set_enabled(self) -> None:
+        idle, some = self.token is None, self.list.topLevelItemCount() > 0
+        for w in (self.add_btn, self.folder_btn, self.remove_btn):
+            w.setEnabled(idle)
+        self.apply_box.setEnabled(idle and some)
+        self.export_box.setEnabled(idle and some)
+
+    def _show(self, item: batch.Item) -> None:
+        for i in range(self.list.topLevelItemCount()):
+            it = self.list.topLevelItem(i)
+            if it.data(0, PATH) == item.image:
+                it.setText(2, f"{item.status}: {item.message}" if item.message else item.status)
+                it.setToolTip(2, item.message)
+
+    def _clear_results(self) -> None:
+        for i in range(self.list.topLevelItemCount()):
+            self.list.topLevelItem(i).setText(2, "")
+
+    def _remove(self) -> None:
+        for it in self.list.selectedItems():
+            self.list.takeTopLevelItem(self.list.indexOfTopLevelItem(it))
+        self._set_enabled()
+
+    def _ask_images(self) -> None:
+        files, _ = QFileDialog.getOpenFileNames(self, "Add images", "", IMAGE_FILTER)
+        if files:
+            self.add(files)
+
+    def _ask_folder(self) -> None:
+        d = QFileDialog.getExistingDirectory(self, "Add the RAW files in a folder")
+        if d:
+            self.add([d])
+
+    def _ask_target(self) -> None:
+        d = QFileDialog.getExistingDirectory(self, "Export to", self.folder.text())
+        if d:
+            self.folder.setText(d)
+
+    # ------------------------------------------------------------ work
+
+    def apply(self) -> None:
+        preset, over = self.preset.currentData(), self.replace_settings.isChecked()
+        images = self.images()
+        self._clear_results()
+        opened = self.main.doc.session_entry
+        items = []
+        try:
+            if why := batch.preset_problem(self.main.library, preset):
+                raise ValueError(why)
+            if over and opened.image in images:  # its settings live in the main window: change them there, with undo
+                images.remove(opened.image)
+                self.main.doc.apply_session(preset)
+                ok = self.main.save_sidecar()
+                items.append(batch.Item(opened.image, batch.DONE if ok else batch.FAILED, "" if ok else "could not write its settings"))
+            rep = batch.apply_preset(self.main.library, images, preset, over)
+        except ValueError as e:
+            self.status.setText(str(e))
+            return
+        rep.items += items
+        for item in rep.items:
+            self._show(item)
+        self.status.setText(f"Settings: {rep.summary()}. Double-click an image to adjust it.")
+        self.refresh()
+
+    def export(self) -> None:
+        folder = self.folder.text().strip()
+        if not folder:
+            self._ask_target()
+            folder = self.folder.text().strip()
+            if not folder:
+                return
+        self.main.save_sidecar()  # the open image's latest edits
+        self._clear_results()
+        images = self.images()
+        self.token = CancelToken()
+        self.bar.setRange(0, len(images))
+        self.bar.setValue(0)
+        for w in (self.bar, self.cancel_btn):
+            w.setVisible(True)
+        self.status.setText(f"Exporting {len(images)} images…")
+        self._set_enabled()
+        lib = self.main.library
+        frozen = lib.view([replace(e) for e in lib.entries.values()])  # edits meanwhile must not reach the worker
+        self.pool.start(_ExportJob(frozen, images, folder, self.format.currentData(), self.replace_files.isChecked(),
+                                   self.token, self.signals))
+
+    def cancel(self) -> None:
+        if self.token is not None:
+            self.token.cancel()
+            self.status.setText("Cancelling…")
+
+    def _progress(self, n: int, total: int, item: batch.Item) -> None:
+        self.bar.setValue(n)
+        self._show(item)
+
+    def _done(self, rep: batch.Report | None, error: str) -> None:
+        self.token = None
+        for w in (self.bar, self.cancel_btn):
+            w.setVisible(False)
+        self.status.setText(f"Export: {rep.summary()}." if rep is not None else error)
+        self._set_enabled()
+
+    def stop(self, ms: int = 10000) -> None:
+        self.cancel()
+        self.pool.waitForDone(ms)
+
+    def may_close(self) -> bool:
+        """Ask before the application closes during an export."""
+        if self.token is None:
+            return True
+        r = QMessageBox.question(self, "Batch export", "A batch export is still running. Stop it and close?")
+        return r == QMessageBox.StandardButton.Yes

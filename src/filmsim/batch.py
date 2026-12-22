@@ -1,0 +1,202 @@
+"""Work on many images (headless).  Every image keeps its own sidecar.
+
+* ``apply_preset`` gives each image its own ``.rdv``, a complete copy of a
+  session preset's settings, to be adjusted per image afterwards.
+* ``export`` renders each image with the settings in its own sidecar.
+
+An image that fails doesn't stop the others: it is listed in the report.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .io.export import EXPORT_FORMATS, ExportError, save_image
+from .io.raw import RASTER_EXTS, RAW_EXTS, chart_source, needs_full_size, open_source
+from .presets import sidecar
+from .presets.library import Library, load_file
+from .presets.session import ResolvedSession, resolve_session
+from .render.interface import Cancelled, CancelToken
+from .sim.white_balance import WhiteBalance
+
+DONE, SKIPPED, FAILED = "done", "skipped", "failed"
+
+
+@dataclass
+class Item:
+    image: Path
+    status: str
+    message: str = ""
+
+
+@dataclass
+class Report:
+    items: list[Item] = field(default_factory=list)
+    cancelled: bool = False
+
+    def of(self, status: str) -> list[Item]:
+        return [i for i in self.items if i.status == status]
+
+    def summary(self) -> str:
+        parts = [f"{len(self.of(s))} {s}" for s in (DONE, SKIPPED, FAILED) if self.of(s) or s == DONE]
+        return ", ".join(parts) + (" (cancelled)" if self.cancelled else "")
+
+
+Progress = Callable[[int, int, Item], None]  # images finished, in total, the latest
+
+
+def find_images(paths: Iterable[str | Path]) -> list[Path]:
+    """Images named directly, and the RAW files in folders (not subfolders), without duplicates.
+
+    A folder's TIFF, PNG and JPEG files are left out: they are often exports.
+    """
+    out: dict[str, Path] = {}
+    for p in map(Path, paths):
+        p = Path(os.path.abspath(p))
+        if p.is_dir():
+            found = sorted((f for f in p.iterdir() if f.suffix.lower() in RAW_EXTS and f.is_file()), key=lambda f: f.name.lower())
+        else:
+            found = [sidecar.image_of(p) if sidecar.is_sidecar(p) else p]
+        for f in found:
+            out.setdefault(os.path.normcase(f), f)
+    return list(out.values())
+
+
+def _run(images: list[Path], one: Callable[[Path], Item], progress: Progress | None, cancel: CancelToken | None) -> Report:
+    rep = Report()
+    for image in images:
+        try:
+            if cancel is not None:
+                cancel.check()
+            item = one(image)
+        except Cancelled:
+            rep.cancelled = True
+            break
+        except Exception as e:  # noqa: BLE001 - one bad image must not stop the rest
+            item = Item(image, FAILED, str(e) or type(e).__name__)
+        rep.items.append(item)
+        if progress is not None:
+            progress(len(rep.items), len(images), item)
+    return rep
+
+
+# ---------------------------------------------------------------- apply
+
+
+def preset_problem(lib: Library, preset_id: str) -> str:
+    """Why a preset can't be applied to images, or ''."""
+    e = lib.get(preset_id)
+    if e is None or e.type != "session":
+        return f"{preset_id!r} is not a session preset"
+    errs = [i for i in resolve_session(lib, preset_id).issues if i.is_error]
+    return f"{preset_id!r} has errors: {errs[0].message}" if errs else ""
+
+
+def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bool = False,
+                 progress: Progress | None = None, cancel: CancelToken | None = None) -> Report:
+    """Write each image a sidecar from a session preset.  Existing ones stay, unless ``overwrite``."""
+    if why := preset_problem(lib, preset_id):
+        raise ValueError(why)
+
+    def one(image: Path) -> Item:
+        side = sidecar.sidecar_path(image)
+        if not image.is_file():
+            return Item(image, FAILED, "file not found")
+        if image.suffix.lower() not in RAW_EXTS | RASTER_EXTS:
+            return Item(image, FAILED, f"unsupported file type {image.suffix!r}")
+        if side.exists() and not overwrite:
+            return Item(image, SKIPPED, "already has its own settings")
+        if side.exists():
+            old = load_file(side)
+            if old.type is None:  # never overwrite edits we can't read
+                return Item(image, FAILED, f"cannot read {side.name}: {old.load_issues[0].message}")
+            data = sidecar.rebase(old.data, preset_id, lib)
+        else:
+            data = sidecar.freeze(sidecar.blank(image, preset_id), lib)
+        lib.save(sidecar.new_sidecar(image, data))
+        return Item(image, DONE)
+
+    return _run(images, one, progress, cancel)
+
+
+# ---------------------------------------------------------------- export
+
+
+def image_session(image: Path, lib: Library) -> ResolvedSession | None:
+    """The settings in an image's sidecar, or None if it has none.  ValueError if they are unusable."""
+    side = sidecar.sidecar_path(image)
+    if not side.exists():
+        return None
+    e = load_file(side)
+    if e.type is None:
+        raise ValueError(f"cannot read {side.name}: {e.load_issues[0].message}")
+    if e.inherits or not e.data.get("presets"):  # hand-written: complete it, as opening the image does
+        e.data = sidecar.freeze(e.data, lib)
+    sres = resolve_session(lib.view([e]), e.id)
+    errs = [i for i in sres.issues if i.is_error]
+    if errs or sres.resolved is None:
+        raise ValueError(f"{side.name} has errors: {errs[0].message if errs else 'incomplete settings'}")
+    return sres.resolved
+
+
+def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, roots, scale: float = 1.0,
+                cancel: CancelToken | None = None) -> tuple[tuple[int, int], str]:
+    """Render ``image`` (None: the test chart) and save it.
+
+    Returns the size (height, width), and why the result is only a placeholder, if it is.
+    """
+    from .render.physical import select_renderer
+
+    cancel = cancel or CancelToken()
+    src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
+    img = src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
+    del src
+    cancel.check()
+    renderer, why = select_renderer(rs, roots)
+    res = renderer.render(rs, img, None, scale, cancel)
+    cancel.check()
+    out = Path(out)
+    tmp = out.with_name(f".{out.stem}.part{out.suffix}")  # a failure leaves no half-written picture
+    try:
+        save_image(tmp, res.data, colourspace=rs.output.colourspace)
+        os.replace(tmp, out)
+    except OSError as e:
+        raise ExportError(f"cannot write {out.name}: {e}") from e
+    finally:
+        tmp.unlink(missing_ok=True)
+    return res.data.shape[:2], why
+
+
+def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jpg", scale: float = 1.0, overwrite: bool = False,
+           progress: Progress | None = None, cancel: CancelToken | None = None) -> Report:
+    """Render every image with its own settings into ``folder``, as ``<image>_<stock><ext>``."""
+    folder = Path(folder)
+    if ext.lower() not in EXPORT_FORMATS:
+        raise ValueError(f"unsupported export format {ext!r}")
+    folder.mkdir(parents=True, exist_ok=True)
+    written: set[str] = set()
+
+    def one(image: Path) -> Item:
+        if not image.is_file():
+            return Item(image, FAILED, "file not found")
+        rs = image_session(image, lib)
+        if rs is None:
+            return Item(image, SKIPPED, "no settings yet: apply a preset first")
+        out = folder / f"{image.stem}_{rs.session.film.stock}{ext}"
+        if os.path.normcase(out) in written:  # e.g. a.RAF and a.TIF, or two folders
+            n = 2
+            while os.path.normcase(c := out.with_stem(f"{out.stem}_{n}")) in written:
+                n += 1
+            out = c
+        written.add(os.path.normcase(out))
+        if os.path.normcase(out) == os.path.normcase(image):
+            return Item(image, FAILED, "the export would replace the image itself")
+        if out.exists() and not overwrite:
+            return Item(image, SKIPPED, f"{out.name} already exists")
+        _, why = render_file(rs, image, out, lib.curve_roots, scale, cancel)
+        return Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else ""))
+
+    return _run(images, one, progress, cancel)

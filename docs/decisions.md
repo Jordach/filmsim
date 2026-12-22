@@ -8,10 +8,10 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### Where the project is
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
-  negative. The tests pass (259).
+  negative. D9 (batch) and D10 (white balance) are built. The tests pass (284).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
-  full-size rendering and speed. Its batch export has been brought forward as D9.
+  full-size rendering and speed. Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -25,7 +25,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; everything else. Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -74,27 +74,8 @@ so that existing sidecars keep their look.
   - *Scanning:* light passes through the base, all dyes, the leftover mask and any filter that
     stays, per wavelength. Dye amounts are averaged per pixel before the exponential today;
     check the error with small clouds and correct it if it shows.
-- **D9: batch work, with a sidecar per image.** RAWs in a batch may be wrongly exposed, or
-  wrong for the chosen stock, so a batch must never assume one setting fits all.
-  - Minimum: apply a preset to many images, which writes each image its own `.rdv` for later
-    fixing. Existing sidecars are not overwritten unless asked. Export uses each image's own
-    sidecar. One failing image doesn't stop the rest; list the failures at the end.
-  - Where: `presets/sidecar.py` already creates, freezes and rebases sidecars; `cli.py`
-    `render` takes one image and uses its sidecar. Neither the GUI nor the CLI has a batch yet.
-  - Claude's suggestion, not confirmed: a folder shown as a filmstrip in the GUI.
-- **D10: full white-balance controls on the input.** At minimum a colour picker (click
-  something neutral). Also colour temperature and tint, ± sliders for blue and for red,
-  light-source presets, and as-shot. All are filters in front of the film, as `custom` is now.
-  - Where: `Input.white_balance` and `custom_wb` (`schema/models.py`), applied while decoding
-    in `io/raw.py`. The white balance is part of the image cache key
-    (`gui/render_controller.py`), so each change decodes the RAW again. Sliders need a
-    faster way, with the same result as the decode.
-  - Assumption: the picker reads the input image, not the scan, and sets the filter that
-    makes that spot neutral. The default stays `none`.
-
-**Suggested order** (Claude's; the user has not objected or confirmed): D10 and D9 first (independent, useful at once); then D8 with
-D1–D3 as one colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data
-is available.
+**Suggested order** (Claude's; the user has not objected or confirmed): D8 with D1–D3 as one
+colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data is available.
 
 ### Settled or built since
 
@@ -118,6 +99,34 @@ is available.
   exposure offset still shows. On in `scan-neutral` and new output presets; the schema default
   is off, so existing sidecars and output presets render as before. Normal development is
   identical either way.
+
+- **D9: batch work, with a sidecar per image** (built 2026-12-22). `batch.py` does the work;
+  `filmsim batch apply` / `batch export` and *File → Batch…* use it.
+  - Applying a session preset writes each image its own complete `.rdv`. Existing ones stay
+    unless replacing is asked for; one that can't be read is never replaced.
+  - Export renders each image with its own sidecar, as `<image>_<stock>.jpg`. An image without
+    a sidecar is skipped, not given a default look. Existing pictures stay unless asked.
+  - A failing image doesn't stop the rest; failures are listed.
+  - A folder counts only its RAW files, because its TIFFs and JPEGs are often exports.
+  - The window stays open beside the main one: double-click an image to open and correct it.
+    A filmstrip with thumbnails was suggested, but not confirmed or built.
+- **D10: white balance** (built 2026-12-22). A filter in front of the film
+  (`sim/white_balance.py`); the default stays `none`, which is the same decode as before.
+  - Controls: neutral picker, light sources, temperature and tint, multipliers, as shot, and
+    red and blue sliders (`wb_red_ev`, `wb_blue_ev`) that work on top of any mode.
+  - The picker measures the *input* at the spot (camera RGB, following the lens correction),
+    not the scan. It sets `custom` and returns the red and blue sliders to 0.
+  - Temperatures are blackbodies; 6500 K with tint 0 is no filter. Tint is Duv × 3000, positive
+    for greenish light. The light-source values are typical ones, not measured lamps.
+  - A RAW is decoded once to camera RGB with nothing clipped, and the filter is applied after
+    it (`Source` / `RawSource` in `io/raw.py`): about 10 ms a change instead of a 4 s decode.
+    Against decoding with the filtered multipliers, on four RAFs: no bias (up to 1e-4, or 7e-4 with
+    much clipping and a strong filter), mean difference 1e-4 to 3e-3. Single pixels on hard
+    edges differ more, because the demosaic sees other values. So sidecars that already use
+    `as_shot` or `custom` are not bit-identical to before.
+  - `as_shot` and `custom` keep LibRaw's rule that the smallest multiplier is 1; `temperature`
+    and the sliders hold green. Clipped areas stay neutral under any filter, except with
+    highlight reconstruction, which gives them their surroundings' colour.
 
 ### Planned stock presets (user's wish list, 2026-12-22; for later)
 
@@ -161,7 +170,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 **Film data (D1–D3, D7, planned stocks):** does the user have datasheets or measurements for
 Portra, Gold, Kodachrome 64 or others, and which film and developer come first? Asked on
-2026-12-22, not answered yet. It doesn't block D9, D10, or the mechanisms of D8 and D1–D3.
+2026-12-22, not answered yet. It doesn't block the mechanisms of D8 and D1–D3.
 
 **For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
 RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper

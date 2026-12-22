@@ -183,6 +183,34 @@ def _save_image(path: Path, rgb, colourspace: str = "sRGB") -> None:
     save_image(path, rgb, colourspace=colourspace)
 
 
+def cmd_batch(args: argparse.Namespace) -> int:
+    from . import batch
+
+    def show(n: int, total: int, item: batch.Item) -> None:
+        print(f"[{n}/{total}] {item.status:7} {item.image.name}" + (f": {item.message}" if item.message else ""), flush=True)
+
+    images = batch.find_images(args.images)
+    if not images:
+        print("no images found (a folder counts only its RAW files)", file=sys.stderr)
+        return 1
+    try:
+        if args.batch_cmd == "apply":
+            lib, pid, _ = _lib_and_id(args.preset)
+            rep = batch.apply_preset(lib, images, pid, args.overwrite, show)
+        else:
+            rep = batch.export(Library(default_roots()), images, args.out, f".{args.format}", args.scale, args.overwrite, show)
+    except (OSError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(rep.summary())
+    failed = rep.of(batch.FAILED)
+    if failed:
+        print("failed:", file=sys.stderr)
+        for i in failed:
+            print(f"  {i.image}: {i.message}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def cmd_calibrate(args: argparse.Namespace) -> int:
     import math
 
@@ -253,6 +281,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scale(text: str) -> float:
+    v = float(text)
+    if not 0 < v <= 1:
+        raise argparse.ArgumentTypeError("must be above 0 and at most 1")
+    return v
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # a piped Windows console may lack σ, √ and µ
         if hasattr(stream, "reconfigure"):
@@ -281,6 +316,19 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("--roi", help="x,y,w,h in scale-1 pixels")
     rd.add_argument("--before", help="also write the input here, with only the exposure offset applied")
     rd.set_defaults(fn=cmd_render)
+    b = sub.add_parser("batch", help="many images, each with its own .rdv sidecar")
+    bsub = b.add_subparsers(dest="batch_cmd", required=True)
+    ba = bsub.add_parser("apply", help="give each image its own sidecar, copied from a session preset")
+    ba.add_argument("preset", help="session preset id or file")
+    ba.add_argument("images", nargs="+", help="images, or folders (their RAW files)")
+    ba.add_argument("--overwrite", action="store_true", help="also replace existing sidecars: their adjustments are lost")
+    be = bsub.add_parser("export", help="render each image with its own sidecar")
+    be.add_argument("images", nargs="+", help="images, or folders (their RAW files)")
+    be.add_argument("-o", "--out", required=True, help="output folder")
+    be.add_argument("--format", choices=["jpg", "png", "tif"], default="jpg")
+    be.add_argument("--scale", type=_scale, default=1.0, help="relative to the full-resolution RAW (default: 1)")
+    be.add_argument("--overwrite", action="store_true", help="replace existing output files")
+    b.set_defaults(fn=cmd_batch)
     c = sub.add_parser("calibrate", help="simulate a step wedge: curve, speed, gradient, granularity")
     c.add_argument("stock", help="stock file or id")
     c.add_argument("--development", "-d", help="development id (default: bw-standard / c41-standard)")
