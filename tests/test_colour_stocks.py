@@ -84,6 +84,21 @@ def test_layers_see_what_the_sheet_measured(name):
         assert np.ptp(got - b[near]) < 0.06
 
 
+@each
+def test_layers_peak_in_their_own_colour_at_the_sheets_heights(name):
+    curves = DATA[name]["charts"]["log_sensitivity"]["curves"]
+    st = Library().resolve(cs.FILMS[name].id).model
+    from filmsim import spectral
+
+    g = spectral_grid()
+    eff = spectral.effective_sensitivities([lay.model_dump(by_alias=True) for lay in st.layers], g, (), True)
+    want = {c: max(10**y / x for x, y in curves[c] if x >= g.start_nm) for c in cs.RGB}
+    for c, (lo, hi) in {"B": (400, 480), "G": (530, 565), "R": (610, 665)}.items():
+        e = eff[cs.LAYERS[c]]
+        assert lo <= g.wavelengths[e["own"].argmax()] <= hi  # so that a layer absorbs most where it should
+        assert e["effective"].max() == pytest.approx(want[c] / max(want.values()), rel=0.03)
+
+
 def test_couplers_and_profile_make_colour():
     lib = Library()
     for name in DATA:

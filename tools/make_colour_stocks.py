@@ -158,7 +158,7 @@ SPREAD_UM = 30.0  # the sheets' MTFs are up by 5 to 9% at 5 cycles/mm already an
 # who inhibits whom: shares of the total each layer receives (assumed)
 SHARES = {"R": {"G": 0.7, "R": 0.3}, "G": {"R": 0.35, "B": 0.25, "G": 0.4}, "B": {"G": 0.6, "B": 0.4}}
 PORTRA_400_RMS = 9.0  # × 1000, 48 µm aperture, net density 1: assumed, as for the generic stock
-YELLOW_FILTER_D = 1.0
+YELLOW_FILTER_D = 0.4  # the most that leaves every film's green layer more sensitive to green than to the blue that gets through
 
 
 def yellow_filter() -> np.ndarray:
@@ -171,8 +171,11 @@ def sampled(values: np.ndarray, digits: int = 4) -> dict:
 
 
 def photon_sensitivities(data: dict) -> dict[str, np.ndarray]:
-    """Each layer's own sensitivity per photon, peak 1: the measured one with the light path above divided out."""
-    above, out = np.ones(len(GRID)), {}
+    """Each layer's own sensitivity per photon: the measured one with the light path above divided out.
+
+    The layers keep the sheet's relative heights: behind the layers above, the film's highest peak is 1.
+    """
+    above, out, seen = np.ones(len(GRID)), {}, {}
     for c in "BGR":
         if c == "G":
             above = above * yellow_filter()
@@ -180,11 +183,11 @@ def photon_sensitivities(data: dict) -> dict[str, np.ndarray]:
         lo, hi = max((y[2] - y[0]) / (x[2] - x[0]), 0.02), min((y[-1] - y[-3]) / (x[-1] - x[-3]), -0.02)
         logs = np.where(x[0] > GRID, y[0] + lo * (GRID - x[0]), np.where(x[-1] < GRID, y[-1] + hi * (GRID - x[-1]), np.interp(GRID, x, y)))
         s = 10.0**logs / GRID / above
-        s /= s.max()
-        s[s < 1e-4] = 0.0
-        out[c] = s
-        above = above * (1.0 - ABSORPTANCE[c] * s)
-    return out
+        shape = s / s.max()
+        out[c] = np.where(shape < 1e-4, 0.0, s)
+        seen[c] = (s * above).max()
+        above = above * (1.0 - ABSORPTANCE[c] * shape)
+    return {c: s / max(seen.values()) for c, s in out.items()}
 
 
 def disc_mtf(radius_um: float, f_mm: np.ndarray) -> np.ndarray:
@@ -348,7 +351,8 @@ def fit_film(name: str, data: dict, inhibition: float | None = None) -> dict:
 
     set_d_max()
     for c in RGB:
-        fit["layers"][c]["quantum_efficiency"] = [q * FILMS[name].box_iso / 400 for q in START["quantum_efficiency"]]
+        speed = FILMS[name].box_iso / 400 / float(photon_sensitivities(data)[c].max())
+        fit["layers"][c]["quantum_efficiency"] = [q * speed for q in START["quantum_efficiency"]]
 
     ex = dev.developer.exhaustion
     goals = dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this

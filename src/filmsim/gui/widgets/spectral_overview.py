@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QLabel, QVBoxLayout, QWidget
 
 from ... import spectral
 from ...settings import spectral_grid
@@ -31,6 +31,11 @@ class SpectralOverview(QWidget):
         g = spectral_grid()
         self.plot.setXRange(g.start_nm, g.end_nm, padding=0)
         lay.addWidget(self.plot)
+        self.log_scale = QCheckBox("logarithmic scale, as in datasheets")
+        self.log_scale.setToolTip("Datasheets print log10 of the sensitivity per unit of energy: 1 on their axis is a factor of 10. "
+                                  "Here it is per photon, which lifts blue a little against red (by the ratio of the wavelengths).")
+        self.log_scale.toggled.connect(self._set_log)
+        lay.addWidget(self.log_scale)
         note = QLabel("solid: layer sensitivity · dashed: effective (× filters above, and × emulsions above with the accurate light path) · dotted: filter transmittance. "
                       "Sensitivities normalised to the largest peak.")
         note.setWordWrap(True)
@@ -39,6 +44,18 @@ class SpectralOverview(QWidget):
         self.curves: dict[str, pg.PlotDataItem] = {}
         self.data: dict[str, np.ndarray] = {}
         self.refresh()
+
+    def _set_log(self, on: bool) -> None:
+        self.plot.setLabel("left", "log10 of sensitivity / transmittance" if on else "sensitivity / transmittance")
+        self.refresh()
+        if on:
+            self.plot.setYRange(-3.0, 0.1, padding=0)
+        else:
+            self.plot.enableAutoRange(axis="y")
+
+    def _y(self, v: np.ndarray) -> np.ndarray:
+        """As plotted.  On the log scale nothing is drawn below a ten-thousandth."""
+        return np.log10(np.where(v > 1e-4, v, np.nan)) if self.log_scale.isChecked() else v
 
     def refresh(self) -> None:
         self.plot.clear()
@@ -62,11 +79,11 @@ class SpectralOverview(QWidget):
                 e = eff[lid]["effective"] / peak
                 self.data[f"{lid}"] = own
                 self.data[f"{lid} effective"] = e
-                self.curves[lid] = self.plot.plot(wl, own, pen=pg.mkPen(colour, width=2), name=lid)
+                self.curves[lid] = self.plot.plot(wl, self._y(own), connect="finite", pen=pg.mkPen(colour, width=2), name=lid)
                 self.curves[f"{lid} effective"] = self.plot.plot(
-                    wl, e, pen=pg.mkPen(colour, width=2, style=Qt.PenStyle.DashLine), name=f"{lid} effective")
+                    wl, self._y(e), connect="finite", pen=pg.mkPen(colour, width=2, style=Qt.PenStyle.DashLine), name=f"{lid} effective")
             elif role == "filter":
                 tr = spectral.evaluate(lay.get("transmittance"), g, roots)
                 self.data[f"{lid} T"] = tr
                 self.curves[f"{lid} T"] = self.plot.plot(
-                    wl, tr, pen=pg.mkPen("#888", width=1.5, style=Qt.PenStyle.DotLine), name=f"{lid} (T)")
+                    wl, self._y(tr), connect="finite", pen=pg.mkPen("#888", width=1.5, style=Qt.PenStyle.DotLine), name=f"{lid} (T)")

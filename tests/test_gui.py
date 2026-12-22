@@ -157,6 +157,13 @@ def test_reorder_layers_updates_effective_sensitivity_plot(win):
     assert any("blue light will also expose" in i.message for i in win.doc.sres.issues)
     win.doc.undo_stack.undo()
     assert sp.overview.data["green effective"][i450] < 0.05
+    # the log view, as on a datasheet: the same data, drawn as log10
+    sp.overview.log_scale.setChecked(True)
+    x, y = sp.overview.curves["green effective"].getData()
+    top = int(np.nanargmax(y))
+    assert y[top] == pytest.approx(np.log10(sp.overview.data["green effective"].max()))
+    sp.overview.log_scale.setChecked(False)
+    assert np.allclose(sp.overview.curves["green effective"].getData()[1], sp.overview.data["green effective"])
 
 
 def test_remove_yellow_filter_warns_but_does_not_block(win):

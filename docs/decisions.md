@@ -10,7 +10,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
   pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (410).
+  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (414).
 - **Next** is **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -60,14 +60,18 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 | Stock | Error | Speed: sheet's curve / filmsim | Granularity (relative to Portra 400) | Coupler strength |
 |---|---|---|---|---|
-| `portra-400-style` | 0.008 D | 400 / 407 | 9.0 (assumed) | 0.40 |
-| `portra-160-style` | 0.020 D | 146 / 152 | 7.0 | 0.74 |
-| `ektar-100-style` | 0.016 D | 100 / 99 | 4.9 | 0.59 |
-| `gold-200-style` | 0.023 D | 196 / 191 | 11.2 | Portra 400's (no MTF chart) |
+| `portra-400-style` | 0.009 D | 400 / 407 | 9.0 (assumed) | 0.40 |
+| `portra-160-style` | 0.012 D | 146 / 152 | 7.0 | 0.72 |
+| `ektar-100-style` | 0.015 D | 100 / 99 | 4.9 | 0.59 |
+| `gold-200-style` | 0.024 D | 196 / 191 | 11.2 | Portra 400's (no MTF chart) |
 
   - *Coupler strength* is read from how far green's MTF rises above 100%, so it is rather too low than too
     high. *Which layer inhibits which* is on no sheet: all four share one assumed pattern. So colour
     saturation between the films is an estimate; Ektar comes out about as saturated as Portra.
+  - *Yellow filter:* density 0.4, assumed. The first version had 1.0, which made the green layers' own sensitivity
+    peak at 405 nm once the filter was divided out, so they absorbed violet instead of green (found by the user in
+    the Spectral tab). Sensitivities now keep the sheet's relative heights, and the tab has a logarithmic view to
+    compare with a datasheet, whose axis is log10: 1.84 against 2.15 is a factor of 0.49, or 0.42 per photon.
   - Checks inside the sheets: D-min agrees between the dye and tone charts to 0.08 D, and the layers' speeds
     between the sensitivity and tone charts to 0.35 log H.
   - The Status M weights in the tool were written down from memory, not copied from the standard; the D-min
