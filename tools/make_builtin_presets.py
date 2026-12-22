@@ -143,26 +143,26 @@ presets["stocks/generic-colour-neg-400-halation"] = {
 
 presets["stocks/generic-colour-reversal-100"] = {
     **env("stock", "generic-colour-reversal-100", "Generic colour reversal 100",
-          NOTE + " The green layer uses a target response curve (density falls with exposure)."),
+          NOTE + " About ISO 100 in e6-standard, with ordinary slide contrast. No published film."),
     "kind": "film", "process_type": "colour_reversal", "box_iso": 100,
     "base": base(dens=0.03, ah=("dyed_base", 0.7), refl=0.03),
     "layers": [
         emulsion("blue", "Blue-sensitive, forms yellow dye", 3.5, 1.0, bands(), "cubic",
-                 [pop("fast", 0.7, 0.25, 4.0), pop("slow", 0.35, 0.2, 14.0)],
+                 [pop("fast", 0.55, 0.7, 1.03, 0.077), pop("slow", 0.28, 0.7, 30.9, 0.022)],
                  ("yellow", bands((445, 65, 1.0))), 3.2, 2.0),
         YELLOW_FILTER,
         emulsion("green", "Green-sensitive, forms magenta dye", 4.0, 1.0, bands((545, 55, 1.0)), "cubic",
-                 [pop("fast", 0.75, 0.25, 3.5), pop("slow", 0.38, 0.2, 13.0)],
-                 ("magenta", bands((545, 75, 1.0))), 3.3, 2.0,
-                 response={"mode": "target", "points": [[-2.6, 3.3], [-2.0, 3.0], [-1.5, 2.2], [-1.0, 1.2], [-0.5, 0.45], [0.0, 0.18]]}),
+                 [pop("fast", 0.5, 0.7, 0.71, 0.44), pop("slow", 0.25, 0.7, 29.4, 0.05)],
+                 ("magenta", bands((545, 75, 1.0))), 3.3, 2.0),
         emulsion("red", "Red-sensitive, forms cyan dye", 4.0, 1.0, bands((640, 50, 1.0)), "cubic",
-                 [pop("fast", 0.75, 0.25, 3.6), pop("slow", 0.38, 0.2, 13.0)],
+                 [pop("fast", 0.5, 0.7, 0.75, 0.47), pop("slow", 0.25, 0.7, 31.1, 0.0535)],
                  ("cyan", bands((665, 100, 1.0))), 3.3, 2.5),
     ],
     "couplers": {"dir": [
         {"from": "green", "to": "red", "strength": 0.12, "spread_um": 10},
         {"from": "red", "to": "green", "strength": 0.1, "spread_um": 10},
     ]},
+    "scan_profile": {"mode": "dyes"},
 }
 
 presets["stocks/generic-ra4-paper"] = {
@@ -220,6 +220,11 @@ def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=Fal
 presets["development/c41-standard"] = dev("c41-standard", "C-41 standard", "C-41")
 presets["development/c41-push-1"] = {**env("development", "c41-push-1", "C-41 push +1", "", "c41-standard"),
                                      "push_pull_stops": 1, "time_scale": 1.3}
+presets["development/e6-standard"] = dev("e6-standard", "E-6 standard", "E-6", reversal=True, developer="E-6", notes=(
+    "Process E-6 (also CR-56 and equivalents), for colour slides: first developer 6 min at 38 °C (time 1), reversal bath, colour "
+    "developer, bleach, fixer. Time acts on the first developer only; the colour developer always runs to completion. "
+    "To push one stop set push to 1 and time to 1.33 (8 min), for two stops 2 and 1.92 (11½ min). "
+    "The exhaustion values are assumptions, the same as in c41-standard."))
 presets["development/bw-standard"] = dev("bw-standard", "B&W standard", "B&W", 0.35, 60, 0.15)
 presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "D-76", 0.35, 60, 0.15, developer="D-76") | {
     "match_published": True,

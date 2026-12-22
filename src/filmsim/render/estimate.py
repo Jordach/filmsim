@@ -37,23 +37,27 @@ def _poisson_sf(k: int, lam: np.ndarray) -> np.ndarray:
     return np.clip(1.0 - cdf, 0.0, 1.0)
 
 
-def estimate_curve(layer: dict, fog_scale: float = 1.0, log_h: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+def estimate_curve(
+    layer: dict, fog_scale: float = 1.0, log_h: np.ndarray | None = None, reversal: bool = False,
+) -> tuple[np.ndarray, np.ndarray]:
+    """(log H, density above base) of one layer; ``reversal``: reversal-processed."""
     if log_h is None:
         log_h = np.linspace(-5.0, 2.0, 141)
     try:
-        return log_h, _model_curve(layer, fog_scale, log_h)
+        return log_h, _model_curve(layer, fog_scale, log_h, reversal)
     except Exception:  # noqa: BLE001 - invalid/half-edited layer: rough fallback
-        return log_h, _rough_curve(layer, fog_scale, log_h)
+        d = _rough_curve(layer, fog_scale, log_h)
+        return log_h, float((layer.get("dye") or {}).get("max_density", 2.4)) - d if reversal else d
 
 
-def _model_curve(layer: dict, fog_scale: float, log_h: np.ndarray) -> np.ndarray:
+def _model_curve(layer: dict, fog_scale: float, log_h: np.ndarray, reversal: bool = False) -> np.ndarray:
     from ..schema.models import EmulsionLayer
     from ..settings import spectral_grid
     from ..sim.fit import layer_curve
 
     lay = EmulsionLayer.model_validate(layer)
     grid = spectral_grid()
-    return layer_curve(lay, lay.grain.populations, np.ones(grid.count), grid, (), log_h, fog_scale)
+    return layer_curve(lay, lay.grain.populations, np.ones(grid.count), grid, (), log_h, fog_scale, reversal)
 
 
 def _rough_curve(layer: dict, fog_scale: float, log_h: np.ndarray) -> np.ndarray:

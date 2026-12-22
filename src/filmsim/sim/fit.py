@@ -7,7 +7,8 @@ from the populations that produce the curve.
 Convention: target points are ``[log10 H (lux·s of the scene illuminant),
 D]``.  D is the layer's diffuse density above base (fog included), under
 standard development (time, contrast and fog scale 1) and before adjacency
-and DIR effects.  ``filmsim calibrate`` prints curves in the same convention.
+and DIR effects.  A target that falls with exposure is a reversal film's, so it
+is fitted as reversal-processed.  ``filmsim calibrate`` prints curves in the same convention.
 
 Fitted per population: ln(mean diameter), ln(log_sigma) and ln(per_um2),
 minimising squared density error with Nelder–Mead.  ``max_density`` still
@@ -69,7 +70,8 @@ def nelder_mead(f: Callable[[np.ndarray], float], x0: np.ndarray, step: float = 
     return pts[int(np.argmin(vals))]
 
 
-def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: float = 1.0) -> np.ndarray:
+def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: float = 1.0,
+                reversal: bool = False) -> np.ndarray:
     """Layer density above base vs log H, standard development, no inhibition."""
     ld = _STD if fog_scale == 1.0 else LayerDevelopment(1.0, 1.0, fog_scale, False)
     models = population_models(layer, above, grid, roots, ld, pops)
@@ -79,7 +81,7 @@ def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: f
     lam = 0.0
     h = 10.0**log_h
     for m in models:
-        lam = lam + m.moments(h * m.neutral_weight)[0]
+        lam = lam + m.moments(h * m.neutral_weight, reversal)[0]
     lam = o * c0 * lam
     return (clump.lam_eff(lam) if clump is not None and not is_dye(layer) else lam) / LN10
 
@@ -110,7 +112,7 @@ def fit_layer(layer, above: np.ndarray, grid: SpectralGrid, roots: Sequence[Path
         return out
 
     def objective(x: np.ndarray) -> float:
-        d = layer_curve(layer, unpack(x), above, grid, roots, xs)
+        d = layer_curve(layer, unpack(x), above, grid, roots, xs, reversal=bool(ys[-1] < ys[0]))
         return float(np.mean((d - ys) ** 2))
 
     x0 = np.array([v for p in pops for v in (math.log(p.mean_diameter_um), math.log(max(p.log_sigma, 0.02)), math.log(p.per_um2))])

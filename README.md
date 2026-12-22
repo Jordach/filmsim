@@ -5,7 +5,7 @@ A film emulsion simulator for camera RAW files, built around the idea that
 sensitivity, stack position, grain populations, response, dye, couplers) is an
 editable object, and presets are plain JSON with inheritance.
 
-**Status: Phase 3 (B&W and colour negative film).** Presets, validation, CLI and
+**Status: Phase 4 under way (B&W, colour negative and colour slide film).** Presets, validation, CLI and
 the editor GUI, plus a physical **film simulation**:
 
 - a white-balance filter in front of the film: neutral picker, temperature and tint, light sources, red and blue;
@@ -22,9 +22,11 @@ the editor GUI, plus a physical **film simulation**:
   DIR couplers between layers, and halation that favours the bottom layer;
 - a scanner that reads the film spectrally and inverts each channel through the
   stock's own curve, which removes the orange mask;
+- colour slides: a first developer, then a colour developer that runs to completion,
+  and a view of the slide as the eye sees it on a light box;
 - a calibration harness.
 
-Colour reversal, paper and print output still use the **placeholder
+Paper and print output still use the **placeholder
 renderer** (red badge) until Phase 4. See
 [`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
@@ -54,6 +56,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
 .venv\Scripts\filmsim calibrate portra-400-style   # colour negatives: Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H
+.venv\Scripts\filmsim calibrate velvia-50-style   # slides, in e6-standard: Velvia 50, Provia 100F
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
 ```

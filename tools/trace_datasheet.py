@@ -8,6 +8,8 @@ copyrighted and stay out of the repository; the traced points go to
 
 Charts drawn as vector paths give their curves exactly.  Each chart is located
 by its frame, and an axis is set by the values at the two ends of that frame.
+Charts that are bitmaps (``images``) are read from points placed by hand, joined by a
+smooth line and moved to the middle of the ink wherever the line stands alone.
 Check a new sheet by eye first: legends can be wrong (see ``SHEETS``).
 """
 
@@ -75,7 +77,95 @@ FUJI_DYES = {"kind": "nm → diffuse spectral density", "at": np.arange(400, 721
 FUJI_MTF = {"kind": "cycles/mm → response (%)", "at": CYCLES, "log": True}
 MTF_X, MTF_Y = (1, 5, 10, 20, 50, 100, 200), (150, 100, 70, 50, 30, 20, 10, 7, 5, 3, 2)
 
+# Fujifilm's slide films: the charts are one-bit scans.  Points are pixels of the image that holds the curve; ticks are pixels of
+# the image that holds the grid.
+SLIDE_NOTES = ("The sensitivity chart gives no scale in lux·s, so only the layers' relation to each other is used. "
+               "One MTF curve stands for the whole film. The dye chart shows each dye on its own, at a peak of 1. ")
+A_TONE = {"kind": "log H (lux·s, daylight) → Status A density", "at": np.round(np.arange(-3.4, 1.11, 0.05), 3)}
+MTF_AXIS = (1, 5, 10, 20, 50, 100, 200)
+
 SHEETS = {
+    "velvia-50": {
+        "film": "Fujichrome Velvia 50 Professional [RVP50]", "source": "Fujifilm product information bulletin AF3-0221E2, 2007", "process": "E-6 / CR-56",
+        "granularity": {"rms_x1000": 9, "net_density": 1.0, "aperture_um": 48},
+        "notes": SLIDE_NOTES + "The three tone curves nearly touch: green and blue can't be told apart below a density of about 1.5.",
+        "charts": {
+            "tone": A_TONE | {"page": 8, "grid": 2, "snap": (4, 13), "x_ticks": ticks(226.1, 593.5, 960.8, 1328.7, 1695.6, values=(-3, -2, -1, 0, 1)),
+                              "y_ticks": ticks(1511.4, 1142.4, 772.0, 403.6, 39.1, values=(0, 1, 2, 3, 4)), "images": {
+                "R": (2, ((289, 278), (420, 281), (530, 288), (560, 291.5), (593.5, 297), (635, 309), (667.5, 324), (695, 346), (715, 371.5),
+                          (732.5, 400), (757.5, 447.5), (775, 485), (802.5, 547.5), (819, 586), (840, 640), (865, 710), (890, 771.5),
+                          (912.5, 827.5), (942.5, 895), (961, 930), (972.5, 955), (1000, 1005), (1030, 1052.5), (1087.5, 1142.5),
+                          (1142.5, 1221), (1195, 1290), (1237.5, 1330), (1275, 1365), (1330, 1401), (1380, 1426), (1430, 1443.5),
+                          (1495, 1453.5), (1600, 1457), (1738, 1455))),
+                "G": (2, ((291, 109.5), (400, 116), (506, 133), (564, 155.5), (590, 172.5), (620, 198.5), (645, 224), (670, 256), (685, 282.5),
+                          (695, 297.5), (710, 332.5), (722.5, 370), (732.5, 394), (752.5, 445), (770, 490), (780, 517.5), (792.5, 549),
+                          (807.5, 587.5), (830, 655), (845, 687.5), (878.5, 770), (905, 827.5), (935, 895), (955, 935), (964, 957),
+                          (976, 985), (987, 1003), (1016, 1050), (1052.5, 1110), (1074, 1140), (1127.5, 1220), (1167.5, 1265),
+                          (1210, 1315), (1270, 1370), (1311, 1402.5), (1345, 1420), (1380, 1432.5), (1430, 1444), (1480, 1449),
+                          (1560, 1448), (1738, 1443))),
+                "B": (2, ((291, 145), (400, 154), (506, 175), (570, 195), (597.5, 214), (627.5, 240), (650, 265), (667.5, 287.5),
+                          (685, 316.5), (700, 342.5), (715, 375), (727.5, 406), (741, 440), (752.5, 472.5), (765, 505), (776, 535),
+                          (788.5, 566.5), (797.5, 595), (809, 625), (820, 654), (832.5, 684), (842.5, 712.5), (855, 742.5),
+                          (872.5, 780), (885, 807.5), (898, 837.5), (910, 865), (926, 895.5), (936, 915), (947.5, 940), (960, 957.5),
+                          (976, 985), (987, 1003), (1016, 1050), (1052.5, 1110), (1074, 1140), (1127.5, 1220), (1167.5, 1265),
+                          (1210, 1315), (1270, 1370), (1311, 1402.5), (1345, 1420), (1380, 1432.5), (1430, 1444), (1480, 1449),
+                          (1560, 1448), (1738, 1443)))}},
+            "log_sensitivity": FUJI_SENS | {"page": 8, "grid": 3, "snap": (12, 16), "x_ticks": ticks(285.9, 768.9, 1254.9, 1732.2, values=(400, 500, 600, 700)),
+                                            "y_ticks": ticks(1487.9, 1006.6, 524.5, values=(-1, 0, 1)), "images": {
+                "B": (3, ((228, 1143), (247, 1007), (265, 873), (285, 796), (309, 747), (349, 733), (400, 749), (453, 764), (504, 747), (539, 728),
+                          (565, 757), (600, 847), (632, 924), (663, 1007), (685, 1093), (709, 1213), (739, 1387))),
+                "G": (3, ((701, 1360), (733, 1273), (769, 1160), (807, 1080), (853, 1000), (913, 893), (963, 787), (1004, 739), (1040, 767),
+                          (1083, 799), (1131, 783), (1152, 807), (1180, 987), (1200, 1160), (1210, 1253), (1211, 1371))),
+                "R": (3, ((1151, 1393), (1173, 1307), (1196, 1187), (1224, 1107), (1256, 1087), (1307, 1057), (1352, 1007), (1393, 920),
+                          (1419, 853), (1460, 773), (1495, 741), (1529, 780), (1549, 907), (1575, 1020), (1613, 1100), (1656, 1187),
+                          (1677, 1247), (1689, 1307)))}},
+            "dyes": FUJI_DYES | {"kind": "nm → spectral density of each dye, at a peak of 1", "at": np.arange(385, 721, 5),
+                                 "page": 8, "grid": 1, "snap": (12, 13), "x_ticks": ticks(286.9, 765.3, 1247.9, 1728.4, values=(400, 500, 600, 700)),
+                                 "y_ticks": ticks(1218.8, 740.3, 259.7, values=(0, 0.5, 1)), "images": {
+                "Y": (1, ((199, 697), (220, 747), (240, 788), (267, 760), (313, 667), (387, 460), (427, 353), (469, 285), (519, 259), (560, 291),
+                          (613, 407), (663, 560), (727, 767), (767, 873), (827, 980), (920, 1080), (1013, 1140), (1120, 1187), (1247, 1216))),
+                "M": (1, ((197, 952), (220, 1033), (243, 1096), (283, 1113), (340, 1097), (413, 1047), (477, 1029), (520, 1036), (573, 1016),
+                          (640, 947), (693, 847), (764, 667), (833, 460), (887, 340), (933, 273), (981, 257), (1033, 287), (1087, 387),
+                          (1133, 520), (1193, 720), (1249, 891), (1313, 1020), (1387, 1113), (1507, 1173), (1640, 1197), (1819, 1207))),
+                "C": (1, ((196, 889), (209, 920), (233, 987), (283, 1060), (360, 1109), (453, 1147), (560, 1169), (640, 1173), (764, 1157),
+                          (867, 1113), (920, 1077), (1027, 973), (1133, 840), (1196, 737), (1247, 637), (1313, 500), (1387, 367),
+                          (1460, 287), (1537, 259), (1613, 293), (1680, 373), (1728, 460), (1819, 643)))}},
+            "mtf": FUJI_MTF | {"at": np.log10([1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60]), "page": 8, "grid": 0, "snap": (12, 14),
+                               "x_ticks": ticks(204.0, 667.0, 872.2, 1070.9, 1337.2, 1536.0, 1736.8, values=MTF_AXIS, log=True),
+                               "y_ticks": ticks(633.7, 368.3, 265.0, 168.6, 50.6, values=(20, 50, 70, 100, 150), log=True), "images": {
+                "all": (0, ((206, 168), (333, 163), (470, 147), (666, 121), (871, 108), (979, 119), (1071, 153), (1175, 215), (1273, 307),
+                            (1339, 396), (1398, 486)))}},
+        },
+    },
+    "provia-100f": {
+        "film": "Fujichrome Provia 100F Professional [RDP III]", "source": "Fujifilm data sheet AF3-036E, 2000", "process": "E-6 / CR-56",
+        "granularity": {"rms_x1000": 8, "net_density": 1.0, "aperture_um": 48},
+        "notes": SLIDE_NOTES + "The MTF curve starts at 116% and stays there up to 10 cycles/mm. "
+                 "Where the green and blue tone curves run into the red one, only the red one is drawn.",
+        "charts": {
+            "tone": A_TONE | {"page": 6, "grid": 0, "snap": (12, 14), "x_ticks": ticks(220.0, 406.4, 592.0, 781.3, 967.0, values=(-3, -2, -1, 0, 1)),
+                              "y_ticks": ticks(781.4, 594.6, 409.4, 223.3, 37.0, values=(0, 1, 2, 3, 4)), "joins": {"G": "R", "B": "R"}, "images": {
+                "R": (2, ((147, 170), (233, 172), (298, 181), (363, 207), (411, 262), (468, 372), (541, 510), (606, 615), (678, 703), (735, 745),
+                          (808, 764), (935, 764))),
+                "G": (1, ((147, 146), (262, 146), (327, 157), (376, 186), (416, 243), (457, 332), (501, 431))),
+                "B": (3, ((147, 162), (235, 162), (291, 170), (332, 186), (376, 221)))}},
+            "log_sensitivity": FUJI_SENS | {"page": 6, "x_ticks": ticks(349.6, 409.0, 468.4, 527.9, values=(400, 500, 600, 700)),
+                                            "y_ticks": ticks(322.5, 263.1, 203.7, values=(-1, 0, 1)), "curves": {16: "B", 15: "G", 14: "R"}},
+            "dyes": FUJI_DYES | {"kind": "nm → spectral density of each dye, at a peak of 1", "at": np.arange(390, 721, 5),
+                                 "page": 6, "grid": 5, "snap": (14, 14), "x_ticks": ticks(163.3, 414.4, 655.7, 903.5, values=(400, 500, 600, 700)),
+                                 "y_ticks": ticks(628.4, 380.6, 127.0, values=(0, 0.5, 1)), "images": {
+                "Y": (6, ((138, 423), (172, 337), (212, 220), (243, 149), (276, 129), (309, 160), (345, 259), (384, 392), (423, 502), (455, 557),
+                          (510, 599), (564, 610), (674, 615), (784, 613), (878, 621), (953, 622))),
+                "M": (7, ((135, 550), (191, 539), (241, 521), (289, 527), (332, 502), (379, 431), (434, 282), (477, 165), (517, 129), (560, 165),
+                          (607, 298), (646, 416), (693, 510), (756, 569), (834, 602), (949, 616))),
+                "C": (8, ((138, 488), (187, 519), (273, 552), (390, 575), (477, 557), (539, 502), (610, 408), (681, 274), (743, 165), (800, 129),
+                          (853, 160), (900, 227), (949, 337)))}},
+            "mtf": FUJI_MTF | {"at": np.log10([1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60]), "page": 6, "grid": 4, "snap": (12, 12),
+                               "x_ticks": ticks(133.6, 366.5, 462.5, 565.5, 691.0, 789.4, 891.5, values=MTF_AXIS, log=True),
+                               "y_ticks": ticks(319.5, 258.0, 189.5, 140.3, 90.5, values=(20, 30, 50, 70, 100), log=True), "images": {
+                "all": (4, ((136, 69), (364, 69), (463, 73), (520, 83), (565, 101), (607, 129), (640, 163), (677, 214), (720, 282)))}},
+        },
+    },
     "superia-xtra-400": {
         "film": "Fujicolor Superia X-TRA 400 [CH]", "source": "Fujifilm product information bulletin AF3-0217E, October 2006", "process": "CN-16 (C-41)",
         "granularity": {"rms_x1000": 4, "net_density": 1.0, "aperture_um": 48},
@@ -331,6 +421,87 @@ def scaled(pos: np.ndarray, scale) -> np.ndarray:
     return v[i] + (pos - p[i]) * (v[i + 1] - v[i]) / (p[i + 1] - p[i])
 
 
+def spline(points, step: float = 1.0) -> np.ndarray:
+    """A smooth line through the points (natural cubic in arc length), sampled every ``step`` pixels."""
+    p = np.array(points, float)
+    s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    h, n = np.diff(s), len(p)
+    a, rhs = np.eye(n), np.zeros((n, 2))
+    for i in range(1, n - 1):
+        a[i, i - 1 : i + 2] = h[i - 1], 2 * (h[i - 1] + h[i]), h[i]
+        rhs[i] = 6 * ((p[i + 1] - p[i]) / h[i] - (p[i] - p[i - 1]) / h[i - 1])
+    m = np.linalg.solve(a, rhs)
+    at = np.linspace(0, s[-1], int(s[-1] / step) + 1)
+    i = np.clip(np.searchsorted(s, at) - 1, 0, n - 2)
+    u, v, hi = (at - s[i])[:, None], (s[i + 1] - at)[:, None], h[i][:, None]
+    return (m[i] * v**3 + m[i + 1] * u**3) / (6 * hi) + (p[i] / hi - m[i] * hi / 6) * v + (p[i + 1] / hi - m[i + 1] * hi / 6) * u
+
+
+def on_ink(ink: np.ndarray, line: np.ndarray, reach: float, widest: float) -> np.ndarray:
+    """Move a line to the middle of the ink across it, where there is one stroke no wider than ``widest``.
+
+    Grid lines and other curves make wider or several strokes; there the shift is interpolated.
+    """
+    t = np.gradient(line, axis=0)
+    normal = np.stack([-t[:, 1], t[:, 0]], axis=1) / np.hypot(*t.T)[:, None]
+    off = np.arange(-reach - widest, reach + widest + 0.1, 0.5)
+    q = np.rint(line[:, None] + off[None, :, None] * normal[:, None]).astype(int)
+    hit = ink[np.clip(q[..., 1], 0, ink.shape[0] - 1), np.clip(q[..., 0], 0, ink.shape[1] - 1)]
+    shift = np.full(len(line), np.nan)
+    for i, row in enumerate(hit):
+        edge = np.flatnonzero(np.diff(np.r_[0, row.astype(int), 0]))
+        mids = [(off[a] + off[b - 1]) / 2 for a, b in zip(edge[::2], edge[1::2], strict=True) if 1.5 < (b - a) * 0.5 <= widest]
+        if len(edge) == 2 and mids and abs(mids[0]) <= reach:
+            shift[i] = mids[0]
+    ok = np.isfinite(shift)
+    if not ok.any():
+        raise ValueError("no ink near the points")
+    s = np.interp(np.arange(len(line)), np.flatnonzero(ok), shift[ok])
+    w = np.hanning(17)[1:-1]
+    s = np.convolve(np.pad(s, 7, mode="edge"), w / w.sum(), mode="valid")
+    return line + s[:, None] * normal
+
+
+def page_images(pdf: str, page: int) -> list[tuple[np.ndarray, tuple[float, float, float, float]]]:
+    """(ink, (left, bottom, right, top) in points) of every bitmap on the page."""
+    import pypdfium2
+    import pypdfium2.raw as raw
+
+    objects = pypdfium2.PdfDocument(pdf)[page - 1].get_objects()
+    return [(np.asarray(o.get_bitmap().to_pil().convert("L")) > 127, o.get_bounds()) for o in objects if o.type == raw.FPDF_PAGEOBJ_IMAGE]
+
+
+def trace_images(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
+    images = page_images(pdf, chart["page"])
+    grid_ink, box = images[chart["grid"]]
+
+    def to_grid(q, ink, b):
+        """Pixels of one image → pixels of the image with the grid, by their places on the page."""
+        x = b[0] + q[:, 0] / ink.shape[1] * (b[2] - b[0])
+        y = b[3] - q[:, 1] / ink.shape[0] * (b[3] - b[1])
+        return (x - box[0]) / (box[2] - box[0]) * grid_ink.shape[1], (box[3] - y) / (box[3] - box[1]) * grid_ink.shape[0]
+
+    raw, out = {}, {}
+    for name, (k, points) in chart["images"].items():
+        ink, b = images[k]
+        x, y = to_grid(on_ink(ink, spline(points), *chart["snap"]), ink, b)
+        raw[name] = scaled(x, chart["x_ticks"]), scaled(y, chart["y_ticks"])
+    for name, (x, y) in raw.items():
+        if into := chart.get("joins", {}).get(name):  # continued by the curve it runs into
+            more = raw[into][0] > x.max()
+            x, y = np.r_[x, raw[into][0][more]], np.r_[y, raw[into][1][more]]
+        order = np.argsort(x, kind="stable")
+        x, y = x[order], y[order]
+        at = np.asarray(chart["at"], float)
+        margin = 0.004 * (at[-1] - at[0])  # the line's own width at its ends
+        at = at[(at >= x[0] - margin) & (at <= x[-1] + margin)]
+        v = np.interp(at, x, y)
+        if chart.get("log"):
+            at, v = 10**at, 10**v
+        out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, v, strict=True)]
+    return out
+
+
 def trace(page, chart: dict) -> dict[str, list[list[float]]]:
     if "frame" in chart:
         x0, top, x1, bottom = chart["frame"]
@@ -361,7 +532,8 @@ def main(name: str, pdf: str) -> None:
     sheet = dict(SHEETS[name])
     charts = sheet.pop("charts")
     with pdfplumber.open(pdf) as d:
-        sheet["charts"] = {k: {"axes": c["kind"], "curves": (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
+        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else
+                               (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
     DATA.mkdir(exist_ok=True)
     text = json.dumps(sheet, indent=1, ensure_ascii=False)
     import re

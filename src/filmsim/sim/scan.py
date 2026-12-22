@@ -30,6 +30,8 @@ characteristic curve, which the model knows exactly:
   stock (``pipeline.scan_profile``), undoes the dyes' overlap between channels.
   Its rows add up to 1, so greys don't change.
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
+  For a slide with a film profile, that is worked out from its dyes and the eye
+  (``positive.py``) instead of showing the three channels as they are.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
 * ``hold_mid_grey`` shifts the exposure of the scan so that a metered mid-grey
@@ -44,6 +46,7 @@ characteristic curve, which the model knows exactly:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -97,11 +100,12 @@ def _hold_shift(log_light: np.ndarray) -> float:
 def scan(
     t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
     negative_hint: bool | None = None, held: np.ndarray | None = None,
-    profile: np.ndarray | None = None,
+    profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None,
 ) -> tuple[np.ndarray, str]:
     """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
 
     ``held``: density per channel of the grey to hold at mid-grey, if any.
+    ``view``: density above clear film → linear light, for a positive.
     """
     if t.ndim == 2:
         t = np.repeat(t[..., None], 3, axis=-1)
@@ -138,7 +142,8 @@ def scan(
         y = 0.18 * (y - y_black) / (0.18 - y_black)
         lin = display_shoulder(y)
     else:
-        lin = 10.0 ** -(d - ref.d_clear)
+        above = d - ref.d_clear.astype(d.dtype)
+        lin = 10.0**-above if view is None else view(above)
         if held is not None:
             lin = lin * 10.0 ** -_hold_shift(ref.d_mid - held)
         if sc.auto_balance:

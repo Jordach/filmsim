@@ -259,7 +259,7 @@ def test_metered_mid_grey_scans_to_mid_grey(lib):
     assert float(out.data.mean()) == pytest.approx(srgb_mid, abs=0.03)
 
 
-def test_reversal_colour_and_print_sessions_fall_back_to_placeholder(lib):
+def test_only_print_sessions_fall_back_to_placeholder(lib):
     from filmsim.presets.session import resolve_session
     from filmsim.render.physical import PhysicalRenderer, select_renderer
     from filmsim.render.placeholder import PlaceholderRenderer
@@ -267,8 +267,8 @@ def test_reversal_colour_and_print_sessions_fall_back_to_placeholder(lib):
     rs = resolve_session(lib, "session-example").resolved
     assert isinstance(select_renderer(rs, lib.curve_roots)[0], PhysicalRenderer)
     rs.stock = lib.resolve("generic-colour-reversal-100").model
-    renderer, why = select_renderer(rs, lib.curve_roots)
-    assert isinstance(renderer, PlaceholderRenderer) and "Phase 4" in why
+    rs.development = lib.resolve("e6-standard").model
+    assert isinstance(select_renderer(rs, lib.curve_roots)[0], PhysicalRenderer)
     rs.stock = lib.resolve("generic-colour-neg-400").model
     rs.output = lib.resolve("print-ra4-neutral").model
     renderer, why = select_renderer(rs, lib.curve_roots)

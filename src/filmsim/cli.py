@@ -220,7 +220,8 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     dev_id = args.development
     if dev_id is None:
         st_data = lib.resolve(stock_id).data
-        dev_id = "bw-standard" if str(st_data.get("process_type", "")).startswith("bw") else "c41-standard"
+        process = str(st_data.get("process_type", ""))
+        dev_id = "bw-standard" if process.startswith("bw") else "e6-standard" if process == "colour_reversal" else "c41-standard"
     sres, dres = lib.resolve(stock_id), lib.resolve(dev_id)
     if _print_issues([*sres.issues, *dres.issues]) or sres.model is None or dres.model is None:
         return 1
@@ -249,7 +250,9 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
 
     if cal.channels:
         print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D per scanner channel)")
-        print(f"  speed          ISO {f(cal.iso, '.0f')}   (√2 / H, green and slowest channel at D-min + 0.15)")
+        how = ("10 / H, midway between D-min + 0.2 and + 2.0 of the green channel" if dres.model.reversal
+               else "√2 / H, green and slowest channel at D-min + 0.15")
+        print(f"  speed          ISO {f(cal.iso, '.0f')}   ({how})")
         for n, c in cal.channels.items():
             gran = f"{f(c.rms_granularity * 1000, '.1f')}"
             if c.rms_granularity_mc is not None:

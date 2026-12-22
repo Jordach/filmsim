@@ -9,7 +9,8 @@ Per tile of output pixels:
 1. For every cell within reach of the tile, draw Poisson(n·cell²) grains with
    uniform positions and log-normal diameters.
 2. Read the exposure φ at the grain centre (bilinear) and develop the grain
-   with probability ``f + (1 − f)·P(k, qe·a·φ)``, complemented for reversal.
+   with probability ``p = f + (1 − f)·P(k, qe·a·φ)``.  Reversal: the image is
+   the grains that the first developer leaves, each with ``(1 − p)^activity``.
 3. Rasterise each developed grain as a disc of area c(x)·silver (silver =
    projected area × thickness: the crystal's volume) onto a sub-pixel grid
    (spacing ``sub_um``, a fraction of the smallest developed radius), counting
@@ -69,7 +70,7 @@ def clump_cell(radius_um: float) -> float:
 
 
 @njit(cache=True, inline="always")
-def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, act, mu, sg, dcap, qe, kdev, fog, thick, reversal,
            px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw):
     """Develop one grain and, if developed, rasterise its disc.
 
@@ -85,10 +86,11 @@ def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kd
     ph = _bilinear(phi[p], iy, ix)
     a = 0.785398163397 * d * d
     pd = fog[p] + (1.0 - fog[p]) * develop_probability(kdev[p], qe[p] * a * ph)
-    dev = uniform(k, base + 4) < pd
+    u = uniform(k, base + 4)
     if reversal:
-        dev = not dev
-    if not dev:
+        if u < 1.0 - max(1.0 - pd, 0.0) ** _bilinear(act, iy, ix):
+            return
+    elif u >= pd:
         return
     c = _bilinear(cover, iy, ix)
     if c <= 0.0:
@@ -124,7 +126,7 @@ def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kd
 
 @njit(cache=True, parallel=True)
 def _render_tiles(
-    phi, cover, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+    phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
     clumped, lp, crad, ccell, mu_off, tpow, cloud,
     tile_lo, tile_hi, out,
@@ -167,7 +169,7 @@ def _render_tiles(
                         base = 8 * (i + 1)
                         gx = (cx + uniform(k, base)) * cell_um
                         gy = (cy + uniform(k, base + 1)) * cell_um
-                        _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+                        _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, act, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         if clumped:
             # clumped grains: Poisson(μ_p) per clump, uniform over a disc of radius R
@@ -197,7 +199,7 @@ def _render_tiles(
                                 ang = 6.283185307179586 * uniform(kk, base + 1)
                                 gx = cxp + rr * math.cos(ang)
                                 gy = cyp + rr * math.sin(ang)
-                                _grain(buf, amt, cloud, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
+                                _grain(buf, amt, cloud, kk, base, gx, gy, p, phi, cover, act, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                        px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         inv = 1.0 / (ss * ss)
         for yy in range(th):
@@ -238,7 +240,10 @@ def render_layer(
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
 ) -> tuple[np.ndarray, dict]:
-    """Monte Carlo transmittance of a silver layer, or mean dye amount of a dye layer.  Returns (field, info)."""
+    """Monte Carlo transmittance of a silver layer, or mean dye amount of a dye layer.  Returns (field, info).
+
+    ``cover``: from ``pipeline.covering``, so the first developer's activity for reversal.
+    """
     dye = layer_model.is_dye
     pops = layer_model.pops
     h, w = cover.shape
@@ -247,6 +252,9 @@ def render_layer(
         return out, {}
     phi = np.ascontiguousarray(np.stack([np.asarray(p, np.float32) for p in phis]))
     cover = np.ascontiguousarray(cover, dtype=np.float32)
+    act = np.ones((1, 1), np.float32)
+    if layer_model.reversal:
+        act, cover = cover, np.full((h, w), layer_model.covering, np.float32)
     n = np.array([p.per_um2 for p in pops], np.float64)
     cl = layer_model.clump
     if cl is not None:
@@ -283,7 +291,7 @@ def render_layer(
         if check is not None:
             check()
         _render_tiles(
-            phi, cover, n, mu, sg, dcap, qe, kdev, fog, thick, bool(layer_model.reversal),
+            phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, bool(layer_model.reversal),
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,

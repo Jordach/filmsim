@@ -1,4 +1,4 @@
-"""Physical renderer (B&W film and colour negative, scanned).
+"""Physical renderer (B&W film, colour negative and colour reversal, scanned).
 
 Linear RAW → lens correction, denoise, contrast and gamma (``input_stage``) →
 spectral exposure per population → optional light spread (MTF, halation) → development
@@ -7,7 +7,7 @@ grain (analytic preview or Monte Carlo) → silver transmittance, or dye clouds 
 masking couplers read by the scanner's channels → scanner (inversion via the
 stock's own curves) → display.
 
-Stocks the engine can't simulate yet (colour reversal, paper, print output) go to
+Stocks the engine can't simulate yet (paper, print output) go to
 the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 ``select_renderer``.
 """
@@ -18,7 +18,7 @@ import math
 
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
-from ..sim import upsample
+from ..sim import positive, upsample
 from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
@@ -49,8 +49,6 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     if not ems:
         return False, "stock has no emulsion layer"
-    if any(lay.dye.forms != "silver" for lay in ems) and (rs.development.reversal or stock.process_type == "colour_reversal"):
-        return False, "colour reversal is Phase 4"
     return True, ""
 
 
@@ -117,18 +115,22 @@ class PhysicalRenderer:
         normal = normal_development(dev)
         fm_normal = fm if normal == dev else prepare(stock, normal, self.curve_roots)
         ref = reference_curve(fm_normal)
-        profile, n = scan_profile(fm_normal) if sc.film_profile else (None, "")
+        profile, view, n = None, None, ""
+        if sc.film_profile and not dev.reversal:
+            profile, n = scan_profile(fm_normal)
+        elif sc.film_profile and sc.invert != "always":
+            view, n = positive.view(fm_normal, ref.d_clear)
         if n:
             notes.append(n)
         held = None
         if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
             held = metered_grey_density(fm, dev.push_pull_stops)
-        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile)
+        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile, view=view)
         if n:
             notes.append(n)
-        if stock.process_type == "bw_reversal" and not dev.reversal:
+        if stock.process_type.endswith("_reversal") and not dev.reversal:
             notes.append("reversal stock developed as a negative")
-        elif stock.process_type == "bw_negative" and dev.reversal:
+        elif stock.process_type.endswith("_negative") and dev.reversal:
             notes.append("negative stock reversal-processed")
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"

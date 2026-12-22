@@ -49,6 +49,7 @@ from .grain import (
     LN10,
     MomentLUT,
     PopulationModel,
+    ReversalLUT,
     aperture_factor,
     boolean_f,
     covariance_integral,
@@ -90,7 +91,7 @@ class LayerModel:
     capacity: float  # Σ n·E[a]: coverage if every grain developed (covering factor 1)
     reversal: bool
     pops: list[PopulationModel]
-    luts: list[MomentLUT] = field(default_factory=list)
+    luts: list[MomentLUT | ReversalLUT] = field(default_factory=list)
     kappa_lam: np.ndarray = field(default_factory=lambda: np.zeros(1))
     kappa: np.ndarray = field(default_factory=lambda: np.ones(1))
     kappa_m1: np.ndarray = field(default_factory=lambda: np.zeros(1))
@@ -104,13 +105,19 @@ class LayerModel:
     cloud_q: np.ndarray = field(default_factory=lambda: np.zeros(0))
     cloud_amount: np.ndarray = field(default_factory=lambda: np.zeros(0))
     match: Match | None = None  # published curve this layer follows
+    activity: float = 1.0  # of the first developer (reversal), before local inhibition
+
+    @property
+    def local(self) -> float:
+        """What local inhibition acts on: the covering factor, or in reversal the first developer's activity."""
+        return self.activity if self.reversal else self.covering
 
     @property
     def is_dye(self) -> bool:
         return self.spectra is not None
 
     def build_luts(self) -> None:
-        self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
+        self.luts = [ReversalLUT.build(p) if self.reversal else MomentLUT.build(p) for p in self.pops]
         if self.is_dye:
             self._build_cloud_amount()
         else:
@@ -120,7 +127,7 @@ class LayerModel:
         """Dye amount (density) at a point inside one cloud, against the layer's mean amount, along the neutral axis."""
         if not self.pops or self.cloud <= 0:
             return
-        lam, lam2 = self.coverage(neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91)), self.covering)
+        lam, lam2 = self.coverage(neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91)), self.local)
         ok = lam > 1e-6
         q = lam[ok].astype(np.float64)
         order = np.argsort(q)
@@ -144,7 +151,8 @@ class LayerModel:
         for lh in np.linspace(-6.0, 3.0, 46):
             phis = [float(v[0]) for v in neutral_phi(self, np.array([10.0**lh]))]
             exact, lam, lam2, m1, m2 = covariance_integral(
-                self.pops, phis, self.covering, self.reversal, moments=True, opacity=self.opacity)
+                self.pops, phis, self.covering, self.reversal, moments=True, opacity=self.opacity,
+                activity=self.activity)
             if lam <= 1e-6:
                 continue
             approx = lam2 / lam * float(boolean_f(np.array([self.opacity**2 * lam]))[0])
@@ -228,7 +236,10 @@ class LayerModel:
         return grain, clump
 
     def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
-        """Fraction of the layer's crystal area developed (0..1), before inhibition."""
+        """Share of the layer's silver developed (0..1), before inhibition.  Reversal: by the first developer."""
+        if self.reversal:
+            left = sum(lut(phi, self.activity)[0] for lut, phi in zip(self.luts, phis, strict=True))
+            return 1.0 - left / max(self.capacity, 1e-12)
         lam, _ = self.coverage(phis, 1.0)
         return lam / max(self.capacity, 1e-12)
 
@@ -238,15 +249,15 @@ class LayerModel:
             return 1.0
         return np.interp(fraction, self.match.fraction, self.match.factor).astype(np.float32)
 
-    def coverage(self, phis: Sequence[np.ndarray], cover: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
-        """(Λ, Λ2) for per-population photon densities and a covering-factor field."""
+    def coverage(self, phis: Sequence[np.ndarray], local: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+        """(Λ, Λ2) for per-population photon densities and a field of the covering factor (reversal: of the activity)."""
         lam = 0.0
         lam2 = 0.0
         for lut, phi in zip(self.luts, phis, strict=True):
-            m1, m2 = lut(phi)
+            m1, m2 = lut(phi, local) if self.reversal else lut(phi)
             lam = lam + m1
             lam2 = lam2 + m2
-        c = np.asarray(cover, np.float32)
+        c = np.asarray(self.covering if self.reversal else local, np.float32)
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
 
 
@@ -463,7 +474,8 @@ def build_layers(
     ``self_inhibition`` maps layer id → same-layer inhibition
     (exhaustion + same-layer DIR).  ``max_density`` is the D-max of the
     *developed* film, so the covering factor is raised by exp(inhibition) to
-    cancel the inhibition a uniform, fully developed area gets.
+    cancel the inhibition a uniform, fully developed area gets.  In reversal it
+    is the D-max of film that no light and no first developer has touched.
     ``published``: curves the (single) emulsion layer follows, from ``published.find``.
     """
     grid = grid or spectral_grid()
@@ -482,7 +494,8 @@ def build_layers(
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
         inhibition = (self_inhibition or {}).get(lay.id) or SelfInhibition()
-        c0 *= math.exp(inhibition(1.0))
+        if not dev.reversal:
+            c0 *= math.exp(inhibition(1.0))
         matched = None
         if published is not None:
             matched = match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
@@ -506,6 +519,7 @@ def build_layers(
             opacity=layer_opacity(lay),
             spectra=spectra,
             match=matched,
+            activity=ld.activity,
         )
         if spectra is not None:
             m.cloud_radius = lay.dye.cloud_radius_um

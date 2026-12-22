@@ -16,6 +16,9 @@ Colour film is read per scanner channel (R, G, B).  Its speed follows ISO 5800:
 D-min.  The headline curve, gradient and granularity are the green channel's
 (closest to visual density); ``channels`` has all three.
 
+Colour reversal follows ISO 2240: ``10 / √(H_T · H_S)``, where the density is 0.20 and
+2.00 above D-min, on the green channel.  A channel's gradient is taken between those points.
+
 The numbers are compared with target figures when presets get calibrated.
 They also test the model: analytic and Monte Carlo must agree.
 """
@@ -37,6 +40,7 @@ from .pipeline import REF_LOG_H, covering, layers_density, mean_density, prepare
 APERTURE_UM = 48.0
 SPEED_DELTA = 0.1
 COLOUR_SPEED_DELTA = 0.15
+REVERSAL_SPEED_DELTAS = (0.20, 2.00)
 GRADIENT_RANGE = 1.3
 GRANULARITY_NET_D = 1.0
 
@@ -165,11 +169,17 @@ def _calibrate_colour(fm, monte_carlo: bool, seed: int) -> Calibration:
     out: dict[str, Calibration] = {}
     for c, name in enumerate("RGB"):
         d = dens[:, c]
-        d_min = float(d[0])
+        falling = d[-1] < d[0]
+        d_min = float(d[-1] if falling else d[0])
         lh_m = _crossing(log_h, d, d_min + COLOUR_SPEED_DELTA)
         lh_g = _crossing(log_h, d, d_min + GRANULARITY_NET_D)
         grad = float("nan")
-        if math.isfinite(lh_m):
+        if falling:
+            low, high = (_crossing(log_h, d, d_min + v) for v in REVERSAL_SPEED_DELTAS)
+            lh_m = 0.5 * (low + high)
+            if math.isfinite(lh_m):
+                grad = (REVERSAL_SPEED_DELTAS[1] - REVERSAL_SPEED_DELTAS[0]) / (high - low)
+        elif math.isfinite(lh_m):
             d0, d1 = np.interp([lh_m, lh_m + GRADIENT_RANGE], log_h, d)
             grad = float((d1 - d0) / GRADIENT_RANGE)
         gran = float(channel_granularity(fm, lh_g)[c]) if math.isfinite(lh_g) else float("nan")
@@ -183,6 +193,9 @@ def _calibrate_colour(fm, monte_carlo: bool, seed: int) -> Calibration:
     h_slow = max(c.log_h_speed for c in out.values())
     lh_m = 0.5 * (h_g + h_slow)
     iso = math.sqrt(2.0) / 10.0**lh_m if math.isfinite(lh_m) else float("nan")
+    if fm.development.reversal:
+        lh_m = h_g
+        iso = 10.0 / 10.0**lh_m if math.isfinite(lh_m) else float("nan")
     cal = Calibration(log_h, g.density, g.d_min, g.d_max, iso, lh_m, g.avg_gradient, g.log_h_granularity,
                       g.rms_granularity, g.rms_granularity_mc, g.mc_mean_density, list(fm.notes), channels=out)
     return cal

@@ -10,9 +10,11 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
   pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H). The tests pass (449).
-- **Next** is **Phase 4:** colour reversal, paper and print (with
-  variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
+  six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H). The tests pass (476).
+- **Phase 4 has started: colour reversal is done** (2026-12-22): the process, `e6-standard`, and Velvia 50 and
+  Provia 100F from their datasheets.
+- **Next** is the rest of Phase 4: RA-4 paper and print, then variable-contrast B&W paper, which still use
+  the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
@@ -27,7 +29,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else. Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else (with `tests/test_reversal.py`). Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -94,7 +96,36 @@ the file is the history, by phase. Where they disagree, this section wins.
   - Checks inside the sheets: D-min agrees between the dye and tone charts to 0.08 D, and the layers' speeds
     between the sensitivity and tone charts to 0.35 log H.
   - The Status M weights in the tool were written down from memory, not copied from the standard; the D-min
-    check supports them. TODO: compare with ISO 5-3.
+    check supports them. Compared with the standard since (ANSI/NAPM IT2.18-1996, table 4): blue and green are right, but
+    **red starts at 610 nm where the standard has 620**, so it reads 10 nm too short. Corrected, the cyan dye amounts of the six
+    colour negatives would change by up to 0.2–0.3 D (about 10%) at their largest. TODO, not done: it needs a new fit
+    and changes how those six stocks look, so it is the user's decision.
+- **Colour reversal** (built 2026-12-22; `sim/develop.py`, `sim/positive.py`, `tools/make_reversal_stocks.py`).
+  - *Two developers.* The first develops the exposed grains; its activity a leaves the share U^a of the grains that
+    would have been left at normal activity U. Time, exhaustion and DIR inhibition act there. The colour developer then turns
+    everything left into dye and always runs to completion. Activity is counted from a fully developed area.
+  - *B&W reversal changed with it:* inhibition used to act on the final image, it now acts on the first developer. Images
+    with a reversal-processed B&W film look different from before. Negatives render bit for bit as before.
+  - *Time:* activity is time^3.5, chosen so that the usual push times give about the usual speeds: 8 min instead of 6 gives
+    +0.8 stop and 11½ min +1.6 to 1.7. The sheets have no pushed curves, so this and the shape of pushed curves are the model's own.
+  - *Light box:* a slide is the finished picture, so with `scan.film_profile` it is shown as the eye sees it on a 5000 K light
+    box, worked out from its dyes. Equal Status A densities above clear film are shown as grey (assumed: makers balance
+    slide film that way). Without the switch, or without a `scan_profile`, the scanner's channels are shown as they are.
+    A mid-grey comes out about a stop darker than from a negative, as on a real slide.
+  - *Speed* in `calibrate` follows ISO 2240: 10 / H, H midway between 0.2 and 2.0 above D-min. The formula's constant is from memory;
+    it gives both sheets' box speeds.
+  - *`generic-colour-reversal-100`* has new grains, because the old ones were several stops too fast and had never been rendered.
+
+| Stock (`e6-standard`) | Error, Status A | Speed | RMS granularity: sheet / filmsim | Edge effect, as on the sheet |
+|---|---|---|---|---|
+| `velvia-50-style` | 0.034 D | 49 | 9 / 9.0 | 0.45 |
+| `provia-100f-style` | 0.019 D | 98 | 8 / 8.0 | 0.35 |
+
+  - *Assumed:* the couplers' pattern (as for the negatives) and that they don't run out, a neutral D-min, the first
+    developer's fog, the yellow filter, layer thicknesses, grain and dye cloud sizes. Coupler strengths come out much higher than
+    in the negatives (about 1.7 to 2.1 against under 0.6), because they act on the first developer's activity and not on density.
+  - *Provia's MTF* starts at 116% and is flat to 10 cycles/mm; the couplers' effect only builds up by then, so below 10 cycles/mm
+    the model is up to 0.2 under the sheet.
 - **Small film sizes export at normal speed** (reported by the user, 2026-12-22). Below about 10 mm an export looked
   stuck: the inhibitor blur grows in pixels as the film shrinks, ran on one core, and was repeated per coupler.
   It now runs on all cores, once per layer and reach (above σ = 48 px on a reduced image), and the dye clouds are convolved in
@@ -276,17 +307,18 @@ itself comes from Kodak's F-4017 (2016), downloaded from Kodak; the two Tri-X fi
 one and the same 1999 sheet.
 - *Vector charts, readable exactly with `tools/trace_datasheet.py` (add an entry per sheet):* Portra 160
   and 400, Ektar 100, Gold 200, Royal Gold 400, T-Max 100 and 400, Plus-X, the 1999 Tri-X, Fomapan
-  100–400, and the chart pages of Pro 400H, Superia X-TRA 400, Velvia 50 and 100 and Provia 100F.
-  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100, Gold 200, Superia and Pro 400H. The Fuji slide films and
+  100–400, and the chart pages of Pro 400H, Superia X-TRA 400 and Velvia 100, and Provia 100F's sensitivities.
+  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100, Gold 200, Superia and Pro 400H. Velvia 100 and
   Royal Gold 400 are only judged from the PDFs' contents.
+- *Bitmap charts, traced by snapping hand-set points to the ink (same tool, `images`), and checked by eye:* all of Velvia 50, and
+  Provia 100F's tone, dye and MTF charts. This section used to call them vector charts.
 - *Mostly pictures, to be traced by hand or from pixels:* HP5+, Pan F+, Delta 3200, SFX, XP2, Neopan 400,
   Acros II, 2443 (Aerochrome), Vision3 250D and 500T.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
 
-**For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
-RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper
-development preset yet; only `ra4-standard`.
+**For the rest of Phase 4:** the user started with reversal (2026-12-22). Suggested next: RA-4 paper, then
+variable-contrast B&W. There is no B&W paper development preset yet; only `ra4-standard`.
 
 ### Known gaps
 

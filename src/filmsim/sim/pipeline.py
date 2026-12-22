@@ -20,7 +20,13 @@ from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
 from . import colour, mc, published, upsample
 from .clump import explicit_needed
-from .develop import InhibitionSource, SelfInhibition, inhibition_factor, inhibition_sources
+from .develop import (
+    InhibitionSource,
+    SelfInhibition,
+    first_developer_inhibition,
+    inhibition_factor,
+    inhibition_sources,
+)
 from .dye import channel_transmittance, cloud_kernels, convolve
 from .emulsion import LayerModel, build_layers, light_above, neutral_phi
 from .fit import fit_layer
@@ -149,7 +155,10 @@ def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[lis
 
 
 def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform: bool = False) -> list[np.ndarray]:
-    """Covering-factor field per layer: development × local inhibition × published tone (if any).
+    """Per layer, the field ``LayerModel.coverage`` takes: covering factor × local inhibition × published tone (if any).
+
+    In reversal processing the inhibition acts on the first developer instead, so the field is its activity,
+    which is 1 (at normal time) where every layer is fully developed.
 
     The inhibitor released by a layer follows the fraction of its grains
     developed (``InhibitionSource.released``), before inhibition (one fixed-point step).  ``uniform``
@@ -171,7 +180,10 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
             spread[key] = d
         d = spread[key]
         inhib[i_to] = inhib[i_to] + src.strength * d
-    return [m.covering * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]
+    if any(m.reversal for m in fm.layers):
+        return [np.asarray(m.activity * np.exp(first_developer_inhibition(fm.inhibition, m.id) - i), np.float32)
+                for m, i in zip(fm.layers, inhib, strict=True)]
+    return [m.local * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]
 
 
 def analytic_layer(

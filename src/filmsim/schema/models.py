@@ -446,7 +446,7 @@ class Scan(Base):
     mask_removal: MaskRemoval = F(default_factory=MaskAuto)
     auto_balance: bool = F(False, desc="Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.")
     hold_mid_grey: bool = F(False, desc="Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.")
-    film_profile: bool = F(True, desc="Use the stock's own colour profile, if it has one, when inverting. No effect on B&W.")
+    film_profile: bool = F(True, desc="Use the stock's own colour profile, if it has one: when inverting a negative, and to show a slide as the eye sees it on a light box. No effect on B&W.")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)

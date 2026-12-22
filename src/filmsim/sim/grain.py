@@ -13,7 +13,8 @@ Model
   the fractional thresholds that development produces.  Fogged grains develop
   anyway: ``P = f + (1 − f)·P_dev``.  In reversal processing the second
   development forms the image from the grains that were *not* developed by the
-  first developer: ``P_rev = 1 − P``.
+  first developer: ``P_rev = (1 − P)^a``, with a the first developer's
+  activity (time and local inhibition, see develop.py).
 * A developed grain is an **opaque** disc of area ``c·a``.  ``c`` is the
   covering factor (developed silver vs. crystal projection).  ``c`` is set so
   that full development reaches the dye's ``max_density`` (see develop.py),
@@ -187,16 +188,16 @@ class PopulationModel:
     def mean_silver(self) -> float:
         return float(self.silver @ self.w)
 
-    def p_develop(self, phi: np.ndarray, reversal: bool = False) -> np.ndarray:
-        """P(developed) per size node: shape phi.shape + (N_NODES,)."""
+    def p_develop(self, phi: np.ndarray, reversal: bool = False, activity: float = 1.0) -> np.ndarray:
+        """P(the grain is part of the image) per size node: shape phi.shape + (N_NODES,)."""
         lam = self.qe * self.area * np.asarray(phi, np.float64)[..., None]
         p = develop_probability_v(np.float64(self.k), lam)
         p = self.fog + (1.0 - self.fog) * p
-        return 1.0 - p if reversal else p
+        return (1.0 - p) ** activity if reversal else p
 
-    def moments(self, phi: np.ndarray, reversal: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    def moments(self, phi: np.ndarray, reversal: bool = False, activity: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
         """(n·E[s·P], n·E[s²·P]) at photon densities ``phi`` (s = silver per grain)."""
-        p = self.p_develop(phi, reversal)
+        p = self.p_develop(phi, reversal, activity)
         m1 = self.per_um2 * (p * self.silver) @ self.w
         m2 = self.per_um2 * (p * self.silver**2) @ self.w
         return m1, m2
@@ -227,9 +228,9 @@ class MomentLUT:
     m2: np.ndarray
 
     @classmethod
-    def build(cls, pop: PopulationModel, reversal: bool = False) -> MomentLUT:
+    def build(cls, pop: PopulationModel) -> MomentLUT:
         lp = np.linspace(*LUT_LOG_PHI, LUT_SIZE)
-        m1, m2 = pop.moments(10.0**lp, reversal)
+        m1, m2 = pop.moments(10.0**lp)
         return cls(lp, m1, m2)
 
     def __call__(self, phi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -237,6 +238,66 @@ class MomentLUT:
         flat = np.ascontiguousarray(phi, dtype=np.float64 if phi.dtype == np.float64 else np.float32).reshape(-1)
         o1, o2 = np.empty(flat.size, np.float32), np.empty(flat.size, np.float32)
         _lut_lookup(flat, LUT_LOG_PHI[0], (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0]), self.m1, self.m2, o1, o2)
+        return o1.reshape(phi.shape), o2.reshape(phi.shape)
+
+
+LUT_LN_ACTIVITY = (-6.0, 3.0)
+LUT_ACTIVITY_SIZE = 91
+
+
+@njit(cache=True, parallel=True)
+def _left_table(log_left, ws, ws2, ln_a, m1, m2):
+    for i in prange(log_left.shape[0]):
+        for j in range(ln_a.shape[0]):
+            a = math.exp(ln_a[j])
+            s1 = s2 = 0.0
+            for n in range(ws.shape[0]):
+                u = math.exp(a * log_left[i, n])
+                s1 += u * ws[n]
+                s2 += u * ws2[n]
+            m1[i, j], m2[i, j] = s1, s2
+
+
+@njit(cache=True, parallel=True)
+def _left_lookup(phi, act, lo, per_unit, alo, aper, m1, m2, o1, o2):
+    """Bilinear interpolation, uniform in log10 φ and ln activity.  ``act`` may have length 1."""
+    last, alast = m1.shape[0] - 1, m1.shape[1] - 1
+    floor = 10.0**lo
+    one = act.shape[0] == 1
+    for i in prange(phi.shape[0]):
+        x = min(max((math.log10(max(float(phi[i]), floor)) - lo) * per_unit, 0.0), last - 1e-9)
+        y = min(max((math.log(max(float(act[0]) if one else float(act[i]), 1e-12)) - alo) * aper, 0.0), alast - 1e-9)
+        j, k = int(x), int(y)
+        f, g = x - j, y - k
+        o1[i] = (m1[j, k] * (1 - f) + m1[j + 1, k] * f) * (1 - g) + (m1[j, k + 1] * (1 - f) + m1[j + 1, k + 1] * f) * g
+        o2[i] = (m2[j, k] * (1 - f) + m2[j + 1, k] * f) * (1 - g) + (m2[j, k + 1] * (1 - f) + m2[j + 1, k + 1] * f) * g
+
+
+@dataclass
+class ReversalLUT:
+    """As ``MomentLUT``, for the grains the first developer leaves, over log10 φ and its activity."""
+
+    m1: np.ndarray
+    m2: np.ndarray
+
+    @classmethod
+    def build(cls, pop: PopulationModel) -> ReversalLUT:
+        lp = np.linspace(*LUT_LOG_PHI, LUT_SIZE)
+        left = np.log(np.maximum(1.0 - pop.p_develop(10.0**lp), 1e-300))
+        ws = pop.per_um2 * pop.silver * pop.w
+        m1, m2 = (np.empty((LUT_SIZE, LUT_ACTIVITY_SIZE)) for _ in range(2))
+        _left_table(left, ws, ws * pop.silver, np.linspace(*LUT_LN_ACTIVITY, LUT_ACTIVITY_SIZE), m1, m2)
+        return cls(m1, m2)
+
+    def __call__(self, phi: np.ndarray, activity: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
+        phi = np.asarray(phi)
+        act = np.asarray(activity, np.float32)
+        if act.size > 1 and act.shape != phi.shape:
+            phi, act = np.broadcast_arrays(phi, act)
+        flat = np.ascontiguousarray(phi, dtype=np.float64 if phi.dtype == np.float64 else np.float32).reshape(-1)
+        o1, o2 = np.empty(flat.size, np.float32), np.empty(flat.size, np.float32)
+        _left_lookup(flat, np.ascontiguousarray(act).reshape(-1), LUT_LOG_PHI[0], (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0]),
+                     LUT_LN_ACTIVITY[0], (LUT_ACTIVITY_SIZE - 1) / (LUT_LN_ACTIVITY[1] - LUT_LN_ACTIVITY[0]), self.m1, self.m2, o1, o2)
         return o1.reshape(phi.shape), o2.reshape(phi.shape)
 
 
@@ -291,7 +352,7 @@ def pixel_variance(
 
 def covariance_integral(
     pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False, moments: bool = False,
-    opacity: float = 1.0,
+    opacity: float = 1.0, activity: float = 1.0,
 ):
     """Exact ∫(exp(E(τ)) − 1) dτ over the size nodes, and (Λ, Λ2).
 
@@ -306,7 +367,7 @@ def covariance_integral(
     weights, radii = [], []
     lam = lam2 = 0.0
     for p, ph in zip(pops, phis, strict=True):
-        pd = p.p_develop(np.array([ph]), reversal)[0]
+        pd = p.p_develop(np.array([ph]), reversal, activity)[0]
         wa = p.per_um2 * p.w * pd * cover * p.silver  # coverage per node
         weights.append(wa)
         radii.append(np.sqrt(cover * p.silver / math.pi))

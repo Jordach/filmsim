@@ -33,8 +33,21 @@ How each development control acts on the grain model
   dense areas are compressed (compensating development).  A DIR coupler with
   ``runs_out_at`` F₀ releases ``1 − e^(−F/F₀)`` instead of the developed share F
   itself: there is only so much of it in the film.
-* ``reversal``: first developer, bleach, fog, second developer.  The image is
-  formed by the grains the first developer did *not* develop.
+* ``reversal``: the first (black-and-white) developer develops the exposed
+  grains, then the rest is fogged and the second developer turns all of it into
+  the image: dye in E-6, silver in B&W.  So:
+  - Everything that varies happens in the **first developer**.  Development is
+    a rate process: a grain that is still undeveloped with probability U at
+    normal activity is so with probability ``U^a`` at activity a.  a is the
+    time t (relative to normal) to the power REVERSAL_TIME_EXP, times
+    ``exp(−inhibition)``, counted from the inhibition of a fully developed area.
+  - Exhaustion and DIR couplers follow what the first developer has developed,
+    so a strongly exposed layer keeps more dye in its neighbours.
+  - The second developer runs to completion: ``max_density`` is the dye of a
+    layer that no light reached, and pushing can't raise it.  Longer first
+    development raises speed and lowers D-max, through the first developer's fog.
+  - ``contrast_scale`` still scales the dye or silver per grain.  Solvent action
+    only costs speed, because the first developer's silver is bleached away.
 
 TODO(physics): calibrate these exponents against datasheet time/gamma
 families.  ``contrast_scale`` acts on covering power, not on the spread of
@@ -54,6 +67,8 @@ TIME_COVERING_EXP = 0.5
 TIME_FOG_EXP = 1.5
 SOLVENT_AREA = 0.4
 SOLVENT_THRESHOLD = 0.5
+# So that E-6's usual push times (first developer 8 min for one stop, 11½ for two, instead of 6) give about those speeds
+REVERSAL_TIME_EXP = 3.5
 
 
 @dataclass(frozen=True)
@@ -62,6 +77,7 @@ class LayerDevelopment:
     covering_scale: float  # × covering factor
     fog_scale: float  # × fog_probability
     reversal: bool
+    activity: float = 1.0  # of the first developer (reversal only)
 
 
 def layer_development(dev: Development, layer_id: str) -> LayerDevelopment:
@@ -70,11 +86,19 @@ def layer_development(dev: Development, layer_id: str) -> LayerDevelopment:
     contrast = dev.contrast_scale * (lo.contrast_scale if lo is not None and lo.contrast_scale is not None else 1.0)
     fog = dev.fog_scale * (lo.fog_scale if lo is not None and lo.fog_scale is not None else 1.0)
     s = dev.developer.solvent_action
+    if dev.reversal:
+        return LayerDevelopment(
+            threshold_scale=t**-TIME_THRESHOLD_EXP * (1.0 + SOLVENT_THRESHOLD * s),
+            covering_scale=contrast,
+            fog_scale=fog,  # the activity already speeds it up
+            reversal=True,
+            activity=t**REVERSAL_TIME_EXP,
+        )
     return LayerDevelopment(
         threshold_scale=t**-TIME_THRESHOLD_EXP * (1.0 + SOLVENT_THRESHOLD * s),
         covering_scale=contrast * t**TIME_COVERING_EXP * (1.0 - SOLVENT_AREA * s),
         fog_scale=fog * t**TIME_FOG_EXP,
-        reversal=dev.reversal,
+        reversal=False,
     )
 
 
@@ -128,6 +152,11 @@ def inhibition_sources(stock, dev: Development) -> list[InhibitionSource]:
     return out
 
 
+def first_developer_inhibition(sources: list[InhibitionSource], layer_id: str) -> float:
+    """Inhibition of a layer where the first developer has developed every grain of the film: activity counts from there."""
+    return sum(float(s.strength * s.released(1.0)) for s in sources if s.target == layer_id)
+
+
 def inhibition_factor(total: np.ndarray) -> np.ndarray:
-    """Covering-factor multiplier for an inhibitor level (≥ 0)."""
+    """Multiplier for an inhibitor level (≥ 0): on the covering factor, or on the first developer's activity."""
     return np.exp(-np.maximum(total, 0.0)).astype(np.float32)

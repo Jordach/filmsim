@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "generic-colour-reversal-100",
   "name": "Generic colour reversal 100",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. The green layer uses a target response curve (density falls with exposure).",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. About ISO 100 in e6-standard, with ordinary slide contrast. No published film.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",
@@ -34,18 +34,18 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.7,
-            "log_sigma": 0.25,
-            "per_um2": 4.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.7,
+            "per_um2": 1.03,
+            "quantum_efficiency": 0.077,
             "hits_to_develop": 4
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.35,
-            "log_sigma": 0.2,
-            "per_um2": 14.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.28,
+            "log_sigma": 0.7,
+            "per_um2": 30.9,
+            "quantum_efficiency": 0.022,
             "hits_to_develop": 4
           }
         ]
@@ -93,33 +93,23 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.75,
-            "log_sigma": 0.25,
-            "per_um2": 3.5,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.5,
+            "log_sigma": 0.7,
+            "per_um2": 0.71,
+            "quantum_efficiency": 0.44,
             "hits_to_develop": 4
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.38,
-            "log_sigma": 0.2,
-            "per_um2": 13.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.25,
+            "log_sigma": 0.7,
+            "per_um2": 29.4,
+            "quantum_efficiency": 0.05,
             "hits_to_develop": 4
           }
         ]
       },
-      "response": {
-        "mode": "target",
-        "points": [
-          [-2.6, 3.3],
-          [-2.0, 3.0],
-          [-1.5, 2.2],
-          [-1.0, 1.2],
-          [-0.5, 0.45],
-          [0.0, 0.18]
-        ]
-      },
+      "response": { "mode": "emergent" },
       "dye": {
         "forms": "magenta",
         "spectral_density": {
@@ -154,18 +144,18 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.75,
-            "log_sigma": 0.25,
-            "per_um2": 3.6,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.5,
+            "log_sigma": 0.7,
+            "per_um2": 0.75,
+            "quantum_efficiency": 0.47,
             "hits_to_develop": 4
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.38,
-            "log_sigma": 0.2,
-            "per_um2": 13.0,
-            "quantum_efficiency": 0.4,
+            "mean_diameter_um": 0.25,
+            "log_sigma": 0.7,
+            "per_um2": 31.1,
+            "quantum_efficiency": 0.0535,
             "hits_to_develop": 4
           }
         ]
@@ -191,5 +181,6 @@
       { "from": "green", "to": "red", "strength": 0.12, "spread_um": 10 },
       { "from": "red", "to": "green", "strength": 0.1, "spread_um": 10 }
     ]
-  }
+  },
+  "scan_profile": { "mode": "dyes" }
 }

@@ -235,12 +235,17 @@ class ResponseEditor(QWidget):
         v = t.get(self.lp) if t else None
         return v if isinstance(v, dict) else {}
 
+    def _estimate(self):
+        t = self.doc.target(self.kind)
+        process = str(t.get(("process_type",)) if t else "")
+        return estimate_curve(self._layer(), reversal=process.endswith("_reversal"))
+
     def _overlays(self):
-        x, d = estimate_curve(self._layer())
+        x, d = self._estimate()
         return [(x, d, "estimate")]
 
     def _target_from_estimate(self) -> dict:
-        x, d = estimate_curve(self._layer())
+        x, d = self._estimate()
         xs = np.linspace(x[0] + 0.5, x[-1] - 0.5, 7)
         ys = np.interp(xs, x, d)
         return {"mode": "target", "points": [[round(float(a), 2), round(float(b), 3)] for a, b in zip(xs, ys, strict=True)]}
