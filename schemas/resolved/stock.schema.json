@@ -97,6 +97,48 @@
       "title": "BandsCurve",
       "type": "object"
     },
+    "Clumping": {
+      "additionalProperties": false,
+      "description": "Grains gathered into clumps (a Matérn cluster process).\n\nA fraction of the layer's grains sits in clumps: discs of ``radius_um``\naround random centres, ``grains_per_clump`` grains each (all populations,\nin proportion to their densities).  The rest are spread at random.  Clumps\ngive real film its grain texture at 5–20 µm, larger than single crystals.",
+      "properties": {
+        "radius_um": {
+          "default": 4.0,
+          "description": "Radius of a clump. Clumps are hard-edged discs, fixed on the film.",
+          "maximum": 100,
+          "minimum": 0.5,
+          "soft_max": 20,
+          "soft_min": 1,
+          "step": 0.1,
+          "title": "Radius Um",
+          "type": "number",
+          "unit": "µm"
+        },
+        "grains_per_clump": {
+          "default": 500,
+          "description": "Mean number of clumped grains per clump (all populations). Fewer, fuller clumps look coarser.",
+          "maximum": 100000,
+          "minimum": 1,
+          "soft_max": 5000,
+          "soft_min": 10,
+          "step": 10,
+          "title": "Grains Per Clump",
+          "type": "number"
+        },
+        "fraction": {
+          "default": 0.3,
+          "description": "Fraction of the grains that sit in clumps; the rest are spread at random.",
+          "maximum": 1,
+          "minimum": 0,
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Fraction",
+          "type": "number"
+        }
+      },
+      "title": "Clumping",
+      "type": "object"
+    },
     "Couplers": {
       "additionalProperties": false,
       "properties": {
@@ -693,6 +735,18 @@
           },
           "title": "Populations",
           "type": "array"
+        },
+        "clumping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Clumping"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional grain clumping (texture at the clump scale)."
         }
       },
       "title": "Grain",

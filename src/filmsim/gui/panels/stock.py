@@ -25,6 +25,7 @@ from ...presets import stock_ops
 from ...presets.paths import Ident, IdPath
 from ...render.estimate import estimate_curve
 from ...schema.models import (
+    Clumping,
     DerivedHalation,
     Dye,
     EmulsionLayer,
@@ -169,6 +170,7 @@ class LayerEditor(QWidget):
                 self.pop_sens = PopulationSensitivity(self.doc, k, lp)
                 self.pops.current_changed.connect(self.pop_sens.set_population)
                 gl.addWidget(self.pop_sens)
+                gl.addWidget(ClumpingEditor(self.doc, k, lp))
                 bl.addWidget(_group("Grain", grain))
                 self.response = ResponseEditor(self.doc, k, lp)
                 bl.addWidget(_group("Response (characteristic curve)", self.response))
@@ -200,7 +202,7 @@ class LayerEditor(QWidget):
             return
         refresh_tree(self.body)
         for w in self.body.findChildren(QWidget):
-            if type(w).__name__ in ("ModeSwitch", "ResponseEditor", "DyeEditor", "PopulationSensitivity"):
+            if type(w).__name__ in ("ModeSwitch", "ResponseEditor", "DyeEditor", "PopulationSensitivity", "ClumpingEditor"):
                 w.refresh()
         if hasattr(self, "mtf_switch") and self.key and self.key[-1] == "emulsion":
             try:
@@ -257,6 +259,45 @@ class ResponseEditor(QWidget):
                else "Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, "
                     "standard development); the placeholder uses them directly.")
         )
+
+
+class ClumpingEditor(QWidget):
+    """Optional grain clumping: texture at the clump scale, fixed on the film."""
+
+    DEFAULT = {"radius_um": 4.0, "grains_per_clump": 500, "fraction": 0.2}
+
+    def __init__(self, doc: Document, kind: str, lp: IdPath):
+        super().__init__()
+        self.doc, self.kind, self.lp = doc, kind, lp
+        path = (*lp, "grain", "clumping")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 4, 0, 0)
+        self.cb = QCheckBox("Grain clumping (texture at 5–20 µm, larger than single grains)")
+        self.cb.setToolTip("Gathers part of the grains into hard-edged clumps at fixed film positions. "
+                           "Clumped grains overlap more, so the covering factor is re-solved to keep max density.")
+        self.cb.toggled.connect(self._toggle)
+        lay.addWidget(self.cb)
+        self.form = QWidget()
+        fl = QVBoxLayout(self.form)
+        fl.setContentsMargins(12, 0, 0, 0)
+        fl.addWidget(ModelForm(doc, kind, Clumping, path))
+        lay.addWidget(self.form)
+        doc.register(kind, path, self.cb)
+        self.refresh()
+
+    def refresh(self) -> None:
+        t = self.doc.target(self.kind)
+        v = t.get((*self.lp, "grain", "clumping")) if t else None
+        self.cb.blockSignals(True)
+        self.cb.setChecked(isinstance(v, dict))
+        self.cb.blockSignals(False)
+        self.form.setVisible(isinstance(v, dict))
+
+    def _toggle(self, on: bool) -> None:
+        t = self.doc.target(self.kind)
+        if t is None:
+            return
+        t.set((*self.lp, "grain", "clumping"), dict(self.DEFAULT) if on else None, text="Toggle grain clumping", merge=False)
 
 
 class DyeEditor(QWidget):

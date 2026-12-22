@@ -19,6 +19,7 @@ from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
 from . import mc, upsample
+from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
 from .emulsion import LayerModel, build_layers, neutral_phi
 from .fit import fit_layer
@@ -124,21 +125,27 @@ def analytic_layer(
     m: LayerModel, phis: list[np.ndarray], cover: np.ndarray, px_um: float,
     origin_px: tuple[int, int], seed: int, stream: int,
 ) -> np.ndarray:
-    """Analytic-preview transmittance: exact mean and variance, log-normal noise."""
+    """Analytic-preview transmittance: exact mean and variance per pixel.
+
+    Grain-level noise is independent per pixel (log-normal, seeded by pixel
+    position): grains are far smaller than pixels at any realistic scan.  No
+    noise is ever blurred.  Clumps that are not small against the pixel are
+    placed one by one at fixed film positions and rasterised by area (see
+    ``mc.render_clumps``); smaller clumps enter the per-pixel statistics.
+    """
     lam, lam2 = m.coverage(phis, cover)
-    et = np.exp(-lam.astype(np.float64))
-    var = m.variance(lam, lam2, px_um * px_um)
-    s2 = np.log1p(var / np.maximum(et * et, 1e-300))
+    lam64 = lam.astype(np.float64)
     h, w = lam.shape
+    if m.clump is not None and explicit_needed(m.clump.radius, px_um):
+        origin_um = (origin_px[0] * px_um, origin_px[1] * px_um)
+        et, gmean = mc.render_clumps(m, lam64, px_um, origin_um, seed, stream)
+        a_eff = np.where(lam64 > 1e-12, lam2 / np.maximum(lam64, 1e-12), 0.0)
+        var = np.minimum(a_eff / (px_um * px_um) * gmean * m.aperture(lam64, px_um), et * (1.0 - et))
+    else:
+        et = m.mean_t(lam64)
+        var = m.variance(lam, lam2, px_um * px_um)
+    s2 = np.log1p(var / np.maximum(et * et, 1e-300))
     z = normal_field(h, w, origin_px[0], origin_px[1], seed, stream)
-    # grains comparable to the pixel: correlate the noise over the grain size
-    sel = lam > 1e-3
-    if sel.any():
-        r_eff = math.sqrt(float(np.median(lam2[sel] / lam[sel])) / math.pi)
-        sig = 0.5 * r_eff / px_um
-        if sig > 0.3:
-            zb = gaussian_blur(z, sig)
-            z = zb / max(float(zb.std()), 1e-6)
     t = np.exp(np.log(np.maximum(et, 1e-300)) - 0.5 * s2 + np.sqrt(s2) * z)
     return np.clip(t, 0.0, 1.0).astype(np.float32)
 
@@ -180,7 +187,7 @@ def mean_density(fm: FilmModel, log_h: np.ndarray, uniform: bool = True) -> tupl
     per = []
     for m, ph, cv in zip(fm.layers, phis, covers, strict=True):
         lam, _ = m.coverage(ph, cv)
-        per.append(lam.astype(np.float64) / LN10)
+        per.append(m.lam_eff(lam) / LN10)
     total = fm.base_density + (np.sum(per, axis=0) if per else np.zeros_like(h))
     return total, per
 

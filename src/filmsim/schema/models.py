@@ -123,6 +123,29 @@ class Population(Base):
     )
 
 
+class Clumping(Base):
+    """Grains gathered into clumps (a Matérn cluster process).
+
+    A fraction of the layer's grains sits in clumps: discs of ``radius_um``
+    around random centres, ``grains_per_clump`` grains each (all populations,
+    in proportion to their densities).  The rest are spread at random.  Clumps
+    give real film its grain texture at 5–20 µm, larger than single crystals.
+    """
+
+    radius_um: float = F(
+        4.0, unit="µm", ge=0.5, le=100, soft=(1, 20), step=0.1,
+        desc="Radius of a clump. Clumps are hard-edged discs, fixed on the film.",
+    )
+    grains_per_clump: float = F(
+        500, ge=1, le=100000, soft=(10, 5000), step=10,
+        desc="Mean number of clumped grains per clump (all populations). Fewer, fuller clumps look coarser.",
+    )
+    fraction: float = F(
+        0.3, ge=0, le=1, soft=(0, 1), step=0.01,
+        desc="Fraction of the grains that sit in clumps; the rest are spread at random.",
+    )
+
+
 class Grain(Base):
     shape: Literal["cubic", "tabular"] = F("cubic", desc="Crystal habit.", preview=False)
     aspect_ratio: float | None = F(
@@ -134,6 +157,7 @@ class Grain(Base):
         desc="Probability that an unexposed grain develops.",
     )
     populations: list[Population] = F([], desc="Grain size populations (e.g. fast/slow).")
+    clumping: Clumping | None = F(None, desc="Optional grain clumping (texture at the clump scale).")
 
 
 class EmergentResponse(Base):
@@ -409,8 +433,9 @@ class Output(Base):
 
 class Noise(Base):
     denoise_strength: float = F(
-        0.25, ge=0, le=1, soft=(0, 1), step=0.01,
-        desc="0 = RAW as captured, 1 = fully denoised (grain re-creates shot noise).",
+        0.0, ge=0, le=1, soft=(0, 1), step=0.01,
+        desc="0 = RAW as captured (default: no smoothing of any kind). Above 0, an edge-preserving filter removes "
+             "camera noise before the film sees the scene, at some cost in fine detail.",
     )
 
 

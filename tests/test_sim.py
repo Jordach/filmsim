@@ -377,3 +377,97 @@ def test_grain_scale_text():
     assert "34 × 26 cm" in t and "9.5× enlargement" in t
     assert "1.33:1" in t  # 4:3 phone image on a 3:2 frame
     assert "Open an image" in grain_scale_text(FilmFormat(), None, 0.125, None)
+
+
+# ---------------------------------------------------------------- clumping
+
+
+def test_clump_model_limits_and_inverse():
+    from filmsim.schema.models import Clumping
+    from filmsim.sim.clump import ClumpModel
+
+    cm = ClumpModel.from_schema(Clumping(radius_um=4, grains_per_clump=500, fraction=0.3), 60.0)
+    lam = np.linspace(0.0, 8.0, 50)
+    eff = cm.lam_eff(lam)
+    assert np.all(np.diff(eff) > 0) and np.all(eff <= lam + 1e-12)  # clumped grains overlap more
+    assert eff[1] == pytest.approx(lam[1], rel=0.02)  # sparse grains: no difference
+    for target in (0.5, 2.0, 5.0):
+        assert float(cm.lam_eff(cm.lam_for_eff(target))) == pytest.approx(target, rel=1e-9)
+    assert ClumpModel.from_schema(Clumping(fraction=0.0), 60.0) is None
+    full = ClumpModel.from_schema(Clumping(radius_um=4, grains_per_clump=5000, fraction=1.0), 60.0)
+    assert math.isinf(full.lam_for_eff(full.m * 1.01))  # every grain clumped: D-max capped by the gaps
+
+
+def _clumped_bw(lib, **cl):
+    from filmsim.schema.models import Clumping
+
+    st, dv = _bw(lib)
+    lay = st.layers[0]
+    lay = lay.model_copy(update={"grain": lay.grain.model_copy(update={"clumping": Clumping(**cl)})})
+    return st.model_copy(update={"layers": [lay, *st.layers[1:]]}), dv
+
+
+def test_builtin_bw_stock_is_clumped(lib):
+    st, _ = _bw(lib)
+    assert st.layers[0].grain.clumping is not None
+
+
+def test_clumped_analytic_pixel_noise_matches_monte_carlo(lib):
+    """Explicit clumps + per-pixel grain statistics vs every grain, at a scan-like pixel."""
+    st, dv = _clumped_bw(lib, radius_um=4, grains_per_clump=500, fraction=0.3)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    n, px = 200, 8.0
+    phis = [[np.full((n, n), 10**-1.9 * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+    t_mc, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "monte_carlo")
+    t_an, _ = pipeline.transmittance(fm, phis, px, (0, 0), 11, "analytic_preview")
+    assert float(t_an.mean()) == pytest.approx(float(t_mc.mean()), rel=0.02)
+    assert float(t_an.std()) == pytest.approx(float(t_mc.std()), rel=0.05)
+
+
+def test_clumps_are_fixed_on_the_film(lib):
+    """Same clumps in overlapping windows, and in Monte Carlo and the analytic preview."""
+    from filmsim.sim import mc
+
+    st, dv = _clumped_bw(lib, radius_um=6, grains_per_clump=800, fraction=0.5)
+    m = pipeline.prepare(st, dv, lib.curve_roots).layers[0]
+    lam = np.full((60, 60), 1.5)
+    a, _ = mc.render_clumps(m, lam, 4.0, (0.0, 0.0), 5, 0)
+    b, _ = mc.render_clumps(m, lam[:40, :40], 4.0, (80.0, 80.0), 5, 0)  # window shifted by 20 px
+    assert np.allclose(a[20:60, 20:60], b)
+    assert float(a.std()) > 0.02  # clump texture is there
+    # coarser pixels see the same clumps averaged by area: 2×2 blocks of 4 µm = one 8 µm pixel
+    c, _ = mc.render_clumps(m, lam[:30, :30], 8.0, (0.0, 0.0), 5, 0)
+    assert np.allclose(a.reshape(30, 2, 30, 2).mean(axis=(1, 3)), c, atol=0.02)
+
+
+def test_analytic_noise_is_never_blurred(lib):
+    """Unclumped grain noise is independent per pixel, even when the pixel is small."""
+    st, dv = _bw(lib)
+    lay = st.layers[0].model_copy(update={"grain": st.layers[0].grain.model_copy(update={"clumping": None})})
+    st = st.model_copy(update={"layers": [lay]})
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    n = 200
+    phis = [[np.full((n, n), 10**-1.9 * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+    t, _ = pipeline.transmittance(fm, phis, 1.0, (0, 0), 3, "analytic_preview")
+    z = t.astype(np.float64) - t.mean()
+    assert abs(float((z[:, 1:] * z[:, :-1]).mean() / z.var())) < 0.03
+
+
+def test_explicit_clumps_only_when_visible():
+    from filmsim.sim.clump import explicit_needed
+
+    assert explicit_needed(4.0, 8.9)  # 135 at full size
+    assert not explicit_needed(4.0, 71.0)  # the default preview
+
+
+def test_calibration_reports_clumps(lib):
+    st, dv = _bw(lib)
+    cal = calibrate(st, dv, lib.curve_roots)
+    (c,) = cal.clumps
+    assert c["diameter_um"] == pytest.approx(8.0) and 0.0 < c["share_of_variance"] < 1.0
+
+
+def test_denoise_is_off_by_default():
+    from filmsim.schema.models import Noise
+
+    assert Noise().denoise_strength == 0.0

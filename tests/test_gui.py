@@ -458,3 +458,22 @@ def test_film_format_preset_and_grain_scale(win, qtbot):
     # an edited size no longer matches a preset
     win.doc.set_session_value(("film", "format", "width_mm"), 60.0, "w", merge=False)
     assert fe.preset.currentText() == "Custom"
+
+
+def test_clumping_toggle(win):
+    from filmsim.gui.panels.stock import ClumpingEditor
+
+    win.doc.set_session("session-bw-example")
+    ev(win, win.panels.index(win.stock_panel))  # only the panel on screen refreshes
+    win.stock_panel.select_layer("emulsion")
+
+    def editor() -> ClumpingEditor:  # the panel rebuilds its layer widgets after edits
+        (live,) = win.stock_panel.layer_editor.body.findChildren(ClumpingEditor)
+        return live
+
+    assert editor().cb.isChecked() and not editor().form.isHidden()  # the built-in B&W stock is clumped
+    editor().cb.setChecked(False)
+    assert overrides(win, "stock") == {"layers": [{"id": "emulsion", "grain": {"clumping": None}}]}
+    assert editor().form.isHidden() and not editor().cb.isChecked()
+    editor().cb.setChecked(True)
+    assert win.doc.sres.parts["stock"].data["layers"][0]["grain"]["clumping"]["radius_um"] == 4.0

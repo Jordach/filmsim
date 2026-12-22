@@ -206,3 +206,50 @@ open questions for the user.
   enlargement, and a note when the image and frame aspects differ (long
   edges are matched).
 - The render badge names the format, e.g. "135 film (36×24 mm) · 8.9 µm/px".
+
+### Grain clumping and the no-blur rule (added after review)
+
+- **No blurring, anywhere.** Scans are treated as perfect digital negatives:
+  no scanner aperture or MTF is modelled, and noise is never low-pass
+  filtered. The analytic preview's old Gaussian blur of the noise field (for
+  grains larger than ~0.6 px) is gone. Input downscaling averages pixel areas,
+  which is sampling, not blur. RAW denoise is now off by default (it was 0.25)
+  and stays available as an opt-in. The inhibitor spread in `covering()` is
+  development chemistry (adjacency effects, in µm of film), so it stays.
+  `scan.blur_px` and `scan.sharpen` remain user options and default to off.
+- **Clumping** (`grain.clumping`: `radius_um`, `grains_per_clump`, `fraction`)
+  is a Matérn cluster process. A fraction f of the grains sits in hard-edged
+  discs of radius R around Poisson clump centres; the rest are spread at
+  random. Exact large-area statistics (`sim/clump.py`), with m the mean number
+  of clumps covering a point:
+  E[T] = exp(−(1−f)Λ − m(1 − e^{−fΛ/m})). The pixel variance is the grain-level
+  variance averaged over the clump cover, plus a clump term from the overlap
+  area of two clump discs, integrated over the square pixel. Clumped grains
+  overlap more, so the covering factor is re-solved through this to keep
+  `max_density`. If every grain is clumped (f = 1), D-max is capped at
+  m/ln 10 and a note says so.
+- **Rendering.** Clumps with R ≥ px/8 are placed one by one at hashed film
+  positions, shared with Monte Carlo (the same clump sits at the same place
+  in both modes, at every scale and ROI). They are rasterised by area at a
+  third of R, and the grains inside them are handled statistically. Smaller
+  clumps enter the per-pixel statistics. Monte Carlo draws every clumped grain
+  inside its clump.
+- **Effective clump radius.** Grains of radius r centred uniformly in a disc
+  of radius R spread its coverage slightly beyond R. The analytic model uses
+  the disc with the same participation area, R_eff = R·√(1 + 0.576 r/R).
+  Monte Carlo and analytic means then agree to under 1% up to D 1.5.
+- **Finite pixels.** The grain-level variance is now corrected for grains
+  straddling pixel edges, using the square pixel's isotropic covariogram and
+  the first two moments of the grain covariance. Pixel noise matches Monte
+  Carlo within 1% at 8–16 µm and within 3% at 4 µm (it used to be 6–15% high).
+  What remains is the neighbour correlation from single grains crossing pixel
+  edges (lag-1 r about 0.05 at 8 µm). That is sub-pixel structure, which only
+  Monte Carlo renders: approximating it would mean correlating noise across
+  pixels.
+- **Starter stock.** generic-bw-pan-400 has R = 4 µm, 500 grains per clump and
+  20% of grains clumped: ISO 418, gradient 0.71, granularity 47 (analytic) /
+  49 (MC), with clumps 28% of the variance. Granularity was already about 2×
+  a real ISO 400 film, and clumping raises it further. The single-grain part
+  needs Q1 (semi-transparent silver, or finer grains at the same speed: scaling
+  diameter by s, density by 1/s² and QE by 1/s² keeps the curve exactly and
+  scales grain-level granularity by s).

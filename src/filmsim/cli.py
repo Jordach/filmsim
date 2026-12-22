@@ -196,7 +196,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
             "avg_gradient": cal.avg_gradient, "log_h_speed": cal.log_h_speed,
             "rms_granularity_x1000": cal.rms_granularity * 1000,
             "rms_granularity_mc_x1000": None if cal.rms_granularity_mc is None else cal.rms_granularity_mc * 1000,
-            "curve": cal.table(args.step), "notes": cal.notes,
+            "clumps": cal.clumps, "curve": cal.table(args.step), "notes": cal.notes,
         }, indent=2))
         return 0
 
@@ -211,6 +211,9 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     if cal.rms_granularity_mc is not None:
         gran += f", {f(cal.rms_granularity_mc * 1000, '.1f')} Monte Carlo"
     print(f"  RMS granularity  σD×1000 = {gran}   ({APERTURE_UM:.0f} µm aperture, net D 1.0)")
+    for c in cal.clumps:
+        print(f"  clumps ({c['layer']})  {c['diameter_um']:.1f} µm across, {c['clumps_per_point']:.2f} per point, "
+              f"{c['fraction']:.0%} of grains; {c['share_of_variance']:.0%} of the granularity variance")
     for n in cal.notes:
         print(f"  note: {n}")
     print("  log H     D")

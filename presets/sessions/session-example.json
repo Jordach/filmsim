@@ -9,7 +9,7 @@
     "path": "photos/DSC01234.ARW",
     "exposure_offset_ev": 0.0,
     "white_balance": "none",
-    "noise": { "denoise_strength": 0.25 },
+    "noise": { "denoise_strength": 0.0 },
     "highlights": { "reconstruction": "none" },
     "camera_spectral_sensitivity": null,
     "spectral_upsampling": "smooth"

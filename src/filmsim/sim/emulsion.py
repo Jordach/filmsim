@@ -37,8 +37,17 @@ from .. import spectral
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import SpectralGrid, spectral_grid
 from . import colour, upsample
+from .clump import ClumpModel
 from .develop import LayerDevelopment, layer_development
-from .grain import LN10, MomentLUT, PopulationModel, boolean_f, covariance_integral, pixel_variance
+from .grain import (
+    LN10,
+    MomentLUT,
+    PopulationModel,
+    aperture_factor,
+    boolean_f,
+    covariance_integral,
+    pixel_variance,
+)
 
 MID_GREY = 0.18
 MID_GREY_H_ISO = 8.0  # lux·s × iso at metered mid-grey
@@ -75,7 +84,10 @@ class LayerModel:
     luts: list[MomentLUT] = field(default_factory=list)
     kappa_lam: np.ndarray = field(default_factory=lambda: np.zeros(1))
     kappa: np.ndarray = field(default_factory=lambda: np.ones(1))
+    kappa_m1: np.ndarray = field(default_factory=lambda: np.zeros(1))
+    kappa_m2: np.ndarray = field(default_factory=lambda: np.zeros(1))
     notes: list[str] = field(default_factory=list)
+    clump: ClumpModel | None = None
 
     def build_luts(self) -> None:
         self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
@@ -85,24 +97,72 @@ class LayerModel:
         """κ(Λ) along the neutral axis: exact covariance integral / a_eff·F(Λ)."""
         if not self.pops:
             return
-        lams, ks = [], []
+        lams, ks, m1s, m2s = [], [], [], []
         for lh in np.linspace(-6.0, 3.0, 46):
             phis = [float(v[0]) for v in neutral_phi(self, np.array([10.0**lh]))]
-            exact, lam, lam2 = covariance_integral(self.pops, phis, self.covering, self.reversal)
+            exact, lam, lam2, m1, m2 = covariance_integral(self.pops, phis, self.covering, self.reversal, moments=True)
             if lam <= 1e-6:
                 continue
             approx = lam2 / lam * float(boolean_f(np.array([lam]))[0])
             lams.append(lam)
             ks.append(exact / approx if approx > 0 else 1.0)
+            m1s.append(m1)
+            m2s.append(m2)
         if lams:
             order = np.argsort(lams)
             self.kappa_lam = np.asarray(lams)[order]
             self.kappa = np.asarray(ks)[order]
+            self.kappa_m1 = np.asarray(m1s)[order]
+            self.kappa_m2 = np.asarray(m2s)[order]
+
+    def aperture(self, lam: np.ndarray, side_um: float) -> np.ndarray | float:
+        """Finite-pixel correction of the grain-level variance (1 for large pixels)."""
+        if self.kappa_lam.size <= 1:
+            return 1.0
+        m1 = np.interp(lam, self.kappa_lam, self.kappa_m1)
+        m2 = np.interp(lam, self.kappa_lam, self.kappa_m2)
+        return aperture_factor(m1, m2, side_um)
+
+    def _kappa(self, lam: np.ndarray) -> np.ndarray | float:
+        return np.interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
+
+    def local_g(self, x: np.ndarray) -> np.ndarray:
+        """Grain variance density without a_eff/A: e^{−2x}·F(x)·κ(x) at local coverage x."""
+        x = np.asarray(x, np.float64)
+        return np.exp(-2.0 * x) * boolean_f(x) * self._kappa(x)
+
+    def lam_eff(self, lam: np.ndarray) -> np.ndarray:
+        """Large-area coverage −ln E[T] (clumping lowers it for the same grains)."""
+        return self.clump.lam_eff(lam) if self.clump is not None else np.asarray(lam, np.float64)
+
+    def mean_t(self, lam: np.ndarray) -> np.ndarray:
+        return np.exp(-self.lam_eff(lam))
 
     def variance(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> np.ndarray:
-        """Var of pixel-averaged transmittance, size-dispersion corrected."""
-        k = np.interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
-        return pixel_variance(lam, lam2, area_px, k)
+        """Var of the transmittance averaged over a square aperture of ``area_px`` µm².
+
+        Unclumped: the exact Boolean-model variance (size-dispersion corrected).
+        Clumped: the grain-level variance averaged over the clump cover, plus
+        the clump-level term (see ``clump.py``).
+        """
+        side = math.sqrt(max(area_px, 1e-12))
+        if self.clump is None:
+            return pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side))
+        grain, clump = self.variance_parts(lam, lam2, area_px)
+        et = self.mean_t(np.asarray(lam, np.float64))
+        return np.minimum(grain + clump, et * (1.0 - et))
+
+    def variance_parts(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
+        """(grain-level, clump-level) variance over a square aperture of ``area_px`` µm²."""
+        side = math.sqrt(max(area_px, 1e-12))
+        lam64 = np.asarray(lam, np.float64)
+        if self.clump is None:
+            return pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side)), np.zeros_like(lam64)
+        a_eff = np.where(lam64 > 1e-12, np.asarray(lam2, np.float64) / np.maximum(lam64, 1e-12), 0.0)
+        grain = a_eff / max(area_px, 1e-12) * self.clump.mixture(lam64, self.local_g) * self.aperture(lam64, side)
+        et = self.mean_t(lam64)
+        clump = et * et * self.clump.aperture_g(side)(self.clump.beta(lam64))
+        return grain, clump
 
     def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
         """Fraction of the layer's crystal area developed (0..1), before inhibition."""
@@ -121,12 +181,42 @@ class LayerModel:
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
 
 
-def covering_factor(max_density: float, pops: list[PopulationModel]) -> tuple[float, str]:
+def covering_factor(max_density: float, pops: list[PopulationModel], clump: ClumpModel | None = None) -> tuple[float, str]:
     """c0 such that every grain developed (P = 1) gives ``max_density``."""
     cap = sum(p.per_um2 * p.mean_area for p in pops)
     if cap <= 0:
         return 0.0, "layer has no grains"
-    return max_density * LN10 / cap, ""
+    target = max_density * LN10
+    if clump is not None:
+        lam = clump.lam_for_eff(target)
+        if not math.isfinite(lam):
+            reach = clump.m / LN10
+            return clump.lam_for_eff(0.999 * clump.m) / cap, (
+                f"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} "
+                "(clumps leave gaps). Lower the clumped fraction or use more, smaller clumps")
+        target = lam
+    return target / cap, ""
+
+
+def developed_radius(pops: list[PopulationModel], covering: float) -> float:
+    """Area-weighted radius (µm) of developed grains at covering factor ``covering``."""
+    num = den = 0.0
+    for p in pops:
+        wa = p.per_um2 * p.w * p.area
+        num += float((wa * np.sqrt(max(covering, 0.0) * p.area / math.pi)).sum())
+        den += float(wa.sum())
+    return num / den if den > 0 else 0.0
+
+
+def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: float | None = None) -> ClumpModel | None:
+    """Clump model; the grain radius it needs depends on c0, which depends on it: two passes."""
+    cl = lay.grain.clumping
+    total = sum(p.per_um2 for p in pops)
+    model = ClumpModel.from_schema(cl, total)
+    if model is None:
+        return None
+    c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model)
+    return ClumpModel.from_schema(cl, total, developed_radius(pops, c0))
 
 
 def population_models(
@@ -192,7 +282,8 @@ def build_layers(
         # c0 from standard development; the development's covering scale on top
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
         std_pops = population_models(lay, above, grid, roots, std, pops_src)
-        c0, note = covering_factor(lay.dye.max_density, std_pops)
+        clump = clump_model(lay, std_pops)
+        c0, note = covering_factor(lay.dye.max_density, std_pops, clump)
         c0 *= math.exp((self_inhibition or {}).get(lay.id, 0.0))
         pops = population_models(lay, above, grid, roots, ld, pops_src)
         m = LayerModel(
@@ -205,6 +296,7 @@ def build_layers(
             reversal=ld.reversal,
             pops=pops,
             notes=[note] if note else [],
+            clump=clump,
         )
         m.build_luts()
         out.append(m)

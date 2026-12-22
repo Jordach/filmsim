@@ -236,8 +236,13 @@ def pixel_variance(lam: np.ndarray, lam2: np.ndarray, area_px: float, kappa: np.
     return np.minimum(v, et * (1.0 - et))
 
 
-def covariance_integral(pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False) -> tuple[float, float, float]:
+def covariance_integral(
+    pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False, moments: bool = False,
+):
     """Exact ∫(exp(E(τ)) − 1) dτ over the size nodes, and (Λ, Λ2).
+
+    With ``moments``, also the first two τ-moments of that integrand (µm, µm²),
+    for the finite-pixel correction (see ``aperture_factor``).
 
     ``E(τ) = Σ_nodes n·w·P·γ(τ; R)``, where γ is the overlap area of two
     developed discs of radius ``R = √(c·a/π)``.  With several populations or a
@@ -254,11 +259,29 @@ def covariance_integral(pops: list[PopulationModel], phis: list[float], cover: f
         lam += float(wa.sum())
         lam2 += float((wa * cover * p.area).sum())
     if lam <= 0:
-        return 0.0, 0.0, 0.0
+        return (0.0, 0.0, 0.0, 0.0, 0.0) if moments else (0.0, 0.0, 0.0)
     wts = np.concatenate(weights)
     rad = np.concatenate(radii)
     keep = wts > 1e-12 * lam
     wts, rad = wts[keep], rad[keep]
     tau = np.linspace(0.0, 2.0 * float(rad.max()), 801)
     e = (wts[None, :] * _disc_overlap(tau[:, None] / rad[None, :])).sum(axis=1)
-    return float(np.trapezoid(np.expm1(e) * 2.0 * math.pi * tau, tau)), lam, lam2
+    integrand = np.expm1(e) * 2.0 * math.pi * tau
+    total = float(np.trapezoid(integrand, tau))
+    if not moments:
+        return total, lam, lam2
+    m1 = float(np.trapezoid(integrand * tau, tau)) / max(total, 1e-300)
+    m2 = float(np.trapezoid(integrand * tau * tau, tau)) / max(total, 1e-300)
+    return total, lam, lam2, m1, m2
+
+
+def aperture_factor(m1: np.ndarray | float, m2: np.ndarray | float, side_um: float) -> np.ndarray:
+    """(1/A²)∫∫C over a square pixel ÷ (1/A)∫C: grains straddling pixel edges.
+
+    Uses the isotropic covariogram of a square of side p,
+    γ̄(τ) = p² − (4/π)pτ + τ²/π (τ ≤ p): exact while grains are within a
+    pixel of each other's reach, i.e. at any pixel above ~2 grain diameters.
+    """
+    p = max(side_um, 1e-9)
+    f = 1.0 - (4.0 / math.pi) * np.asarray(m1) / p + np.asarray(m2) / (math.pi * p * p)
+    return np.clip(f, 0.05, 1.0)

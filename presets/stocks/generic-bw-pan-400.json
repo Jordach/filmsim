@@ -3,7 +3,7 @@
   "type": "stock",
   "id": "generic-bw-pan-400",
   "name": "Generic B&W panchromatic 400",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) to a smooth target curve: with bw-standard the film measures about ISO 400, average gradient 0.69 and diffuse RMS granularity about 38 (48 µm aperture, net D 1.0; coarse). Three populations with staggered quantum efficiency give the long latitude, since in the model a grain's sensitivity comes only from its size and efficiency. The targets are plausible, not measured.",
+  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) to a smooth target curve: with bw-standard the film measures about ISO 400, average gradient 0.71 and diffuse RMS granularity about 47 (48 µm aperture, net D 1.0; coarse). Three populations with staggered quantum efficiency give the long latitude, since in the model a grain's sensitivity comes only from its size and efficiency. A fifth of the grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and about 30% of the granularity variance. The targets are plausible, not measured.",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
@@ -59,7 +59,8 @@
             "quantum_efficiency": 5.52e-05,
             "hits_to_develop": 4
           }
-        ]
+        ],
+        "clumping": { "radius_um": 4.0, "grains_per_clump": 500, "fraction": 0.2 }
       },
       "response": { "mode": "emergent" },
       "dye": {

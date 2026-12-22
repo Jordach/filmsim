@@ -49,10 +49,61 @@ def _bilinear(img, fy, fx):
     return a * (1 - ty) + b * ty
 
 
+CLUMP_STREAM = 900_000
+OFFSPRING_STREAM = 1_000_000
+OFFSPRING_STRIDE = 1 << 22  # RNG indices per clump (≤ 500k grains per population per clump)
+
+
+def clump_cell(radius_um: float) -> float:
+    """Cell size of the hashed clump-centre grid (shared by every renderer)."""
+    return max(1.0, 2.0 * radius_um)
+
+
+@njit(cache=True, inline="always")
+def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+           px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw):
+    """Develop one grain and rasterise it, if developed, as an opaque disc."""
+    d = math.exp(mu[p] + sg[p] * normal(k, base // 2 + 1))
+    if d > dcap[p]:
+        d = dcap[p]
+    # exposure at the grain centre (pixel centres at (i + 0.5)·px)
+    ix = (gx - ox_um) / px_um - 0.5
+    iy = (gy - oy_um) / px_um - 0.5
+    ph = _bilinear(phi[p], iy, ix)
+    a = 0.785398163397 * d * d
+    pd = fog[p] + (1.0 - fog[p]) * develop_probability(kdev[p], qe[p] * a * ph)
+    dev = uniform(k, base + 4) < pd
+    if reversal:
+        dev = not dev
+    if not dev:
+        return
+    c = _bilinear(cover, iy, ix)
+    if c <= 0.0:
+        return
+    r = 0.5 * d * math.sqrt(c)
+    if gx + r < fx0 or gx - r > fx1 or gy + r < fy0 or gy - r > fy1:
+        return
+    r2 = r * r
+    jy0 = max(0, int(math.ceil((gy - r - fy0) / sub - 0.5)))
+    jy1 = min(bh - 1, int(math.floor((gy + r - fy0) / sub - 0.5)))
+    jx0 = max(0, int(math.ceil((gx - r - fx0) / sub - 0.5)))
+    jx1 = min(bw - 1, int(math.floor((gx + r - fx0) / sub - 0.5)))
+    for jy in range(jy0, jy1 + 1):
+        dy = fy0 + (jy + 0.5) * sub - gy
+        dy2 = dy * dy
+        if dy2 > r2:
+            continue
+        for jx in range(jx0, jx1 + 1):
+            dx = fx0 + (jx + 0.5) * sub - gx
+            if dx * dx + dy2 <= r2:
+                buf[jy, jx] = 1
+
+
 @njit(cache=True, parallel=True)
 def _render_tiles(
     phi, cover, n, mu, sg, dcap, qe, kdev, fog, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
+    clumped, lp, crad, ccell, mu_off,
     tile_lo, tile_hi, out,
 ):
     P = phi.shape[0]
@@ -91,40 +142,38 @@ def _render_tiles(
                         base = 8 * (i + 1)
                         gx = (cx + uniform(k, base)) * cell_um
                         gy = (cy + uniform(k, base + 1)) * cell_um
-                        d = math.exp(mu[p] + sg[p] * normal(k, base // 2 + 1))
-                        if d > dcap[p]:
-                            d = dcap[p]
-                        # exposure at the grain centre (pixel centres at (i + 0.5)·px)
-                        ix = (gx - ox_um) / px_um - 0.5
-                        iy = (gy - oy_um) / px_um - 0.5
-                        ph = _bilinear(phi[p], iy, ix)
-                        a = 0.785398163397 * d * d
-                        pd = fog[p] + (1.0 - fog[p]) * develop_probability(kdev[p], qe[p] * a * ph)
-                        dev = uniform(k, base + 4) < pd
-                        if reversal:
-                            dev = not dev
-                        if not dev:
+                        _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+                               px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
+        if clumped:
+            # clumped grains: Poisson(μ_p) per clump, uniform over a disc of radius R
+            reach = crad + rmax_um
+            qx_lo = int(math.floor((fx0 - reach) / ccell))
+            qx_hi = int(math.floor((fx1 + reach) / ccell))
+            qy_lo = int(math.floor((fy0 - reach) / ccell))
+            qy_hi = int(math.floor((fy1 + reach) / ccell))
+            for qy in range(qy_lo, qy_hi + 1):
+                for qx in range(qx_lo, qx_hi + 1):
+                    kp = key(seed, CLUMP_STREAM + layer, qx, qy)
+                    npar = poisson(lp * ccell * ccell, kp, 0)
+                    for c in range(npar):
+                        cxp = (qx + uniform(kp, 2 * c + 2)) * ccell
+                        cyp = (qy + uniform(kp, 2 * c + 3)) * ccell
+                        if cxp + reach < fx0 or cxp - reach > fx1 or cyp + reach < fy0 or cyp - reach > fy1:
                             continue
-                        c = _bilinear(cover, iy, ix)
-                        if c <= 0.0:
-                            continue
-                        r = 0.5 * d * math.sqrt(c)
-                        if gx + r < fx0 or gx - r > fx1 or gy + r < fy0 or gy - r > fy1:
-                            continue
-                        r2 = r * r
-                        jy0 = max(0, int(math.ceil((gy - r - fy0) / sub - 0.5)))
-                        jy1 = min(bh - 1, int(math.floor((gy + r - fy0) / sub - 0.5)))
-                        jx0 = max(0, int(math.ceil((gx - r - fx0) / sub - 0.5)))
-                        jx1 = min(bw - 1, int(math.floor((gx + r - fx0) / sub - 0.5)))
-                        for jy in range(jy0, jy1 + 1):
-                            dy = fy0 + (jy + 0.5) * sub - gy
-                            dy2 = dy * dy
-                            if dy2 > r2:
+                        for p in range(P):
+                            if mu_off[p] <= 0.0:
                                 continue
-                            for jx in range(jx0, jx1 + 1):
-                                dx = fx0 + (jx + 0.5) * sub - gx
-                                if dx * dx + dy2 <= r2:
-                                    buf[jy, jx] = 1
+                            kk = key(seed, OFFSPRING_STREAM + layer * 64 + p, qx, qy)
+                            off = (c + 1) * OFFSPRING_STRIDE
+                            cnt = poisson(mu_off[p], kk, off)
+                            for i in range(cnt):
+                                base = off + 8 * (i + 1)
+                                rr = crad * math.sqrt(uniform(kk, base))
+                                ang = 6.283185307179586 * uniform(kk, base + 1)
+                                gx = cxp + rr * math.cos(ang)
+                                gy = cyp + rr * math.sin(ang)
+                                _grain(buf, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+                                       px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         inv = 1.0 / (ss * ss)
         for yy in range(th):
             for xx in range(tw):
@@ -170,6 +219,14 @@ def render_layer(
     phi = np.ascontiguousarray(np.stack([np.asarray(p, np.float32) for p in phis]))
     cover = np.ascontiguousarray(cover, dtype=np.float32)
     n = np.array([p.per_um2 for p in pops], np.float64)
+    cl = layer_model.clump
+    if cl is not None:
+        mu_off = cl.f * n / cl.lp  # clumped grains of each population per clump
+        n = n * (1.0 - cl.f)  # the rest, spread at random
+        clumped, lp, crad, ccell = True, cl.lp, cl.radius, clump_cell(cl.radius)
+    else:
+        mu_off = np.zeros_like(n)
+        clumped, lp, crad, ccell = False, 0.0, 0.0, 1.0
     sg = np.array([p.log_sigma for p in pops], np.float64)
     mu = np.array([lognormal_mu(p.mean_d, p.log_sigma) for p in pops], np.float64)
     dcap = np.exp(mu + SIZE_TAIL_SIGMAS * sg)
@@ -192,6 +249,108 @@ def render_layer(
         _render_tiles(
             phi, cover, n, mu, sg, dcap, qe, kdev, fog, bool(layer_model.reversal),
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
-            int(ss), int(tile), float(cell), float(rmax), lo, min(ntiles, lo + step), out,
+            int(ss), int(tile), float(cell), float(rmax),
+            clumped, float(lp), float(crad), float(ccell), mu_off,
+            lo, min(ntiles, lo + step), out,
         )
     return out, {"subsamples": ss, "sub_um": sub, "tile_px": tile, "cell_um": cell, "under_resolved": under}
+
+
+# ------------------------------------------------------- explicit clumps (analytic)
+
+
+@njit(cache=True, parallel=True)
+def _clump_tiles(lam, f, m, lp, crad, ccell, seed, layer, px_um, ox_um, oy_um, ss, tile_px,
+                 gx_step, gtab, tile_lo, tile_hi, out_t, out_g):
+    """Per pixel: mean of exp(−s_k Λ) and of g(s_k Λ) over sub-samples, k = clumps covering."""
+    H, W = lam.shape
+    ntx = (W + tile_px - 1) // tile_px
+    sub = px_um / ss
+    ng = gtab.shape[0]
+    for t in prange(tile_lo, tile_hi):
+        ty = t // ntx
+        tx = t - ty * ntx
+        py0 = ty * tile_px
+        px0 = tx * tile_px
+        th = min(tile_px, H - py0)
+        tw = min(tile_px, W - px0)
+        if th <= 0 or tw <= 0:
+            continue
+        bh = th * ss
+        bw = tw * ss
+        cnt = np.zeros((bh, bw), np.int32)
+        fx0 = ox_um + px0 * px_um
+        fy0 = oy_um + py0 * px_um
+        fx1 = fx0 + tw * px_um
+        fy1 = fy0 + th * px_um
+        qx_lo = int(math.floor((fx0 - crad) / ccell))
+        qx_hi = int(math.floor((fx1 + crad) / ccell))
+        qy_lo = int(math.floor((fy0 - crad) / ccell))
+        qy_hi = int(math.floor((fy1 + crad) / ccell))
+        r2 = crad * crad
+        for qy in range(qy_lo, qy_hi + 1):
+            for qx in range(qx_lo, qx_hi + 1):
+                kp = key(seed, CLUMP_STREAM + layer, qx, qy)
+                npar = poisson(lp * ccell * ccell, kp, 0)
+                for c in range(npar):
+                    cxp = (qx + uniform(kp, 2 * c + 2)) * ccell
+                    cyp = (qy + uniform(kp, 2 * c + 3)) * ccell
+                    if cxp + crad < fx0 or cxp - crad > fx1 or cyp + crad < fy0 or cyp - crad > fy1:
+                        continue
+                    jy0 = max(0, int(math.ceil((cyp - crad - fy0) / sub - 0.5)))
+                    jy1 = min(bh - 1, int(math.floor((cyp + crad - fy0) / sub - 0.5)))
+                    jx0 = max(0, int(math.ceil((cxp - crad - fx0) / sub - 0.5)))
+                    jx1 = min(bw - 1, int(math.floor((cxp + crad - fx0) / sub - 0.5)))
+                    for jy in range(jy0, jy1 + 1):
+                        dy = fy0 + (jy + 0.5) * sub - cyp
+                        dy2 = dy * dy
+                        if dy2 > r2:
+                            continue
+                        for jx in range(jx0, jx1 + 1):
+                            dx = fx0 + (jx + 0.5) * sub - cxp
+                            if dx * dx + dy2 <= r2:
+                                cnt[jy, jx] += 1
+        inv = 1.0 / (ss * ss)
+        for yy in range(th):
+            for xx in range(tw):
+                L = lam[py0 + yy, px0 + xx]
+                st = 0.0
+                sgv = 0.0
+                for a2 in range(ss):
+                    row = yy * ss + a2
+                    for b2 in range(ss):
+                        x = ((1.0 - f) + f * cnt[row, xx * ss + b2] / m) * L
+                        st += math.exp(-x)
+                        u = x / gx_step
+                        i0 = int(u)
+                        if i0 >= ng - 1:
+                            sgv += gtab[ng - 1]
+                        else:
+                            fr = u - i0
+                            sgv += gtab[i0] * (1.0 - fr) + gtab[i0 + 1] * fr
+                out_t[py0 + yy, px0 + xx] = st * inv
+                out_g[py0 + yy, px0 + xx] = sgv * inv
+
+
+def render_clumps(layer_model, lam: np.ndarray, px_um: float, origin_um: tuple[float, float],
+                  seed: int, layer_index: int) -> tuple[np.ndarray, np.ndarray]:
+    """Clumps placed one by one (same positions as Monte Carlo), grains statistical.
+
+    Returns, per pixel, the mean transmittance given the clumps and the mean
+    grain-variance density g (multiply by a_eff/A for the pixel variance).
+    Sub-samples are a third of the clump radius apart: area, not blur.
+    """
+    cl = layer_model.clump
+    h, w = lam.shape
+    ss = min(32, max(1, math.ceil(px_um / (cl.radius_eff / 3.0))))
+    tile = max(1, min(64, 1024 // ss))
+    xs = np.linspace(0.0, 60.0, 6001)
+    gtab = np.ascontiguousarray(layer_model.local_g(xs), dtype=np.float64)
+    out_t = np.empty((h, w), np.float64)
+    out_g = np.empty((h, w), np.float64)
+    ntiles = ((h + tile - 1) // tile) * ((w + tile - 1) // tile)
+    _clump_tiles(np.ascontiguousarray(lam, dtype=np.float64), cl.f, cl.m, cl.lp, cl.radius_eff,
+                 clump_cell(cl.radius), int(seed), int(layer_index), float(px_um),
+                 float(origin_um[0]), float(origin_um[1]), int(ss), int(tile),
+                 float(xs[1] - xs[0]), gtab, 0, ntiles, out_t, out_g)
+    return out_t, out_g

@@ -284,7 +284,7 @@
             }
           ],
           "default": null,
-          "description": "0 = RAW as captured, 1 = fully denoised (grain re-creates shot noise).",
+          "description": "0 = RAW as captured (default: no smoothing of any kind). Above 0, an edge-preserving filter removes camera noise before the film sees the scene, at some cost in fine detail.",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,

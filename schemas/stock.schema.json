@@ -275,6 +275,68 @@
       "title": "PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve",
       "type": "object"
     },
+    "PartialClumping": {
+      "additionalProperties": false,
+      "properties": {
+        "radius_um": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Radius of a clump. Clumps are hard-edged discs, fixed on the film.",
+          "soft_max": 20,
+          "soft_min": 1,
+          "step": 0.1,
+          "title": "Radius Um",
+          "unit": "µm"
+        },
+        "grains_per_clump": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean number of clumped grains per clump (all populations). Fewer, fuller clumps look coarser.",
+          "soft_max": 5000,
+          "soft_min": 10,
+          "step": 10,
+          "title": "Grains Per Clump"
+        },
+        "fraction": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fraction of the grains that sit in clumps; the rest are spread at random.",
+          "soft_max": 1,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Fraction"
+        }
+      },
+      "title": "PartialClumping",
+      "type": "object"
+    },
     "PartialCouplers": {
       "additionalProperties": false,
       "properties": {
@@ -955,6 +1017,18 @@
           "default": null,
           "description": "Grain size populations (e.g. fast/slow).",
           "title": "Populations"
+        },
+        "clumping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialClumping"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional grain clumping (texture at the clump scale)."
         }
       },
       "title": "PartialGrain",

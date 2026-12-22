@@ -31,11 +31,14 @@ def pop(pid, d, s, n, qe=0.4, hits=4, sens=None):
     return p
 
 
-def emulsion(lid, label, thick, nb, sens, shape, pops, dye, dmax, cloud, mask=None, response=None, mtf=None, aspect=None, fog=0.002):
+def emulsion(lid, label, thick, nb, sens, shape, pops, dye, dmax, cloud, mask=None, response=None, mtf=None, aspect=None, fog=0.002,
+             clumping=None):
     grain = {"shape": shape}
     if aspect is not None:
         grain["aspect_ratio"] = aspect
     grain.update({"fog_probability": fog, "populations": pops})
+    if clumping is not None:
+        grain["clumping"] = clumping
     return {
         "id": lid, "role": "emulsion", "label": label, "thickness_um": thick,
         "sensitivity": {"native_blue": nb, "sensitised": sens},
@@ -89,16 +92,18 @@ presets["stocks/generic-bw-pan-400"] = {
     **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400",
           NOTE + " Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) "
           "to a smooth target curve: with bw-standard the film measures about ISO 400, average "
-          "gradient 0.69 and diffuse RMS granularity about 38 (48 µm aperture, net D 1.0; coarse). "
+          "gradient 0.71 and diffuse RMS granularity about 47 (48 µm aperture, net D 1.0; coarse). "
           "Three populations with staggered quantum efficiency give the long latitude, since in "
-          "the model a grain's sensitivity comes only from its size and efficiency. The targets "
-          "are plausible, not measured."),
+          "the model a grain's sensitivity comes only from its size and efficiency. A fifth of the "
+          "grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and "
+          "about 30% of the granularity variance. The targets are plausible, not measured."),
     "kind": "film", "process_type": "bw_negative", "box_iso": 400,
     "base": base(dens=0.08, ah=("dyed_base", 0.7)),
     "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "cubic",
                         [pop("fast", 1.14, 0.6, 3.6, 0.0139), pop("medium", 0.4, 0.6, 29.2, 0.00265),
                          pop("slow", 0.37, 0.6, 27.2, 5.52e-05)],
-                        ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003)],
+                        ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003,
+                        clumping={"radius_um": 4.0, "grains_per_clump": 500, "fraction": 0.2})],
     "couplers": {"dir": []},
 }
 
@@ -205,7 +210,7 @@ presets["output/print-ra4-neutral"] = {
 presets["sessions/session-example"] = {
     **env("session", "session-example", "Example session"),
     "input": {"path": "photos/DSC01234.ARW", "exposure_offset_ev": 0.0, "white_balance": "none",
-              "noise": {"denoise_strength": 0.25}, "highlights": {"reconstruction": "none"},
+              "noise": {"denoise_strength": 0.0}, "highlights": {"reconstruction": "none"},
               "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
     "film": {"stock": "generic-colour-neg-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
              "development": "c41-standard"},
@@ -219,7 +224,7 @@ presets["sessions/session-bw-example"] = {
           "Renders with the Phase 2 B&W simulation. Open a RAW or TIFF in the Input tab; "
           "without one, the built-in test chart is used."),
     "input": {"path": None, "exposure_offset_ev": 0.0, "white_balance": "none",
-              "noise": {"denoise_strength": 0.25}, "highlights": {"reconstruction": "none"},
+              "noise": {"denoise_strength": 0.0}, "highlights": {"reconstruction": "none"},
               "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
     "film": {"stock": "generic-bw-pan-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
              "development": "bw-standard"},

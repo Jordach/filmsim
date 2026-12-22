@@ -49,6 +49,7 @@ class Calibration:
     rms_granularity_mc: float | None = None
     mc_mean_density: float | None = None
     notes: list[str] = field(default_factory=list)
+    clumps: list[dict] = field(default_factory=list)  # per clumped layer, see clump_report
 
     def table(self, step: float = 0.2) -> list[tuple[float, float]]:
         xs = np.arange(math.ceil(self.log_h[0] / step) * step, self.log_h[-1] + 1e-9, step)
@@ -78,9 +79,29 @@ def analytic_granularity(fm, log_h: float, aperture_um: float = APERTURE_UM) -> 
     for m, ph, cv in zip(fm.layers, phis, covers, strict=True):
         lam, lam2 = m.coverage(ph, cv)
         v = m.variance(lam, lam2, area)
-        et = np.exp(-lam.astype(np.float64))
+        et = m.mean_t(lam)
         var_d += float((v / (et * et))[0]) / LN10**2
     return math.sqrt(var_d)
+
+
+def clump_report(fm, log_h: float, aperture_um: float = APERTURE_UM) -> list[dict]:
+    """Per clumped layer: clump size and overlap, and the clumps' share of σ_D² at the aperture."""
+    h = np.array([10.0**log_h])
+    phis = [neutral_phi(m, h) for m in fm.layers]
+    covers = covering(fm, phis, 1.0, uniform=True)
+    area = math.pi * (aperture_um / 2.0) ** 2
+    out = []
+    for m, ph, cv in zip(fm.layers, phis, covers, strict=True):
+        if m.clump is None:
+            continue
+        lam, lam2 = m.coverage(ph, cv)
+        g, c = m.variance_parts(lam, lam2, area)
+        tot = float(g[0] + c[0])
+        out.append({
+            "layer": m.id, "diameter_um": 2.0 * m.clump.radius, "clumps_per_point": m.clump.m,
+            "fraction": m.clump.f, "share_of_variance": float(c[0]) / tot if tot > 0 else 0.0,
+        })
+    return out
 
 
 def mc_granularity(fm, log_h: float, seed: int = 1, n_ap: int = 40, sub: int = 8,
@@ -125,6 +146,8 @@ def calibrate(stock: Stock, dev: Development, roots: Sequence[Path] = (), monte_
         grad = float("nan")
     gran = analytic_granularity(fm, lh_g) if math.isfinite(lh_g) else float("nan")
     cal = Calibration(log_h, d, d_min, d_max, iso, lh_m, grad, lh_g, gran, notes=notes)
+    if math.isfinite(lh_g):
+        cal.clumps = clump_report(fm, lh_g)
     if monte_carlo and math.isfinite(lh_g):
         cal.rms_granularity_mc, cal.mc_mean_density = mc_granularity(fm, lh_g, seed)
     return cal
