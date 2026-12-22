@@ -22,27 +22,161 @@ import numpy as np
 DATA = Path(__file__).resolve().parent / "film_data"
 
 # frame: left, top, right, bottom in points; x, y: axis values at left/right and bottom/top
-D76 = {"page": 8, "frame": (81.4, 63.5, 265.8, 248.0), "x": (-4, 1), "y": (0, 4), "at": np.arange(-3.4, 0.31, 0.1)}
+# curves: number of the line on the page (see list_paths; a tuple = pieces of one line) → name
+LOG_H = np.round(np.arange(-4.0, 1.01, 0.1), 3)
+NM = np.arange(380, 706, 5)
+CYCLES = np.log10([2.5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 150])
+TONE = {"kind": "log H (lux·s) → diffuse density", "x": (-4, 1), "y": (0, 4), "at": LOG_H}
+SENS = {"kind": "nm → log10 1/(erg/cm²)", "x": (250, 750), "at": NM}
+MTF = {"kind": "cycles/mm → response (%)", "x": (0, np.log10(600)), "y": (0, np.log10(200)), "at": CYCLES, "log": True}
+
+
+def dev(developer, chart, minutes, conditions):
+    """One developer: its chart and the maker's normal time."""
+    return {"developer": developer, "chart": chart, "minutes": minutes, "conditions": conditions}
+
+
+# Foma's leaflets: curves drawn as thin outlines; scales read off the gridlines beside their labels
+FOMA_NOTES = ("Exposures are relative, so the speed comes from the leaflet's speed-time chart. The spectrogram was made with a 2850 K lamp and "
+              "has no numbers on its vertical axis. ")
+FOMA_TONE = {"kind": "relative log H → diffuse density", "page": 2, "at": np.r_[-3.18, -3.15, LOG_H], "outline": True}
+FOMA_SENS = {"kind": "nm → height in the chart (0 to 1, logarithmic, 2850 K lamp)", "page": 2, "x": (400, 750), "y": (0, 1),
+             "at": NM, "outline": True}
+FOMA_MTF = MTF | {"page": 2, "x": (0, 2), "y": (1, 2), "outline": True}
+FOMA_TIME = {"kind": "min → speed (ISO), average gradient, fog with base", "page": 3, "at": (5, 6, 7, 8, 9, 10, 11)}
+FOMA_SPEED = {100: ((121.8, 64), (110.4, 80), (98.4, 100), (87.8, 125), (76.4, 156)),
+              200: ((127.1, 100), (115.6, 125), (104.1, 160), (92.1, 200), (81.3, 250)),
+              400: ((145.1, 125), (134.0, 160), (122.9, 200), (111.2, 250), (100.8, 320), (89.8, 400))}
+FOMA_GRADIENT = {100: ((121.8, 1.2), (133.4, 1.0), (144.6, 0.8), (156.0, 0.6), (167.3, 0.4)),
+                 200: ((104.1, 1.2), (115.6, 1.0), (127.1, 0.8), (138.6, 0.6), (150.0, 0.4)),
+                 400: ((134.0, 1.2), (145.1, 1.0), (156.2, 0.8), (167.2, 0.6), (178.2, 0.4))}
+FOMA_FOG = {100: ((189.4, 0.3), (195.5, 0.2), (201.6, 0.1)), 400: ((193.2, 0.4), (199.3, 0.3), (205.4, 0.2), (211.5, 0.1))}
+
 SHEETS = {
     "tri-x-400": {
         "film": "Kodak Professional Tri-X 400 (400TX), 35 mm",
         "source": "Kodak Alaris publication F-4017, revised February 2016",
         "granularity": {"rms_x1000": 17, "net_density": 1.0, "aperture_um": 48, "developer": "HC-110 (B)"},
-        "normal": {"developer": "D-76", "tank": "large", "temperature_c": 20, "minutes": 7.75, "contrast_index": 0.56},
+        "developments": [dev("D-76", "tone_d76", 7.75, "large tank, 20 °C"), dev("T-MAX", "tone_tmax", 6, "1:4, small tank, 20 °C")],
         "notes": "The legend of the spectral sensitivity chart has its two densities the wrong way round: the "
                  "lower density needs less exposure, so it is the more sensitive (upper) curve. Used here as such.",
         "charts": {
-            # line on the page (its number, see list_paths) → name
-            "d76_large_tank": D76 | {"kind": "log H (lux·s) → diffuse density", "curves": {2: "6", 3: "8", 4: "10", 1: "12"}},
-            "log_sensitivity": {"page": 7, "frame": (86.9, 291.7, 287.4, 443.0), "x": (250, 750), "y": (0, 4),
-                                "at": np.arange(380, 666, 5), "kind": "nm → log10 1/(erg/cm²)",
-                                "curves": {2: "0.3 above fog", 3: "1.0 above fog"}},
-            "mtf_d76": {"page": 7, "frame": (84.8, 76.0, 287.3, 228.8), "x": (0, np.log10(600)), "y": (0, np.log10(200)),
-                        "at": np.log10([2.5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70]), "log": True,
-                        "kind": "cycles/mm → response", "curves": {0: "mtf"}},
+            "tone_d76": TONE | {"page": 8, "frame": (81.4, 63.5, 265.8, 248.0), "curves": {2: "6", 3: "8", 4: "10", 1: "12"}},
+            "tone_tmax": TONE | {"page": 7, "frame": (366.4, 69.5, 550.9, 254.0), "curves": {5: "6", 4: "7", 6: "9", 7: "11"}},
+            "log_sensitivity": SENS | {"page": 7, "frame": (86.9, 291.7, 287.4, 443.0), "y": (0, 4),
+                                       "curves": {2: "0.3 above fog", 3: "1.0 above fog"}},
+            "mtf": MTF | {"page": 7, "frame": (84.8, 76.0, 287.3, 228.8), "curves": {0: "mtf"}},
+        },
+    },
+    "tmax-400": {
+        "film": "Kodak Professional T-Max 400 (TMY), rolls",
+        "source": "Kodak Alaris publication F-4043, revised February 2016",
+        "granularity": {"rms_x1000": 10, "net_density": 1.0, "aperture_um": 48, "developer": "D-76"},
+        "developments": [dev("D-76", "tone_d76", 7.5, "small tank, 20 °C"), dev("T-MAX", "tone_tmax", 5.5, "1:4, small tank, 24 °C")],
+        "charts": {
+            "tone_d76": TONE | {"page": 8, "frame": (83.9, 56.5, 268.3, 241.0), "curves": {1: "6", 2: "8", 3: "11"}},
+            "tone_tmax": TONE | {"page": 8, "frame": (356.7, 55.8, 541.2, 240.3), "curves": {13: "5", 14: "7", 15: "9"}},
+            "log_sensitivity": SENS | {"page": 7, "frame": (361.6, 469.9, 562.1, 621.3), "y": (0, 4),
+                                       "curves": {6: "0.3 above fog", 7: "1.0 above fog"}},
+            "mtf": MTF | {"page": 7, "frame": (360.9, 248.6, 563.4, 401.6), "curves": {1: "mtf"}},
+        },
+    },
+    "tmax-100": {
+        "film": "Kodak Professional T-Max 100 (TMX), rolls",
+        "source": "Kodak Alaris publication F-4016, revised February 2016",
+        "granularity": {"rms_x1000": 8, "net_density": 1.0, "aperture_um": 48, "developer": "D-76"},
+        "developments": [dev("D-76", "tone_d76", 6.5, "small tank, 20 °C"), dev("T-MAX", "tone_tmax", 7.5, "1:4, small tank, 20 °C")],
+        "notes": "The digits of the D-76 chart's times are missing from the PDF. The glyph widths leave d, d.d and dd min, and "
+                 "the curves' contrast index (0.54, 0.69, 0.89), read against the sheet's own contrast-time chart, "
+                 "gives 6, 7.5 and 10 min.",
+        "charts": {
+            "tone_d76": TONE | {"page": 8, "frame": (355.6, 57.0, 540.0, 241.5), "curves": {10: "6", 8: "7.5", 9: "10"}},
+            "tone_tmax": TONE | {"page": 8, "frame": (355.8, 519.8, 540.3, 704.3), "y": (0, 3),
+                                 "curves": {19: "6", 18: "7", 20: "10", 21: "12"}},
+            "log_sensitivity": SENS | {"page": 8, "frame": (74.6, 498.5, 275.1, 650.0), "y": (-2, 2),
+                                       "curves": {6: "0.3 above fog", 7: "1.0 above fog"}},
+            "mtf": MTF | {"page": 8, "frame": (71.2, 260.1, 273.7, 413.1), "curves": {2: "mtf"}},
+        },
+    },
+    "tri-x-pan-1999": {
+        "film": "Kodak Tri-X Pan (TX), 35 mm, as made in 1999",
+        "source": "Kodak publication F-9, June 1999",
+        "granularity": {"rms_x1000": 17, "net_density": 1.0, "aperture_um": 48, "developer": "HC-110 (B)"},
+        "developments": [dev("D-76", "tone_d76", 9, "large tank, 20 °C"), dev("T-MAX", "tone_tmax", 5.5, "small tank, 24 °C")],
+        "charts": {
+            "tone_d76": TONE | {"page": 8, "frame": (74.7, 71.4, 259.0, 255.9), "curves": {2: "7", 4: "9", 3: "11"}},
+            "tone_tmax": TONE | {"page": 8, "frame": (350.7, 70.8, 535.0, 255.3), "curves": {16: "5", 17: "7", 18: "9", 19: "11"}},
+            "log_sensitivity": SENS | {"page": 9, "frame": (362.7, 76.0, 563.1, 227.5), "y": (-1, 3),
+                                       "curves": {6: "0.3 above fog", 7: "1.0 above fog"}},
+            "mtf": MTF | {"page": 9, "frame": (86.7, 71.4, 289.0, 224.4), "curves": {(2, 3): "mtf"}},
+        },
+    },
+    "fomapan-100": {
+        "film": "Fomapan 100 Classic, 35 mm",
+        "source": "Foma Bohemia, Fomapan 100 Classic leaflet, 7/02",
+        "granularity": {"rms_x1000": 13.5, "net_density": 1.0, "aperture_um": None, "developer": "Microphen to gradient 0.6"},
+        "developments": [dev("Microphen", "tone_microphen", 6, "stock, spiral tank, 20 °C"), dev("D-76", "", 6.5, "stock, spiral tank, 20 °C")],
+        "notes": FOMA_NOTES + "The tone curves are the same drawing as on the Fomapan 400 leaflet, with other times (5, 7 and 11 min instead "
+                 "of 7, 9 and 11), and much steeper than this film's own contrast-time chart says. So only their shape is usable.",
+        "charts": {
+            "tone_microphen": FOMA_TONE | {"frame": (332.9, 255.3, 509.4, 420.4), "x": (-3.197, 0), "y": (0, 3), "curves": {
+                (40, 41, 42, 43): "5", (50, 49, 48, 47, 46, 45, 44): "7", (51, 52, 53): "11"}},
+            "spectrogram": FOMA_SENS | {"frame": (332.5, 144.5, 507.4, 198.9), "curves": {tuple(range(26, 36)): "35 mm"}},
+            "mtf": FOMA_MTF | {"frame": (341.3, 474.2, 507.1, 556.9), "curves": {(58, 59): "mtf"}},
+            "time_microphen": FOMA_TIME | {"minutes": (212.3, 3, 11.4), "curves": {
+                (14, 15): ("speed", FOMA_SPEED[100]), (16,): ("gradient", FOMA_GRADIENT[100])}, "fog_rect": (193.05, FOMA_FOG[100])},
+            "time_d76": FOMA_TIME | {"minutes": (212.3, 3, 11.4), "down": 152.5, "curves": {
+                (17, 18): ("speed", FOMA_SPEED[100]), (19,): ("gradient", FOMA_GRADIENT[100]), (29,): ("fog", FOMA_FOG[100])}},
+        },
+    },
+    "fomapan-200": {
+        "film": "Fomapan 200 Creative, 35 mm",
+        "source": "Foma Bohemia, Fomapan 200 Creative leaflet, 7/02",
+        "granularity": {"rms_x1000": 14, "net_density": 1.0, "aperture_um": None, "developer": "Microphen to gradient 0.6"},
+        "developments": [dev("Microphen", "tone_microphen", 5.5, "stock, spiral tank, 20 °C")],
+        "notes": FOMA_NOTES + "Its contrast-time chart for D-76 is a straight line that runs into the speed curve; it is not used.",
+        "charts": {
+            "tone_microphen": FOMA_TONE | {"frame": (330.6, 261.6, 496.4, 386.0), "x": (-3, 1), "y": (0, 3), "curves": {
+                (104, 105, 103): "4", (104, 105, 101): "6", (104, 105, 102): "8"}},
+            "spectrogram": FOMA_SENS | {"frame": (324.1, 158.4, 498.4, 208.4),
+                                        "curves": {tuple(i for i in range(13, 64) if i != 33): "35 mm"}},
+            "mtf": FOMA_MTF | {"frame": (331.1, 437.9, 498.0, 521.4), "curves": {(293, 292, 291): "mtf"}},
+            "time_microphen": FOMA_TIME | {"minutes": (224.5, 4, 17.33), "curves": {
+                (0,): ("speed", FOMA_SPEED[200]), (1,): ("gradient", FOMA_GRADIENT[200])}},
+        },
+    },
+    "fomapan-400": {
+        "film": "Fomapan 400 Action, 35 mm",
+        "source": "Foma Bohemia, Fomapan 400 Action leaflet, 7/02",
+        "granularity": {"rms_x1000": 17.5, "net_density": 1.0, "aperture_um": None, "developer": "Microphen to gradient 0.6"},
+        "developments": [dev("Microphen", "tone_microphen", 8.5, "stock, spiral tank, 20 °C"), dev("D-76", "", 7.5, "stock, spiral tank, 20 °C")],
+        "notes": FOMA_NOTES + "The Fomapan 100 leaflet has the same drawing of the tone curves; it fits this film's contrast-time chart better. "
+                 "The spectrogram's lamp is not named; taken as 2850 K, as for the other two.",
+        "charts": {
+            "tone_microphen": FOMA_TONE | {"frame": (332.5, 255.4, 509.5, 421.1), "x": (-3.2, 0), "y": (0, 3), "curves": {
+                (17, 18, 19, 20): "7", (27, 26, 25, 24, 23, 22, 21): "9", (28, 29, 30): "11"}},
+            "spectrogram": FOMA_SENS | {"frame": (331.6, 148.0, 507.6, 198.3), "curves": {tuple(range(4, 13)): "35 mm"}},
+            "mtf": FOMA_MTF | {"frame": (339.85, 472.6, 511.2, 557.9), "curves": {(35, 36): "mtf"}},
+            "time_microphen": FOMA_TIME | {"minutes": (222.2, 3, 11.05), "curves": {
+                (17,): ("speed", FOMA_SPEED[400]), (18,): ("gradient", FOMA_GRADIENT[400]), (19,): ("fog", FOMA_FOG[400])}},
+            "time_d76": FOMA_TIME | {"minutes": (222.2, 3, 11.05), "down": 148.2, "curves": {
+                (20,): ("speed", FOMA_SPEED[400]), (21,): ("gradient", FOMA_GRADIENT[400]), (28,): ("fog", FOMA_FOG[400])}},
         },
     },
 }
+
+
+def centre_line(path, at: np.ndarray) -> list[tuple[float, float]]:
+    """(x, y) along the middle of a line that is drawn as a thin filled shape."""
+    q = polyline(path)
+    a, b = q, np.roll(q, -1, axis=0)
+    out = []
+    for x in at:
+        cut = (a[:, 0] - x) * (b[:, 0] - x) < 0
+        if cut.sum() >= 2:
+            y = a[cut, 1] + (x - a[cut, 0]) / (b[cut, 0] - a[cut, 0]) * (b[cut, 1] - a[cut, 1])
+            out.append((float(x), float(y.min() + y.max()) / 2))
+    return out
 
 
 def polyline(path, steps: int = 24) -> np.ndarray:
@@ -65,16 +199,41 @@ def list_paths(page) -> None:
         print(f"{i:3} x {c['x0']:.1f}–{c['x1']:.1f}  y {c['top']:.1f}–{c['bottom']:.1f}  dash {c.get('dash')}")
 
 
+def trace_time(page, chart: dict) -> dict[str, list[list[float]]]:
+    """Foma's speed, contrast and fog against development time: uneven scales, set by their gridlines."""
+    x0, t0, per_min = chart["minutes"]
+    down = chart.get("down", 0.0)
+    t = np.array(chart["at"], float)
+
+    def read(y, scale):
+        ys, vs = np.array(sorted(scale)).T
+        return np.exp(np.interp(np.asarray(y) - down, ys, np.log(vs)))
+
+    out = {}
+    for pieces, (name, scale) in chart["curves"].items():
+        q = sorted(sum((centre_line(page.curves[i]["path"], x0 + (t - t0) * per_min + 0.01) for i in pieces), []))
+        x, y = np.array(q).T
+        out[name] = [[round(float(a), 2), round(float(b), 3)] for a, b in zip(t0 + (x - x0) / per_min, read(y, scale), strict=True)]
+    if "fog_rect" in chart:  # a constant fog, drawn as a bar
+        y, scale = chart["fog_rect"]
+        out["fog"] = [[float(a), round(float(read(y, scale)), 3)] for a in t]
+    return out
+
+
 def trace(page, chart: dict) -> dict[str, list[list[float]]]:
     x0, top, x1, bottom = chart["frame"]
     out = {}
     for index, name in chart["curves"].items():
-        q = polyline(page.curves[index]["path"])
+        pieces = index if isinstance(index, tuple) else (index,)
+        if chart.get("outline"):
+            q = np.array(sorted(sum((centre_line(page.curves[i]["path"], np.arange(x0, x1, 0.5) + 0.01) for i in pieces), [])))
+        else:
+            q = np.concatenate([polyline(page.curves[i]["path"]) for i in pieces])
         x = chart["x"][0] + (q[:, 0] - x0) / (x1 - x0) * (chart["x"][1] - chart["x"][0])
         y = chart["y"][0] + (bottom - q[:, 1]) / (bottom - top) * (chart["y"][1] - chart["y"][0])
         order = np.argsort(x, kind="stable")
         x, y = x[order], y[order]
-        at = np.asarray(chart["at"], float)
+        at = np.sort(np.asarray(chart["at"], float))
         at = at[(at >= x[0]) & (at <= x[-1])]
         v = np.interp(at, x, y)
         if chart.get("log"):
@@ -89,7 +248,7 @@ def main(name: str, pdf: str) -> None:
     sheet = dict(SHEETS[name])
     charts = sheet.pop("charts")
     with pdfplumber.open(pdf) as d:
-        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
+        sheet["charts"] = {k: {"axes": c["kind"], "curves": (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
     DATA.mkdir(exist_ok=True)
     text = json.dumps(sheet, indent=1, ensure_ascii=False)
     import re

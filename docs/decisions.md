@@ -8,8 +8,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### Where the project is
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
-  negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The first stock made
-  from a datasheet, `tri-x-400-style`, is in. The tests pass (304).
+  negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. Seven B&W
+  stocks made from datasheets are in, with three developers. The tests pass (363).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -104,7 +104,7 @@ colour pass, so the stocks are re-fitted only once; then Phase 4.
     per time), so a sidecar carries them. They are found by the development's `developer.name`, which
     includes the dilution. Without a match the checkbox is disabled, the reason is shown and the
     general model is used.
-  - At a published time the tone curve is met to 0.003 D, and speed and fog with it. Times in
+  - At a published time the tone curve is met to 0.003 D (Fomapan 400: 0.007), and speed and fog with it, to the end of that curve. Times in
     between are interpolated in log time. Outside them the general model continues from the nearest
     curve. How: threshold, silver per grain and fog are fitted to the curve, and a factor on the silver
     per grain takes up the rest, so the grain changes with the tone.
@@ -117,17 +117,50 @@ colour pass, so the stocks are re-fitted only once; then Phase 4.
     has it on. Contrast and fog scale work on top of the curves. The solvent value then does nothing,
     and exhaustion makes only edge effects, because the measured curves contain both.
   - Only for B&W negatives with one emulsion layer. Colour would need a curve per layer.
-  - *To add a film:* trace its curves (`tools/trace_datasheet.py`) and put them in the stock. From the
-    text of the sheets, T-Max 100 and 400, Plus-X and the 1999 Tri-X look like they have curves for several
-    times. A sheet with a single curve works too.
+  - *To add a film:* add its sheet to `tools/trace_datasheet.py` and a `Film` to
+    `tools/make_film_stocks.py`, then run both (`--fit <film>`). A sheet with a single curve works too.
 - **`d76-standard`** (added 2026-12-22, the user missed it): the development `tri-x-400-style` is fitted
   with. Its chemistry values equal `bw-standard`'s and are assumptions. Changing them needs a new
   `make_film_stocks.py --fit`.
-- **`tri-x-400-style`** (built 2026-12-22): made by `tools/make_film_stocks.py` from the traced sheet.
-  Curve within 0.01 D, about ISO 390, granularity 17. The notes in the preset say what is measured
-  and what is assumed. The sheet's sensitivity legend is swapped (the lower density must be the
-  more sensitive curve). Its MTF is capped at 100%: the part above is the developer's edge effect,
-  which the development model adds itself. Sensitivities are divided by the wavelength.
+- **B&W stocks from datasheets** (built 2026-12-22, `tools/make_film_stocks.py`). Each stock is fitted
+  to one developer at its normal time; all published curves are met to 0.007 D with matching on. Each preset's
+  notes say what is measured and what is assumed.
+
+  | Stock | Fitted to | Curve error, matching off / on | Sheet's ISO | Matched ISO | Granularity, sheet / fit | Also has |
+  |---|---|---|---|---|---|---|
+  | `tri-x-400-style` | D-76, 7¾ min | 0.007 / 0.002 D | 350 | 348 | 17 / 16.8 | T-MAX |
+  | `tmax-400-style` | D-76, 7½ min | 0.009 / 0.002 D | 348 | 346 | 10 / 9.4 | T-MAX |
+  | `tmax-100-style` | D-76, 6½ min | 0.009 / 0.002 D | 92 | 91 | 8 / 8.5 | T-MAX |
+  | `tri-x-pan-1999-style` | D-76, 9 min | 0.010 / 0.002 D | 376 | 374 | 17 / 16.0 | T-MAX |
+  | `fomapan-100-style` | Microphen, 6 min | 0.031 / 0.002 D | 103 | 103 | 13.5 / 13.5 | D-76 |
+  | `fomapan-200-style` | Microphen, 5½ min | 0.017 / 0.004 D | 174 | 172 | 14 / 13.7 | none |
+  | `fomapan-400-style` | Microphen, 8½ min | 0.040 / 0.007 D | 312 | 310 | 17.5 / 17.8 | D-76 (ISO 203) |
+
+  - The ISO is 0.8 / H on the sheet's own curve at the normal time, so it is often not the box speed.
+  - Kodak: the sensitivity legends are swapped (the lower density must be the more sensitive curve).
+    MTF is capped at 100%: the part above is the developer's edge effect, which the development model adds.
+    Sensitivities are divided by the wavelength.
+  - The maximum density is not in the sheets. The fit keeps it near a plausible value (2.8 to 3.2), because
+    without that it stopped at the end of the chart and flattened highlights.
+  - `tri-x-400-style` was refitted this way, so it changed slightly from its first version (ISO 390 before).
+  - T-Max 100's D-76 times are unreadable in the PDF. 6, 7½ and 10 min were deduced from the widths of the
+    missing digits and the contrast index chart.
+  - The 1999 Tri-X sheet gives no development time for its sensitivity chart; it fits the 11 min curve best.
+  - **Foma's leaflets** need more assumptions:
+    - The spectral chart was measured with a 2850 K lamp, which is divided out once, when the stock is made. It is not
+      a property of the film, so the RAW's white balance stays untouched. The 400 leaflet doesn't name its lamp.
+    - That chart has no numbers on its vertical axis. A height of 2 decades is **assumed**
+      (`SPECTROGRAM_DECADES`). At 1.5 or 2.5, blue against green changes by about 0.1 log.
+    - Exposures are relative; the speed comes from the speed-time chart.
+    - The leaflets for 100 and 400 print **the same drawing of tone curves** with different times. It fits the 400's
+      contrast chart better, so the 100 uses only its shape, scaled to the 100's own contrast, speed and fog.
+      The D-76 curves of both are rebuilt the same way, because Foma prints none.
+    - Fomapan 200's D-76 contrast chart looks wrong (a straight line into the speed curve), so it has no D-76.
+- **`tmax-standard` and `microphen-standard`** (built 2026-12-22): like `d76-standard`, with assumed chemistry values.
+  T-MAX is at 20 or 24 °C, whichever the film's sheet uses.
+- **Not as easy as they looked:** Plus-X has no D-76 curves and no spectral sensitivity on its sheet. HP5+ and SFX have one
+  curve at one time, with relative exposure. The FP4 file is for respooled cine film and has only a table of times.
+  Acros 100 II (D-76, Microfine) and Delta 3200 (DD-X, Microphen) have curves, but as images.
 - **D9: batch work, with a sidecar per image** (built 2026-12-22). `batch.py` does the work;
   `filmsim batch apply` / `batch export` and *File → Batch…* use it.
   - Applying a session preset writes each image its own complete `.rdv`. Existing ones stay

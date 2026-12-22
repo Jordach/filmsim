@@ -88,18 +88,23 @@ def describe(stock: Stock, dev: Development, pub: PublishedDevelopment) -> str:
 def curve_at(pub: PublishedDevelopment, t: float) -> tuple[np.ndarray, np.ndarray]:
     """(log H, D above base) at ``t`` minutes, held at the nearest published time outside them."""
     curves = sorted(pub.curves, key=lambda c: c.minutes)
-    arr = [np.asarray(c.points, float) for c in curves]
-    lo, hi = max(a[0, 0] for a in arr), min(a[-1, 0] for a in arr)
-    if len(arr) == 1 or hi <= lo:
-        a = arr[int(np.argmin([abs(math.log(c.minutes / t)) for c in curves]))]
-        return a[:, 0], a[:, 1]
-    x = np.unique(np.concatenate([a[:, 0] for a in arr]))
-    x = x[(x >= lo) & (x <= hi)]
-    d = np.stack([np.interp(x, a[:, 0], a[:, 1]) for a in arr])
     lt = np.log([c.minutes for c in curves])
-    j = int(np.clip(np.searchsorted(lt, math.log(t)) - 1, 0, len(arr) - 2))
-    f = float(np.clip((math.log(t) - lt[j]) / (lt[j + 1] - lt[j]), 0.0, 1.0))
-    return x, d[j] + f * (d[j + 1] - d[j])
+    j = int(np.clip(np.searchsorted(lt, math.log(t)) - 1, 0, max(len(curves) - 2, 0)))
+    pair = [np.asarray(c.points, float) for c in curves[j : j + 2]]
+    f = float(np.clip((math.log(t) - lt[j]) / (lt[j + 1] - lt[j]), 0.0, 1.0)) if len(pair) == 2 else 0.0
+    if f in (0.0, 1.0):  # a published time: its own points, all of them
+        a = pair[int(f)]
+        return a[:, 0], a[:, 1]
+    # The two may cover different exposures.  Below its first point a curve is base + fog; past its
+    # last one it runs on parallel to the other.  The end moves from the one's to the other's.
+    a, b = pair
+    end = a[-1, 0] + f * (b[-1, 0] - a[-1, 0])
+    x = np.unique(np.concatenate([a[:, 0], b[:, 0], [end]]))
+    x = x[x <= end]
+    da, db = (np.interp(x, c[:, 0], c[:, 1]) for c in pair)
+    da = da + np.where(x > a[-1, 0], db - np.interp(a[-1, 0], b[:, 0], b[:, 1]), 0.0)
+    db = db + np.where(x > b[-1, 0], da - np.interp(b[-1, 0], a[:, 0], a[:, 1]), 0.0)
+    return x, da + f * (db - da)
 
 
 @dataclass(frozen=True)

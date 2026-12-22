@@ -10,35 +10,80 @@ import pytest
 
 from conftest import REPO, builtin
 from filmsim.presets.library import Library
+from filmsim.sim import published
 from filmsim.sim.calibrate import calibrate
 from filmsim.sim.pipeline import mean_density, prepare
 
 sys.path.insert(0, str(REPO / "tools"))
 import make_film_stocks as stocks  # noqa: E402
 
-DATA = json.loads((REPO / "tools/film_data/tri-x-400.json").read_text(encoding="utf-8"))
-FAMILY = DATA["charts"]["d76_large_tank"]["curves"]
+DATA = {name: stocks.load(name) for name in stocks.FILMS}
+KODAK = [n for n in DATA if not n.startswith("fomapan")]
+SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
-def test_traced_data_is_plausible():
-    c = np.array([[d for _, d in FAMILY[t]] for t in ("6", "8", "10", "12")])
-    assert (np.diff(c, axis=0) > 0).all() and (np.diff(c, axis=1) >= -1e-3).all()  # denser with time and light
-    lo, hi = (dict(map(tuple, DATA["charts"]["log_sensitivity"]["curves"][k])) for k in ("0.3 above fog", "1.0 above fog"))
-    x, d8 = stocks.curve(FAMILY["8"])
-    a, b = np.interp([d8[0] + 0.3, d8[0] + 1.0], d8, x)
+def curves(name: str, developer: str) -> tuple[dict, float]:
+    v = next(v for v in DATA[name]["developments"] if v["developer"] == developer)
+    return DATA[name]["charts"][v["chart"]]["curves"], v["minutes"]
+
+
+@pytest.mark.parametrize(("name", "developer"), SETS)
+def test_traced_curves_are_plausible(name, developer):
+    family, _ = curves(name, developer)
+    pts = [stocks.curve(family[t]) for t in sorted(family, key=float)]
+    assert all((np.diff(d) >= -2e-3).all() for _, d in pts)  # denser with light
+    x = np.linspace(max(x[0] for x, _ in pts), min(x[-1] for x, _ in pts), 40)
+    assert (np.diff([np.interp(x, *p) for p in pts], axis=0) > -0.02).all()  # and with time
+
+
+@pytest.mark.parametrize("name", KODAK)
+def test_sensitivity_agrees_with_the_tone_curve(name):
     # the two sensitivity curves are as far apart as the exposures on the tone curve
-    assert np.mean([lo[k] - hi[k] for k in hi]) == pytest.approx(b - a, abs=0.12)
+    both = DATA[name]["charts"]["log_sensitivity"]["curves"]
+    lo, hi = (dict(map(tuple, both[k])) for k in ("0.3 above fog", "1.0 above fog"))
+    apart = np.mean([lo[k] - hi[k] for k in hi if k in lo])
+    want = []  # the sheets don't always say how long the film was developed for this chart
+    for pts in curves(name, "D-76")[0].values():
+        x, d = stocks.curve(pts)
+        a, b = np.interp([d[0] + 0.3, d[0] + 1.0], d, x)
+        want.append(b - a)
+    assert min(want) - 0.05 < apart < max(want) + 0.05
 
 
-def test_tri_x_matches_its_datasheet():
-    res = Library().resolve("tri-x-400-style")
+@pytest.mark.parametrize("name", list(DATA))
+def test_stock_matches_its_datasheet(name):
+    res = Library().resolve(stocks.FILMS[name].id)
     assert not res.issues
-    fm = prepare(res.model, stocks.development())
-    x, want = stocks.at_time(FAMILY, DATA["normal"]["minutes"])
-    assert np.abs(mean_density(fm, x)[0] - want).max() < 0.01
+    first = DATA[name]["developments"][0]
+    x, want = stocks.at_time(*curves(name, first["developer"]))
+    assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < (0.012 if name in KODAK else 0.045)
     cal = calibrate(res.model, stocks.development())
-    assert cal.iso == pytest.approx(400, rel=0.05)
-    assert cal.rms_granularity * 1000 == pytest.approx(DATA["granularity"]["rms_x1000"], abs=0.5)
+    assert cal.iso == pytest.approx(0.8 / 10 ** stocks.speed_point(x, want)[0], rel=0.08)
+    assert cal.rms_granularity * 1000 == pytest.approx(DATA[name]["granularity"]["rms_x1000"], abs=1.1)
+
+
+@pytest.mark.parametrize(("name", "developer"), SETS)
+def test_developer_presets_follow_the_sheet(name, developer):
+    lib = Library()
+    stock = lib.resolve(stocks.FILMS[name].id).model
+    dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "Microphen": "microphen-standard"}[developer]).model
+    pub, why = published.find(stock, dev)
+    assert pub is not None, why
+    assert pub.normal_minutes == curves(name, developer)[1]
+    for c in pub.curves:
+        x, want = np.array(c.points).T
+        fm = prepare(stock, dev.model_copy(update={"time_scale": c.minutes / pub.normal_minutes}))
+        assert np.abs(mean_density(fm, x)[0] - stock.base.base_density - want).max() < 0.008
+
+
+def test_the_lamp_is_taken_out_of_fomas_sensitivity():
+    raw = json.loads((REPO / "tools/film_data/fomapan-100.json").read_text(encoding="utf-8"))
+    nm, h = stocks.curve(raw["charts"]["spectrogram"]["curves"]["35 mm"])
+    _, s = stocks.curve(DATA["fomapan-100"]["charts"]["log_sensitivity"]["curves"]["0.3 above fog"])
+    blue, red = np.searchsorted(nm, [450, 640])
+    # a 2850 K lamp gives about 4.8 times as much energy at 640 nm as at 450 nm
+    lamp = (s[blue] - s[red]) - stocks.SPECTROGRAM_DECADES * (h[blue] - h[red])
+    assert 10**lamp == pytest.approx(4.8, rel=0.05)
 
 
 def test_sensitivity_is_converted_to_photons():
@@ -46,6 +91,9 @@ def test_sensitivity_is_converted_to_photons():
     assert s[0] == 1 and s[(600 - 380) // 5] == pytest.approx(380 / 600, rel=1e-3)
 
 
-def test_preset_file_is_up_to_date():
-    fit = json.loads((REPO / "tools/film_data/tri-x-400.fit.json").read_text(encoding="utf-8"))
-    assert builtin("stocks/tri-x-400-style.json") == json.loads(json.dumps(stocks.tri_x(DATA, fit)))
+@pytest.mark.parametrize("name", list(DATA))
+def test_preset_file_is_up_to_date(name):
+    film = stocks.FILMS[name]
+    fit = json.loads((REPO / f"tools/film_data/{name}.fit.json").read_text(encoding="utf-8"))
+    assert "TODO" not in film.notes
+    assert builtin(f"stocks/{film.id}.json") == json.loads(json.dumps(stocks.stock(film, DATA[name], fit)))

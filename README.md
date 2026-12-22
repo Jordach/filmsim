@@ -52,7 +52,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim batch apply session-example photos\        # each RAW gets its own .rdv; existing ones stay
 .venv\Scripts\filmsim batch export photos\ -o exported\ [--format tif]   # each with its own settings
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
-.venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard
+.venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
 ```

@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "fomapan-200-style",
+  "name": "Fomapan 200 style (35 mm)",
+  "notes": "An approximation of 35 mm Fomapan 200, made from Foma's leaflet of 7/02; not made or endorsed by Foma. From the leaflet: the tone curves, MTF, and granularity 14 (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical axis, whose height is assumed to be 2 decades, and the 2850 K lamp it was measured with is divided out. The grains are fitted to Microphen at 5½ min. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the development time follows Foma's curves (Microphen for 4 to 8 min). How the grain changes with time and developer is the model's.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "box_iso": 200,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.075,
+    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.987, 0.9744, 0.962, 0.95, 0.9383, 0.9312, 0.9869, 0.9332, 0.9654, 0.9282, 0.878, 0.8308, 0.7986, 0.7889, 0.7781, 0.7653, 0.7158, 0.6486, 0.5914, 0.5437, 0.5097, 0.4786, 0.463, 0.4467, 0.4465, 0.4647, 0.4998, 0.5705, 0.65, 0.6625, 0.669, 0.6313, 0.5935, 0.5535, 0.5394, 0.5418, 0.5749, 0.6227, 0.635, 0.6154, 0.562, 0.4685, 0.4325, 0.4615, 0.4767, 0.501, 0.526, 0.5593, 0.5885, 0.6349, 0.6843, 0.6942, 0.6622, 0.3526, 0.1262, 0.06057, 0.02198, 0.009173, 0.003829, 0.001598, 0.0006671, 0.0002785, 0.0001163, 4.854e-05, 2.027e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.001444,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.14,
+            "log_sigma": 0.2857,
+            "per_um2": 24.39,
+            "quantum_efficiency": 0.04844,
+            "hits_to_develop": 4,
+            "aspect_ratio": 18.5
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.6395,
+            "per_um2": 135.5,
+            "quantum_efficiency": 0.0176,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.16
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.37,
+            "log_sigma": 0.8352,
+            "per_um2": 117.3,
+            "quantum_efficiency": 0.0002687,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 3.065,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [2.5, 0.999],
+          [5.0, 0.999],
+          [10.0, 0.92],
+          [15.0, 0.762],
+          [20.0, 0.623],
+          [25.0, 0.514],
+          [30.0, 0.426],
+          [40.0, 0.294],
+          [50.0, 0.196]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "published_development": [
+    {
+      "developer": "Microphen",
+      "conditions": "stock, spiral tank, 20 °C",
+      "source": "Foma Bohemia, Fomapan 200 Creative leaflet, 7/02",
+      "normal_minutes": 5.5,
+      "curves": [
+        {
+          "minutes": 4.0,
+          "points": [
+            [-3.0, 0.0099],
+            [-2.9, 0.0099],
+            [-2.8, 0.0099],
+            [-2.7, 0.0099],
+            [-2.6, 0.0156],
+            [-2.5, 0.0335],
+            [-2.4, 0.0659],
+            [-2.3, 0.1075],
+            [-2.2, 0.157],
+            [-2.1, 0.2116],
+            [-2.0, 0.2684],
+            [-1.9, 0.3317],
+            [-1.8, 0.3955],
+            [-1.7, 0.4621],
+            [-1.6, 0.5307],
+            [-1.5, 0.6005],
+            [-1.4, 0.6714],
+            [-1.3, 0.7449],
+            [-1.2, 0.816],
+            [-1.1, 0.8902],
+            [-1.0, 0.9658],
+            [-0.9, 1.0388],
+            [-0.8, 1.1118],
+            [-0.7, 1.1865],
+            [-0.6, 1.2617],
+            [-0.5, 1.3365],
+            [-0.4, 1.4092],
+            [-0.3, 1.4814],
+            [-0.2, 1.5536],
+            [-0.1, 1.6257],
+            [-0.0, 1.6941],
+            [0.1, 1.7646],
+            [0.2, 1.8324],
+            [0.3, 1.8968],
+            [0.4, 1.9612],
+            [0.5, 2.022],
+            [0.6, 2.0811],
+            [0.7, 2.1346],
+            [0.8, 2.1865]
+          ]
+        },
+        {
+          "minutes": 6.0,
+          "points": [
+            [-3.0, 0.0099],
+            [-2.9, 0.0099],
+            [-2.8, 0.0099],
+            [-2.7, 0.0099],
+            [-2.6, 0.0186],
+            [-2.5, 0.0386],
+            [-2.4, 0.0803],
+            [-2.3, 0.1352],
+            [-2.2, 0.1972],
+            [-2.1, 0.2639],
+            [-2.0, 0.3343],
+            [-1.9, 0.4085],
+            [-1.8, 0.485],
+            [-1.7, 0.5621],
+            [-1.6, 0.6435],
+            [-1.5, 0.7231],
+            [-1.4, 0.8041],
+            [-1.3, 0.8876],
+            [-1.2, 0.9713],
+            [-1.1, 1.0559],
+            [-1.0, 1.1395],
+            [-0.9, 1.2248],
+            [-0.8, 1.3109],
+            [-0.7, 1.3962],
+            [-0.6, 1.4828],
+            [-0.5, 1.5696],
+            [-0.4, 1.6555],
+            [-0.3, 1.7412],
+            [-0.2, 1.8267],
+            [-0.1, 1.912],
+            [-0.0, 1.9973],
+            [0.1, 2.0818],
+            [0.2, 2.1644],
+            [0.3, 2.2469],
+            [0.4, 2.3277],
+            [0.5, 2.4068],
+            [0.6, 2.4828],
+            [0.7, 2.5569],
+            [0.8, 2.6243]
+          ]
+        },
+        {
+          "minutes": 8.0,
+          "points": [
+            [-3.0, 0.0099],
+            [-2.9, 0.0099],
+            [-2.8, 0.0099],
+            [-2.7, 0.0099],
+            [-2.6, 0.0201],
+            [-2.5, 0.0532],
+            [-2.4, 0.1055],
+            [-2.3, 0.1703],
+            [-2.2, 0.2419],
+            [-2.1, 0.3223],
+            [-2.0, 0.4063],
+            [-1.9, 0.4965],
+            [-1.8, 0.5885],
+            [-1.7, 0.6833],
+            [-1.6, 0.78],
+            [-1.5, 0.8785],
+            [-1.4, 0.9799],
+            [-1.3, 1.0801],
+            [-1.2, 1.1848],
+            [-1.1, 1.2864],
+            [-1.0, 1.39],
+            [-0.9, 1.4936],
+            [-0.8, 1.5977],
+            [-0.7, 1.7019],
+            [-0.6, 1.8072],
+            [-0.5, 1.9119],
+            [-0.4, 2.0136],
+            [-0.3, 2.1171],
+            [-0.2, 2.2171],
+            [-0.1, 2.317],
+            [-0.0, 2.4141],
+            [0.1, 2.5109],
+            [0.2, 2.6027],
+            [0.3, 2.6933],
+            [0.4, 2.7792],
+            [0.5, 2.8582]
+          ]
+        }
+      ]
+    }
+  ]
+}

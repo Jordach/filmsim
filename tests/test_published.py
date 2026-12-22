@@ -59,6 +59,20 @@ def test_no_jump_at_the_last_published_time(stock, d76):
     assert "general model" not in published.describe(stock, at(d76, 12.0), pub)
 
 
+def test_curves_of_different_length_are_each_followed_to_their_end(stock, d76):
+    pub = stock.published_development[0]
+    cut = [c.model_copy(update={"points": c.points[: len(c.points) - 6 * (i == 1)]}) for i, c in enumerate(pub.curves)]
+    film = stock.model_copy(update={"published_development": [pub.model_copy(update={"curves": cut})]})
+    for c in cut:
+        x, want = np.array(c.points).T
+        d = mean_density(prepare(film, at(d76, c.minutes)), x)[0] - film.base.base_density
+        assert np.abs(d - want).max() < 0.003
+    x = np.linspace(-4, 1, 60)
+    for m in (6, 8, 10):  # and no jump on either side of a published time
+        a, b, c = (mean_density(prepare(film, at(d76, m + e)), x)[0] for e in (-0.005, 0, 0.005))
+        assert max(np.abs(a - b).max(), np.abs(b - c).max()) < 0.01
+
+
 def test_developer_values_do_not_move_the_measured_curve(stock, d76):
     x = np.linspace(-3, 0, 30)
     base = mean_density(prepare(stock, at(d76, 8)), x)[0]
@@ -83,7 +97,7 @@ def test_reasons(stock, d76):
         return published.find(s, d76.model_copy(update={"developer": d76.developer.model_copy(update={"name": name}), **kw}))
 
     assert why(name=" d-76 ")[0] is stock.published_development[0]
-    assert "HC-110. It has curves for D-76" in why(name="HC-110")[1]
+    assert "HC-110. It has curves for D-76, T-MAX" in why(name="HC-110")[1]
     assert "doesn't name its developer" in why(name="")[1]
     assert "reversal" in why(reversal=True)[1]
     colour = Library().resolve("generic-colour-neg-400").model

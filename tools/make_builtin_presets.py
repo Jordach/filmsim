@@ -228,6 +228,18 @@ presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "
              "general model otherwise. For tri-x-400-style, time 1 stands for 7¾ min in a large tank, so 6, 8, 10 and 12 min are "
              "0.774, 1.032, 1.29 and 1.548. The exhaustion and solvent values are assumptions "
              "for a mildly solvent developer, not measurements; they are the same as in bw-standard."}
+ASSUMED = ("Time follows the curves published for the film where the stock has them (match published curves), and the general "
+           "model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.")
+presets["development/tmax-standard"] = dev("tmax-standard", "T-MAX developer, normal time", "T-MAX", 0.35, 60, 0.15, developer="T-MAX") | {
+    "match_published": True,
+    "notes": "Kodak T-MAX developer, 1:4, small tank, for the film's normal time. The temperature is the one of each film's curves: "
+             "20 °C for tri-x-400-style and tmax-100-style, 24 °C for tmax-400-style and tri-x-pan-1999-style. Time 1 is the "
+             "normal time of the film (6, 7½, 5½ and 5½ min). " + ASSUMED}
+presets["development/microphen-standard"] = dev("microphen-standard", "Microphen, normal time", "Microphen", 0.35, 60, 0.15,
+                                                developer="Microphen") | {
+    "match_published": True,
+    "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for "
+             "fomapan-200-style and 8½ for fomapan-400-style (time 1). " + ASSUMED}
 presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20)
 
 # ---- output --------------------------------------------------------------------
