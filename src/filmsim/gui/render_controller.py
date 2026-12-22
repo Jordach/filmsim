@@ -8,6 +8,7 @@ dropped.  Built now because the real renderer will be slow.
 from __future__ import annotations
 
 import copy
+import time
 import traceback
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from ..batch import render_file
 from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
 from ..render.interface import Cancelled, CancelToken, LinearImage
 from ..render.physical import select_renderer
+from ..sim import fit, pipeline
 from ..sim.lens import source_point
 from ..sim.white_balance import WhiteBalance
 from .document import Document
@@ -43,6 +45,10 @@ class ImageCache:
         self.sources: dict[tuple, tuple[Source, str]] = {}  # (path, half size) → source, message
         self.key: tuple | None = None
         self.image: LinearImage | None = None
+
+    def clear(self) -> None:
+        self.sources.clear()
+        self.key = self.image = None
 
     def source(self, path: str | None, half: bool) -> tuple[Source, str]:
         k = (path, half)
@@ -74,14 +80,19 @@ class ImageCache:
 
 
 class RenderJob(QRunnable):
-    def __init__(self, gen, rs, image_key, cache, roots, token, signals):
+    def __init__(self, gen, rs, image_key, cache, roots, token, signals, fresh=False):
         super().__init__()
+        self.fresh = fresh  # read the file and build the film model again
         self.gen, self.rs, self.image_key, self.cache = gen, rs, image_key, cache
         self.roots, self.token, self.signals = roots, token, signals
 
     def run(self) -> None:
         try:
             self.token.check()
+            if self.fresh:
+                self.cache.clear()
+                pipeline.clear_cache()
+                fit.clear_cache()
             img, msg = self.cache.get(self.image_key)
             self.token.check()
             renderer, why = select_renderer(self.rs, self.roots)
@@ -147,6 +158,7 @@ class RenderController(QObject):
     blocked = Signal(str)
     exported = Signal(str, str)  # path ("" on failure or cancel), message
     picked = Signal(object, str)  # gains | None, message
+    state = Signal(str, str)  # "busy", "done", "blocked" or "failed"; text for the status bar
 
     def __init__(self, doc: Document):
         super().__init__()
@@ -164,6 +176,8 @@ class RenderController(QObject):
         self.signals.done.connect(self._done)
         self.signals.picked.connect(self._picked)
         self.renders = 0  # completed renders (tests)
+        self._fresh = False
+        self._began = 0.0
         self.last_key: tuple | None = None
         self.export_pool = QThreadPool(self)  # separate, so previews keep working
         self.export_pool.setMaxThreadCount(1)
@@ -172,7 +186,13 @@ class RenderController(QObject):
         self.export_signals.done.connect(self._export_done)
 
     def schedule(self) -> None:
+        self.state.emit("busy", "Preview: updating…")
         self.timer.start()
+
+    def refresh(self) -> None:
+        """Render again now, from the file on disk and without anything cached."""
+        self._fresh = True
+        self.schedule()
 
     def _image_key(self, rs) -> tuple:
         inp = rs.session.input
@@ -200,17 +220,20 @@ class RenderController(QObject):
     def _start(self) -> None:
         if self.token is not None:
             self.token.cancel()
+        self.gen += 1  # nothing that is still running may be shown as the current settings
         sres = self.doc.sres
         errs = [i for i in sres.issues if i.is_error]
         rs = sres.resolved
         if errs or rs is None:
             self.blocked.emit(f"Rendering blocked: {len(errs)} error(s). See the validation panel.")
+            self.state.emit("blocked", "Preview: out of date, the settings have errors")
             return
-        self.gen += 1
         self.token = CancelToken()
         self.last_key = self._image_key(rs)
         job = RenderJob(self.gen, copy.deepcopy(rs), self.last_key, self.cache,
-                        self.doc.library.curve_roots, self.token, self.signals)
+                        self.doc.library.curve_roots, self.token, self.signals, self._fresh)
+        self._fresh = False
+        self._began = time.monotonic()
         self.pool.start(job)
 
     def export(self, out_path: str) -> str | None:
@@ -239,6 +262,12 @@ class RenderController(QObject):
         if gen != self.gen:
             return  # stale
         self.renders += 1
+        if self.timer.isActive():
+            pass  # changed again meanwhile: still updating
+        elif out is None:
+            self.state.emit("failed", "Preview: failed")
+        else:
+            self.state.emit("done", f"Preview: up to date ({time.monotonic() - self._began:.1f} s)")
         self.rendered.emit(out, msg)
 
     def wait(self, ms: int = 5000) -> bool:

@@ -60,6 +60,10 @@ class FilmModel:
 _PREP_CACHE: dict[str, FilmModel] = {}
 
 
+def clear_cache() -> None:
+    _PREP_CACHE.clear()
+
+
 def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmModel:
     """Build (and cache) the film model for a resolved stock + development."""
     key = json.dumps([stock.model_dump(mode="json", by_alias=True), dev.model_dump(mode="json", by_alias=True), [str(r) for r in roots]])

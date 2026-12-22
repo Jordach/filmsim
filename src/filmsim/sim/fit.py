@@ -35,6 +35,10 @@ _CACHE: dict[str, tuple[list, float]] = {}
 _STD = LayerDevelopment(1.0, 1.0, 1.0, False)
 
 
+def clear_cache() -> None:
+    _CACHE.clear()
+
+
 def nelder_mead(f: Callable[[np.ndarray], float], x0: np.ndarray, step: float = 0.3, iters: int = 2000, tol: float = 1e-9) -> np.ndarray:
     n = len(x0)
     pts = [np.asarray(x0, float)] + [np.asarray(x0, float) + step * np.eye(n)[i] for i in range(n)]

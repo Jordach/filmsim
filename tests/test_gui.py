@@ -806,3 +806,32 @@ def test_match_published_checkbox_needs_curves_for_the_film(win):
     assert overrides(win, "development")["match_published"] is False
     win.use_preset("stock", "generic-bw-pan-400")
     assert not panel.match.isEnabled() and "no published" in panel.match_note.text()
+
+
+def test_preview_status_and_forced_refresh(win, qtbot):
+    label = win.preview_label
+    qtbot.waitUntil(lambda: "up to date" in label.text(), timeout=20000)
+    ev(win, TAB_DEV)
+    n = win.renderer.renders
+    set_spin(field(win, "development", ("contrast_scale",)), 1.2)
+    assert "updating" in label.text()
+    qtbot.waitUntil(lambda: "up to date" in label.text(), timeout=20000)
+    assert win.renderer.renders > n
+    # nothing changed: F5 still renders, from a fresh decode
+    n, src = win.renderer.renders, list(win.renderer.cache.sources.values())[0][0]
+    win.act_refresh.trigger()
+    assert "updating" in label.text()
+    qtbot.waitUntil(lambda: "up to date" in label.text(), timeout=20000)
+    assert win.renderer.renders == n + 1 and list(win.renderer.cache.sources.values())[0][0] is not src
+    # settings with errors: the old picture must not pass for the new settings
+    win.doc.set_session_value(("film", "stock"), "no-such-stock")
+    win.renderer._start()
+    assert "out of date" in label.text()
+
+
+def test_a_fault_in_a_panel_does_not_stop_the_preview(win, monkeypatch):
+    win.renderer.timer.stop()
+    monkeypatch.setattr(win, "refresh_current_panel", lambda: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        win.on_changed()
+    assert win.renderer.timer.isActive()

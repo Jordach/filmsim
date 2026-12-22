@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QTabWidget,
     QToolBar,
+    QToolButton,
     QWidget,
 )
 
@@ -109,12 +110,21 @@ class MainWindow(QMainWindow):
         self.resizeDocks([vdock], [160], Qt.Orientation.Vertical)
         self.resizeDocks([bdock, dock], [300, 600], Qt.Orientation.Horizontal)
         self._build_actions()
+        self.preview_label = QLabel()
+        self.preview_label.setToolTip("Whether the preview shows the current settings. A typed value counts after Enter or Tab.")
+        self.statusBar().addPermanentWidget(self.preview_label)
+        btn = QToolButton()
+        btn.setDefaultAction(self.act_refresh)
+        btn.setAutoRaise(True)
+        self.statusBar().addPermanentWidget(btn)
         self.status_label = QLabel()
         self.statusBar().addPermanentWidget(self.status_label)
 
         self.renderer = RenderController(self.doc)
         self.renderer.rendered.connect(self._rendered)
         self.renderer.blocked.connect(self._blocked)
+        self.renderer.state.connect(self._preview_state)
+        self.act_refresh.triggered.connect(self.renderer.refresh)
         self.renderer.exported.connect(self._exported)
         self.renderer.picked.connect(self._picked)
         self.input_panel.wb.pick_requested.connect(self.preview.canvas.set_picking)
@@ -162,6 +172,9 @@ class MainWindow(QMainWindow):
         self.act_redo.setShortcut(QKeySequence.StandardKey.Redo)
         e.addAction(self.act_undo)
         e.addAction(self.act_redo)
+        self.act_refresh = m.addMenu("&View").addAction("Refresh preview")
+        self.act_refresh.setShortcut(QKeySequence("F5"))
+        self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5).")
         p = m.addMenu("&Presets")
         p.addAction("Save overrides as new preset…", self.save_overrides_as_preset)
         p.addAction("Reload presets from disk", self.reload_presets)
@@ -195,6 +208,7 @@ class MainWindow(QMainWindow):
         self.panels[self.inspector.currentIndex()].refresh()
 
     def on_changed(self) -> None:
+        self.renderer.schedule()  # first: a fault in a panel must not leave an old preview
         self.refresh_current_panel()
         self.validation.set_issues(self.doc.sres.issues)
         self.browser.refresh()
@@ -203,7 +217,6 @@ class MainWindow(QMainWindow):
         self.act_close_image.setEnabled(e.image is not None)
         if e.image is not None and e.dirty:
             self.autosave.start()
-        self.renderer.schedule()
 
     def _show_saved_state(self) -> None:
         e = self.doc.session_entry
@@ -381,6 +394,10 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(msg, 10000)
         else:
             self.input_panel.wb.set_picked(gains)
+
+    def _preview_state(self, state: str, text: str) -> None:
+        self.preview_label.setText(text)
+        self.preview_label.setStyleSheet({"busy": "color: #b07a00;", "done": ""}.get(state, "color: #c03030;"))
 
     def _blocked(self, msg: str) -> None:
         self.preview.canvas.set_message(msg)
