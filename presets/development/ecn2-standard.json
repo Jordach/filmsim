@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ecn2-standard",
+  "name": "ECN-2 standard",
+  "notes": "Kodak's process for motion picture negative film: 3 min of colour developer at 41 °C. Kodak: one stop of push gives less than a third of a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard.",
+  "inherits": null,
+  "process": "ECN-2",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "exhaustion": 0.2, "exhaustion_spread_um": 40, "solvent_action": 0.0 },
+  "reversal": false,
+  "layer_overrides": {}
+}

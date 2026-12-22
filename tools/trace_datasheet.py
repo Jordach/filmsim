@@ -84,7 +84,97 @@ SLIDE_NOTES = ("The sensitivity chart gives no scale in lux·s, so only the laye
 A_TONE = {"kind": "log H (lux·s, daylight) → Status A density", "at": np.round(np.arange(-3.4, 1.11, 0.05), 3)}
 MTF_AXIS = (1, 5, 10, 20, 50, 100, 200)
 
+PAPER_LOG_H = np.round(np.arange(-3.0, 0.01, 0.05), 3)
+
 SHEETS = {
+    "endura-premier": {
+        "film": "Kodak Professional Endura Premier Paper", "source": "Kodak Alaris publication E-4070, revised December 2017", "process": "RA-4",
+        "charts": {
+            "tone": {"kind": "log H (lux·s) → Status A reflection density", "page": 4, "frame": (364.7, 72.5, 549.2, 257.2), "x": (-3, 0), "y": (0, 3),
+                     "at": PAPER_LOG_H, "curves": {1: "R", 2: "G", 3: "B"}},
+            "log_sensitivity": SENS | {"page": 4, "frame": (350.6, 315.7, 551.1, 467.3), "y": (-2, 2), "at": np.arange(380, 746, 5),
+                                       "curves": {7: "B", 8: "G", 9: "R"}},
+            "dyes": {"kind": "nm → spectral density of each dye, at a peak of 1", "page": 5, "frame": (88.8, 50.6, 273.3, 234.9), "x": (400, 700),
+                     "y": (0, 2.5), "at": np.arange(400, 701, 5), "curves": {3: "Y", 2: "M", 1: "C"}},
+        },
+    },
+    "vision3-500t": {
+        "film": "Kodak Vision3 500T 5219", "source": "Kodak publication H-1-5219, revised March 2022", "process": "ECN-2", "light_k": 3200,
+        "granularity": {"rms_x1000": {"R": 6.3, "G": 7.2, "B": 19.3}, "net_density": 1.0, "aperture_um": 48},
+        "notes": "Tone, MTF and the ISO-type exposures are for 3200 K light. The marks on the tone chart's lux-seconds axis are uneven, so "
+                 "only its two ends are used. The granularity is read off its chart where each curve is 1.0 above D-min. ",
+        "charts": {
+            "tone": {"kind": "log H (lux·s, 3200 K) → Status M density", "at": LOG_H, "page": 3, "grid": 1, "snap": (6, 6), "dark": True,
+                     "x_ticks": ticks(85.5, 652, values=(-4, 1)), "y_ticks": ticks(667, 479, 291, 101.5, values=(0, 1, 2, 3)), "images": {
+                "B": (1, ((90, 509), (120, 508), (148, 506), (190, 494), (226, 479), (260, 452), (300, 419), (370, 358), (440, 296), (500, 243),
+                          (550, 203), (597, 173), (648, 151))),
+                "G": (1, ((90, 558), (120, 557), (155, 552), (200, 538), (240, 514), (300, 461), (370, 399), (440, 337), (500, 285), (550, 245),
+                          (600, 210), (648, 186))),
+                "R": (1, ((90, 632), (125, 630), (155, 627), (200, 613), (245, 590), (300, 549), (370, 496), (440, 444), (500, 399), (550, 366),
+                          (600, 337), (648, 318)))}},
+            "log_sensitivity": SENS | {"at": np.arange(375, 681, 5), "page": 4, "grid": 0, "snap": (6, 6), "dark": True,
+                                       "x_ticks": ticks(111, 751, values=(250, 750)), "y_ticks": ticks(559, 75.5, values=(0, 4)), "images": {
+                "B": (0, ((265, 255), (280, 211), (295, 180), (307, 172), (325, 175), (345, 178), (367, 188), (391, 190), (410, 222), (432, 285),
+                          (455, 383), (469, 475))),
+                "G": (0, ((368, 434), (380, 421), (392, 411), (405, 368), (420, 315), (432, 287), (450, 267), (470, 248), (495, 222), (515, 243),
+                          (533, 268), (542, 320), (552, 410), (559, 469))),
+                "R": (0, ((444, 486), (455, 473), (469, 467), (482, 478), (492, 486), (506, 452), (520, 422), (533, 375), (545, 320), (560, 295),
+                          (586, 267), (597, 271), (607, 272), (616, 264), (626, 262), (636, 266), (648, 300), (661, 353)))}},
+            "dyes": {"kind": "nm → diffuse spectral density; each dye at a peak of 1; midscale above d_min", "at": np.arange(400, 796, 5), "page": 4,
+                     "grid": 2, "snap": (6, 6), "dark": True, "x_ticks": ticks(97, 661.5, values=(400, 800)),
+                     "y_ticks": ticks(645, 79.5, values=(-0.2, 1.8)), "images": {
+                "midscale": (2, ((97, 278), (120, 200), (138, 143), (156, 122), (180, 139), (205, 174), (226, 201), (238, 197), (252, 184), (268, 192),
+                                 (280, 194), (294, 190), (310, 209), (330, 248), (351, 292), (365, 340), (378, 367), (391, 373), (408, 360),
+                                 (435, 356), (460, 342), (494, 328), (530, 341), (570, 394), (610, 466), (658, 531))),
+                "d_min": (2, ((97, 421), (110, 398), (130, 366), (156, 344), (180, 353), (205, 367), (226, 386), (240, 385), (250, 382), (262, 402),
+                              (280, 432), (300, 439), (325, 441), (345, 436), (352, 442), (365, 476), (380, 508), (394, 519), (408, 520), (425, 532),
+                              (440, 543), (470, 547), (520, 551), (600, 561), (654, 569))),
+                "Y": (2, ((97, 452), (110, 400), (130, 335), (145, 312), (162, 304), (178, 318), (200, 376), (230, 470), (250, 517), (270, 537),
+                          (300, 554), (340, 574), (380, 585), (430, 588), (520, 590), (658, 588))),
+                "M": (2, ((97, 594), (120, 597), (138, 593), (158, 600), (175, 588), (200, 535), (230, 440), (255, 360), (275, 318), (292, 305),
+                          (310, 324), (330, 390), (352, 478), (370, 520), (395, 548), (420, 562), (450, 569), (530, 575), (600, 581), (658, 586))),
+                "C": (2, ((97, 532), (125, 558), (150, 575), (175, 583), (205, 585), (240, 582), (275, 572), (310, 551), (350, 516), (380, 464),
+                          (410, 398), (440, 346), (470, 312), (499, 305), (525, 316), (550, 344), (580, 396), (610, 452), (640, 515), (658, 545)))}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([2.6, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 78]), "log": True, "page": 3, "grid": 2,
+                    "snap": (4, 6), "dark": True, "x_ticks": ticks(102, 723, values=(1, 600), log=True),
+                    "y_ticks": ticks(548, 78, values=(1, 200), log=True), "images": {
+                "R": (2, ((192, 136), (250, 135), (330, 134), (370, 134), (393, 136), (430, 152), (480, 186), (526, 223))),
+                "G": (2, ((192, 137), (270, 135), (340, 134), (370, 136), (393, 141), (430, 160), (480, 194), (500, 214), (526, 246))),
+                "B": (2, ((192, 138), (270, 136), (310, 138), (340, 144), (376, 153), (400, 163), (440, 195), (480, 238), (505, 268), (526, 299)))}},
+        },
+    },
+    "hp5-plus": {
+        "film": "Ilford HP5 Plus, 35 mm", "source": "Harman technology, HP5 Plus technical information, November 2018",
+        "developments": [dev("ILFOTEC HC", "tone_ilfotec_hc", 6.5, "1+31, 20 °C, intermittent agitation")],
+        "notes": "Exposures are relative. The sheet has no granularity and no MTF chart. The spectrogram was made with 2850 K light; its scale of "
+                 "0.5 and 1.0 is read as log10 units. ",
+        "charts": {
+            "tone_ilfotec_hc": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.05, 4.11, 0.1), 3), "page": 5, "grid": 0,
+                                "snap": (5, 7), "dark": True, "x_ticks": ticks(98, 369, values=(1, 4)), "y_ticks": ticks(276, 187, 98, values=(0, 1, 2)), "images": {
+                "6.5": (0, ((11, 260), (50, 260), (80, 256), (100, 251), (125, 242), (150, 230), (188, 204), (235, 174), (279, 148), (325, 117),
+                            (378, 86)))}},
+            "spectrogram": {"kind": "nm → log10 sensitivity to 2850 K light", "at": np.arange(360, 656, 5), "page": 1, "grid": 2, "snap": (5, 7), "dark": True,
+                            "x_ticks": ticks(73, 130.5, 188, 245, 302, 360, values=(400, 450, 500, 550, 600, 650)),
+                            "y_ticks": ticks(129.5, 73, values=(0.5, 1)), "images": {
+                "35 mm": (2, ((20, 185), (40, 150), (60, 122), (75, 107), (95, 99), (120, 94), (145, 92), (170, 94), (190, 97), (210, 94), (235, 84),
+                              (258, 76), (275, 74), (288, 78), (300, 82), (315, 82), (332, 80), (340, 90), (350, 140), (360, 172), (366, 183)))}},
+        },
+    },
+    "multigrade-iv-rc": {
+        "film": "Ilford Multigrade IV RC", "source": "Ilford fact sheet Multigrade IV RC, December 2001", "process": "Multigrade developer 1+9, 1 min, 20 °C",
+        "iso_range": {"00": 180, "0": 160, "1": 130, "2": 110, "3": 90, "4": 60, "5": 40, "none": 110},
+        "iso_speed": {"00": 200, "0": 200, "1": 200, "2": 200, "3": 200, "4": 100, "5": 100, "none": 500},
+        "notes": "Exposures are relative. The curves are named after the filter; those for 4 and 5 stand in a chart of their own.",
+        "charts": {
+            "tone": {"kind": "relative log H → reflection density", "page": 2, "frame": (311.8, 325.5, 496.0, 427.5), "x": (0, 4.5), "y": (0, 2.5),
+                     "at": np.round(np.arange(1.5, 4.36, 0.05), 3), "curves": {9: "00", 8: "0", 5: "1", 7: "2", 6: "3"}},
+            "tone_hard": {"kind": "relative log H → reflection density", "page": 2, "frame": (312.0, 470.0, 496.3, 572.1), "x": (0, 4.5), "y": (0, 2.5),
+                          "at": np.round(np.arange(2.0, 4.36, 0.05), 3), "curves": {"32/0-6": "5", "32/7-12": "4"}},
+            "log_sensitivity": {"kind": "nm → relative log10 1/energy, unfiltered, for three densities", "page": 1, "at": np.arange(390, 561, 5),
+                                "x_ticks": ticks(323.9, 378.1, 432.7, 486.7, values=(400, 450, 500, 550)),
+                                "y_ticks": ticks(705.2, 672.3, 639.9, values=(1, 2, 3)), "curves": {0: "0.5", 1: "1.0", 2: "1.5"}},
+        },
+    },
     "velvia-50": {
         "film": "Fujichrome Velvia 50 Professional [RVP50]", "source": "Fujifilm product information bulletin AF3-0221E2, 2007", "process": "E-6 / CR-56",
         "granularity": {"rms_x1000": 9, "net_density": 1.0, "aperture_um": 48},
@@ -473,6 +563,8 @@ def page_images(pdf: str, page: int) -> list[tuple[np.ndarray, tuple[float, floa
 
 def trace_images(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
     images = page_images(pdf, chart["page"])
+    if chart.get("dark"):  # dark lines on white; the one-bit scans are the other way round
+        images = [(~ink, box) for ink, box in images]
     grid_ink, box = images[chart["grid"]]
 
     def to_grid(q, ink, b):
@@ -502,6 +594,16 @@ def trace_images(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
     return out
 
 
+def sub_path(page, index) -> list:
+    """The path of a line; "12/3-5" is only the pieces 3 to 5 of number 12."""
+    if not isinstance(index, str):
+        return page.curves[index]["path"]
+    i, pieces = index.split("/")
+    a, b = map(int, pieces.split("-"))
+    path = page.curves[int(i)]["path"]
+    return ([("m", path[a - 1][-1])] if a else []) + path[a : b + 1]
+
+
 def trace(page, chart: dict) -> dict[str, list[list[float]]]:
     if "frame" in chart:
         x0, top, x1, bottom = chart["frame"]
@@ -513,7 +615,7 @@ def trace(page, chart: dict) -> dict[str, list[list[float]]]:
         if chart.get("outline"):
             q = np.array(sorted(sum((centre_line(page.curves[i]["path"], np.arange(x0, x1, 0.5) + 0.01) for i in pieces), [])))
         else:
-            q = np.concatenate([polyline(page.curves[i]["path"]) for i in pieces])
+            q = np.concatenate([polyline(sub_path(page, i)) for i in pieces])
         x, y = scaled(q[:, 0], x_scale), scaled(q[:, 1], y_scale)
         order = np.argsort(x, kind="stable")
         x, y = x[order], y[order]

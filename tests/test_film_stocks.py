@@ -36,7 +36,7 @@ def test_traced_curves_are_plausible(name, developer):
     assert (np.diff([np.interp(x, *p) for p in pts], axis=0) > -0.02).all()  # and with time
 
 
-@pytest.mark.parametrize("name", [n for n in KODAK if "log_sensitivity" in DATA[n]["charts"]])
+@pytest.mark.parametrize("name", [n for n in KODAK if "1.0 above fog" in DATA[n]["charts"].get("log_sensitivity", {"curves": {}})["curves"]])
 def test_sensitivity_agrees_with_the_tone_curve(name):
     # the two sensitivity curves are as far apart as the exposures on the tone curve
     both = DATA[name]["charts"]["log_sensitivity"]["curves"]
@@ -67,7 +67,8 @@ def test_stock_matches_its_datasheet(name):
 def test_developer_presets_follow_the_sheet(name, developer):
     lib = Library()
     stock = lib.resolve(stocks.FILMS[name].id).model
-    dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "Microphen": "microphen-standard"}[developer]).model
+    dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "Microphen": "microphen-standard",
+                       "ILFOTEC HC": "ilfotec-hc-standard"}[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
     assert pub.normal_minutes == curves(name, developer)[1]

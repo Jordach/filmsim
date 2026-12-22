@@ -356,6 +356,7 @@ class Stock(Base):
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper"
     ] = F("colour_negative", desc="Process family (decides auto inversion).")
     box_iso: float = F(400, ge=0.1, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
+    balance: Literal["daylight", "tungsten"] = F("daylight", desc="The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.")
     base: FilmBase = F(default_factory=FilmBase)
     optics: Optics = F(default_factory=Optics)
     layers: list[Layer] = F([], desc="Layer stack; index 0 is the top (light enters first).")
@@ -454,29 +455,32 @@ class Scan(Base):
 
 
 class CC(Base):
-    c: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
-    m: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
-    y: float = F(0, unit="CC", ge=0, soft=(0, 200), step=5, preview=False)
+    c: float = F(0, unit="CC", ge=-400, le=400, soft=(-50, 50), step=1, desc="Cyan filter. More of it makes a print from a negative redder.")
+    m: float = F(0, unit="CC", ge=-400, le=400, soft=(-50, 50), step=1, desc="Magenta filter. More of it makes a print from a negative greener.")
+    y: float = F(0, unit="CC", ge=-400, le=400, soft=(-50, 50), step=1, desc="Yellow filter. More of it makes a print from a negative bluer.")
 
 
 class Enlarger(Base):
-    illuminant: Illuminant = F("tungsten_3200K", desc="Enlarger lamp.", preview=False)
+    illuminant: Illuminant = F("tungsten_3200K", desc="Enlarger lamp.")
+    balance: Literal["auto", "manual"] = F("auto", desc="Colour paper. auto: the filters that print a mid-grey neutral on this film and paper, plus your filtration. manual: your filtration as it is.")
     filtration_cc: CC = F(default_factory=CC)
-    exposure_stops: float = F(0.0, unit="stops", soft=(-3, 3), step=0.1, desc="Print exposure.", preview=False)
-    diffusion: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Diffusion (0 = condenser).", preview=False)
+    contrast_filter: Literal["none", "00", "0", "1", "2", "3", "4", "5"] = F("none", desc="Contrast filter for variable-contrast B&W paper: 00 is the softest, 5 the hardest. No effect on colour paper.")
+    exposure_stops: float = F(0.0, unit="stops", ge=-10, le=10, soft=(-3, 3), step=0.1, desc="Print exposure, from the one that prints a mid-grey as mid-grey. More light makes a print from a negative darker.")
+    diffusion: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="0 = condenser enlarger, 1 = diffuser. A condenser prints silver negatives with more contrast and grain. No effect on colour negatives.")
+    print_long_edge_mm: float = F(254, unit="mm", ge=10, le=5000, soft=(100, 1000), step=1, desc="Long edge of the print. It sets the scale of the paper's own chemistry and grain.")
 
 
 class Viewing(Base):
-    illuminant: Illuminant = F("D50", desc="Print viewing light.", preview=False)
-    flare: float = F(0.01, ge=0, le=0.2, soft=(0, 0.1), step=0.001, desc="Viewing flare.", preview=False)
+    illuminant: Illuminant = F("D50", desc="Print viewing light. The eye is adapted to it, so only what the dyes make of it changes.")
+    flare: float = F(0.0, ge=0, le=0.2, soft=(0, 0.1), step=0.001, desc="Room light reflected by the print's surface, as a share of paper white. It lifts the blacks. A screen already adds its own, so 0 is the default; a real print has about 0.01.")
 
 
 class Print(Base):
-    paper_stock: str = F(..., desc="Stock id of kind 'paper'.", preview=False)
-    paper_development: str = F(..., desc="Development id for the paper.", preview=False)
+    paper_stock: str = F(..., desc="Stock id of kind 'paper'.")
+    paper_development: str = F(..., desc="Development id for the paper.")
     enlarger: Enlarger = F(default_factory=Enlarger)
     viewing: Viewing = F(default_factory=Viewing)
-    output_colourspace: Colourspace = F("sRGB", desc="Output colour space.", preview=False)
+    output_colourspace: Colourspace = F("sRGB", desc="Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.")
 
 
 class Output(Base):

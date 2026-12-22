@@ -158,6 +158,8 @@ class PopulationModel:
     hal_weights: np.ndarray | None = None  # as weights and tails, for light coming back from the base
     hal_tail_blue: float = 0.0
     hal_tail_red: float = 0.0
+    balanced_weight: float | None = None  # effective photons/µm² per lux·s of the light the film is balanced for; None: the scene illuminant
+    sens: np.ndarray | None = None  # spectral sensitivity behind the layers above (for light that isn't a scene, as in printing)
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
     silver: np.ndarray = field(init=False)
@@ -170,15 +172,20 @@ class PopulationModel:
 
     @property
     def neutral_weight(self) -> float:
-        """Effective photons/µm² per lux·s for grey (flat reflectance)."""
+        """Effective photons/µm² per lux·s for grey (flat reflectance) in the light the film is balanced for."""
+        return self.daylight_weight if self.balanced_weight is None else self.balanced_weight
+
+    @property
+    def daylight_weight(self) -> float:
+        """The same in the scene illuminant."""
         return float(self.weights.sum()) + self.tail_blue + self.tail_red
 
     @property
     def halation_ratio(self) -> float:
         """Returning ÷ direct exposure for grey, before the base's own losses (1 for one layer)."""
-        if self.hal_weights is None or self.neutral_weight <= 0:
+        if self.hal_weights is None or self.daylight_weight <= 0:
             return 1.0
-        return (float(self.hal_weights.sum()) + self.hal_tail_blue + self.hal_tail_red) / self.neutral_weight
+        return (float(self.hal_weights.sum()) + self.hal_tail_blue + self.hal_tail_red) / self.daylight_weight
 
     @property
     def mean_area(self) -> float:

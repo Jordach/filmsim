@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ilfotec-hc-standard",
+  "name": "ILFOTEC HC, normal time",
+  "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "inherits": null,
+  "process": "ILFOTEC HC",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "ILFOTEC HC", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

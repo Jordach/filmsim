@@ -9,12 +9,13 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
-  pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H). The tests pass (476).
-- **Phase 4 has started: colour reversal is done** (2026-12-22): the process, `e6-standard`, and Velvia 50 and
-  Provia 100F from their datasheets.
-- **Next** is the rest of Phase 4: RA-4 paper and print, then variable-contrast B&W paper, which still use
-  the placeholder renderer. Then Phase 5: tiled
+  pass (D8 with D1–D3) is built. Made from datasheets: nine B&W stocks with five developers, and
+  six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H).
+- **Phase 4 is built** (2026-12-22): colour reversal (`e6-standard`, Velvia 50, Provia 100F), then printing: RA-4 paper
+  (Endura Premier) and variable-contrast B&W paper (Multigrade IV RC), both from datasheets. Only paper used as film still goes to
+  the placeholder renderer.
+- **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it.
+- **Next** is Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
@@ -29,7 +30,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else (with `tests/test_reversal.py`). Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else (with `tests/test_reversal.py` and `tests/test_printing.py`). Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -98,8 +99,32 @@ the file is the history, by phase. Where they disagree, this section wins.
   - The Status M weights in the tool were written down from memory, not copied from the standard; the D-min
     check supports them. Compared with the standard since (ANSI/NAPM IT2.18-1996, table 4): blue and green are right, but
     **red starts at 610 nm where the standard has 620**, so it reads 10 nm too short. Corrected, the cyan dye amounts of the six
-    colour negatives would change by up to 0.2–0.3 D (about 10%) at their largest. TODO, not done: it needs a new fit
-    and changes how those six stocks look, so it is the user's decision.
+    colour negatives would change by up to 0.2–0.3 D (about 10%) at their largest. **Decided by the user (2026-12-22): leave it.** The red and
+    blue balance sliders can correct the tint; the README says so.
+- **Printing** (built 2026-12-22; `sim/printing.py`, `tools/make_paper_stocks.py`). The paper is developed by the same engine as film; each of
+  its grain populations is exposed through the negative's whole spectrum. Nothing is inverted afterwards. `schema`: `enlarger` and `viewing`.
+  - *Exposure* is always set for the negative: a metered mid-grey prints as mid-grey; `exposure_stops` works from there.
+  - *Filters:* `balance: auto` finds the pack that prints that grey neutral on normally developed film, and adds `filtration_cc`
+    (which may be negative). `manual` takes the pack as set. Portra 400 on Endura gets 26M 34Y. The note under the preview names the pack.
+  - *Papers from datasheets*, greatest error: `endura-premier-style` 0.06 D; `multigrade-iv-rc-style` 0.1 D for filters 00–4 and 0.17 D for
+    filter 5, whose curve climbs 1.8 D within 0.4 log H. Its filter strengths (`CONTRAST_FILTERS`) come from the same fit. Ilford describes three
+    emulsions; the model needs four for even tones with the soft filters.
+  - *Endura is steep:* its curve goes from white to black in about 1 log H, so a print holds about five stops of scene. That is the sheet, not a bug.
+    Dark pictures need more exposure offset for a print than for a scan.
+  - *Condenser* (`diffusion` 0) prints silver negatives 1.2 × harder (Callier effect, assumed value); dye negatives don't change.
+  - *Not simulated:* halation in the paper, the enlarger's lens, a paper MTF (neither sheet has one). The paper's grain is always analytic.
+  - *Flare* is 0 by default, because the screen adds its own.
+  - **Finding: foliage and yellows lean orange in prints from the colour negatives**, most with Kodak's. The yellow dye also absorbs some
+    green (true for the measured dyes of Vision3 too). Real film makes up for it with inhibition between layers, which no sheet gives and which is an estimate here
+    (see D1 above). In a scan the film profile hides it. `dir_scale` 3 helps only a little. Open question below.
+- **HP5 Plus** (built 2026-12-22): one curve in ILFOTEC HC (error 0.011 D, or 0.001 D with published curves on), placed at ISO 400 because the sheet's
+  exposures are relative. No granularity (17 assumed, as Tri-X) and no MTF on the sheet.
+- **Vision3 500T and CineStill 800T** (built 2026-12-22). The new stock field `balance: tungsten` makes 3200 K light the neutral one for the
+  scanner, the enlarger and `calibrate`, so daylight turns blue. Red +0.75 and blue −0.95 under Input do about what an 85 filter does (for a
+  Fujifilm RAF; the sliders work on the camera's channels). With white balance `none` a picture in lamplight comes out neutral.
+  - 500T: tone error 0.011 D; granularity 6.3 / 7.2 / 19.3 (R / G / B) as on the sheet; edge effect 0.18 / 0.16 / 0.16 (sheet 0.17 / 0.15 / 0.15).
+  - By the ISO 5800 rule its curve reads 908; metering stays at 500.
+  - 800T has no datasheet: it is 500T without the remjet, with halation, at 800. What C-41 does to its contrast and colours is not modelled.
 - **Colour reversal** (built 2026-12-22; `sim/develop.py`, `sim/positive.py`, `tools/make_reversal_stocks.py`).
   - *Two developers.* The first develops the exposed grains; its activity a leaves the share U^a of the grains that
     would have been left at normal activity U. Time, exhaustion and DIR inhibition act there. The colour developer then turns
@@ -260,9 +285,9 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 | Group | Stocks | Needs first |
 |---|---|---|
-| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, Fomapan, T-Max 100 and 400, Plus-X |
+| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, Fomapan, T-Max 100 and 400, Plus-X |
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
-| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | CineStill is cinema film without its remjet, hence the red glow. Vision3 needs an ECN-2 development preset. See the tungsten note below. |
+| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: 500T and CineStill 800T. 250D (a daylight film) has its sheet here. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
@@ -287,11 +312,12 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 - Each stock is checked with `filmsim calibrate` (speed, contrast, grain) against the figures
   it aims for, and the notes say where those came from.
 - The `generic-*` stocks stay, because sessions and tests refer to them.
-- **Tungsten films need an engine check.** The scanner's reference is a *daylight* grey, so it
-  would cancel a tungsten film's balance, and daylight would not turn blue as it should. The
-  reference should use the light the film is balanced for, which means a new stock field.
+- Tungsten films set `balance: tungsten` in the stock (built 2026-12-22).
 
 ### Still open: questions for the user
+
+**Colour separation of the negatives, seen in prints** (2026-12-22): should the couplers between layers be made stronger until foliage and yellows
+print true? It would rest on a colour target rather than a datasheet, and would change how scans of those stocks look.
 
 The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
 `reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its
@@ -312,13 +338,11 @@ one and the same 1999 sheet.
   Royal Gold 400 are only judged from the PDFs' contents.
 - *Bitmap charts, traced by snapping hand-set points to the ink (same tool, `images`), and checked by eye:* all of Velvia 50, and
   Provia 100F's tone, dye and MTF charts. This section used to call them vector charts.
-- *Mostly pictures, to be traced by hand or from pixels:* HP5+, Pan F+, Delta 3200, SFX, XP2, Neopan 400,
-  Acros II, 2443 (Aerochrome), Vision3 250D and 500T.
+- *Mostly pictures, to be traced by hand or from pixels:* Pan F+, Delta 3200, SFX, XP2, Neopan 400,
+  Acros II, 2443 (Aerochrome), Vision3 250D. HP5+ and 500T are traced.
+- *Papers* (not in the folder; downloaded 2026-12-22): Kodak Alaris E-4070 (Endura Premier) and Ilford's Multigrade IV RC fact sheet, both vector.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
-
-**For the rest of Phase 4:** the user started with reversal (2026-12-22). Suggested next: RA-4 paper, then
-variable-contrast B&W. There is no B&W paper development preset yet; only `ra4-standard`.
 
 ### Known gaps
 

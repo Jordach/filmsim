@@ -248,7 +248,26 @@ presets["development/microphen-standard"] = dev("microphen-standard", "Microphen
     "match_published": True,
     "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for "
              "fomapan-200-style and 8½ for fomapan-400-style (time 1). " + ASSUMED}
-presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20)
+presets["development/ilfotec-hc-standard"] = dev("ilfotec-hc-standard", "ILFOTEC HC, normal time", "ILFOTEC HC", 0.35, 60, 0.15,
+                                                 developer="ILFOTEC HC") | {
+    "match_published": True,
+    "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style (time 1). Ilford prints a curve for that time "
+             "only, so other times follow the general model. " + ASSUMED}
+presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "ECN-2", 0.2, 40) | {
+    "notes": "Kodak's process for motion picture negative film: 3 min of colour developer at 41 °C. Kodak: one stop of push gives less than a third of "
+             "a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard."}
+presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20) | {
+    "notes": "Colour paper: 45 s at 35 °C, always the same. The filters and the exposure do the rest."}
+presets["development/bw-paper-standard"] = dev("bw-paper-standard", "B&W paper, full development", "B&W paper", 0.0, 60, 0.0) | {
+    "notes": "Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always developed fully; its contrast comes from the filters."}
+
+
+def print_on(paper, development, **enlarger):
+    return {"paper_stock": paper, "paper_development": development,
+            "enlarger": {"illuminant": "tungsten_3200K", "balance": "auto", "filtration_cc": {"c": 0, "m": 0, "y": 0}, "contrast_filter": "none",
+                         "exposure_stops": 0.0, "diffusion": 0.0, "print_long_edge_mm": 254} | enlarger,
+            "viewing": {"illuminant": "D50", "flare": 0.0}, "output_colourspace": "sRGB"}
+
 
 # ---- output --------------------------------------------------------------------
 lv = {"black": 0.0, "white": 1.0, "gamma": 1.0}
@@ -260,11 +279,14 @@ presets["output/scan-neutral"] = {
     "print": None,
 }
 presets["output/print-ra4-neutral"] = {
-    **env("output", "print-ra4-neutral", "RA-4 print, neutral"), "mode": "print", "scan": None,
-    "print": {"paper_stock": "generic-ra4-paper", "paper_development": "ra4-standard",
-              "enlarger": {"illuminant": "tungsten_3200K", "filtration_cc": {"c": 0, "m": 45, "y": 60},
-                           "exposure_stops": 0.0, "diffusion": 0.0},
-              "viewing": {"illuminant": "D50", "flare": 0.01}, "output_colourspace": "sRGB"},
+    **env("output", "print-ra4-neutral", "RA-4 print, neutral",
+          "On Endura Premier style paper, with the filters that make a mid-grey neutral for the film."), "mode": "print", "scan": None,
+    "print": print_on("endura-premier-style", "ra4-standard"),
+}
+presets["output/print-bw-multigrade"] = {
+    **env("output", "print-bw-multigrade", "B&W print, Multigrade",
+          "On Multigrade IV RC style paper. The contrast filter sets the contrast: 00 is the softest, 5 the hardest."), "mode": "print", "scan": None,
+    "print": print_on("multigrade-iv-rc-style", "bw-paper-standard", contrast_filter="2"),
 }
 
 # ---- session -------------------------------------------------------------------

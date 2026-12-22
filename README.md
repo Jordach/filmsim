@@ -5,7 +5,7 @@ A film emulsion simulator for camera RAW files, built around the idea that
 sensitivity, stack position, grain populations, response, dye, couplers) is an
 editable object, and presets are plain JSON with inheritance.
 
-**Status: Phase 4 under way (B&W, colour negative and colour slide film).** Presets, validation, CLI and
+**Status: Phase 4 built (B&W, colour negative and slide film, prints on colour and B&W paper).** Presets, validation, CLI and
 the editor GUI, plus a physical **film simulation**:
 
 - a white-balance filter in front of the film: neutral picker, temperature and tint, light sources, red and blue;
@@ -24,10 +24,11 @@ the editor GUI, plus a physical **film simulation**:
   stock's own curve, which removes the orange mask;
 - colour slides: a first developer, then a colour developer that runs to completion,
   and a view of the slide as the eye sees it on a light box;
+- prints: an enlarger with colour or contrast filters exposes the paper through the negative, and
+  the paper is developed by the same engine;
 - a calibration harness.
 
-Paper and print output still use the **placeholder
-renderer** (red badge) until Phase 4. See
+What can't be simulated, such as paper loaded as film, uses the **placeholder renderer** (red badge). See
 [`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
 questions.
@@ -57,6 +58,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
 .venv\Scripts\filmsim calibrate portra-400-style   # colour negatives: Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H
 .venv\Scripts\filmsim calibrate velvia-50-style   # slides, in e6-standard: Velvia 50, Provia 100F
+.venv\Scripts\filmsim calibrate vision3-500t-style   # tungsten film, in ecn2-standard
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
 ```
@@ -69,14 +71,14 @@ src/filmsim/
   presets/   JSON(C) I/O, id-paths, inheritance + provenance, validation, library, session, stock ops
   sim/       film engine: colorimetry, spectral upsampling, exposure, grain (analytic + numba
              Monte Carlo), development, scanner, denoise, target fitting, calibration harness
-  render/    Renderer protocol, PhysicalRenderer (B&W, colour negative), PlaceholderRenderer, analytic curve estimate
+  render/    Renderer protocol, PhysicalRenderer (film, scans and prints), PlaceholderRenderer, analytic curve estimate
   io/        RAW (rawpy, linear; half size up to preview scale 0.5, full size above) / TIFF / PNG loading
   gui/       document (undo stack, edit targets), panels, widgets
   batch.py   one preset over many images, and export with each image's own sidecar
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)
 schemas/     exported JSON Schema (checked in; a test fails if stale)
-tools/       make_builtin_presets.py makes the generic presets; make_film_stocks.py those that follow a datasheet,
+tools/       make_builtin_presets.py makes the generic presets; make_*_stocks.py those that follow a datasheet,
              from curves that trace_datasheet.py reads out of its PDF (tools/film_data/)
 ```
 
@@ -99,6 +101,15 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   and exports them. Double-click an image in the list to open and correct it first.
 - **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as
   temperature* turns the result into temperature and tint sliders.
+- **Red and blue balance** (Input → *red ±*, *blue ±*) tilt the colour of the light on the film. Two uses:
+  - *The colour negatives' cyan.* The red density weights that Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400 and Pro 400H
+    were fitted with start 10 nm too short, so their cyan dye is up to about 10% off. If their colours lean one way for you, a small tilt
+    corrects it. It shifts all tones alike, so it is an approximation: shadows and highlights may keep a trace.
+  - *Tungsten film in daylight.* `vision3-500t-style` and `cinestill-800t-style` turn daylight blue, as the real ones do. Red +0.75 and
+    blue −0.95 do about what an orange 85 filter does.
+- **Prints:** Output → *Print*, or the presets `print-ra4-neutral` and `print-bw-multigrade`. The enlarger finds the filters for a neutral
+  grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the
+  contrast filter goes from 00 (soft) to 5 (hard). Paper holds only about five stops, so prints have more contrast than scans.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.
@@ -112,9 +123,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and above
   the layer order in Stock → *Layers*). A stock preset stores both, and applying a stock sets them.
   `generic-bw-pan-400-halation` is an example with both on.
-- **Preview:** B&W film stocks (all layers forming silver) with scan output
-  render through the simulation (neutral badge: grain mode and film µm per
-  pixel). Everything else shows the red **PLACEHOLDER RENDER** badge and the
+- **Preview:** film renders through the simulation, scanned or printed (neutral badge: grain mode, film µm per
+  pixel, and for prints the paper and filters). Anything else shows the red **PLACEHOLDER RENDER** badge and the
   reason. Try the `session-bw-example` session. Monte Carlo grain
   (Render tab) is slow on the CPU and needs a preview scale of about 0.5 or
   more to resolve fine grain.

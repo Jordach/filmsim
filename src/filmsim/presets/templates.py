@@ -43,9 +43,10 @@ DEFAULT_SCAN = {
     "blur_px": 0.0, "sharpen": {"amount": 0.0, "radius_px": 1.0}, "output_colourspace": "sRGB",
 }
 DEFAULT_PRINT = {
-    "paper_stock": "generic-ra4-paper", "paper_development": "ra4-standard",
-    "enlarger": {"illuminant": "tungsten_3200K", "filtration_cc": {"c": 0, "m": 45, "y": 60}, "exposure_stops": 0.0, "diffusion": 0.0},
-    "viewing": {"illuminant": "D50", "flare": 0.01}, "output_colourspace": "sRGB",
+    "paper_stock": "endura-premier-style", "paper_development": "ra4-standard",
+    "enlarger": {"illuminant": "tungsten_3200K", "balance": "auto", "filtration_cc": {"c": 0, "m": 0, "y": 0}, "contrast_filter": "none",
+                 "exposure_stops": 0.0, "diffusion": 0.0, "print_long_edge_mm": 254},
+    "viewing": {"illuminant": "D50", "flare": 0.0}, "output_colourspace": "sRGB",
 }
 
 

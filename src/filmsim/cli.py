@@ -221,7 +221,8 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     if dev_id is None:
         st_data = lib.resolve(stock_id).data
         process = str(st_data.get("process_type", ""))
-        dev_id = "bw-standard" if process.startswith("bw") else "e6-standard" if process == "colour_reversal" else "c41-standard"
+        dev_id = "bw-standard" if process.startswith("bw") else "e6-standard" if process == "colour_reversal" else \
+            "ecn2-standard" if stock_id.startswith("vision3") else "c41-standard"
     sres, dres = lib.resolve(stock_id), lib.resolve(dev_id)
     if _print_issues([*sres.issues, *dres.issues]) or sres.model is None or dres.model is None:
         return 1
@@ -248,8 +249,9 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     def f(v, fmt):
         return format(v, fmt) if v is not None and math.isfinite(v) else "n/a"
 
+    lit = "3200 K light" if sres.model.balance == "tungsten" else "daylight"
     if cal.channels:
-        print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D per scanner channel)")
+        print(f"{stock_id} developed in {dev_id}   (log H in lux·s of {lit}; D per scanner channel)")
         how = ("10 / H, midway between D-min + 0.2 and + 2.0 of the green channel" if dres.model.reversal
                else "√2 / H, green and slowest channel at D-min + 0.15")
         print(f"  speed          ISO {f(cal.iso, '.0f')}   ({how})")
@@ -265,7 +267,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         for rows in zip(*(c.table(args.step) for c in cal.channels.values()), strict=True):
             print(f"  {rows[0][0]:5.2f}  " + "  ".join(f"{d:6.3f}" for _, d in rows))
         return 0
-    print(f"{stock_id} developed in {dev_id}   (log H in lux·s of daylight; D is total diffuse density)")
+    print(f"{stock_id} developed in {dev_id}   (log H in lux·s of {lit}; D is total diffuse density)")
     print(f"  speed          ISO {f(cal.iso, '.0f')}   (0.8 / H at D-min + 0.1; log H {f(cal.log_h_speed, '.2f')})")
     print(f"  D-min / D-max  {f(cal.d_min, '.3f')} / {f(cal.d_max, '.2f')}")
     print(f"  avg gradient   {f(cal.avg_gradient, '.3f')}   (speed point to +1.3 log H)")

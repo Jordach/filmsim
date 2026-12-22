@@ -1,0 +1,179 @@
+"""Enlarger and paper: prints from negatives, contrast filters, and the papers made from datasheets."""
+
+from __future__ import annotations
+
+import sys
+
+import numpy as np
+import pytest
+
+from conftest import REPO
+from filmsim.presets.library import Library
+from filmsim.schema.models import CC, Enlarger, Viewing
+from filmsim.sim import printing
+from filmsim.sim.pipeline import prepare
+from filmsim.sim.printing import Printer, reflection_density
+
+sys.path.insert(0, str(REPO / "tools"))
+import make_paper_stocks as mp  # noqa: E402
+
+STOP = np.log10(2.0)
+
+
+@pytest.fixture(scope="module")
+def lib():
+    return Library()
+
+
+def model(lib, pid):
+    res = lib.resolve(pid)
+    assert not res.issues
+    return res.model
+
+
+def printer(lib, film="portra-400-style", dev="c41-standard", paper="endura-premier-style", paper_dev="ra4-standard", push=0.0, flare=0.0,
+            change=None, **enlarger):
+    d = model(lib, dev)
+    normal = prepare(model(lib, film), d)
+    fm = normal if change is None else prepare(model(lib, film), d.model_copy(update=change))
+    p = Printer(prepare(model(lib, paper), model(lib, paper_dev)), Enlarger(**enlarger), Viewing(flare=flare))
+    p.set_up(fm, normal, push)
+    return p, fm, np.log10(8.0 / fm.stock.box_iso)
+
+
+def bw(lib, **kw):
+    return printer(lib, "tri-x-400-style", "d76-standard", "multigrade-iv-rc-style", "bw-paper-standard", **kw)
+
+
+# ---------------------------------------------------------------- the papers
+
+
+def test_colour_paper_matches_its_datasheet(lib):
+    st = lib.resolve("endura-premier-style").data
+    assert np.abs(mp.colour_errors(mp.cs.load("endura-premier"), st)).max() < 0.07
+
+
+def test_vc_paper_matches_every_filter(lib):
+    err = mp.vc_errors(mp.cs.load("multigrade-iv-rc"), lib.resolve("multigrade-iv-rc-style").data)
+    assert set(err) == {"00", "0", "1", "2", "3", "4", "5"}
+    for f, e in err.items():
+        assert np.abs(e).max() < (0.2 if f == "5" else 0.1), f  # filter 5 climbs 1.8 in 0.4 log H
+
+
+def test_paper_presets_are_what_the_tool_makes(lib):
+    import json
+
+    for name, pid in mp.NAMES.items():
+        fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
+        made = (mp.colour_paper if name == "endura-premier" else mp.vc_paper)(mp.cs.load(name), fit)
+        assert made == lib.resolve(pid).data | {"inherits": None}
+
+
+# ---------------------------------------------------------------- colour prints
+
+
+@pytest.mark.parametrize("film", ["portra-400-style", "pro-400h-style", "gold-200-style", "generic-colour-neg-400"])
+def test_a_metered_grey_prints_neutral_and_positive(lib, film):
+    p, fm, mid = printer(lib, film)
+    rgb = p.wedge(fm, mid + STOP * np.arange(-4, 5))
+    assert rgb[4] == pytest.approx([0.18] * 3, abs=0.002)
+    assert (np.diff(rgb @ printing.LUMA) > 0).all()  # more light in the scene, lighter print
+    assert (rgb @ printing.LUMA)[0] < 0.02 and (rgb @ printing.LUMA)[-1] > 0.9
+    assert min(p.cc) == 0 and p.cc[0] == 0 and 5 < p.cc[1] < 100 and 5 < p.cc[2] < 100  # magenta and yellow, as in a darkroom
+
+
+def test_filters_shift_the_print_to_their_complement(lib):
+    base, fm, mid = printer(lib)
+    for field, channel in (("c", 0), ("m", 1), ("y", 2)):
+        p, _, _ = printer(lib, filtration_cc=CC(**{field: 20}))
+        change = np.log(p.wedge(fm, [mid])[0] / base.wedge(fm, [mid])[0])
+        assert np.argmax(change) == channel, field
+    # taking out one filter is adding the other two
+    p, _, _ = printer(lib, balance="manual", filtration_cc=CC(c=-20))
+    q, _, _ = printer(lib, balance="manual", filtration_cc=CC(m=20, y=20))
+    assert np.allclose(p.wedge(fm, [mid]), q.wedge(fm, [mid]), atol=1e-4)
+
+
+def test_print_exposure_and_flare(lib):
+    base, fm, mid = printer(lib)
+    more, _, _ = printer(lib, exposure_stops=0.5)
+    assert (more.wedge(fm, [mid]) < base.wedge(fm, [mid])).all()
+    fl, _, _ = printer(lib, flare=0.02)
+    assert fl.wedge(fm, [mid - 3])[0].min() > 0.018  # the black is lifted
+    assert base.wedge(fm, [mid - 3])[0].max() < 0.01
+
+
+def test_exposure_follows_the_negative_but_the_filters_do_not(lib):
+    # a push keeps its brightness; a layer developed differently gives a cast
+    p, fm, mid = printer(lib, change={"time_scale": 1.3}, push=1.0)
+    grey = p.wedge(fm, [mid - STOP])[0]
+    assert float(grey @ printing.LUMA) == pytest.approx(0.18, abs=0.003)
+    from filmsim.schema.models import LayerOverride
+
+    p, fm, mid = printer(lib, change={"layer_overrides": {"red": LayerOverride(contrast_scale=1.3)}})
+    grey = p.wedge(fm, [mid])[0]
+    assert float(grey @ printing.LUMA) == pytest.approx(0.18, abs=0.003) and np.ptp(np.log2(grey)) > 0.3
+
+
+# ---------------------------------------------------------------- B&W prints
+
+
+def test_contrast_filters_order_the_contrast(lib):
+    slopes = []
+    for f in ("00", "0", "1", "2", "3", "4", "5"):
+        p, fm, mid = bw(lib, contrast_filter=f)
+        rgb = p.wedge(fm, mid + STOP * np.array([-1.0, 0.0, 1.0]))
+        assert np.ptp(rgb, axis=1).max() < 1e-4  # silver is neutral
+        d = reflection_density(rgb)
+        assert d[1] == pytest.approx(-np.log10(0.18), abs=0.005)
+        slopes.append(d[0] - d[2])
+    assert (np.diff(slopes) > 0).all() and slopes[-1] > 2 * slopes[0]
+
+
+def test_condenser_prints_silver_harder_but_not_dye(lib):
+    def contrast(make, diffusion):
+        p, fm, mid = make(lib, diffusion=diffusion)
+        d = reflection_density(p.wedge(fm, mid + STOP * np.array([-0.5, 0.5])))
+        return d[0] - d[1]
+
+    assert contrast(bw, 0.0) / contrast(bw, 1.0) == pytest.approx(printing.CALLIER_Q, abs=0.06)
+    assert contrast(printer, 0.0) == pytest.approx(contrast(printer, 1.0), rel=1e-3)
+
+
+# ---------------------------------------------------------------- pictures
+
+
+def test_kernel_matches_the_plain_sum(lib):
+    fm = prepare(model(lib, "portra-400-style"), model(lib, "c41-standard"))
+    s = printing._Stack.of(fm)
+    rng = np.random.default_rng(1)
+    q = [rng.uniform(0, 1.5, 7).astype(np.float32) for _ in range(3)]
+    w = rng.uniform(0, 1, (2, len(s.fixed)))
+    left = [np.maximum(1 - a * i, 0) for a, i in zip(q, s.inv_max, strict=True)]
+    d = s.fixed + sum(np.outer(a, e) + np.outer(b, m) for a, b, e, m in zip(q, left, s.eps, s.mu, strict=True))
+    assert np.allclose(s.light(q, w), 10.0**-d @ w.T, rtol=2e-3)
+
+
+@pytest.mark.parametrize(("session", "output"), [("session-example", "print-ra4-neutral"), ("session-bw-example", "print-bw-multigrade")])
+@pytest.mark.parametrize("grain", ["analytic_preview", "monte_carlo"])
+def test_print_of_an_even_patch(lib, session, output, grain):
+    from filmsim.io.raw import LinearImage
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken
+    from filmsim.render.physical import select_renderer
+    from filmsim.schema.models import FilmFormat
+
+    rs = resolve_session(lib, session).resolved
+    rs.output = model(lib, output)
+    rs.paper_stock = model(lib, rs.output.print.paper_stock)
+    rs.paper_development = model(lib, rs.output.print.paper_development)
+    rs.session.render.grain = grain
+    rs.session.film.format = FilmFormat(label="tiny", width_mm=0.6, height_mm=0.4)
+    renderer, why = select_renderer(rs, lib.curve_roots)
+    assert not why
+    flat = LinearImage(np.full((40, 60, 3), 0.18, np.float32), np.zeros((40, 60), bool))
+    out = renderer.render(rs, flat, None, 1.0, CancelToken())
+    assert not out.placeholder and "print on" in out.note
+    assert np.median(out.data.reshape(-1, 3), axis=0) == pytest.approx([0.4613] * 3, abs=0.08)
+    again = renderer.render(rs, flat, None, 1.0, CancelToken())
+    assert np.array_equal(out.data, again.data)

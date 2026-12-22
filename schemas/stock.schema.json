@@ -1639,6 +1639,23 @@
       "step": 1,
       "title": "Box Iso"
     },
+    "balance": {
+      "anyOf": [
+        {
+          "enum": [
+            "daylight",
+            "tungsten"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.",
+      "title": "Balance"
+    },
     "base": {
       "anyOf": [
         {

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "output",
+  "id": "print-bw-multigrade",
+  "name": "B&W print, Multigrade",
+  "notes": "On Multigrade IV RC style paper. The contrast filter sets the contrast: 00 is the softest, 5 the hardest.",
+  "inherits": null,
+  "mode": "print",
+  "scan": null,
+  "print": {
+    "paper_stock": "multigrade-iv-rc-style",
+    "paper_development": "bw-paper-standard",
+    "enlarger": {
+      "illuminant": "tungsten_3200K",
+      "balance": "auto",
+      "filtration_cc": { "c": 0, "m": 0, "y": 0 },
+      "contrast_filter": "2",
+      "exposure_stops": 0.0,
+      "diffusion": 0.0,
+      "print_long_edge_mm": 254
+    },
+    "viewing": { "illuminant": "D50", "flare": 0.0 },
+    "output_colourspace": "sRGB"
+  }
+}

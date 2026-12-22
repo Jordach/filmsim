@@ -5,33 +5,36 @@
       "properties": {
         "c": {
           "default": 0,
-          "minimum": 0,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Cyan filter. More of it makes a print from a negative redder.",
+          "maximum": 400,
+          "minimum": -400,
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "C",
           "type": "number",
           "unit": "CC"
         },
         "m": {
           "default": 0,
-          "minimum": 0,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Magenta filter. More of it makes a print from a negative greener.",
+          "maximum": 400,
+          "minimum": -400,
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "M",
           "type": "number",
           "unit": "CC"
         },
         "y": {
           "default": 0,
-          "minimum": 0,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Yellow filter. More of it makes a print from a negative bluer.",
+          "maximum": 400,
+          "minimum": -400,
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "Y",
           "type": "number",
           "unit": "CC"
@@ -110,17 +113,43 @@
             "D55",
             "D65"
           ],
-          "preview": false,
           "title": "Illuminant",
+          "type": "string"
+        },
+        "balance": {
+          "default": "auto",
+          "description": "Colour paper. auto: the filters that print a mid-grey neutral on this film and paper, plus your filtration. manual: your filtration as it is.",
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "title": "Balance",
           "type": "string"
         },
         "filtration_cc": {
           "$ref": "#/$defs/CC"
         },
+        "contrast_filter": {
+          "default": "none",
+          "description": "Contrast filter for variable-contrast B&W paper: 00 is the softest, 5 the hardest. No effect on colour paper.",
+          "enum": [
+            "none",
+            "00",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "title": "Contrast Filter",
+          "type": "string"
+        },
         "exposure_stops": {
           "default": 0.0,
-          "description": "Print exposure.",
-          "preview": false,
+          "description": "Print exposure, from the one that prints a mid-grey as mid-grey. More light makes a print from a negative darker.",
+          "maximum": 10,
+          "minimum": -10,
           "soft_max": 3,
           "soft_min": -3,
           "step": 0.1,
@@ -130,15 +159,26 @@
         },
         "diffusion": {
           "default": 0.0,
-          "description": "Diffusion (0 = condenser).",
+          "description": "0 = condenser enlarger, 1 = diffuser. A condenser prints silver negatives with more contrast and grain. No effect on colour negatives.",
           "maximum": 1,
           "minimum": 0,
-          "preview": false,
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
           "title": "Diffusion",
           "type": "number"
+        },
+        "print_long_edge_mm": {
+          "default": 254,
+          "description": "Long edge of the print. It sets the scale of the paper's own chemistry and grain.",
+          "maximum": 5000,
+          "minimum": 10,
+          "soft_max": 1000,
+          "soft_min": 100,
+          "step": 1,
+          "title": "Print Long Edge Mm",
+          "type": "number",
+          "unit": "mm"
         }
       },
       "title": "Enlarger",
@@ -198,13 +238,11 @@
       "properties": {
         "paper_stock": {
           "description": "Stock id of kind 'paper'.",
-          "preview": false,
           "title": "Paper Stock",
           "type": "string"
         },
         "paper_development": {
           "description": "Development id for the paper.",
-          "preview": false,
           "title": "Paper Development",
           "type": "string"
         },
@@ -216,7 +254,7 @@
         },
         "output_colourspace": {
           "default": "sRGB",
-          "description": "Output colour space.",
+          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
           "enum": [
             "sRGB",
             "Display P3",
@@ -224,7 +262,6 @@
             "Rec.2020",
             "ProPhoto RGB"
           ],
-          "preview": false,
           "title": "Output Colourspace",
           "type": "string"
         }
@@ -356,7 +393,7 @@
       "properties": {
         "illuminant": {
           "default": "D50",
-          "description": "Print viewing light.",
+          "description": "Print viewing light. The eye is adapted to it, so only what the dyes make of it changes.",
           "enum": [
             "A",
             "tungsten_3200K",
@@ -365,16 +402,14 @@
             "D55",
             "D65"
           ],
-          "preview": false,
           "title": "Illuminant",
           "type": "string"
         },
         "flare": {
-          "default": 0.01,
-          "description": "Viewing flare.",
+          "default": 0.0,
+          "description": "Room light reflected by the print's surface, as a share of paper white. It lifts the blacks. A screen already adds its own, so 0 is the default; a real print has about 0.01.",
           "maximum": 0.2,
           "minimum": 0,
-          "preview": false,
           "soft_max": 0.1,
           "soft_min": 0,
           "step": 0.001,

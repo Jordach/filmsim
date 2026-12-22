@@ -308,11 +308,11 @@ def test_output_print_mode_and_paper_stack(win):
     ev(win, TAB_OUTPUT)
     win.output_panel.print_rb.setChecked(True)
     out = win.doc.sres.parts["output"].data
-    assert out["mode"] == "print" and out["scan"] is None and out["print"]["paper_stock"] == "generic-ra4-paper"
+    assert out["mode"] == "print" and out["scan"] is None and out["print"]["paper_stock"] == "endura-premier-style"
     assert not [i for i in win.doc.sres.issues if i.is_error]
     win.show_paper_stock()
     sp = win.stock_panel
-    assert sp.kind == "paper_stock" and "uv_interlayer" in sp.stack.ids()
+    assert sp.kind == "paper_stock" and sp.stack.ids() == ["red", "green", "blue"]
     win.output_panel.scan_rb.setChecked(True)
     assert win.doc.sres.parts["output"].data["mode"] == "scan"
     assert sp.kind == "stock"

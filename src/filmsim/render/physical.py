@@ -5,9 +5,9 @@ spectral exposure per population → optional light spread (MTF, halation) → d
 (threshold, fog, covering power, adjacency/DIR inhibition, reversal) →
 grain (analytic preview or Monte Carlo) → silver transmittance, or dye clouds and
 masking couplers read by the scanner's channels → scanner (inversion via the
-stock's own curves) → display.
+stock's own curves), or an enlarger and paper (``sim/printing.py``) → display.
 
-Stocks the engine can't simulate yet (paper, print output) go to
+What the engine can't simulate (paper used as film, paper without an emulsion) goes to
 the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 ``select_renderer``.
 """
@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
+from ..io.raw import linear_to_srgb
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
 from ..sim import positive, upsample
@@ -23,6 +26,7 @@ from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
 from ..sim.pipeline import (
+    develop_layers,
     exposure,
     metered_grey_density,
     prepare,
@@ -31,6 +35,7 @@ from ..sim.pipeline import (
     scan_profile,
     transmittance,
 )
+from ..sim.printing import Printer
 from ..sim.scan import scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
@@ -43,9 +48,12 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     """Can the physical engine render this session?  (ok, reason if not)."""
     stock, out = rs.stock, rs.output
     if stock.kind != "film":
-        return False, "paper stocks are Phase 4"
-    if out.mode != "scan" or out.scan is None:
-        return False, "print output is Phase 4"
+        return False, "paper can't be used as film"
+    if out.mode == "print":
+        if rs.paper_stock is None or rs.paper_development is None or not any(isinstance(lay, EmulsionLayer) for lay in rs.paper_stock.layers):
+            return False, "the paper has no emulsion layer"
+    elif out.scan is None:
+        return False, "no scan settings"
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     if not ems:
         return False, "stock has no emulsion layer"
@@ -73,7 +81,7 @@ class PhysicalRenderer:
     ) -> DisplayImage:
         s = rs.session
         stock, dev, sc = rs.stock, rs.development, rs.output.scan
-        assert sc is not None
+        printing = rs.output.mode == "print"
         notes: list[str] = []
 
         px_um = film_pixel_um(rs, image.full_hw) / scale
@@ -105,7 +113,11 @@ class PhysicalRenderer:
         cancel.check()
 
         mode = s.render.grain
-        t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
+        amounts: list = []
+        if printing:
+            t, amounts, info = develop_layers(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
+        else:
+            t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
             notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
         cancel.check()
@@ -114,20 +126,11 @@ class PhysicalRenderer:
         # time, contrast, fog and per-layer changes would cancel them
         normal = normal_development(dev)
         fm_normal = fm if normal == dev else prepare(stock, normal, self.curve_roots)
-        ref = reference_curve(fm_normal)
-        profile, view, n = None, None, ""
-        if sc.film_profile and not dev.reversal:
-            profile, n = scan_profile(fm_normal)
-        elif sc.film_profile and sc.invert != "always":
-            view, n = positive.view(fm_normal, ref.d_clear)
-        if n:
-            notes.append(n)
-        held = None
-        if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
-            held = metered_grey_density(fm, dev.push_pull_stops)
-        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile, view=view)
-        if n:
-            notes.append(n)
+        if printing:
+            img, n = self._print(rs, fm, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
+        else:
+            img, n = self._scan(sc, fm, fm_normal, t, scale)
+        notes.extend(n)
         if stock.process_type.endswith("_reversal") and not dev.reversal:
             notes.append("reversal stock developed as a negative")
         elif stock.process_type.endswith("_negative") and dev.reversal:
@@ -145,6 +148,48 @@ class PhysicalRenderer:
             placeholder=False,
             note="; ".join([head, *notes]),
         )
+
+    def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
+        pr = rs.output.print
+        paper_stock = rs.paper_stock
+        paper = prepare(paper_stock, rs.paper_development, self.curve_roots)
+        cancel.check()
+        p = Printer(paper, pr.enlarger, pr.viewing)
+        p.set_up(fm, fm_normal, rs.development.push_pull_stops)
+        cancel.check()
+        paper_px = pr.enlarger.print_long_edge_mm * 1000.0 / max(full_hw) / scale
+        blur = None
+        if paper_stock.optics.mtf:
+            only_mtf = paper_stock.model_copy(update={"optics": paper_stock.optics.model_copy(update={"halation": False})})
+
+            def blur(phis):
+                return spread(phis, only_mtf, paper_px, cancel.check)
+
+        lin = p.print(fm, silver, amounts, px_um, paper_px, origin, rs.session.render.seed, cancel.check, blur)
+        notes = [p.describe(), *p.notes, *(f"paper {n}" for n in paper.notes)]
+        if paper_stock.optics.halation:
+            notes.append("halation in paper is not simulated")
+        if rs.development.reversal != rs.paper_development.reversal:
+            notes.append("a positive on negative paper, or the other way round, gives a negative print")
+        return linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32)), notes
+
+    def _scan(self, sc, fm, fm_normal, t, scale) -> tuple[np.ndarray, list[str]]:
+        dev, normal, notes = fm.development, fm_normal.development, []
+        ref = reference_curve(fm_normal)
+        profile, view, n = None, None, ""
+        if sc.film_profile and not dev.reversal:
+            profile, n = scan_profile(fm_normal)
+        elif sc.film_profile and sc.invert != "always":
+            view, n = positive.view(fm_normal, ref.d_clear)
+        if n:
+            notes.append(n)
+        held = None
+        if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
+            held = metered_grey_density(fm, dev.push_pull_stops)
+        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile, view=view)
+        if n:
+            notes.append(n)
+        return img, notes
 
 
 def select_renderer(rs: ResolvedSession, curve_roots=()):

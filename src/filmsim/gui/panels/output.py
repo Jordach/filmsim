@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from ...presets.templates import DEFAULT_PRINT, DEFAULT_SCAN
 from ...schema.models import MaskManual, Output, Print, Scan
 from ..document import Document
-from ..widgets.form import ModelForm, no_preview_label
+from ..widgets.form import ModelForm
 from .common import RefCombo, refresh_tree
 from .stock import ModeSwitch
 
@@ -66,7 +66,6 @@ class OutputPanel(QWidget):
 
         self.print_box = QGroupBox("Print")
         pl = QVBoxLayout(self.print_box)
-        pl.addWidget(no_preview_label())
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_stock"), "stock", "paper stock",
                               accept=lambda e: self._is_paper(e.id)))
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_development"), "development", "paper development"))

@@ -60,6 +60,7 @@ from .published import Match
 from .published import match as match_published
 
 MID_GREY = 0.18
+BALANCE_K = {"tungsten": 3200.0}  # light in which a film's greys are neutral
 MID_GREY_H_ISO = 8.0  # lux·s × iso at metered mid-grey
 
 
@@ -357,8 +358,10 @@ def population_models(
     ld: LayerDevelopment,
     populations=None,
     filt_return: np.ndarray | None = None,
+    balance: str = "daylight",
 ) -> list[PopulationModel]:
     """``filt_return``: transmittance for light coming back from the base (None = as ``filt_above``)."""
+    light = None if balance == "daylight" else colour.photons(colour.blackbody(BALANCE_K[balance], grid), grid)
     layer_sens = spectral.sensitivity(layer.sensitivity.model_dump(by_alias=True), grid, roots)
     out = []
     for p in populations if populations is not None else layer.grain.populations:
@@ -384,6 +387,8 @@ def population_models(
                 hal_weights=hal[0],
                 hal_tail_blue=hal[1],
                 hal_tail_red=hal[2],
+                balanced_weight=None if light is None else float((light * s * filt_above).sum()),
+                sens=s * filt_above,
             )
         )
     return out
@@ -490,7 +495,7 @@ def build_layers(
         pops_src = (fitted or {}).get(lay.id)
         # c0 from standard development; the development's covering scale on top
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
-        std_pops = population_models(lay, above, grid, roots, std, pops_src)
+        std_pops = population_models(lay, above, grid, roots, std, pops_src, balance=stock.balance)
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
         inhibition = (self_inhibition or {}).get(lay.id) or SelfInhibition()
@@ -501,7 +506,7 @@ def build_layers(
             matched = match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
             if matched is not None:
                 ld = matched.development
-        pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id])
+        pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id], stock.balance)
         spectra = dye_spectra(lay, grid, roots)
         if spectra is not None and not spectra.dye.any():
             note = note or "the dye has no spectral density, so it is invisible"

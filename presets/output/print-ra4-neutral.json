@@ -3,20 +3,23 @@
   "type": "output",
   "id": "print-ra4-neutral",
   "name": "RA-4 print, neutral",
-  "notes": "",
+  "notes": "On Endura Premier style paper, with the filters that make a mid-grey neutral for the film.",
   "inherits": null,
   "mode": "print",
   "scan": null,
   "print": {
-    "paper_stock": "generic-ra4-paper",
+    "paper_stock": "endura-premier-style",
     "paper_development": "ra4-standard",
     "enlarger": {
       "illuminant": "tungsten_3200K",
-      "filtration_cc": { "c": 0, "m": 45, "y": 60 },
+      "balance": "auto",
+      "filtration_cc": { "c": 0, "m": 0, "y": 0 },
+      "contrast_filter": "none",
       "exposure_stops": 0.0,
-      "diffusion": 0.0
+      "diffusion": 0.0,
+      "print_long_edge_mm": 254
     },
-    "viewing": { "illuminant": "D50", "flare": 0.01 },
+    "viewing": { "illuminant": "D50", "flare": 0.0 },
     "output_colourspace": "sRGB"
   }
 }

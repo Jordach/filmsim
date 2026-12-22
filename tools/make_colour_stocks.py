@@ -9,13 +9,13 @@ Reads ``tools/film_data/<film>.json`` (traced by ``trace_datasheet.py``) and wri
 From the sheet:
 
 * **Tone** (Status M, daylight): turned into the amount of each dye, which the grains are fitted to.
-* **Dyes**: the spectrum of a mid-grey patch above D-min is exactly the sum of the three dyes.
+* **Dyes**: the spectrum of a mid-grey patch above D-min is exactly the sum of the three dyes.  The Vision3 sheet has each dye's own.
 * **Masks**: the D-min spectrum above the clear base.
 * **Sensitivities**: as measured, so behind the layers above; the light path is divided out again.
 * **MTF**: each layer's curve is split into a blur and the couplers' edge effect, which gives the couplers their
   strength.  This takes the curves to start from 100% at coarse detail.
 * **Granularity**: Kodak gives only its ratio between films, from the print grain index.  Fujifilm gives an RMS
-  value, taken as a visual reading through all layers.
+  value, taken as a visual reading through all layers.  The Vision3 sheet has a value for each layer.
 * **Fourth layer** (Pro 400H): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
@@ -117,6 +117,15 @@ def spectra(data: dict) -> dict:
     d_min, mid = (on_grid(data["charts"]["dyes"]["curves"][k]) for k in ("d_min", "midscale"))
     base = float(d_min[(GRID >= 600) & (GRID <= 700)].min())
     mask = np.where(GRID < 640, np.maximum(d_min - base, 0.0), 0.0)
+    own = data["charts"]["dyes"]["curves"]
+    if "Y" in own:  # measured one by one, D-min subtracted, so without what the masks lose
+        s = np.array([on_grid(own[k]) for k in "YMC"])
+        s[:, GRID < 400] *= np.linspace(0.3, 1.0, int((GRID < 400).sum()))  # beyond the chart
+        k = (GRID >= 405) & (GRID <= 695)
+        q, *_ = np.linalg.lstsq(s[:, k].T, (mid)[k], rcond=None)
+        return {"base": base, "mask": {"G": mask * (1 - smoothstep(500, 6)), "R": mask * smoothstep(500, 6)},
+                "dye": dict(zip("BGR", s, strict=True)), "midscale": dict(zip("BGR", q.tolist(), strict=True)),
+                "fit": float(np.sqrt(np.mean((q @ s - mid)[k] ** 2)))}
     off = float(np.mean(tone(data)[1][0] - status_m(d_min)))
     if abs(off) > 0.1:  # the two charts disagree on D-min; the tone chart is the one measured in Status M
         base = max(base + off, 0.03)
@@ -233,6 +242,8 @@ class Film:
     maker: str = "Kodak"
     year: int = 2016
     base_um: float = 125
+    process: str = "c41-standard"
+    balance: str = "daylight"
 
 
 FILMS = {
@@ -242,6 +253,7 @@ FILMS = {
     "gold-200": Film("gold-200-style", "Gold 200 style", 200, "E-7022", mtf_from="portra-400"),
     "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122),
     "pro-400h": Film("pro-400h-style", "Pro 400H style", 400, "AF3-176E", maker="Fujifilm", year=2005, base_um=122),
+    "vision3-500t": Film("vision3-500t-style", "Vision3 500T style", 500, "H-1-5219", year=2022, process="ecn2-standard", balance="tungsten"),
 }
 
 PGI = {"portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
@@ -255,6 +267,9 @@ def granularity_ratio(name: str) -> float:
     Portra 400's at another magnification has the granularity of that ratio.  Fujifilm gives an RMS value
     instead; the fit finds the ratio that leads to it.
     """
+    each = load(name).get("granularity", {}).get("rms_x1000")
+    if isinstance(each, dict):
+        return each["G"] / PORTRA_400_RMS
     if name not in PGI:
         path = DATA / f"{name}.fit.json"
         return json.loads(path.read_text(encoding="utf-8")).get("granularity_ratio", 0.8) if path.exists() else 0.8
@@ -270,8 +285,28 @@ def granularity_ratio(name: str) -> float:
     return math.exp(float(np.mean(inverse)))
 
 
+def layer_rms(name: str) -> dict[str, float]:
+    """The σ_D that each scanner channel should have at a net density of 1."""
+    each = load(name).get("granularity", {}).get("rms_x1000")
+    return {c: (each[c] if isinstance(each, dict) else PORTRA_400_RMS * granularity_ratio(name)) / 1000 for c in RGB}
+
+
+def vision_notes(film: Film, data: dict) -> str:
+    return (
+        f"An approximation of {data['film']}, a motion picture film, made from Kodak's datasheet {film.sheet} ({film.year}); not made or endorsed by Kodak. "
+        "Develop with ecn2-standard. It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and "
+        "blue −0.95 under Input do about what that filter does (found for a Fujifilm RAW; it depends a little on the camera). For a picture taken by lamplight, white balance 'none' keeps the lamp's colour, which the film then "
+        "makes neutral. From the datasheet: characteristic curves, each dye's spectrum and "
+        "the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer. The DIR couplers' strength comes from the edge effect in the MTF "
+        "curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The remjet "
+        "backing is modelled as a very strong antihalation layer. Also assumed: the yellow filter, how much light each layer absorbs, layer and base "
+        "thickness, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.")
+
+
 def notes(name: str) -> str:
     film, data = FILMS[name], load(name)
+    if film.balance == "tungsten":
+        return vision_notes(film, data)
     kodak = film.maker == "Kodak"
     gap = ("The sheet has no MTF chart, so sharpness is the model's own estimate. "
            if film.mtf_from else "")
@@ -339,8 +374,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "notes": notes(name), "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
+        **({} if film.balance == "daylight" else {"balance": film.balance}),
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
-                 "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
+                 "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "ecn2-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
@@ -354,8 +390,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
 # ---------------------------------------------------------------- the fit
 
 
-def development() -> Development:
-    return Development.model_validate(json.loads((ROOT / "presets/development/c41-standard.json").read_text(encoding="utf-8")))
+def development(name: str = "") -> Development:
+    process = FILMS[name].process if name else "c41-standard"
+    return Development.model_validate(json.loads((ROOT / f"presets/development/{process}.json").read_text(encoding="utf-8")))
 
 
 START = {"log_sigma": [0.5, 0.5, 0.5], "per_um2": [8.4, 25.0, 75.0], "quantum_efficiency": [0.08, 0.03, 0.007]}
@@ -402,7 +439,7 @@ def edge_effect(data: dict) -> dict[str, float]:
 
 
 def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
-    sp, dev = spectra(data), development()
+    sp, dev = spectra(data), development(name)
     x, want = dye_amounts(data, sp)
     ratio, who = granularity_ratio(name), shares(data)
     top = want.max(axis=0)
@@ -430,7 +467,8 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
     fourth_layer()
 
     ex = dev.developer.exhaustion
-    goals = dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this
+    each = isinstance(data.get("granularity", {}).get("rms_x1000"), dict)
+    goals = layer_rms(name) if each else dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this
     for turn in range(TURNS):
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
         models = {c: fm.layers[fm.index(LAYERS[c])] for c in order(data)}
@@ -475,13 +513,14 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
         fourth_layer()
         clear_cache()
         made = calibrate(Stock.model_validate(stock(name, data, fit)), dev).channels
-        if "granularity" in data:
+        if "granularity" in data and not each:
             seen = visual_rms(prepare(Stock.model_validate(stock(name, data, fit)), dev)) * 1000
             better = ratio * data["granularity"]["rms_x1000"] / seen
             goals = {c: g * better / ratio for c, g in goals.items()}
             made = {c: replace(m, rms_granularity=m.rms_granularity * better / ratio) for c, m in made.items()}
             ratio = fit["granularity_ratio"] = round(better, 4)
-        goals = {c: g * PORTRA_400_RMS / 1000 * ratio / made[c].rms_granularity for c, g in goals.items()}
+        sheet = layer_rms(name) if each else dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)
+        goals = {c: g * sheet[c] / made[c].rms_granularity for c, g in goals.items()}
         clear_cache()
         if turn < TURNS - 2:
             # couplers: they run out in the midtones, and each layer gets the strength that gives its edge effect
@@ -504,7 +543,7 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
 
 def errors(name: str, data: dict, fit: dict) -> tuple[np.ndarray, np.ndarray]:
     """(log H, N×3 Status M error) of the finished stock."""
-    fm = prepare(Stock.model_validate(stock(name, data, fit)), development())
+    fm = prepare(Stock.model_validate(stock(name, data, fit)), development(name))
     x, want = tone(data)
     return x, film_status_m(fm, x) - want + want[0] - film_status_m(fm, x[:1])[0]
 
@@ -544,6 +583,18 @@ def visual_rms(fm) -> float:
     return math.sqrt(total)
 
 
+CINESTILL = {
+    "schema_version": 1, "type": "stock", "id": "cinestill-800t-style", "name": "CineStill 800T style",
+    "notes": "An approximation of CineStill 800T; not made or endorsed by CineStill or Kodak. There is no datasheet with curves for it. It is widely described as Vision3 500T "
+             "without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the "
+             "base and gives bright lights their red glow, whose strength is the model's estimate. Develop with c41-standard. In real C-41 this film gets more contrast "
+             "and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: "
+             "daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
+    "inherits": "vision3-500t-style", "box_iso": 800,
+    "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True},
+}
+
+
 def main() -> None:
     refit = sys.argv[2:] or list(FILMS) if "--fit" in sys.argv else []
     for name, film in FILMS.items():
@@ -555,6 +606,7 @@ def main() -> None:
             path.write_text(json.dumps(fit_film(name, data, target), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
         write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", jsonio.format_preset(stock(name, data, fit)))
+    write_atomic(ROOT / "presets/stocks/cinestill-800t-style.json", jsonio.format_preset(CINESTILL))
 
 
 if __name__ == "__main__":

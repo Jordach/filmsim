@@ -6,7 +6,8 @@
         "c": {
           "anyOf": [
             {
-              "minimum": 0,
+              "maximum": 400,
+              "minimum": -400,
               "type": "number"
             },
             {
@@ -14,17 +15,18 @@
             }
           ],
           "default": null,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Cyan filter. More of it makes a print from a negative redder.",
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "C",
           "unit": "CC"
         },
         "m": {
           "anyOf": [
             {
-              "minimum": 0,
+              "maximum": 400,
+              "minimum": -400,
               "type": "number"
             },
             {
@@ -32,17 +34,18 @@
             }
           ],
           "default": null,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Magenta filter. More of it makes a print from a negative greener.",
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "M",
           "unit": "CC"
         },
         "y": {
           "anyOf": [
             {
-              "minimum": 0,
+              "maximum": 400,
+              "minimum": -400,
               "type": "number"
             },
             {
@@ -50,10 +53,10 @@
             }
           ],
           "default": null,
-          "preview": false,
-          "soft_max": 200,
-          "soft_min": 0,
-          "step": 5,
+          "description": "Yellow filter. More of it makes a print from a negative bluer.",
+          "soft_max": 50,
+          "soft_min": -50,
+          "step": 1,
           "title": "Y",
           "unit": "CC"
         }
@@ -184,8 +187,24 @@
           ],
           "default": null,
           "description": "Enlarger lamp.",
-          "preview": false,
           "title": "Illuminant"
+        },
+        "balance": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "manual"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colour paper. auto: the filters that print a mid-grey neutral on this film and paper, plus your filtration. manual: your filtration as it is.",
+          "title": "Balance"
         },
         "filtration_cc": {
           "anyOf": [
@@ -198,9 +217,34 @@
           ],
           "default": null
         },
+        "contrast_filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "00",
+                "0",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Contrast filter for variable-contrast B&W paper: 00 is the softest, 5 the hardest. No effect on colour paper.",
+          "title": "Contrast Filter"
+        },
         "exposure_stops": {
           "anyOf": [
             {
+              "maximum": 10,
+              "minimum": -10,
               "type": "number"
             },
             {
@@ -208,8 +252,7 @@
             }
           ],
           "default": null,
-          "description": "Print exposure.",
-          "preview": false,
+          "description": "Print exposure, from the one that prints a mid-grey as mid-grey. More light makes a print from a negative darker.",
           "soft_max": 3,
           "soft_min": -3,
           "step": 0.1,
@@ -228,12 +271,30 @@
             }
           ],
           "default": null,
-          "description": "Diffusion (0 = condenser).",
-          "preview": false,
+          "description": "0 = condenser enlarger, 1 = diffuser. A condenser prints silver negatives with more contrast and grain. No effect on colour negatives.",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
           "title": "Diffusion"
+        },
+        "print_long_edge_mm": {
+          "anyOf": [
+            {
+              "maximum": 5000,
+              "minimum": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Long edge of the print. It sets the scale of the paper's own chemistry and grain.",
+          "soft_max": 1000,
+          "soft_min": 100,
+          "step": 1,
+          "title": "Print Long Edge Mm",
+          "unit": "mm"
         }
       },
       "title": "PartialEnlarger",
@@ -302,7 +363,6 @@
           ],
           "default": null,
           "description": "Stock id of kind 'paper'.",
-          "preview": false,
           "title": "Paper Stock"
         },
         "paper_development": {
@@ -316,7 +376,6 @@
           ],
           "default": null,
           "description": "Development id for the paper.",
-          "preview": false,
           "title": "Paper Development"
         },
         "enlarger": {
@@ -358,8 +417,7 @@
             }
           ],
           "default": null,
-          "description": "Output colour space.",
-          "preview": false,
+          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
           "title": "Output Colourspace"
         }
       },
@@ -567,8 +625,7 @@
             }
           ],
           "default": null,
-          "description": "Print viewing light.",
-          "preview": false,
+          "description": "Print viewing light. The eye is adapted to it, so only what the dyes make of it changes.",
           "title": "Illuminant"
         },
         "flare": {
@@ -583,8 +640,7 @@
             }
           ],
           "default": null,
-          "description": "Viewing flare.",
-          "preview": false,
+          "description": "Room light reflected by the print's surface, as a share of paper white. It lifts the blacks. A screen already adds its own, so 0 is the default; a real print has about 0.01.",
           "soft_max": 0.1,
           "soft_min": 0,
           "step": 0.001,

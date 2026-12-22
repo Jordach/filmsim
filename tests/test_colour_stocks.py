@@ -36,7 +36,7 @@ def test_sheet_agrees_with_itself(name):
     fuji = cs.FILMS[name].maker == "Fujifilm"  # 1.0 above D-min, and only relative between the layers
     diff = []
     g = spectral_grid()
-    energy = colour.illuminant_photons(g) / g.wavelengths
+    energy = colour.illuminant_photons(g) / g.wavelengths if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
     erg = 1e3 * energy / (683 * (energy * colour.cmf(g)[1]).sum())  # erg/cm² per nm step for 1 lux·s
     for i, c in enumerate(cs.RGB):
         a, b = cs.curve(d["charts"]["log_sensitivity"]["curves"][c])
@@ -50,21 +50,26 @@ def test_stock_matches_its_datasheet(name):
     res = Library().resolve(cs.FILMS[name].id)
     assert not res.issues
     x, want = cs.tone(DATA[name])
-    fm = prepare(res.model, cs.development())
+    fm = prepare(res.model, cs.development(name))
     got = cs.film_status_m(fm, x)
     assert np.abs((got - got[0]) - (want - want[0])).max() < 0.03  # above D-min
     assert np.abs(got[0] - want[0]).max() < 0.1  # D-min itself comes from the dye chart
-    cal = calibrate(res.model, cs.development())
+    cal = calibrate(res.model, cs.development(name))
     at = [np.interp(want[0, i] + 0.15, want[:, i], x) for i in range(3)]
     assert cal.iso == pytest.approx(math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2), rel=0.08)
-    goal = cs.PORTRA_400_RMS * cs.granularity_ratio(name)
-    assert all(c.rms_granularity * 1000 == pytest.approx(goal, rel=0.08) for c in cal.channels.values())
+    goal = cs.layer_rms(name)
+    assert all(m.rms_granularity == pytest.approx(goal[c], rel=0.08) for c, m in cal.channels.items())
 
 
 @each
 def test_neutral_patch_has_the_sheets_spectrum(name):
     sp = cs.spectra(DATA[name])
     curves = DATA[name]["charts"]["dyes"]["curves"]
+    if "Y" in curves:  # the sheet has each dye; together they come near its neutral
+        k = (cs.GRID >= 405) & (cs.GRID <= 695)
+        assert all(np.allclose(sp["dye"][c][k], cs.on_grid(curves[d])[k]) for c, d in zip("BGR", "YMC", strict=True))
+        assert sp["fit"] < 0.1
+        return
     net = cs.on_grid(curves["midscale"]) - cs.on_grid(curves["d_min"])
     seen = (cs.GRID >= 405) & (cs.GRID <= 675)
     assert np.allclose(sum(q * sp["dye"][c] for c, q in sp["midscale"].items())[seen], net[seen], atol=0.005)

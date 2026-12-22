@@ -79,6 +79,13 @@ def _photon_weights_cached(start: float, end: float, step: float) -> tuple[np.nd
     return photons, float(photons.sum())
 
 
+def photons(energy: np.ndarray, grid: SpectralGrid | None = None) -> np.ndarray:
+    """Photons per µm² in each grid bin for 1 lux·s of light with this (relative) spectrum of energy."""
+    g = grid or spectral_grid()
+    lux = KM * float(np.sum(energy * cmf(g)[1]) * g.step_nm)
+    return energy / lux * g.wavelengths * 1e-9 / (H_PLANCK * C_LIGHT) * 1e-12 * g.step_nm
+
+
 def illuminant_photons(grid: SpectralGrid | None = None) -> np.ndarray:
     """Photons per µm² in each grid bin for 1 lux·s of the scene illuminant."""
     g = grid or spectral_grid()

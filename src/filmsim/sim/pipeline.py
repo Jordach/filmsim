@@ -261,9 +261,29 @@ def transmittance(
     quality: float = 1.0,
 ) -> tuple[np.ndarray, dict]:
     """Total film transmittance: H×W for silver-only film, H×W×3 (scanner RGB) with dyes."""
+    t, amounts, info = develop_layers(fm, phis, px_um, origin_px, seed, mode, check, quality,
+                                      start=1.0 if fm.is_colour else 10.0 ** -fm.base_density)
+    if fm.is_colour:
+        t = t[..., None] * _dye_channels(fm, amounts, px_um)
+    return t, info
+
+
+def develop_layers(
+    fm: FilmModel,
+    phis: list[list[np.ndarray]],
+    px_um: float,
+    origin_px: tuple[int, int],
+    seed: int,
+    mode: str = "analytic_preview",
+    check: Callable[[], None] | None = None,
+    quality: float = 1.0,
+    start: float = 1.0,
+    stream: int = 0,
+) -> tuple[np.ndarray, list[np.ndarray], dict]:
+    """(silver transmittance × ``start``, dye amount per dye layer, info), without base and filters."""
     covers = covering(fm, phis, px_um)
     h, w = phis[0][0].shape if phis and phis[0] else (0, 0)
-    t = np.full((h, w), 1.0 if fm.is_colour else 10.0 ** -fm.base_density, np.float32)
+    t = np.full((h, w), start, np.float32)
     info: dict = {}
     amounts = []
     for li, (m, ph, cv) in enumerate(zip(fm.layers, phis, covers, strict=True)):
@@ -275,18 +295,16 @@ def transmittance(
             continue
         if mode == "monte_carlo":
             origin_um = (origin_px[0] * px_um, origin_px[1] * px_um)
-            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, li, check, quality)
+            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, stream + li, check, quality)
         elif m.is_dye:
-            tl = analytic_dye(m, ph, cv, px_um, origin_px, seed, li)
+            tl = analytic_dye(m, ph, cv, px_um, origin_px, seed, stream + li)
         else:
-            tl = analytic_layer(m, ph, cv, px_um, origin_px, seed, li)
+            tl = analytic_layer(m, ph, cv, px_um, origin_px, seed, stream + li)
         if m.is_dye:
             amounts.append(tl)
         else:
             t = t * tl
-    if fm.is_colour:
-        t = t[..., None] * _dye_channels(fm, amounts, px_um)
-    return t, info
+    return t, amounts, info
 
 
 def _dye_channels(fm: FilmModel, amounts: list[np.ndarray], px_um: float | None = None) -> np.ndarray:
