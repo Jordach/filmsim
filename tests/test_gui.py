@@ -540,3 +540,34 @@ def test_only_later_phases_are_marked_no_preview(win):
     assert marked == {"camera_spectral_sensitivity", "spectral_upsampling", "cloud_radius_um"}
     win.renderer.timer.stop()
     win.renderer.wait()
+
+
+def test_clipping_overlay_marks_each_picture(qtbot):
+    from filmsim.gui.widgets.preview import BRIGHT_RGBA, DARK_RGBA, SENSOR_RGBA, PreviewPane
+    from filmsim.render.interface import DisplayImage
+
+    pane = PreviewPane()
+    qtbot.addWidget(pane)
+    pane.show()
+    after = np.full((4, 4, 3), 0.5, np.float32)
+    after[0, 0] = (1.0, 0.5, 0.5)  # one channel at full white is enough
+    after[0, 1] = 0.0
+    after[0, 2] = (0.0, 0.5, 0.5)  # not black
+    before = np.full((4, 4, 3), 0.5, np.float32)
+    before[3, 3] = 1.0
+    sensor = np.zeros((4, 4), bool)
+    sensor[0, 0] = sensor[1, 1] = True
+    pane.set_result(DisplayImage(after, before, sensor, before_clipped=sensor))
+    c = pane.canvas
+
+    def px(img, y, x):
+        return img.pixelColor(x, y).getRgb()
+
+    assert px(c.clip, 0, 0) == BRIGHT_RGBA and px(c.clip, 0, 1) == DARK_RGBA
+    assert px(c.clip, 0, 2)[3] == 0 and px(c.clip, 1, 1) == SENSOR_RGBA
+    assert px(c.clip_before, 3, 3) == BRIGHT_RGBA and px(c.clip_before, 0, 0) == SENSOR_RGBA
+    assert c.clip_shares == (1 / 16, 1 / 16, 2 / 16)
+    pane.clip_btn.setChecked(True)
+    pane.split_btn.setChecked(True)
+    assert [t for t, _ in c.clip_readout()] == ["white 6.2%", "black 6.2%", "sensor 12.5%"]
+    pane.grab()

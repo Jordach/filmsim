@@ -26,6 +26,7 @@ class FilmInput:
     lin: np.ndarray  # linear, without the exposure offset
     clipped: np.ndarray
     before: np.ndarray  # display sRGB
+    before_clipped: np.ndarray
     notes: list[str] = field(default_factory=list)
 
 
@@ -37,6 +38,7 @@ def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, c
     k = image.resize_factor(scale)
     plain = image.data if image.reference is None else image.reference
     before = linear_to_srgb(resize(_crop(plain, roi), k) * 2.0**inp.exposure_offset_ev)
+    before_clipped = resize(_crop(image.clipped, roi), k)
     cancel.check()
     lin, clip, note = lens.correct(image.data, image.clipped, inp.lens, image.lens_profile)
     cancel.check()
@@ -44,4 +46,4 @@ def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, c
     lin = denoise(lin, inp.noise.denoise_strength)
     lin = apply_tone(lin, inp.tone, inp.exposure_offset_ev)
     cancel.check()
-    return FilmInput(lin, clip, before, [note] if note else [])
+    return FilmInput(lin, clip, before, before_clipped, [note] if note else [])

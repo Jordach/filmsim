@@ -114,6 +114,7 @@ class PhysicalRenderer:
             data=img,
             before=before,
             clipped=clip,
+            before_clipped=film_in.before_clipped,
             placeholder=False,
             note="; ".join([head, *notes]),
         )

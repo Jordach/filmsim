@@ -7,6 +7,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
+from ...render.clipping import too_bright, too_dark
+
 BADGE = "PLACEHOLDER RENDER"
 
 
@@ -16,11 +18,26 @@ def to_qimage(rgb: np.ndarray) -> QImage:
     return QImage(a.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
 
 
-def mask_qimage(mask: np.ndarray) -> QImage:
-    h, w = mask.shape
+SENSOR_RGBA = (255, 0, 200, 170)  # magenta
+BRIGHT_RGBA = (255, 40, 0, 220)  # red
+DARK_RGBA = (0, 110, 255, 220)  # blue
+
+
+def clip_overlay(rgb: np.ndarray, sensor: np.ndarray | None) -> tuple[QImage | None, tuple[float, float, float]]:
+    """Overlay for one displayed picture, and the shares (too bright, too dark, sensor)."""
+    bright, dark = too_bright(rgb), too_dark(rgb)
+    if sensor is None or sensor.shape != bright.shape:
+        sensor = np.zeros_like(bright)
+    shares = (float(bright.mean()), float(dark.mean()), float(sensor.mean()))
+    if not any(shares):
+        return None, shares
+    h, w = bright.shape
     a = np.zeros((h, w, 4), np.uint8)
-    a[mask] = (255, 0, 200, 170)
-    return QImage(np.ascontiguousarray(a).data, w, h, 4 * w, QImage.Format.Format_RGBA8888).copy()
+    # exposure on top: once the exposure is low enough, only the sensor's own clipping is left
+    a[sensor] = SENSOR_RGBA
+    a[bright] = BRIGHT_RGBA
+    a[dark] = DARK_RGBA
+    return QImage(np.ascontiguousarray(a).data, w, h, 4 * w, QImage.Format.Format_RGBA8888).copy(), shares
 
 
 class PreviewCanvas(QWidget):
@@ -31,6 +48,8 @@ class PreviewCanvas(QWidget):
         self.after: QImage | None = None
         self.before: QImage | None = None
         self.clip: QImage | None = None
+        self.clip_before: QImage | None = None
+        self.clip_shares = (0.0, 0.0, 0.0)  # of the rendered picture: too bright, too dark, sensor
         self.message = "No image yet."
         self.note = ""
         self.placeholder = True
@@ -46,10 +65,11 @@ class PreviewCanvas(QWidget):
         self.setMouseTracking(True)
 
     def set_result(self, after: np.ndarray, before: np.ndarray | None, clipped: np.ndarray | None,
-                   placeholder: bool = True, note: str = "") -> None:
+                   placeholder: bool = True, note: str = "", before_clipped: np.ndarray | None = None) -> None:
         self.after = to_qimage(after)
         self.before = to_qimage(before) if before is not None else None
-        self.clip = mask_qimage(clipped) if clipped is not None and clipped.any() else None
+        self.clip, self.clip_shares = clip_overlay(after, clipped)
+        self.clip_before = clip_overlay(before, before_clipped)[0] if before is not None else None
         self.placeholder = placeholder
         self.note = note
         self.message = ""
@@ -94,10 +114,14 @@ class PreviewCanvas(QWidget):
                 p.save()
                 p.setClipRect(QRectF(r.left(), r.top(), sx - r.left(), r.height()))
                 p.drawImage(r, self.before)
+                if self.show_clipped and self.clip_before is not None:
+                    p.drawImage(r, self.clip_before)
                 p.restore()
                 p.save()
                 p.setClipRect(QRectF(sx, r.top(), r.right() - sx, r.height()))
                 p.drawImage(r, self.after)
+                if self.show_clipped and self.clip is not None:
+                    p.drawImage(r, self.clip)
                 p.restore()
                 p.setPen(QPen(QColor(255, 255, 255, 220), 2))
                 p.drawLine(QPointF(sx, r.top()), QPointF(sx, r.bottom()))
@@ -105,8 +129,8 @@ class PreviewCanvas(QWidget):
                 p.drawText(QRectF(r.right() - 126, r.bottom() - 22, 120, 20), Qt.AlignmentFlag.AlignRight, "after")
             else:
                 p.drawImage(r, self.after)
-            if self.show_clipped and self.clip is not None:
-                p.drawImage(r, self.clip)
+                if self.show_clipped and self.clip is not None:
+                    p.drawImage(r, self.clip)
         if self.message:
             p.setPen(QColor(220, 220, 220))
             p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
@@ -123,7 +147,22 @@ class PreviewCanvas(QWidget):
                 p.fillRect(box, QColor(200, 30, 30, 220) if self.placeholder else QColor(20, 20, 20, 170))
                 p.setPen(QColor("white"))
                 p.drawText(box, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextSingleLine, text)
+        if self.show_clipped and self.after is not None:
+            f = QFont(self.font())
+            p.setFont(f)
+            x, h = 10.0, p.fontMetrics().height() + 8
+            for text, rgba in self.clip_readout():
+                box = QRectF(x, 44, p.fontMetrics().horizontalAdvance(text) + 14, h)
+                p.fillRect(box, QColor(20, 20, 20, 200))
+                p.setPen(QColor(*rgba[:3]).lighter(130))
+                p.drawText(box, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextSingleLine, text)
+                x += box.width()
         p.end()
+
+    def clip_readout(self) -> list[tuple[str, tuple[int, int, int, int]]]:
+        """Shares of the rendered picture, in the overlay's colours."""
+        pct = [f"{x:.1%}" if x == 0 or x >= 0.0005 else "<0.1%" for x in self.clip_shares]
+        return [(f"white {pct[0]}", BRIGHT_RGBA), (f"black {pct[1]}", DARK_RGBA), (f"sensor {pct[2]}", SENSOR_RGBA)]
 
     # ------------------------------------------------------------ mouse
 
@@ -190,7 +229,9 @@ class PreviewPane(QWidget):
         tb("200%", "Zoom 2×").clicked.connect(lambda: self.canvas.set_zoom(2.0))
         self.split_btn = tb("Before/after", "Split view: drag the divider. Before = the image with only the exposure offset.", True)
         self.split_btn.toggled.connect(self._split)
-        self.clip_btn = tb("Clipped", "Overlay clipped sensor pixels (magenta)", True)
+        self.clip_btn = tb("Clipped", "Mark clipping in the picture shown, after the exposure offset:\n"
+                           "red = full white, blue = full black,\n"
+                           "magenta = clipped in the camera (exposure cannot bring it back)", True)
         self.clip_btn.toggled.connect(self._clip)
         self.zoom_label = QLabel("fit")
         bar.addWidget(self.zoom_label)
@@ -205,6 +246,12 @@ class PreviewPane(QWidget):
     def _split(self, on: bool) -> None:
         self.canvas.split = on
         self.canvas.update()
+
+    def set_result(self, out) -> None:
+        """Show a render (``DisplayImage``)."""
+        self.canvas.set_result(out.data, out.before, out.clipped, out.placeholder, out.note, out.before_clipped)
+        h, w = out.data.shape[:2]
+        self.info.setText(f"preview {w}×{h}")
 
     def _clip(self, on: bool) -> None:
         self.canvas.show_clipped = on

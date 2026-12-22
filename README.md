@@ -79,6 +79,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
     reset-to-parent button. Hover any field to see where its value comes from.
   - Fields that no renderer uses yet carry **⊘ no preview**.
 - **Before/after:** *before* is the image with only the exposure offset applied.
+- **Clipped** marks full white (red) and full black (blue) in the picture shown, so
+  it follows the exposure offset, and photosites clipped in the camera (magenta).
 - **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and the
   layer's MTF group). A stock preset stores both, and applying a stock sets them.
   `generic-bw-pan-400-halation` is an example with both on.

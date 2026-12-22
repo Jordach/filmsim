@@ -179,6 +179,7 @@ class PlaceholderRenderer:
             data=np.clip(img, 0, 1).astype(np.float32),
             before=before,
             clipped=clip,
+            before_clipped=film_in.before_clipped,
             placeholder=True,
             note="; ".join(notes),
         )

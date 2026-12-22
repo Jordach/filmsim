@@ -381,8 +381,22 @@ open questions for the user.
   profile generated from the published primaries. The preview stays sRGB.
 - **Clipped overlay fixed.** The clip mask was measured after the decode; at
   half size it covered only the sensor's top-left quarter.
-- **Known issue (LibRaw):** half-size decodes of X-Trans files are not
-  repeatable. A thread race in LibRaw changes about 9% of the green values by
-  more than 1% from one load to the next. Full-size decodes are practically
-  unaffected. One thread fixes it but is about 6× slower. **Q:** worth
-  replacing with our own 2×2 binning?
+
+### X-Trans decode and the clipping overlay (2026-12-22)
+
+- **X-Trans half size = 3-pass Markesteijn demosaic, averaged 2×2.** LibRaw's own
+  half-size mode is noisy on X-Trans (3× the pixel-level colour noise) and a
+  thread race made 9% of the green values differ by more than 1% between
+  loads. Plain photosite binning isn't an option: some 2×2 blocks of the
+  X-Trans pattern are all green. Previews now match exports, which already used
+  three passes (LibRaw's default quality; one pass gives "sensor worms").
+  Loading a 40 MP file takes about 2 s more. Bayer files decode as before.
+- **What remains:** the 3-pass demosaic has a small race of its own at tile edges:
+  at most 0.001% of preview pixels change by more than 1% between loads.
+- **The clipping overlay follows the exposure offset.** Red marks full white (any
+  channel) and blue full black (all channels) in the picture shown, at 8-bit
+  precision; magenta still marks photosites clipped in the camera. In the
+  split view each side marks its own picture: *before* shows what the exposure
+  offset alone clips, *after* what the film and scan do with it.
+- The sensor mask is now also right for rotated (portrait) files and odd sizes,
+  where it used to be empty.

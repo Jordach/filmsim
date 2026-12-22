@@ -73,7 +73,8 @@ class DisplayImage:
 
     data: np.ndarray
     before: np.ndarray | None = None  # unprocessed input at the same scale
-    clipped: np.ndarray | None = None
+    clipped: np.ndarray | None = None  # saturated photosites, aligned with ``data``
+    before_clipped: np.ndarray | None = None  # the same, aligned with ``before``
     placeholder: bool = True
     note: str = ""
 

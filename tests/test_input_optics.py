@@ -259,3 +259,38 @@ def test_export_embeds_the_profile(tmp_path):
             assert im.info["icc_profile"] == icc_profile("Adobe RGB")
     with tifffile.TiffFile(save_image(tmp_path / "a.tif", rgb, colourspace="Rec.2020")) as t:
         assert t.pages[0].tags["InterColorProfile"].value == icc_profile("Rec.2020")
+
+
+# ---------------------------------------------------------------- RAW decode helpers, clipping
+
+
+def test_half_size_average_and_clip_mask_orientation():
+    from filmsim.io.raw import _average_2x2, _clip_mask
+
+    a = np.arange(5 * 6 * 3, dtype=np.uint16).reshape(5, 6, 3)
+    out = _average_2x2(a)
+    assert out.shape == (3, 3, 3) and np.allclose(out[0, 0], a[:2, :2].mean(axis=(0, 1)))
+    assert np.allclose(out[2, 0], a[4, :2].mean(axis=0))
+    m = np.zeros((4, 6), bool)
+    m[0, 5] = True  # top right
+    assert _clip_mask(m, 0, 2, 3)[0, 2]
+    assert _clip_mask(m, 3, 2, 3)[1, 0]  # 180°
+    assert _clip_mask(m, 5, 3, 2)[0, 0]  # 90° counter-clockwise
+    assert _clip_mask(m, 6, 3, 2)[2, 1]  # 90° clockwise
+    assert _clip_mask(m, 6, 6, 4)[5, 3]  # full size
+    assert _clip_mask(m[:3, :5], 0, 2, 3).shape == (2, 3)
+
+
+def test_clipping_follows_the_exposure_offset(lib):
+    from filmsim.render.clipping import too_bright, too_dark
+
+    im = _img()
+    im.data[:, 0] = 0.0
+    share = {}
+    for e in (-12.0, 0.0, 3.0, 12.0):
+        out = _render(lib, im, session=lambda s, e=e: setattr(s.input, "exposure_offset_ev", e))
+        share[e] = [f(x).mean() for x in (out.before, out.data) for f in (too_bright, too_dark)]
+    before_bright, before_dark, after_bright, after_dark = zip(*share.values(), strict=True)
+    assert before_bright[1] == 0 and before_bright[1] < before_bright[2] < before_bright[3]
+    assert before_dark[0] > before_dark[1] > 0
+    assert after_bright[3] > after_bright[1] and after_dark[0] > after_dark[1]

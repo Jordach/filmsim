@@ -234,9 +234,7 @@ class MainWindow(QMainWindow):
         if out is None:
             self.preview.canvas.set_message(msg)
             return
-        self.preview.canvas.set_result(out.data, out.before, out.clipped, out.placeholder, out.note)
-        h, w = out.data.shape[:2]
-        self.preview.info.setText(f"preview {w}×{h}")
+        self.preview.set_result(out)
         self.input_panel.set_status(msg)
         img = self.renderer.current_image()
         self.stock_panel.set_image_hw(img.full_hw if img is not None else None)

@@ -2,7 +2,8 @@
 
 RAWs decode at half size (LibRaw bins 2×2 photosites: fast, and no demosaic
 artefacts) when the render needs no more than half the sensor's resolution,
-and at full size (demosaiced) otherwise.  ``LinearImage.scale`` records which.
+and at full size (demosaiced) otherwise.  X-Trans is always demosaiced, in
+three passes, and averaged 2×2 for half size (see ``_decode``).  ``LinearImage.scale`` records which.
 """
 
 from __future__ import annotations
@@ -83,12 +84,11 @@ def _reconstructed(raw, wb: list[float], mode: str, half_size: bool) -> np.ndarr
     from ..sim.highlights import reconstruct
 
     mult = np.asarray(wb[:3], float)
-    cam = raw.postprocess(
-        half_size=half_size, gamma=(1, 1), no_auto_bright=True, output_bps=16, user_flip=None, user_wb=wb,
-        output_color=rawpy.ColorSpace.raw, highlight_mode=rawpy.HighlightMode.Ignore)
+    cam = _decode(raw, half_size, user_wb=wb, output_color=rawpy.ColorSpace.raw,
+                  highlight_mode=rawpy.HighlightMode.Ignore)
     # Ignore scales by the largest multiplier, so nothing overflows; the
     # default decode scales by the smallest.  Undo that.
-    cam = cam.astype(np.float32) * np.float32(max(wb) / min(wb) / 65535.0)
+    cam *= np.float32(max(wb) / min(wb) / 65535.0)
     cam = reconstruct(cam, mult / min(wb), mode)
     return np.maximum(cam @ _camera_to_srgb(raw).astype(np.float32).T, 0.0)
 
@@ -99,10 +99,8 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: s
 
     try:
         with rawpy.imread(str(p)) as raw:
-            kwargs = dict(
-                half_size=half_size, gamma=(1, 1), no_auto_bright=True, output_bps=16,
-                output_color=rawpy.ColorSpace.sRGB, user_flip=None,
-            )
+            kwargs: dict = {"output_color": rawpy.ColorSpace.sRGB}
+            flip = int(raw.sizes.flip)
             # before decoding: a half-size decode halves the "visible" view's
             # size, which would leave only the sensor's top-left quarter
             vis = raw.raw_image_visible
@@ -126,18 +124,18 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: s
             plain = kwargs["user_wb"] == daylight
             reference = None
             if highlights == "none":
-                data = raw.postprocess(**kwargs).astype(np.float32) / 65535.0
+                data = _decode(raw, half_size, **kwargs) / 65535.0
             else:
                 data = _reconstructed(raw, kwargs["user_wb"], highlights, half_size)
                 plain = False
             if with_reference and not plain:
-                reference = raw.postprocess(**{**kwargs, "user_wb": daylight}).astype(np.float32) / 65535.0
+                reference = _decode(raw, half_size, **{**kwargs, "user_wb": daylight}) / 65535.0
     except ImageLoadError:
         raise
     except Exception as e:  # rawpy raises several LibRaw error types
         raise ImageLoadError(f"cannot decode RAW {p.name}: {e}") from e
     h, w = data.shape[:2]
-    clip = _block_any(clip_full, h, w)
+    clip = _clip_mask(clip_full, flip, h, w)
     # half_size output is ceil(sensor / 2); measure the scale on the long edge
     scale = 0.5 if half_size else 1.0
     return LinearImage(data, clip, str(p), wb, True, scale, reference, lens_distortion(p))
@@ -165,13 +163,54 @@ def _daylight_wb(raw) -> list[float]:
     return [wb[0] / g, 1.0, wb[2] / g, g2 / g]
 
 
-def _block_any(mask: np.ndarray, h: int, w: int) -> np.ndarray:
-    """Downsample a full-res clip mask to (h, w) with 'any' pooling."""
-    fy, fx = max(1, mask.shape[0] // h), max(1, mask.shape[1] // w)
-    m = mask[: h * fy, : w * fx].reshape(h, fy, w, fx).any(axis=(1, 3)) if mask.shape[0] >= h * fy and mask.shape[1] >= w * fx else np.zeros((h, w), bool)
-    if m.shape != (h, w):  # orientation differs (rotated output)
-        m = np.zeros((h, w), bool)
-    return m
+def _pad_even(a: np.ndarray) -> np.ndarray:
+    h, w = a.shape[:2]
+    if h % 2 == 0 and w % 2 == 0:
+        return a
+    return np.pad(a, [(0, h % 2), (0, w % 2)] + [(0, 0)] * (a.ndim - 2), mode="edge")
+
+
+def _average_2x2(a: np.ndarray) -> np.ndarray:
+    a = _pad_even(a)
+    out = a[::2, ::2].astype(np.float32)
+    for part in (a[1::2, ::2], a[::2, 1::2], a[1::2, 1::2]):
+        out += part
+    return out / 4.0
+
+
+def _is_xtrans(raw) -> bool:
+    p = raw.raw_pattern
+    return p is not None and p.shape == (6, 6)
+
+
+def _decode(raw, half_size: bool, **kwargs) -> np.ndarray:
+    """Linear 16-bit-scaled decode (float32, 65535 = white).
+
+    X-Trans always gets the 3-pass Markesteijn demosaic (what LibRaw's quality
+    3 means for these sensors), which avoids the "worm" artefacts of a single
+    pass.  Half size is its 2×2 average: LibRaw's own half-size mode is noisy
+    on X-Trans and, through a thread race, different on every run.
+    """
+    import rawpy
+
+    kwargs = dict(gamma=(1, 1), no_auto_bright=True, output_bps=16, user_flip=None) | kwargs
+    if _is_xtrans(raw):
+        full = raw.postprocess(half_size=False, demosaic_algorithm=rawpy.DemosaicAlgorithm.AHD, **kwargs)
+        return _average_2x2(full) if half_size else full.astype(np.float32)
+    return raw.postprocess(half_size=half_size, **kwargs).astype(np.float32)
+
+
+# LibRaw flip code → np.rot90 turns
+ROT90 = {0: 0, 3: 2, 5: 1, 6: 3}
+
+
+def _clip_mask(photosites: np.ndarray, flip: int, h: int, w: int) -> np.ndarray:
+    """Clipped photosites → mask of the decoded image: turned like it, 'any' pooled to (h, w)."""
+    m = np.rot90(photosites, ROT90.get(flip, 0))
+    if m.shape != (h, w):
+        m = _pad_even(m)
+        m = m[::2, ::2] | m[1::2, ::2] | m[::2, 1::2] | m[1::2, 1::2]
+    return np.ascontiguousarray(m) if m.shape == (h, w) else np.zeros((h, w), bool)
 
 
 def _load_raster(p: Path, wb: str, custom_wb, highlights: str = "none") -> LinearImage:
