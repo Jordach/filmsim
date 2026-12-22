@@ -248,6 +248,10 @@ class MainWindow(QMainWindow):
 
     def use_preset(self, type_name: str, preset_id: str) -> None:
         if type_name == "session":
+            if preset_id == self.doc.session_id:
+                if self.doc.session_entry.dirty and self._confirm_reset():
+                    self.doc.revert_preset(preset_id)
+                return
             if self.doc.session_entry.dirty and not self._confirm_discard():
                 return
             self.doc.set_session(preset_id)
@@ -264,6 +268,11 @@ class MainWindow(QMainWindow):
 
     def _confirm_discard(self) -> bool:
         r = QMessageBox.question(self, "Unsaved session", "The current session has unsaved changes. Switch anyway?")
+        return r == QMessageBox.StandardButton.Yes
+
+    def _confirm_reset(self) -> bool:
+        r = QMessageBox.question(self, "Reset session", "Reset the current session to its last saved state? "
+                                 "This includes the opened image and the chosen presets. Undo brings it back.")
         return r == QMessageBox.StandardButton.Yes
 
     def new_session(self) -> None:

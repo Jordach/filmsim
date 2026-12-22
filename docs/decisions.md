@@ -481,7 +481,9 @@ Started 2026-12-22. **Q** marks open questions for the user.
   used to stay on top, so edited fields never took the new preset's values, and
   an edit to a layer the new stock lacks made the session invalid. This replaces
   the earlier rule that dropped only `optics`. Choosing a film stock also leaves
-  the paper view.
+  the paper view. Choosing the preset already in use, from the sidebar or the
+  dropdown, resets it: overrides and unsaved edits to the preset itself go, as one
+  undo step. For a session this asks first, because it includes the opened image.
 
 ## Later (small items)
 

@@ -52,6 +52,8 @@ class RefCombo(QWidget):
         self.combo = QComboBox()
         self.combo.setMinimumWidth(200)
         self.combo.currentIndexChanged.connect(self._changed)
+        self.combo.activated.connect(self._activated)  # also sent when the same entry is picked again
+        self._just_chosen: str | None = None
         lay.addWidget(self.combo, 1)
         doc.register(kind, path, self)
         self.refresh()
@@ -76,11 +78,24 @@ class RefCombo(QWidget):
         t = self.doc.target(self.kind)
         v = self.combo.itemData(i)
         if t is not None and v is not None and v != t.get(self.path):
+            self._just_chosen = v
             text = f"Choose {self.ptype} {v}"
             if self.kind == "session":
                 self.doc.use_preset(self.path, v, text)
             else:
                 t.set(self.path, v, text=text, merge=False)
+
+    def _activated(self, i: int) -> None:
+        """The entry already in use was picked: reset it."""
+        v = self.combo.itemData(i)
+        chosen, self._just_chosen = self._just_chosen, None
+        t = self.doc.target(self.kind)
+        if t is None or v is None or v == chosen or v != t.get(self.path):
+            return  # a new choice, handled by _changed
+        if self.kind == "session":
+            self.doc.use_preset(self.path, v)
+        else:
+            self.doc.revert_preset(v)
 
     def flash(self) -> None:
         self.combo.setFocus()

@@ -21,7 +21,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoCommand, QUndoStack
 
-from ..presets import paths
+from ..presets import jsonio, paths
 from ..presets.library import Library, PresetEntry
 from ..presets.paths import IdPath
 from ..presets.resolve import Resolution, merge_chain
@@ -132,25 +132,52 @@ class Document(QObject):
         )
 
     def use_preset(self, path: IdPath, preset_id: str, text: str | None = None) -> None:
-        """Reference another preset from the session.
+        """Load a preset into the session.
 
-        Choosing a different preset loads that preset: session overrides made on
-        the previous one are dropped in the same undo step.  Kept, they would
-        hide the new preset's values, or name layers it doesn't have.
+        Session overrides on that part are dropped in the same undo step.
+        Kept, they would hide the preset's values, or name layers it doesn't
+        have.  Choosing the preset already in use resets it: its overrides go,
+        and so do unsaved edits to the preset itself.
         """
         kind = path[-1]
-        dropped = False
+        session = self.session_entry
+        same = paths.get(session.data, path) == preset_id
+        dropped = bool((session.data.get("overrides") or {}).get(kind))
 
         def fn(d: dict) -> None:
-            nonlocal dropped
-            if paths.get(d, path) != preset_id and (d.get("overrides") or {}).get(kind):
+            if dropped:
                 d["overrides"][kind] = {}
-                dropped = True
             paths.set_(d, path, preset_id)
 
-        self.edit(self.session_entry, text or f"Use {preset_id}", fn)
-        if dropped:
-            self.message.emit(f"Loaded {preset_id}. Edits to the previous {kind} preset were dropped; Undo brings them back.")
+        if not same:
+            self.edit(session, text or f"Use {preset_id}", fn)
+            if dropped:
+                self.message.emit(f"Loaded {preset_id}. Edits to the previous {kind} preset were dropped; Undo brings them back.")
+            return
+        entry = self.library.get(preset_id)
+        if not dropped and (entry is None or not entry.dirty):
+            return
+        self.undo_stack.beginMacro(f"Reset {preset_id}")  # one undo step for both
+        self.edit(session, f"Reset {preset_id}", fn)
+        self.revert_preset(preset_id)
+        self.undo_stack.endMacro()
+        self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
+
+    def revert_preset(self, preset_id: str) -> bool:
+        """Undo-able return of a preset to its saved state.  False if there was nothing to revert."""
+        entry = self.library.get(preset_id)
+        if entry is None or entry.saved_text is None or not entry.dirty:
+            return False
+        saved = jsonio.loads(entry.saved_text)
+
+        def fn(d: dict) -> None:
+            d.clear()
+            d.update(saved)
+
+        if not self.edit(entry, f"Reset {preset_id}", fn):
+            return False
+        self.message.emit(f"Reset {preset_id} to its saved values. Undo brings the edits back.")
+        return True
 
     def target(self, kind: str) -> EditTarget | None:
         if kind == "session":

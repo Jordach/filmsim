@@ -551,10 +551,74 @@ def test_choosing_a_stock_repopulates_every_edited_field(win):
     # B&W has no red layer: the leftover edit used to make the session invalid
     win.use_preset("stock", "generic-bw-pan-400")
     assert doc.sres.resolved is not None
-    # choosing the stock already in use keeps the edits
-    set_spin(field(win, "stock", ("box_iso",)), 320)
-    win.use_preset("stock", "generic-bw-pan-400")
-    assert overrides(win, "stock") == {"box_iso": 320}
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def _pick(combo, preset_id):
+    """What Qt does when a person picks an entry: both signals, or only ``activated`` for the same one."""
+    i = combo.findData(preset_id)
+    combo.setCurrentIndex(i)
+    combo.activated.emit(i)
+
+
+@pytest.mark.parametrize("via", ["sidebar", "dropdown"])
+@pytest.mark.parametrize("mode", ["override", "preset"])
+def test_choosing_the_same_stock_resets_it(win, via, mode):
+    doc, sp, sid = win.doc, win.stock_panel, "generic-colour-neg-400"
+    ev(win, TAB_STOCK)
+    win.use_preset("stock", sid)
+    sp.select_layer("red")
+    red = ("layers", Ident("red"), "dye", "max_density")
+    set_spin(field(win, "stock", ("box_iso",)), 320)  # one edit as an override...
+    doc.set_edit_mode(mode)
+    set_spin(field(win, "stock", red), 1.5)  # ...and one in the current mode
+    assert doc.library.get(sid).dirty == (mode == "preset")
+
+    def pick():
+        if via == "sidebar":
+            lw = win.browser.lists["stock"]
+            win.browser.select("stock", sid)
+            lw.itemDoubleClicked.emit(lw.currentItem())
+        else:
+            _pick(sp.film_ref.combo, sid)
+
+    pick()
+    assert overrides(win, "stock") == {} and not doc.library.get(sid).dirty
+    assert field(win, "stock", ("box_iso",)).editor.spin.value() == 400
+    assert field(win, "stock", red).editor.spin.value() == 2.4
+    n = doc.undo_stack.count()
+    pick()  # nothing left to reset
+    assert doc.undo_stack.count() == n
+    doc.undo_stack.undo()  # a single step brings everything back
+    assert field(win, "stock", ("box_iso",)).editor.spin.value() == 320
+    assert field(win, "stock", red).editor.spin.value() == 1.5
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_picking_another_stock_does_not_reset_unsaved_edits_to_it(win):
+    ev(win, TAB_STOCK)
+    win.use_preset("stock", "generic-colour-reversal-100")
+    win.doc.set_edit_mode("preset")
+    set_spin(field(win, "stock", ("box_iso",)), 64)
+    combo = win.stock_panel.film_ref.combo
+    _pick(combo, "generic-colour-neg-400")
+    _pick(combo, "generic-colour-reversal-100")  # switching is not a reset of the preset file's edits
+    assert field(win, "stock", ("box_iso",)).editor.spin.value() == 64
+    _pick(combo, "generic-colour-reversal-100")
+    assert field(win, "stock", ("box_iso",)).editor.spin.value() == 100
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_choosing_the_same_session_resets_it(win):
+    sid = win.doc.session_id
+    win.doc.set_session_value(("input", "exposure_offset_ev"), 1.5, merge=False)
+    win.use_preset("session", sid)
+    assert win.doc.session_entry.data["input"]["exposure_offset_ev"] == 0
+    win.doc.undo_stack.undo()
+    assert win.doc.session_entry.data["input"]["exposure_offset_ev"] == 1.5
     win.renderer.timer.stop()
     win.renderer.wait()
 

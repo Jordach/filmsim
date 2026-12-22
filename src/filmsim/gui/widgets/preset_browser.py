@@ -105,7 +105,7 @@ class PresetBrowser(QWidget):
             self.tabs.addTab(lw, title)
         self.tabs.currentChanged.connect(lambda *_: self._update_buttons())
         lay.addWidget(self.tabs)
-        hint = "Double-click to use in the session. 🔒 built-in (read-only) · ⚠ shadows a built-in · ● unsaved"
+        hint = "Double-click to use in the session; again to reset your changes to it. 🔒 built-in (read-only) · ⚠ shadows a built-in · ● unsaved"
         self.setToolTip(hint)
         self.refresh()
 
