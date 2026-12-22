@@ -128,41 +128,6 @@ def freeze(data: dict, lib: Library) -> dict:
     return out
 
 
-def different_parts(a: dict, b: dict, lib: Library) -> list[str]:
-    """Which of stock, development and output look different in two sessions (paper counts as output)."""
-    pa, pb = (_resolve(lib, d).parts for d in (a, b))
-    out = []
-    for kind in PARTS:
-        for k in (kind, *(("paper_stock", "paper_development") if kind == "output" else ())):
-            x, y = pa.get(k), pb.get(k)
-            if (x is None) != (y is None) or (x is not None and not same_look(_full(x, lib), _full(y, lib))):
-                out.append(kind)
-                break
-    return out
-
-
-def unsaved_parts(data: dict, lib: Library) -> list[str]:
-    """Parts with edits, or whose copy differs from the library's preset: only this file has them."""
-    sres = _resolve(lib, data)
-    refs = sres.references()
-    out = []
-    for kind in PARTS:
-        c = sres.copies.get(kind)
-        e = lib.get(refs.get(kind, ""))
-        own = c is not None and c["id"] == refs.get(kind) and (
-            e is None or e.type != kind or not same_look(c, snapshot(lib, e.id)))
-        if own or merged_overrides(sres.session, kind):
-            out.append(kind)
-    return out
-
-
-def take_parts(data: dict, source: dict) -> None:
-    """Replace stock, development and output (with their edits) by those of ``source``; keep the rest."""
-    src = copy.deepcopy(source)
-    data.setdefault("film", {}).update({k: src["film"][k] for k in ("stock", "development")})
-    data.update({k: src.get(k) for k in ("output", "overrides", "presets", "based_on")})
-
-
 def bind(data: dict, image: Path) -> dict:
     """Point session data at ``image``."""
     data["id"] = image_id(image)

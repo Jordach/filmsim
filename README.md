@@ -82,8 +82,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   beside it. An image without one copies the session preset in use into a new
   sidecar, and edits save themselves. A sidecar holds every setting, with copies of
   the stock, development and output presets, so changing or deleting a preset never
-  changes your images. If an image's stock, development or output differ from those
-  in use, opening it asks whether to save them as presets, replace or keep them. *Save as session preset…* makes
+  changes your images. *Save as session preset…* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
