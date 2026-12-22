@@ -482,8 +482,11 @@ class Lens(Base):
 
 
 class Tone(Base):
+    brightness: float = F(1.0, ge=0, le=8, soft=(0.25, 2), step=0.01, desc="Multiplies the light after contrast and gamma, before the film (1 = unchanged, 2 = one stop more). The exposure offset does the same before contrast.")
     contrast: float = F(1.0, ge=0.1, le=4, soft=(0.5, 2), step=0.01, desc="Scene contrast before the film, around mid-grey (1 = unchanged).")
     gamma: float = F(1.0, ge=0.1, le=5, soft=(0.5, 2), step=0.01, desc="Scene gamma before the film: above 1 lifts shadows and mid-tones, white stays (1 = unchanged).")
+    saturation: float = F(1.0, ge=0, le=4, soft=(0, 2), step=0.01, desc="Scene colour saturation before the film (1 = unchanged, 0 = grey). Keeps luminance.")
+    hue: float = F(0.0, unit="°", ge=-180, le=180, soft=(-180, 180), step=1, desc="Turns all scene colours around the colour wheel before the film: positive moves red towards yellow, green towards blue. Keeps luminance and greys.")
 
 
 class Input(Base):

@@ -1,14 +1,20 @@
-"""Scene contrast and gamma, applied to the linear image before the film.
+"""Scene tone and colour, applied to the linear image before the film.
 
-Both act on scene luminance after the exposure offset, and scale R, G and B
-together, so hue and saturation stay put:
+Contrast and gamma act on scene luminance after the exposure offset, and scale
+R, G and B together, so hue and saturation stay put:
 
 * ``contrast`` c: ``Y → 0.18 · (Y / 0.18)^c``.  Mid-grey is fixed.
 * ``gamma`` g: ``Y → Y^(1/g)``.  White (1.0) is fixed; g > 1 lifts the shadows.
+
+``brightness`` then multiplies the light, and ``saturation`` and ``hue`` change
+colour at constant luminance.
 """
 
 from __future__ import annotations
 
+import math
+
+import numba
 import numpy as np
 
 from ..schema.models import Tone
@@ -18,12 +24,73 @@ LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 FLOOR = 2.0**-16  # below this the gain is held constant
 
 
+# linear sRGB → cone response and → Oklab (Ottosson 2020), and back
+M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
+               [0.2119034982, 0.6806995451, 0.1073969566],
+               [0.0883024619, 0.2817188376, 0.6299787005]])
+M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
+               [1.9779984951, -2.4285922050, 0.4505937099],
+               [0.0259040371, 0.7827717662, -0.8086757660]])
+
+
 def apply_tone(lin: np.ndarray, tone: Tone, exposure_ev: float = 0.0) -> np.ndarray:
     """``lin`` excludes the exposure offset, and so does the result."""
-    if tone.contrast == 1.0 and tone.gamma == 1.0:
-        return lin
-    ev = 2.0**exposure_ev
-    y = np.maximum((lin @ LUMA) * ev, FLOOR)
-    log_y = np.log(y)
-    log_out = (np.log(MID_GREY) + tone.contrast * (log_y - np.log(MID_GREY))) / tone.gamma
-    return (lin * np.exp(log_out - log_y)[..., None]).astype(np.float32)
+    if tone.contrast != 1.0 or tone.gamma != 1.0:
+        ev = 2.0**exposure_ev
+        y = np.maximum((lin @ LUMA) * ev, FLOOR)
+        log_y = np.log(y)
+        log_out = (np.log(MID_GREY) + tone.contrast * (log_y - np.log(MID_GREY))) / tone.gamma
+        lin = (lin * np.exp(log_out - log_y)[..., None]).astype(np.float32)
+    if tone.brightness != 1.0:
+        lin = lin * np.float32(tone.brightness)
+    if tone.saturation != 1.0 or tone.hue % 360.0 != 0.0:
+        lin = _colour(lin, tone.saturation, tone.hue)
+    return lin
+
+
+def _colour(lin: np.ndarray, saturation: float, hue_deg: float) -> np.ndarray:
+    """Scale and turn Oklab chroma, then restore each pixel's luminance.
+
+    Oklab scales with the light level, so the result doesn't depend on
+    exposure.  A colour that would leave sRGB (a negative channel) moves towards
+    grey until it fits.  That happens in linear light, where sRGB is convex, so
+    neighbouring colours stay neighbours.
+    """
+    c, s = saturation * math.cos(math.radians(hue_deg)), saturation * math.sin(math.radians(hue_deg))
+    turn = np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
+    cones = np.linalg.inv(M2) @ turn @ M2  # acts on the cube-rooted cone response
+    # the published matrices are rounded: make their rows keep greys exactly
+    m1 = M1 / M1.sum(axis=1, keepdims=True)
+    cones /= cones.sum(axis=1, keepdims=True)
+    light = M2[0] / M2[0].sum()
+    src = np.ascontiguousarray(lin, dtype=np.float32)
+    return _colour_kernel(src.reshape(-1, 3), m1, cones, light, np.linalg.inv(m1), LUMA.astype(np.float64)).reshape(lin.shape)
+
+
+@numba.njit(parallel=True, cache=True)
+def _colour_kernel(rgb, m1, cones, light, back, luma):
+    out = np.empty_like(rgb)
+    for i in numba.prange(rgb.shape[0]):
+        r, g, b = float(rgb[i, 0]), float(rgb[i, 1]), float(rgb[i, 2])
+        y = luma[0] * r + luma[1] * g + luma[2] * b
+        l0 = np.cbrt(m1[0, 0] * r + m1[0, 1] * g + m1[0, 2] * b)
+        l1 = np.cbrt(m1[1, 0] * r + m1[1, 1] * g + m1[1, 2] * b)
+        l2 = np.cbrt(m1[2, 0] * r + m1[2, 1] * g + m1[2, 2] * b)
+        ok = light[0] * l0 + light[1] * l1 + light[2] * l2
+        if y <= 0.0 or ok <= 0.0:
+            out[i] = rgb[i]
+            continue
+        k0 = (cones[0, 0] * l0 + cones[0, 1] * l1 + cones[0, 2] * l2) ** 3
+        k1 = (cones[1, 0] * l0 + cones[1, 1] * l1 + cones[1, 2] * l2) ** 3
+        k2 = (cones[2, 0] * l0 + cones[2, 1] * l1 + cones[2, 2] * l2) ** 3
+        r = back[0, 0] * k0 + back[0, 1] * k1 + back[0, 2] * k2
+        g = back[1, 0] * k0 + back[1, 1] * k1 + back[1, 2] * k2
+        b = back[2, 0] * k0 + back[2, 1] * k1 + back[2, 2] * k2
+        low = min(r, g, b)
+        if low < 0.0:
+            grey = ok * ok * ok
+            t = grey / (grey - low)
+            r, g, b = (max(grey + t * (r - grey), 0.0), max(grey + t * (g - grey), 0.0), max(grey + t * (b - grey), 0.0))
+        f = y / (luma[0] * r + luma[1] * g + luma[2] * b)
+        out[i, 0], out[i, 1], out[i, 2] = r * f, g * f, b * f
+    return out

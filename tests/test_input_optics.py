@@ -57,6 +57,47 @@ def test_tone_pivots_and_keeps_hue():
     assert np.allclose(out / out[..., :1], c / c[..., :1], rtol=1e-4)
 
 
+def test_brightness_saturation_and_hue():
+    rng = np.random.default_rng(3)
+    c = rng.random((50, 40, 3), np.float32)
+    y = lambda a: a @ np.array([0.2126, 0.7152, 0.0722])  # noqa: E731
+    assert apply_tone(c, Tone()) is c
+    assert np.allclose(apply_tone(c, Tone(brightness=1.5)), 1.5 * c)
+    # brightness acts after contrast, the exposure offset before it
+    grey = np.full((1, 1, 3), 0.18, np.float32)
+    assert np.allclose(apply_tone(grey, Tone(contrast=2.0, brightness=2.0)), 0.36, rtol=1e-4)
+    # greys and luminance stay; no negative light, however strong the setting
+    for t in (Tone(saturation=0), Tone(saturation=0.5), Tone(saturation=4), Tone(hue=90), Tone(hue=-180, saturation=2)):
+        out = apply_tone(c, t)
+        assert np.allclose(y(out), y(c), rtol=1e-3) and out.min() >= 0 and out.dtype == np.float32
+        assert np.allclose(apply_tone(grey * 7, t), grey * 7, rtol=1e-5)
+        assert np.allclose(apply_tone(c * 5, t), out * 5, rtol=1e-3, atol=1e-3)  # at any light level
+    assert np.ptp(apply_tone(c, Tone(saturation=0)), axis=-1).max() < 1e-4
+    spread = [np.ptp(apply_tone(c, Tone(saturation=v)), axis=-1).mean() for v in (0.5, 1.0, 1.5)]
+    assert spread[0] < spread[1] < spread[2]
+    # neighbouring colours stay neighbours, also where sRGB limits them (no speckle)
+    ramp = np.stack([np.linspace(0.05, 0.9, 4000), np.full(4000, 0.2), np.linspace(0.6, 0.02, 4000)], -1)[None].astype(np.float32)
+    for t in (Tone(saturation=4), Tone(hue=120, saturation=3)):
+        assert np.abs(np.diff(apply_tone(ramp, t), axis=1)).max() < 0.02
+    # hue: red moves towards yellow (green rises), and a full turn in two halves returns
+    muted = 0.4 + 0.1 * c
+    red = np.array([[[0.5, 0.2, 0.2]]], np.float32)
+    turned = apply_tone(red, Tone(hue=40))[0, 0]
+    assert turned[1] > turned[2] and turned[1] > 0.2
+    assert np.allclose(apply_tone(apply_tone(muted, Tone(hue=180)), Tone(hue=-180)), muted, atol=2e-3)
+    black = np.zeros((2, 2, 3), np.float32)
+    assert np.array_equal(apply_tone(black, Tone(saturation=2, hue=30)), black)
+
+
+def test_colour_controls_reach_the_film(lib):
+    def sat(v):
+        def fn(s):
+            s.input.tone = Tone(saturation=v)
+        return np.ptp(_render(lib, _img(), "session-example", session=fn).data, axis=-1).mean()
+
+    assert sat(0.0) < sat(1.0) < sat(1.8)
+
+
 def test_lens_manual_direction_and_fill():
     h, w = 200, 300
     img = np.ones((h, w, 3), np.float32)

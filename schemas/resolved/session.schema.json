@@ -426,6 +426,17 @@
     "Tone": {
       "additionalProperties": false,
       "properties": {
+        "brightness": {
+          "default": 1.0,
+          "description": "Multiplies the light after contrast and gamma, before the film (1 = unchanged, 2 = one stop more). The exposure offset does the same before contrast.",
+          "maximum": 8,
+          "minimum": 0,
+          "soft_max": 2,
+          "soft_min": 0.25,
+          "step": 0.01,
+          "title": "Brightness",
+          "type": "number"
+        },
         "contrast": {
           "default": 1.0,
           "description": "Scene contrast before the film, around mid-grey (1 = unchanged).",
@@ -447,6 +458,29 @@
           "step": 0.01,
           "title": "Gamma",
           "type": "number"
+        },
+        "saturation": {
+          "default": 1.0,
+          "description": "Scene colour saturation before the film (1 = unchanged, 0 = grey). Keeps luminance.",
+          "maximum": 4,
+          "minimum": 0,
+          "soft_max": 2,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Saturation",
+          "type": "number"
+        },
+        "hue": {
+          "default": 0.0,
+          "description": "Turns all scene colours around the colour wheel before the film: positive moves red towards yellow, green towards blue. Keeps luminance and greys.",
+          "maximum": 180,
+          "minimum": -180,
+          "soft_max": 180,
+          "soft_min": -180,
+          "step": 1,
+          "title": "Hue",
+          "type": "number",
+          "unit": "°"
         }
       },
       "title": "Tone",

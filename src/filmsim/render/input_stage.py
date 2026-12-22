@@ -1,6 +1,6 @@
 """The part of a render that happens before the film, shared by all renderers.
 
-Lens correction → crop and scale → denoise → contrast and gamma.  The exposure
+Lens correction → crop and scale → denoise → tone and colour.  The exposure
 offset is left to the caller.  The ``before`` image gets the exposure offset
 and nothing else: no white-balance choice, highlight reconstruction, lens
 correction, denoise or tone.

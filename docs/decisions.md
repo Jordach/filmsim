@@ -383,6 +383,11 @@ open questions for the user.
   supported: k3, tangential terms (p1, p2) and an off-centre optical axis.
 - **Contrast and gamma before the film** (`input.tone`) act on scene luminance
   after the exposure offset: contrast pivots on mid-grey, gamma on white.
+- **Brightness, saturation and hue** (user request, 2026-12-22) follow in the same
+  step, so they change the scene the film sees, not the scan. Brightness multiplies the
+  light after contrast (the exposure offset does so before it; at contrast 1 they are
+  the same). Saturation and hue scale and turn Oklab chroma, then restore each pixel's
+  luminance. A colour that would leave sRGB moves towards grey until it fits.
 - **"Before" shows only the exposure offset**: daylight decode, no
   white-balance choice, no reconstruction, lens correction, denoise or tone.
 - **Output colour space** converts on export (GUI and CLI) and embeds an ICC

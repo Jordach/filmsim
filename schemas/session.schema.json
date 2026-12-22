@@ -611,6 +611,24 @@
     "PartialTone": {
       "additionalProperties": false,
       "properties": {
+        "brightness": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Multiplies the light after contrast and gamma, before the film (1 = unchanged, 2 = one stop more). The exposure offset does the same before contrast.",
+          "soft_max": 2,
+          "soft_min": 0.25,
+          "step": 0.01,
+          "title": "Brightness"
+        },
         "contrast": {
           "anyOf": [
             {
@@ -646,6 +664,43 @@
           "soft_min": 0.5,
           "step": 0.01,
           "title": "Gamma"
+        },
+        "saturation": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scene colour saturation before the film (1 = unchanged, 0 = grey). Keeps luminance.",
+          "soft_max": 2,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Saturation"
+        },
+        "hue": {
+          "anyOf": [
+            {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Turns all scene colours around the colour wheel before the film: positive moves red towards yellow, green towards blue. Keeps luminance and greys.",
+          "soft_max": 180,
+          "soft_min": -180,
+          "step": 1,
+          "title": "Hue",
+          "unit": "°"
         }
       },
       "title": "PartialTone",
