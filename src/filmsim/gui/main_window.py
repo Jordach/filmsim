@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
         self._last_export_dir = ""
 
         self.doc.changed.connect(self.on_changed)
+        self.doc.message.connect(lambda m: self.statusBar().showMessage(m, 10000))
         self.doc.library_changed.connect(self.browser.refresh)
         self.doc.mode_changed.connect(lambda m: self.mode_combo.setCurrentIndex(0 if m == "override" else 1))
         self.on_changed()
@@ -253,6 +254,8 @@ class MainWindow(QMainWindow):
             return
         path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[type_name]
         self.doc.use_preset(path, preset_id)
+        if type_name == "stock":
+            self.stock_panel.show_film()
         self.inspector.setCurrentIndex({"stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT}[type_name])
 
     def show_paper_stock(self) -> None:

@@ -475,6 +475,14 @@ Started 2026-12-22. **Q** marks open questions for the user.
 - **Still flagged "no preview":** camera SSF and the other upsampling methods, and
   everything under Print (Phase 4).
 
+- **Choosing a preset loads it cleanly (user report, 2026-12-22).** Session
+  overrides of the previous stock, development or output preset are dropped when
+  another one is chosen, in the same undo step, with a status-bar message. They
+  used to stay on top, so edited fields never took the new preset's values, and
+  an edit to a layer the new stock lacks made the session invalid. This replaces
+  the earlier rule that dropped only `optics`. Choosing a film stock also leaves
+  the paper view.
+
 ## Later (small items)
 
 - **More white-balance options** for the input: today `none` (daylight), `as_shot`

@@ -515,15 +515,70 @@ def test_halation_and_mtf_switches_follow_the_stock_preset(win):
         fe.editor.setChecked(True)
     assert overrides(win, "stock")["optics"] == {"halation": True, "mtf": True}
     field(win, "stock", ("box_iso",)).editor.spin.setValue(200)
-    # applying a preset sets the switches; other overrides stay
+    # applying a preset sets the switches and drops the edits made on the previous one
     win.use_preset("stock", "generic-bw-pan-400-halation")
-    assert "optics" not in overrides(win, "stock") and overrides(win, "stock")["box_iso"] == 200
+    assert overrides(win, "stock") == {}
     assert doc.sres.resolved.stock.optics.halation and doc.sres.resolved.stock.optics.mtf
     win.use_preset("stock", "generic-bw-pan-400")
     assert not doc.sres.resolved.stock.optics.halation
     doc.undo_stack.undo()
     doc.undo_stack.undo()
     assert overrides(win, "stock")["optics"] == {"halation": True, "mtf": True}
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_choosing_a_stock_repopulates_every_edited_field(win):
+    doc, sp = win.doc, win.stock_panel
+    red = ("layers", Ident("red"))
+    doc.use_preset(("film", "stock"), "generic-colour-neg-400")
+    ev(win, TAB_STOCK)
+    sp.select_layer("red")
+
+    def shown():
+        return [field(win, "stock", p).editor.spin.value() for p in ((*red, "dye", "max_density"), (*red, "thickness_um"), ("box_iso",))]
+
+    set_spin(field(win, "stock", (*red, "dye", "max_density")), 1.5)
+    set_spin(field(win, "stock", (*red, "thickness_um")), 9.0)
+    set_spin(field(win, "stock", ("box_iso",)), 200)
+    edits = copy.deepcopy(overrides(win, "stock"))
+    combo = sp.film_ref.combo
+    combo.setCurrentIndex(combo.findData("generic-colour-reversal-100"))
+    assert shown() == [3.3, 4.0, 100]
+    assert "dropped" in win.statusBar().currentMessage()
+    doc.undo_stack.undo()  # one step brings the stock and the edits back
+    assert overrides(win, "stock") == edits and shown() == [1.5, 9.0, 200]
+    # B&W has no red layer: the leftover edit used to make the session invalid
+    win.use_preset("stock", "generic-bw-pan-400")
+    assert doc.sres.resolved is not None
+    # choosing the stock already in use keeps the edits
+    set_spin(field(win, "stock", ("box_iso",)), 320)
+    win.use_preset("stock", "generic-bw-pan-400")
+    assert overrides(win, "stock") == {"box_iso": 320}
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_choosing_development_and_output_drops_their_edits_only(win):
+    doc = win.doc
+    doc.target("stock").set(("box_iso",), 200)
+    doc.target("development").set(("time_scale",), 2.0)
+    doc.target("output").set(("scan", "auto_balance"), True)
+    win.use_preset("development", "c41-push-1")
+    assert overrides(win, "development") == {} and overrides(win, "stock") and overrides(win, "output")
+    win.use_preset("output", "print-ra4-neutral")
+    assert overrides(win, "output") == {} and overrides(win, "stock") == {"box_iso": 200}
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_choosing_a_film_leaves_the_paper_view(win):
+    win.use_preset("output", "print-ra4-neutral")
+    win.show_paper_stock()
+    assert win.stock_panel.kind == "paper_stock"
+    win.use_preset("stock", "generic-colour-reversal-100")
+    assert win.stock_panel.kind == "stock"
+    assert field(win, "stock", ("box_iso",)).editor.spin.value() == 100
     win.renderer.timer.stop()
     win.renderer.wait()
 

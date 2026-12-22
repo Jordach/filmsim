@@ -551,6 +551,9 @@ class StockPanel(QWidget):
         self.kind = "stock" if self.film_rb.isChecked() else "paper_stock"
         self.refresh()
 
+    def show_film(self) -> None:
+        self.film_rb.setChecked(True)
+
     def show_paper(self) -> None:
         self.paper_rb.setChecked(True)
 

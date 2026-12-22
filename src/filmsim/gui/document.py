@@ -72,6 +72,7 @@ class Document(QObject):
     library_changed = Signal()  # presets added / removed / renamed
     session_switched = Signal()
     mode_changed = Signal(str)
+    message = Signal(str)  # for the status bar
 
     def __init__(self, library: Library, session_id: str):
         super().__init__()
@@ -133,17 +134,23 @@ class Document(QObject):
     def use_preset(self, path: IdPath, preset_id: str, text: str | None = None) -> None:
         """Reference another preset from the session.
 
-        A stock preset decides whether halation and MTF are on, so a session
-        override of those switches made on the previous stock is dropped.
-        Other overrides stay.
+        Choosing a different preset loads that preset: session overrides made on
+        the previous one are dropped in the same undo step.  Kept, they would
+        hide the new preset's values, or name layers it doesn't have.
         """
+        kind = path[-1]
+        dropped = False
 
         def fn(d: dict) -> None:
-            if path == ("film", "stock") and paths.get(d, path) != preset_id:
-                paths.delete(d, ("overrides", "stock", "optics"))
+            nonlocal dropped
+            if paths.get(d, path) != preset_id and (d.get("overrides") or {}).get(kind):
+                d["overrides"][kind] = {}
+                dropped = True
             paths.set_(d, path, preset_id)
 
         self.edit(self.session_entry, text or f"Use {preset_id}", fn)
+        if dropped:
+            self.message.emit(f"Loaded {preset_id}. Edits to the previous {kind} preset were dropped; Undo brings them back.")
 
     def target(self, kind: str) -> EditTarget | None:
         if kind == "session":
