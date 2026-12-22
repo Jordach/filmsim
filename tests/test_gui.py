@@ -20,6 +20,7 @@ from filmsim.gui.main_window import (
 )
 from filmsim.gui.widgets import preset_browser as pb_mod
 from filmsim.gui.widgets.form import FieldEditor
+from filmsim.gui.widgets.preset_browser import ask_id as _real_ask_id
 from filmsim.presets import paths
 from filmsim.presets.library import Library, load_file
 from filmsim.presets.paths import Ident
@@ -456,6 +457,8 @@ def test_film_format_preset_and_grain_scale(win, qtbot):
     fmt = win.doc.session_entry.data["film"]["format"]
     assert fmt == {"label": "120 6×7", "width_mm": 69.5, "height_mm": 56}
     assert fe.preset.currentText().startswith("120 6×7")
+    size = [fe.form.editors[k].editor.value() for k in ("width_mm", "height_mm")]
+    assert size == [69.5, 56] and fe.form.editors["label"].editor.text() == "120 6×7"
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
     assert "120 6×7 film (69.5×56 mm)" in win.preview.canvas.note
@@ -571,3 +574,53 @@ def test_clipping_overlay_marks_each_picture(qtbot):
     pane.split_btn.setChecked(True)
     assert [t for t, _ in c.clip_readout()] == ["white 6.2%", "black 6.2%", "sensor 12.5%"]
     pane.grab()
+
+
+def test_factory_presets_cannot_be_overwritten(win, ids, no_dialogs, monkeypatch, tmp_path):
+    import shutil
+
+    from PySide6.QtWidgets import QFileDialog, QInputDialog
+
+    from filmsim.presets.library import new_entry
+    from filmsim.presets.search_paths import SearchRoot
+
+    # a copy stands in for the factory folder, so a failure can't damage the real one
+    fac = tmp_path / "factory"
+    shutil.copytree(win.library.roots[0].path, fac)
+    lib = win.library
+    lib.roots[0] = SearchRoot(fac, True)
+    lib.reload()
+    files = {p: p.read_bytes() for p in fac.rglob("*.json")}
+    target = fac / "stocks" / "generic-bw-pan-400.json"
+    stock = lib.get("generic-bw-pan-400")
+
+    # library: neither the path nor the id
+    new = new_entry({**copy.deepcopy(stock.data), "id": "mine"})
+    for path in (target, fac / "stocks" / "mine.json"):
+        with pytest.raises(PermissionError):
+            lib.save(new, path)
+    clone = new_entry(copy.deepcopy(stock.data))
+    with pytest.raises(PermissionError):
+        lib.save(clone, lib.path_for(clone))
+    assert lib.save(new, lib.path_for(new)).is_relative_to(lib.user_root.path)
+
+    # export dialog pointed at a factory file
+    win.browser.refresh()
+    win.browser.select("stock", "generic-bw-pan-400")
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(target), "")))
+    win.browser.export()
+    assert any("read-only" in m for m in no_dialogs)
+
+    # a factory file opened by hand is still built-in
+    opened = load_file(fac / "sessions" / "session-example.json")
+    lib.entries.pop(opened.id)
+    lib.add(opened)
+    assert opened.builtin
+
+    # the id prompt turns a factory id down and asks again
+    answers = iter([("generic-bw-pan-400", True), ("my-stock", True)])
+    monkeypatch.setattr(QInputDialog, "getText", staticmethod(lambda *a, **k: next(answers)))
+    assert _real_ask_id(None, "New", "x", lib) == "my-stock"
+    assert {p: p.read_bytes() for p in fac.rglob("*.json")} == files
+    win.renderer.timer.stop()
+    win.renderer.wait()

@@ -66,6 +66,9 @@ schemas/     exported JSON Schema (checked in; a test fails if stale)
 tools/       make_builtin_presets.py regenerates presets/
 ```
 
+Built-in presets are read-only: the app never writes to their folder, and a
+built-in id can't be reused. Saving a changed built-in asks for a new id and
+stores it with your own presets (*Presets → Open my presets folder*).
 User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 `FILMSIM_USER_DIR` to override it.
 

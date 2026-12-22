@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...presets import jsonio
-from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry
+from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry, write_atomic
 from ...presets.templates import derived_preset, new_preset
 from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
 from ..document import Document
@@ -49,12 +49,10 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
             QMessageBox.warning(parent, title, "Use lowercase letters, digits and single hyphens, e.g. my-stock-400.")
             continue
         existing = lib.get(text)
-        if existing is not None and not existing.builtin:
-            QMessageBox.warning(parent, title, f"A user preset {text!r} already exists.")
+        if existing is not None:
+            what = "is a built-in preset, which can't be replaced" if existing.builtin else "already exists"
+            QMessageBox.warning(parent, title, f"{text!r} {what}. Choose another id.")
             continue
-        if existing is not None and existing.builtin:
-            if QMessageBox.question(parent, title, f"{text!r} is a built-in id. Shadow it with a user preset?") != QMessageBox.StandardButton.Yes:
-                continue
         return text
 
 
@@ -291,8 +289,15 @@ class PresetBrowser(QWidget):
         if e is None:
             return
         fn, _ = QFileDialog.getSaveFileName(self, "Export preset", f"{e.id}.json", "Preset (*.json)")
-        if fn:
-            Path(fn).write_text(jsonio.format_preset(e.data), encoding="utf-8", newline="\n")
+        if not fn:
+            return
+        if self.lib.factory_root(Path(fn)) is not None:
+            QMessageBox.warning(self, "Export preset", "The built-in preset folder is read-only. Choose another folder.")
+            return
+        try:
+            write_atomic(Path(fn), jsonio.format_preset(e.data))
+        except OSError as ex:
+            QMessageBox.critical(self, "Export preset", str(ex))
 
     def reveal(self) -> None:
         e = self.current_entry()

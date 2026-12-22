@@ -400,3 +400,18 @@ open questions for the user.
   offset alone clips, *after* what the film and scan do with it.
 - The sensor mask is now also right for rotated (portrait) files and odd sizes,
   where it used to be empty.
+
+### Factory presets are read-only (2026-12-22)
+
+- `Library.save` refuses any path inside the built-in preset folder, and any new
+  preset that reuses a built-in id. The export dialog has the same check, and
+  a file opened by hand from that folder counts as built-in. User presets
+  always go to the user preset folder.
+- This replaces the offer to "shadow" a built-in id. A shadowing file placed in
+  the user folder by hand still loads, with its warning.
+
+## Later (small items)
+
+- **More white-balance options** for the input: today `none` (daylight), `as_shot`
+  and `custom` RGB multipliers. To be specified (e.g. colour temperature and
+  tint, illuminant presets, a grey-point picker).

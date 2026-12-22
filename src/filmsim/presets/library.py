@@ -71,6 +71,11 @@ class Library:
                 return r
         return None
 
+    def factory_root(self, path: Path) -> SearchRoot | None:
+        """The built-in preset folder that ``path`` lies in, if any."""
+        p = Path(path).resolve()
+        return next((r for r in self.roots if r.builtin and p.is_relative_to(r.path.resolve())), None)
+
     @property
     def curve_roots(self) -> list[Path]:
         return [r.path for r in reversed(self.roots)]  # user curves shadow built-ins
@@ -109,6 +114,8 @@ class Library:
             self.broken.append(entry)
 
     def add(self, entry: PresetEntry) -> None:
+        if entry.root is None and entry.path is not None:
+            entry.root = self.factory_root(entry.path)  # opened by hand from the factory folder
         if entry.id in self.entries and self.entries[entry.id] is not entry:
             prev = self.entries[entry.id]
             if prev.builtin and not entry.builtin:
@@ -208,10 +215,16 @@ class Library:
         return root.path / TYPE_DIRS[entry.type or "stock"] / f"{entry.id}.json"
 
     def save(self, entry: PresetEntry, path: Path | None = None) -> Path:
+        """Write a preset.  Factory presets are never written, whatever the caller asks."""
         if entry.builtin and path is None:
             raise PermissionError(f"{entry.id!r} is a built-in preset (read-only)")
+        current = self.entries.get(entry.id)
+        if current is not None and current is not entry and current.builtin:
+            raise PermissionError(f"{entry.id!r} is the id of a built-in preset: choose another id")
         if path is None:
             path = entry.path if entry.path is not None else self.path_for(entry)
+        if self.factory_root(path) is not None:
+            raise PermissionError(f"{path} is in the built-in preset folder (read-only)")
         text = jsonio.format_preset(entry.data)
         write_atomic(path, text)
         entry.saved_text = text

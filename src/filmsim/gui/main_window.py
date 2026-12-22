@@ -6,8 +6,8 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
     QDockWidget,
@@ -146,6 +146,7 @@ class MainWindow(QMainWindow):
         p = m.addMenu("&Presets")
         p.addAction("Save overrides as new preset…", self.save_overrides_as_preset)
         p.addAction("Reload presets from disk", self.reload_presets)
+        p.addAction("Open my presets folder", self.open_user_presets)
 
         tb = QToolBar("Main")
         tb.setObjectName("main-toolbar")
@@ -286,6 +287,12 @@ class MainWindow(QMainWindow):
             self.doc.library_changed.emit()
         self.doc.set_session(e.id)
 
+    def open_user_presets(self) -> None:
+        root = self.library.user_root
+        if root is not None:
+            root.path.mkdir(parents=True, exist_ok=True)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(root.path)))
+
     def reload_presets(self) -> None:
         if self.doc.dirty_entries():
             QMessageBox.warning(self, "Reload", "Save or undo your changes first.")
@@ -315,6 +322,16 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Saved.", 3000)
         return True
 
+    def _write_new(self, new: PresetEntry) -> bool:
+        """Write a new preset into the user's own preset folder."""
+        try:
+            self.library.save(new, self.library.path_for(new))
+        except OSError as ex:
+            QMessageBox.critical(self, "Save", str(ex))
+            return False
+        new.root = self.library.user_root
+        return True
+
     def _save_entry(self, e: PresetEntry) -> bool:
         errs = self.entry_errors(e)
         if errs:
@@ -328,11 +345,11 @@ class MainWindow(QMainWindow):
                 return False
             data = copy.deepcopy(e.data)
             data["id"] = pid
-            if e.saved_text is not None:
-                e.data = jsonio.loads(e.saved_text)  # built-in stays as shipped
             new = new_entry(data)
-            self.library.save(new, self.library.path_for(new))
-            new.root = self.library.user_root
+            if not self._write_new(new):
+                return False
+            if e.saved_text is not None:
+                e.data = jsonio.loads(e.saved_text)  # the built-in stays as shipped
             self.library.add(new)
             if new.type == "session":
                 self.doc.set_session(new.id)
@@ -368,11 +385,9 @@ class MainWindow(QMainWindow):
         if [i for i in self.library.resolve(e.id).issues if i.is_error]:
             QMessageBox.warning(self, "Save session", "Fix the session's errors first.")
             return
-        self.library.save(new, self.library.path_for(new))
-        new.root = self.library.user_root
+        if not self._write_new(new):
+            return
         self.library.add(new)
-        if e.path is None and e.dirty is False or e.path is None:
-            pass
         self.doc.library_changed.emit()
         self.doc.set_session(pid)
 
@@ -400,8 +415,9 @@ class MainWindow(QMainWindow):
                 self.library.remove(pid)
                 QMessageBox.warning(self, "Save overrides", "The overrides have errors:\n" + "\n".join(i.format() for i in errs[:8]))
                 continue
-            self.library.save(new, self.library.path_for(new))
-            new.root = self.library.user_root
+            if not self._write_new(new):
+                self.library.remove(pid)
+                continue
             path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[kind]
 
             def fn(d, path=path, pid=pid, kind=kind):
