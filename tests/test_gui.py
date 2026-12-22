@@ -361,16 +361,20 @@ def test_precise_spinbox_keeps_small_values(qtbot):
 
 
 def test_population_table_shows_tiny_quantum_efficiency(win):
-    """The calibrated B&W stock has QE 5.52e-05; the table must not round it to 0."""
+    """A QE like 5.52e-05 must not be rounded to 0 by the table."""
     from filmsim.gui.widgets.form import PreciseSpinBox
-    from filmsim.gui.widgets.population_table import PopulationTable
+    from filmsim.gui.widgets.population_table import COLUMNS, PopulationTable
 
     win.doc.set_session("session-bw-example")
     win.stock_panel.select_layer("emulsion")
-    tables = win.stock_panel.findChildren(PopulationTable)
-    assert tables
-    vals = [sp.value() for t in tables for sp in t.findChildren(PreciseSpinBox)]
-    assert any(0 < v < 1e-4 for v in vals)
+    (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
+    spin: PreciseSpinBox = tbl.table.cellWidget(2, 1 + COLUMNS.index("quantum_efficiency"))
+    assert spin.value() == pytest.approx(0.000423)
+    spin.setValue(5.52e-05)
+    pops = win.doc.sres.parts["stock"].data["layers"][0]["grain"]["populations"]
+    assert pops[2]["quantum_efficiency"] == pytest.approx(5.52e-05)
+    (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
+    assert tbl.table.cellWidget(2, 1 + COLUMNS.index("quantum_efficiency")).value() == pytest.approx(5.52e-05)
 
 
 def test_band_table_clamps_peak_and_fwhm(win, qtbot):

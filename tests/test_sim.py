@@ -570,3 +570,14 @@ def test_tabular_layer_without_aspect_ratio_warns(lib):
     data["layers"][0]["grain"]["populations"][0]["aspect_ratio"] = None
     (i,) = issues(data)
     assert not i.is_error  # falls back to 8
+
+
+def test_builtin_bw_stock_curve_is_straight(lib):
+    """No sag above mid-grey: local gradient within ±0.1 of 0.65 from −1.5 to +6 stops."""
+    st, dv = _bw(lib)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    ref = pipeline.reference_curve(fm)
+    g = np.gradient(ref.density, ref.log_h)
+    stops = np.arange(-1.5, 6.01, 0.25)
+    local = np.interp(ref.log_h_mid + stops * math.log10(2), ref.log_h, g)
+    assert np.all(np.abs(local - 0.65) < 0.1), local.round(2)

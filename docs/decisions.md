@@ -310,3 +310,27 @@ open questions for the user.
   still placeholder-rendered in Phase 2, so only their estimated curves
   change.
 - Monte Carlo cost rises with the grain count: 107 /µm² against 60 before.
+
+### B&W stock re-tuned for a straight curve (added after review)
+
+- **Problem found:** tones above about 0.5 looked grainier than 0.25–0.5.
+  Three causes stack there:
+  1. The scanner's inversion is exponential in density, so equal density
+     noise becomes larger output noise in bright tones (normal for scanned
+     negatives; the display shoulder compresses it again near white).
+  2. Density noise grows with density (more developed grains).
+  3. A tuning flaw: the fast population made 93–98% of the density up to +2
+     stops and saturated before the medium one took over, so the local
+     gradient sagged from 0.84 to 0.52 at +2 stops. The scanner inverts with
+     the average gradient, so those tones were squeezed but their grain was
+     not: grain relative to scene detail roughly doubled there.
+- **Fix:** the grain counts and efficiencies were re-fitted (Nelder–Mead on
+  the developed reference curve) for a local gradient of 0.65 from −2 to +6
+  stops at ISO 400: fast 21.6 /µm² QE 0.0178, medium 65.5 /µm² QE 0.00752,
+  slow 59.6 /µm² QE 0.000423 (sizes and aspect ratios unchanged).
+- **Result:** local gradient 0.63–0.69 from −1.5 to +6 stops (a test
+  checks it stays within ±0.1 of 0.65), ISO 405, average gradient 0.59 from
+  the speed point (it includes the toe), D-max 2.71, granularity 17.1
+  analytic / 17.5 Monte Carlo, clumps 47% of the variance. Grain relative to
+  scene detail now rises 0.07 → 0.13 from shadows to highlights, where it
+  went 0.08 → 0.19. Causes 1 and 2 remain, as on real film.
