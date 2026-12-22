@@ -616,6 +616,24 @@
           "title": "Max Density",
           "unit": "D"
         },
+        "grain_transmittance": {
+          "anyOf": [
+            {
+              "maximum": 0.95,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas).",
+          "soft_max": 0.9,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Grain Transmittance"
+        },
         "cloud_radius_um": {
           "anyOf": [
             {

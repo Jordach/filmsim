@@ -223,21 +223,28 @@ def boolean_f(u: np.ndarray) -> np.ndarray:
     return out
 
 
-def pixel_variance(lam: np.ndarray, lam2: np.ndarray, area_px: float, kappa: np.ndarray | float = 1.0) -> np.ndarray:
+def pixel_variance(
+    lam: np.ndarray, lam2: np.ndarray, area_px: float, kappa: np.ndarray | float = 1.0, opacity: float = 1.0,
+) -> np.ndarray:
     """Var of the pixel-averaged transmittance for coverage Λ and Λ2 = c²Σ n E[a²P].
 
-    ``kappa`` corrects the single-effective-radius approximation (see
-    ``covariance_integral``).
+    Grains let through τ = 1 − ``opacity``.  The number of grains covering a
+    point is Poisson(Λ), so T = τ^N, E[T] = exp(−oΛ), and the covariance at
+    distance r is E[T]²·(exp(o²·E(r)) − 1), with E(r) the expected number of
+    grains covering both points.  ``kappa`` corrects the single-effective-
+    radius approximation (see ``covariance_integral``).
     """
     lam = np.asarray(lam, np.float64)
-    et = np.exp(-lam)
+    o = float(opacity)
+    et = np.exp(-o * lam)
     a_eff = np.where(lam > 1e-12, lam2 / np.maximum(lam, 1e-12), 0.0)
-    v = et * et * a_eff * boolean_f(lam) * kappa / max(area_px, 1e-12)
-    return np.minimum(v, et * (1.0 - et))
+    v = et * et * a_eff * boolean_f(o * o * lam) * kappa / max(area_px, 1e-12)
+    return np.minimum(v, et * et * np.expm1(o * o * lam))  # point variance
 
 
 def covariance_integral(
     pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False, moments: bool = False,
+    opacity: float = 1.0,
 ):
     """Exact ∫(exp(E(τ)) − 1) dτ over the size nodes, and (Λ, Λ2).
 
@@ -266,7 +273,7 @@ def covariance_integral(
     wts, rad = wts[keep], rad[keep]
     tau = np.linspace(0.0, 2.0 * float(rad.max()), 801)
     e = (wts[None, :] * _disc_overlap(tau[:, None] / rad[None, :])).sum(axis=1)
-    integrand = np.expm1(e) * 2.0 * math.pi * tau
+    integrand = np.expm1(opacity * opacity * e) * 2.0 * math.pi * tau
     total = float(np.trapezoid(integrand, tau))
     if not moments:
         return total, lam, lam2

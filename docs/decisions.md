@@ -253,3 +253,30 @@ open questions for the user.
   needs Q1 (semi-transparent silver, or finer grains at the same speed: scaling
   diameter by s, density by 1/s² and QE by 1/s² keeps the curve exactly and
   scales grain-level granularity by s).
+
+### Semi-transparent grains, and what sets granularity (added after review)
+
+- `dye.grain_transmittance` (τ, default 0 = opaque). T = τ^N with N the
+  number of developed grains covering a point, so E[T] = exp(−(1−τ)Λ) and
+  C(r) = E[T]²(exp((1−τ)²E(r)) − 1). Clumping takes (1−τ)Λ. Monte Carlo
+  counts the grains covering each sub-sample. Analytic and Monte Carlo agree:
+  granularity 47.9 vs 47.9 at τ = 0.6, mean density within ~1%.
+- **Correction to the earlier Q1 estimate.** At a fixed max density, fainter
+  grains must spread their silver over 1/(1−τ) times the area, so each
+  developed grain still adds the same density. Granularity in thin areas is
+  essentially Poisson count noise of developed grains times that per-grain
+  density, so τ only removes the extra noise from opaque grains hiding each
+  other. On the B&W stock: τ 0 / 0.5 / 0.75 / 0.9 gives granularity
+  47.3 / 43.2 / 41.5 / 40.0. τ is physically right and needed for dye clouds
+  (Phase 3), but it is a weak lever for granularity. The preset stays at
+  τ = 0 until a value is chosen.
+- **What does set granularity** at a given density, max density and speed:
+  σ_D² ∝ D · (Σ nPw²)/(Σ nPw), where w is the density one developed grain
+  adds. The variance is dominated by the populations with the largest w,
+  here the fast 1.14 µm grains. Lowering it while keeping speed means
+  decoupling the light-catching area (speed) from w (silver per grain).
+  Ways to do that: finer grains with higher QE (option B), a sensitivity
+  spread independent of size, or tabular grains (large catching area, thin,
+  so little silver: the T-grain principle, with `grain.shape` and
+  `aspect_ratio` already in the schema). Clump noise is separate (about 25 of
+  the 47 here) and is set by the clumping parameters.

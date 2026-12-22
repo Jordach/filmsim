@@ -88,6 +88,7 @@ class LayerModel:
     kappa_m2: np.ndarray = field(default_factory=lambda: np.zeros(1))
     notes: list[str] = field(default_factory=list)
     clump: ClumpModel | None = None
+    opacity: float = 1.0  # 1 − grain transmittance
 
     def build_luts(self) -> None:
         self.luts = [MomentLUT.build(p, self.reversal) for p in self.pops]
@@ -100,10 +101,11 @@ class LayerModel:
         lams, ks, m1s, m2s = [], [], [], []
         for lh in np.linspace(-6.0, 3.0, 46):
             phis = [float(v[0]) for v in neutral_phi(self, np.array([10.0**lh]))]
-            exact, lam, lam2, m1, m2 = covariance_integral(self.pops, phis, self.covering, self.reversal, moments=True)
+            exact, lam, lam2, m1, m2 = covariance_integral(
+                self.pops, phis, self.covering, self.reversal, moments=True, opacity=self.opacity)
             if lam <= 1e-6:
                 continue
-            approx = lam2 / lam * float(boolean_f(np.array([lam]))[0])
+            approx = lam2 / lam * float(boolean_f(np.array([self.opacity**2 * lam]))[0])
             lams.append(lam)
             ks.append(exact / approx if approx > 0 else 1.0)
             m1s.append(m1)
@@ -127,13 +129,15 @@ class LayerModel:
         return np.interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
 
     def local_g(self, x: np.ndarray) -> np.ndarray:
-        """Grain variance density without a_eff/A: e^{−2x}·F(x)·κ(x) at local coverage x."""
+        """Grain variance density without a_eff/A: e^{−2ox}·F(o²x)·κ(x) at local coverage x."""
         x = np.asarray(x, np.float64)
-        return np.exp(-2.0 * x) * boolean_f(x) * self._kappa(x)
+        o = self.opacity
+        return np.exp(-2.0 * o * x) * boolean_f(o * o * x) * self._kappa(x)
 
     def lam_eff(self, lam: np.ndarray) -> np.ndarray:
-        """Large-area coverage −ln E[T] (clumping lowers it for the same grains)."""
-        return self.clump.lam_eff(lam) if self.clump is not None else np.asarray(lam, np.float64)
+        """−ln E[T] over a large area: opacity × coverage, lowered by clumping."""
+        ol = self.opacity * np.asarray(lam, np.float64)
+        return self.clump.lam_eff(ol) if self.clump is not None else ol
 
     def mean_t(self, lam: np.ndarray) -> np.ndarray:
         return np.exp(-self.lam_eff(lam))
@@ -147,7 +151,7 @@ class LayerModel:
         """
         side = math.sqrt(max(area_px, 1e-12))
         if self.clump is None:
-            return pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side))
+            return pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side), self.opacity)
         grain, clump = self.variance_parts(lam, lam2, area_px)
         et = self.mean_t(np.asarray(lam, np.float64))
         return np.minimum(grain + clump, et * (1.0 - et))
@@ -157,11 +161,12 @@ class LayerModel:
         side = math.sqrt(max(area_px, 1e-12))
         lam64 = np.asarray(lam, np.float64)
         if self.clump is None:
-            return pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side)), np.zeros_like(lam64)
+            return (pixel_variance(lam, lam2, area_px, self._kappa(lam) * self.aperture(lam, side), self.opacity),
+                    np.zeros_like(lam64))
         a_eff = np.where(lam64 > 1e-12, np.asarray(lam2, np.float64) / np.maximum(lam64, 1e-12), 0.0)
         grain = a_eff / max(area_px, 1e-12) * self.clump.mixture(lam64, self.local_g) * self.aperture(lam64, side)
         et = self.mean_t(lam64)
-        clump = et * et * self.clump.aperture_g(side)(self.clump.beta(lam64))
+        clump = et * et * self.clump.aperture_g(side)(self.clump.beta(self.opacity * lam64))
         return grain, clump
 
     def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
@@ -181,9 +186,15 @@ class LayerModel:
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
 
 
-def covering_factor(max_density: float, pops: list[PopulationModel], clump: ClumpModel | None = None) -> tuple[float, str]:
-    """c0 such that every grain developed (P = 1) gives ``max_density``."""
-    cap = sum(p.per_um2 * p.mean_area for p in pops)
+def covering_factor(
+    max_density: float, pops: list[PopulationModel], clump: ClumpModel | None = None, opacity: float = 1.0,
+) -> tuple[float, str]:
+    """c0 such that every grain developed (P = 1) gives ``max_density``.
+
+    Solved in opacity × coverage (what sets density), then divided by the
+    opacity: semi-transparent silver must cover more area.
+    """
+    cap = sum(p.per_um2 * p.mean_area for p in pops) * max(opacity, 1e-6)
     if cap <= 0:
         return 0.0, "layer has no grains"
     target = max_density * LN10
@@ -208,6 +219,10 @@ def developed_radius(pops: list[PopulationModel], covering: float) -> float:
     return num / den if den > 0 else 0.0
 
 
+def layer_opacity(lay: EmulsionLayer) -> float:
+    return 1.0 - float(lay.dye.grain_transmittance)
+
+
 def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: float | None = None) -> ClumpModel | None:
     """Clump model; the grain radius it needs depends on c0, which depends on it: two passes."""
     cl = lay.grain.clumping
@@ -215,7 +230,7 @@ def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: fl
     model = ClumpModel.from_schema(cl, total)
     if model is None:
         return None
-    c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model)
+    c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model, layer_opacity(lay))
     return ClumpModel.from_schema(cl, total, developed_radius(pops, c0))
 
 
@@ -283,7 +298,7 @@ def build_layers(
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
         std_pops = population_models(lay, above, grid, roots, std, pops_src)
         clump = clump_model(lay, std_pops)
-        c0, note = covering_factor(lay.dye.max_density, std_pops, clump)
+        c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay))
         c0 *= math.exp((self_inhibition or {}).get(lay.id, 0.0))
         pops = population_models(lay, above, grid, roots, ld, pops_src)
         m = LayerModel(
@@ -297,6 +312,7 @@ def build_layers(
             pops=pops,
             notes=[note] if note else [],
             clump=clump,
+            opacity=layer_opacity(lay),
         )
         m.build_luts()
         out.append(m)

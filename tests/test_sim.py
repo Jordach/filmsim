@@ -471,3 +471,42 @@ def test_denoise_is_off_by_default():
     from filmsim.schema.models import Noise
 
     assert Noise().denoise_strength == 0.0
+
+
+# ---------------------------------------------------------------- semi-transparent grains
+
+
+def _tau_bw(lib, tau):
+    st, dv = _bw(lib)
+    lay = st.layers[0]
+    lay = lay.model_copy(update={"dye": lay.dye.model_copy(update={"grain_transmittance": tau})})
+    return st.model_copy(update={"layers": [lay, *st.layers[1:]]}), dv
+
+
+def test_semi_transparent_grains_keep_the_curve_and_spread_silver(lib):
+    st0, dv = _tau_bw(lib, 0.0)
+    st1, _ = _tau_bw(lib, 0.6)
+    fm0 = pipeline.prepare(st0, dv, lib.curve_roots)
+    fm1 = pipeline.prepare(st1, dv, lib.curve_roots)
+    assert fm1.layers[0].covering == pytest.approx(fm0.layers[0].covering / 0.4, rel=0.02)
+    d0, _ = pipeline.mean_density(fm0, np.array([-4.0, -2.0, 0.5]))
+    d1, _ = pipeline.mean_density(fm1, np.array([-4.0, -2.0, 0.5]))
+    assert np.allclose(d0[:2], d1[:2], atol=0.02)  # same thin-area densities
+    c0 = calibrate(st0, dv, lib.curve_roots)
+    c1 = calibrate(st1, dv, lib.curve_roots)
+    assert c1.d_max == pytest.approx(c0.d_max, abs=0.02)
+    assert c1.rms_granularity < c0.rms_granularity  # less overlap noise
+
+
+def test_semi_transparent_grains_match_monte_carlo(lib):
+    st, dv = _tau_bw(lib, 0.6)
+    fm = pipeline.prepare(st, dv, lib.curve_roots)
+    for log_h in (-2.4, -1.2):
+        d_an, _ = pipeline.mean_density(fm, np.array([log_h]))
+        n, px = 160, 6.0
+        phis = [[np.full((n, n), 10**log_h * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+        t, _ = pipeline.transmittance(fm, phis, px, (0, 0), 7, "monte_carlo")
+        assert -math.log10(float(t.mean())) == pytest.approx(float(d_an[0]), abs=0.015)
+    cal = calibrate(st, dv, lib.curve_roots)
+    sigma_mc, _ = mc_granularity(fm, cal.log_h_granularity, seed=3, n_ap=32)
+    assert sigma_mc == pytest.approx(cal.rms_granularity, rel=0.08)

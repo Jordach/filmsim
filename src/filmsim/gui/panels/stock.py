@@ -307,7 +307,7 @@ class DyeEditor(QWidget):
         dp = (*lp, "dye")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(ModelForm(doc, kind, Dye, dp, include=("forms", "max_density", "cloud_radius_um")))
+        lay.addWidget(ModelForm(doc, kind, Dye, dp, include=("forms", "max_density", "grain_transmittance", "cloud_radius_um")))
         lay.addWidget(SpectralCurveEditor(doc, kind, (*dp, "spectral_density"), "Dye spectral density", no_preview=True, y_label="D"))
         self.mask_cb = QCheckBox("Masking coupler (orange mask; visible in the uninverted negative)")
         self.mask_cb.toggled.connect(self._toggle)

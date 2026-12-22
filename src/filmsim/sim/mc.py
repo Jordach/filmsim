@@ -95,15 +95,15 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, rev
             continue
         for jx in range(jx0, jx1 + 1):
             dx = fx0 + (jx + 0.5) * sub - gx
-            if dx * dx + dy2 <= r2:
-                buf[jy, jx] = 1
+            if dx * dx + dy2 <= r2 and buf[jy, jx] < 255:
+                buf[jy, jx] += 1
 
 
 @njit(cache=True, parallel=True)
 def _render_tiles(
     phi, cover, n, mu, sg, dcap, qe, kdev, fog, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
-    clumped, lp, crad, ccell, mu_off,
+    clumped, lp, crad, ccell, mu_off, tpow,
     tile_lo, tile_hi, out,
 ):
     P = phi.shape[0]
@@ -177,12 +177,12 @@ def _render_tiles(
         inv = 1.0 / (ss * ss)
         for yy in range(th):
             for xx in range(tw):
-                s = 0
+                s = 0.0
                 for a2 in range(ss):
                     row = yy * ss + a2
                     for b2 in range(ss):
-                        s += buf[row, xx * ss + b2]
-                out[py0 + yy, px0 + xx] = 1.0 - s * inv
+                        s += tpow[buf[row, xx * ss + b2]]  # τ^(grains covering)
+                out[py0 + yy, px0 + xx] = s * inv
 
 
 def plan(px_um: float, min_radius_um: float, w: int, h: int, quality: float = 1.0) -> tuple[int, int, float]:
@@ -227,6 +227,8 @@ def render_layer(
     else:
         mu_off = np.zeros_like(n)
         clumped, lp, crad, ccell = False, 0.0, 0.0, 1.0
+    tau = 1.0 - float(layer_model.opacity)
+    tpow = np.power(tau, np.arange(256, dtype=np.float64)) if tau > 0 else np.r_[1.0, np.zeros(255)]
     sg = np.array([p.log_sigma for p in pops], np.float64)
     mu = np.array([lognormal_mu(p.mean_d, p.log_sigma) for p in pops], np.float64)
     dcap = np.exp(mu + SIZE_TAIL_SIGMAS * sg)
@@ -250,7 +252,7 @@ def render_layer(
             phi, cover, n, mu, sg, dcap, qe, kdev, fog, bool(layer_model.reversal),
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
-            clumped, float(lp), float(crad), float(ccell), mu_off,
+            clumped, float(lp), float(crad), float(ccell), mu_off, tpow,
             lo, min(ntiles, lo + step), out,
         )
     return out, {"subsamples": ss, "sub_um": sub, "tile_px": tile, "cell_um": cell, "under_resolved": under}
@@ -261,7 +263,7 @@ def render_layer(
 
 @njit(cache=True, parallel=True)
 def _clump_tiles(lam, f, m, lp, crad, ccell, seed, layer, px_um, ox_um, oy_um, ss, tile_px,
-                 gx_step, gtab, tile_lo, tile_hi, out_t, out_g):
+                 gx_step, gtab, opac, tile_lo, tile_hi, out_t, out_g):
     """Per pixel: mean of exp(−s_k Λ) and of g(s_k Λ) over sub-samples, k = clumps covering."""
     H, W = lam.shape
     ntx = (W + tile_px - 1) // tile_px
@@ -320,7 +322,7 @@ def _clump_tiles(lam, f, m, lp, crad, ccell, seed, layer, px_um, ox_um, oy_um, s
                     row = yy * ss + a2
                     for b2 in range(ss):
                         x = ((1.0 - f) + f * cnt[row, xx * ss + b2] / m) * L
-                        st += math.exp(-x)
+                        st += math.exp(-opac * x)
                         u = x / gx_step
                         i0 = int(u)
                         if i0 >= ng - 1:
@@ -352,5 +354,5 @@ def render_clumps(layer_model, lam: np.ndarray, px_um: float, origin_um: tuple[f
     _clump_tiles(np.ascontiguousarray(lam, dtype=np.float64), cl.f, cl.m, cl.lp, cl.radius_eff,
                  clump_cell(cl.radius), int(seed), int(layer_index), float(px_um),
                  float(origin_um[0]), float(origin_um[1]), int(ss), int(tile),
-                 float(xs[1] - xs[0]), gtab, 0, ntiles, out_t, out_g)
+                 float(xs[1] - xs[0]), gtab, float(layer_model.opacity), 0, ntiles, out_t, out_g)
     return out_t, out_g
