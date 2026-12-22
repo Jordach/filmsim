@@ -11,7 +11,6 @@
             "dyed_base",
             "remjet"
           ],
-          "preview": false,
           "title": "Type",
           "type": "string"
         },
@@ -20,7 +19,6 @@
           "description": "Fraction of back-reflected light absorbed.",
           "maximum": 1,
           "minimum": 0,
-          "preview": false,
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -166,10 +164,9 @@
         },
         "back_reflectance": {
           "default": 0.04,
-          "description": "Reflectance at the back of the base.",
+          "description": "Reflectance at the back of the base, for light below the critical angle. Steeper light is reflected totally.",
           "maximum": 1,
           "minimum": 0,
-          "preview": false,
           "soft_max": 0.2,
           "soft_min": 0,
           "step": 0.005,
@@ -419,16 +416,14 @@
         "label": {
           "default": "",
           "description": "Display label.",
-          "preview": false,
           "title": "Label",
           "type": "string"
         },
         "thickness_um": {
           "default": 5.0,
-          "description": "Layer thickness.",
+          "description": "Layer thickness. With the derived MTF on, deeper and thicker layers are softer.",
           "maximum": 100,
           "minimum": 0,
-          "preview": false,
           "soft_max": 25,
           "soft_min": 0,
           "step": 0.1,
@@ -479,7 +474,6 @@
               "$ref": "#/$defs/SampledMTF"
             }
           ],
-          "preview": false,
           "title": "Mtf"
         }
       },
@@ -501,10 +495,9 @@
         },
         "strength": {
           "default": 0.05,
-          "description": "Halation strength.",
+          "description": "Reflected light as a fraction of the direct exposure.",
           "maximum": 1,
           "minimum": 0,
-          "preview": false,
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.005,
@@ -513,10 +506,9 @@
         },
         "spread_um": {
           "default": 200,
-          "description": "Halation kernel radius.",
+          "description": "Halation spread (Gaussian sigma).",
           "maximum": 5000,
           "minimum": 0,
-          "preview": false,
           "soft_max": 1000,
           "soft_min": 0,
           "step": 5,
@@ -561,16 +553,14 @@
         "material": {
           "default": "triacetate",
           "description": "Base material.",
-          "preview": false,
           "title": "Material",
           "type": "string"
         },
         "thickness_um": {
           "default": 125,
-          "description": "Base thickness.",
+          "description": "Base thickness. Sets the radius of derived halation.",
           "maximum": 1000,
           "minimum": 0,
-          "preview": false,
           "soft_max": 300,
           "soft_min": 0,
           "step": 1,
@@ -633,16 +623,14 @@
         "label": {
           "default": "",
           "description": "Display label.",
-          "preview": false,
           "title": "Label",
           "type": "string"
         },
         "thickness_um": {
           "default": 1.0,
-          "description": "Layer thickness.",
+          "description": "Layer thickness. Adds depth to the layers below (derived MTF).",
           "maximum": 100,
           "minimum": 0,
-          "preview": false,
           "soft_max": 10,
           "soft_min": 0,
           "step": 0.1,
@@ -682,8 +670,7 @@
         },
         "removed_in_processing": {
           "default": true,
-          "description": "Filter dye is bleached/washed out in processing.",
-          "preview": false,
+          "description": "Filter dye is bleached/washed out in processing. If it stays, its density adds to the film base, which automatic mask removal cancels in the scan.",
           "title": "Removed In Processing",
           "type": "boolean"
         }
@@ -779,16 +766,14 @@
         "label": {
           "default": "",
           "description": "Display label.",
-          "preview": false,
           "title": "Label",
           "type": "string"
         },
         "thickness_um": {
           "default": 1.0,
-          "description": "Spacer thickness (depth blur only).",
+          "description": "Spacer thickness. Adds depth to the layers below (derived MTF).",
           "maximum": 100,
           "minimum": 0,
-          "preview": false,
           "soft_max": 10,
           "soft_min": 0,
           "step": 0.1,
@@ -835,7 +820,6 @@
               "$ref": "#/$defs/NeutralCurve"
             }
           ],
-          "preview": false,
           "title": "Spectral Density"
         },
         "density": {
@@ -877,6 +861,26 @@
       "title": "NeutralCurve",
       "type": "object"
     },
+    "Optics": {
+      "additionalProperties": false,
+      "description": "Switches for light spread inside the film.  They are part of the stock,\nso applying a stock preset sets them.",
+      "properties": {
+        "halation": {
+          "default": false,
+          "description": "Halation: light reflected from the back of the base glows around bright areas.",
+          "title": "Halation",
+          "type": "boolean"
+        },
+        "mtf": {
+          "default": false,
+          "description": "Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.",
+          "title": "Mtf",
+          "type": "boolean"
+        }
+      },
+      "title": "Optics",
+      "type": "object"
+    },
     "Population": {
       "additionalProperties": false,
       "properties": {
@@ -902,7 +906,6 @@
           "description": "Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
           "maximum": 1.5,
           "minimum": 0,
-          "preview": false,
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -925,7 +928,6 @@
           "description": "Fraction of incident photons that produce a latent-image hit.",
           "maximum": 1,
           "minimum": 0,
-          "preview": false,
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.001,
@@ -971,8 +973,7 @@
             }
           ],
           "default": null,
-          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper.",
-          "preview": false
+          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper."
         }
       },
       "required": [
@@ -1139,7 +1140,6 @@
     "schema_version": {
       "default": 1,
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -1151,20 +1151,17 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
     "name": {
       "default": "",
-      "preview": false,
       "title": "Name",
       "type": "string"
     },
     "notes": {
       "default": "",
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes",
       "type": "string"
     },
@@ -1178,7 +1175,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "kind": {
@@ -1188,7 +1184,6 @@
         "film",
         "paper"
       ],
-      "preview": false,
       "title": "Kind",
       "type": "string"
     },
@@ -1219,6 +1214,9 @@
     },
     "base": {
       "$ref": "#/$defs/FilmBase"
+    },
+    "optics": {
+      "$ref": "#/$defs/Optics"
     },
     "layers": {
       "default": [],

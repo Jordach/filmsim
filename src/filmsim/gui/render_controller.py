@@ -37,13 +37,13 @@ class RenderJob(QRunnable):
         try:
             img = self.cache.get(self.image_key)
             if img is None:
-                path, wb, custom, half = self.image_key
+                path, wb, custom, highlights, half = self.image_key
                 if path is None:
                     img = synthetic_test_image()
                     msg = "No image: showing the built-in test chart."
                 else:
                     try:
-                        img = load_image(path, wb, custom, half_size=half)
+                        img = load_image(path, wb, custom, half_size=half, highlights=highlights)
                         fh, fw = img.full_hw
                         msg = f"{Path(path).name}: {fw}×{fh}, decoded at {'half' if half else 'full'} size"
                     except ImageLoadError as e:
@@ -82,13 +82,13 @@ class ExportJob(QRunnable):
 
     def run(self) -> None:
         try:
-            path, wb, custom, _half = self.image_key
-            img = load_image(path, wb, custom, half_size=False) if path else synthetic_test_image()
+            path, wb, custom, highlights, _half = self.image_key
+            img = load_image(path, wb, custom, half_size=False, highlights=highlights, with_reference=False) if path else synthetic_test_image()
             self.token.check()
             renderer, why = select_renderer(self.rs, self.roots)
             out = renderer.render(self.rs, img, None, 1.0, self.token)
             self.token.check()
-            p = save_image(self.out_path, out.data)
+            p = save_image(self.out_path, out.data, colourspace=self.rs.output.colourspace)
             h, w = out.data.shape[:2]
             note = f" Placeholder render ({why}): not a simulation." if why else ""
             self.signals.done.emit(str(p), f"Exported {p.name} ({w}×{h}).{note}")
@@ -139,7 +139,8 @@ class RenderController(QObject):
                 p = (sp.parent / p) if sp is not None else p
             path = str(p)
         half = not needs_full_size(rs.session.render.preview_scale)
-        return (path, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None, half)
+        return (path, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None,
+                inp.highlights.reconstruction, half)
 
     def _start(self) -> None:
         if self.token is not None:

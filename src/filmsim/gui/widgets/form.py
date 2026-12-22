@@ -4,7 +4,7 @@ Each :class:`FieldEditor` edits one scalar field at an id-path of an edit
 target.  Its editor comes from the schema metadata (type, hard and soft
 limits, step, unit, description).  It shows inherited values dimmed, local
 values in normal weight with a reset-to-parent button, provenance on hover,
-and a "no preview" marker for fields the placeholder renderer ignores.
+and a "no preview" marker for fields that no renderer uses yet.
 """
 
 from __future__ import annotations

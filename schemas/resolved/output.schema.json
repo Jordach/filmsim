@@ -294,7 +294,7 @@
         },
         "output_colourspace": {
           "default": "sRGB",
-          "description": "Output colour space.",
+          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
           "enum": [
             "sRGB",
             "Display P3",
@@ -302,7 +302,6 @@
             "Rec.2020",
             "ProPhoto RGB"
           ],
-          "preview": false,
           "title": "Output Colourspace",
           "type": "string"
         }
@@ -380,7 +379,6 @@
     "schema_version": {
       "default": 1,
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -392,20 +390,17 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
     "name": {
       "default": "",
-      "preview": false,
       "title": "Name",
       "type": "string"
     },
     "notes": {
       "default": "",
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes",
       "type": "string"
     },
@@ -419,7 +414,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "mode": {

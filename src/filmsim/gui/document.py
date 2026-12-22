@@ -130,6 +130,21 @@ class Document(QObject):
             merge_key=("session", path) if merge else None,
         )
 
+    def use_preset(self, path: IdPath, preset_id: str, text: str | None = None) -> None:
+        """Reference another preset from the session.
+
+        A stock preset decides whether halation and MTF are on, so a session
+        override of those switches made on the previous stock is dropped.
+        Other overrides stay.
+        """
+
+        def fn(d: dict) -> None:
+            if path == ("film", "stock") and paths.get(d, path) != preset_id:
+                paths.delete(d, ("overrides", "stock", "optics"))
+            paths.set_(d, path, preset_id)
+
+        self.edit(self.session_entry, text or f"Use {preset_id}", fn)
+
     def target(self, kind: str) -> EditTarget | None:
         if kind == "session":
             return EditTarget(self, "session", "preset", self.session_id)

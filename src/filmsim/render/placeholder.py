@@ -3,7 +3,7 @@
 Not a simulation.  Its only job is to prove that every control is wired up,
 so each step is deliberately crude:
 
-1. scale the linear image; denoise = blend with a blur;
+1. the shared input stage: lens correction, scaling, denoise, contrast, gamma;
 2. exposure offset (and push/pull as a brightness/contrast nudge);
 3. each emulsion layer maps to a display channel by dye (yellow → B,
    magenta → G, cyan → R, silver → all).  The layer's *effective* spectral
@@ -23,10 +23,10 @@ from __future__ import annotations
 import numpy as np
 
 from .. import spectral
-from ..io.raw import linear_to_srgb
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
-from .imageops import gaussian_blur, resize
+from .imageops import gaussian_blur
+from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 
 NEGATIVE_PROCESSES = {"colour_negative", "bw_negative", "colour_paper", "bw_paper"}
@@ -60,23 +60,10 @@ class PlaceholderRenderer:
     ) -> DisplayImage:
         s = session.session
         stock, dev, out = session.stock, session.development, session.output
-        lin = image.data
-        clip = image.clipped
-        if roi is not None:
-            lin = lin[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
-            clip = clip[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
-        lin = resize(lin, image.resize_factor(scale))
-        clip = resize(clip, image.resize_factor(scale))
-        cancel.check()
-
+        # 1. the input stage (shared with the simulation, and real)
+        film_in = film_input(s.input, image, roi, scale, cancel)
+        lin, clip, before = film_in.lin, film_in.clipped, film_in.before
         ev = 2.0 ** s.input.exposure_offset_ev
-        before = linear_to_srgb(lin * ev)
-
-        # 1. denoise (placeholder: blend with a blur)
-        k = s.input.noise.denoise_strength
-        if k > 0:
-            lin = lin * (1 - k) + gaussian_blur(lin, 1.5) * k
-        cancel.check()
 
         # 2. exposure; push/pull nudges brightness, contrast below
         lin = lin * ev * 2.0 ** (0.5 * dev.push_pull_stops)
@@ -160,7 +147,7 @@ class PlaceholderRenderer:
 
         # 5. inversion / negative view
         negative = (stock.process_type in NEGATIVE_PROCESSES) != dev.reversal
-        notes = []
+        notes = list(film_in.notes)
         if scan is not None:
             show_negative = (negative and scan.invert == "never") or (not negative and scan.invert == "always")
         else:

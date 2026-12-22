@@ -1,6 +1,7 @@
 """Physical renderer (Phase 2: B&W film, scanned).
 
-Linear RAW → optional denoise → spectral exposure per population → development
+Linear RAW → lens correction, denoise, contrast and gamma (``input_stage``) →
+spectral exposure per population → optional light spread (MTF, halation) → development
 (threshold, fog, covering power, adjacency/DIR inhibition, reversal) →
 Boolean-model grain (analytic preview or Monte Carlo) → silver transmittance →
 scanner (inversion via the stock's own curve) → display.
@@ -14,16 +15,15 @@ from __future__ import annotations
 
 import math
 
-from ..io.raw import linear_to_srgb
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
 from ..sim import upsample
-from ..sim.denoise import denoise
 from ..sim.develop import exposure_scale
 from ..sim.emulsion import white_exposure
+from ..sim.optics import halation_strength, spread
 from ..sim.pipeline import exposure, prepare, reference_curve, transmittance
 from ..sim.scan import scan
-from .imageops import resize
+from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
 
@@ -70,31 +70,25 @@ class PhysicalRenderer:
         notes: list[str] = []
 
         px_um = film_pixel_um(rs, image.full_hw) / scale
-        lin, clip = image.data, image.clipped
-        ox = oy = 0
-        if roi is not None:
-            lin = lin[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
-            clip = clip[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
-            ox, oy = round(roi.x * scale), round(roi.y * scale)
-        lin = resize(lin, image.resize_factor(scale))
-        clip = resize(clip, image.resize_factor(scale))
-        cancel.check()
-
+        ox, oy = (round(roi.x * scale), round(roi.y * scale)) if roi is not None else (0, 0)
         ev = s.input.exposure_offset_ev
-        before = linear_to_srgb(lin * 2.0**ev)
-
-        lin = denoise(lin, s.input.noise.denoise_strength)
-        cancel.check()
+        film_in = film_input(s.input, image, roi, scale, cancel)
+        lin, clip, before = film_in.lin, film_in.clipped, film_in.before
+        notes.extend(film_in.notes)
         if n := upsample.method_note(s.input.spectral_upsampling):
             notes.append(n)
-        if s.input.highlights.reconstruction != "none":
-            notes.append("highlight reconstruction not implemented yet")
 
         fm = prepare(stock, dev, self.curve_roots)
         notes.extend(fm.notes)
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(dev))
-        phis = exposure(fm, lin, h_white)
+        phis = spread(exposure(fm, lin, h_white), stock, px_um, cancel.check)
+        if stock.optics.halation:
+            notes.append(f"halation {halation_strength(stock):.1%}")
+        if stock.optics.mtf:
+            notes.append("layer MTF")
+        if roi is not None and (stock.optics.halation or stock.optics.mtf):
+            notes.append("light from outside the region is not included")
         cancel.check()
 
         mode = s.render.grain

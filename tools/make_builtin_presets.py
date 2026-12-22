@@ -113,6 +113,14 @@ presets["stocks/generic-bw-pan-400"] = {
     "couplers": {"dir": []},
 }
 
+presets["stocks/generic-bw-pan-400-halation"] = {
+    **env("stock", "generic-bw-pan-400-halation", "Generic B&W panchromatic 400, halation and MTF",
+          NOTE + " The parent stock with light spread switched on and no antihalation layer, so bright "
+          "areas glow. Shows how a preset sets the halation and MTF switches.", inherits="generic-bw-pan-400"),
+    "base": {"antihalation": {"type": "none"}},
+    "optics": {"halation": True, "mtf": True},
+}
+
 presets["stocks/generic-colour-reversal-100"] = {
     **env("stock", "generic-colour-reversal-100", "Generic colour reversal 100",
           NOTE + " The green layer uses a target response curve (density falls with exposure)."),

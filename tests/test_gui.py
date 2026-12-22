@@ -499,3 +499,44 @@ def test_population_table_aspect_ratio_column(win):
     assert pops[0].get("aspect_ratio") is None
     (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
     assert tbl.table.cellWidget(0, col).text() == "layer"
+
+
+def test_halation_and_mtf_switches_follow_the_stock_preset(win):
+    doc = win.doc
+    doc.use_preset(("film", "stock"), "generic-bw-pan-400")
+    ev(win, TAB_STOCK)
+    win.stock_panel.select_layer("emulsion")
+    for key in ("halation", "mtf"):
+        fe = field(win, "stock", ("optics", key))
+        assert not fe.editor.isChecked()
+        fe.editor.setChecked(True)
+    assert overrides(win, "stock")["optics"] == {"halation": True, "mtf": True}
+    field(win, "stock", ("box_iso",)).editor.spin.setValue(200)
+    # applying a preset sets the switches; other overrides stay
+    win.use_preset("stock", "generic-bw-pan-400-halation")
+    assert "optics" not in overrides(win, "stock") and overrides(win, "stock")["box_iso"] == 200
+    assert doc.sres.resolved.stock.optics.halation and doc.sres.resolved.stock.optics.mtf
+    win.use_preset("stock", "generic-bw-pan-400")
+    assert not doc.sres.resolved.stock.optics.halation
+    doc.undo_stack.undo()
+    doc.undo_stack.undo()
+    assert overrides(win, "stock")["optics"] == {"halation": True, "mtf": True}
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_only_later_phases_are_marked_no_preview(win):
+    from filmsim.gui.widgets.form import FieldEditor as FE
+
+    win.doc.use_preset(("film", "stock"), "generic-bw-pan-400")
+    marked = set()
+    for i in range(win.inspector.count()):
+        ev(win, i)
+    win.stock_panel.select_layer("emulsion")
+    for fe in win.findChildren(FE):
+        if fe.kind != "paper_stock" and any(c.objectName() == "noPreview" for c in fe.children() if hasattr(c, "objectName")):
+            if "print" not in fe.path:
+                marked.add(fe.path[-1])
+    assert marked == {"camera_spectral_sensitivity", "spectral_upsampling", "cloud_radius_um"}
+    win.renderer.timer.stop()
+    win.renderer.wait()

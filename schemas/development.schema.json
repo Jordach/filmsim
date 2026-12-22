@@ -127,7 +127,6 @@
   "properties": {
     "schema_version": {
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -138,7 +137,6 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
@@ -152,7 +150,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Name"
     },
     "notes": {
@@ -166,7 +163,6 @@
       ],
       "default": null,
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes"
     },
     "inherits": {
@@ -179,7 +175,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "process": {
@@ -193,7 +188,6 @@
       ],
       "default": null,
       "description": "Free process label (C-41, E-6, ECN-2, RA-4, B&W…).",
-      "preview": false,
       "title": "Process"
     },
     "push_pull_stops": {

@@ -18,7 +18,7 @@ from .. import spectral
 from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
-from . import mc, upsample
+from . import colour, mc, upsample
 from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
 from .emulsion import LayerModel, build_layers, neutral_phi
@@ -37,10 +37,12 @@ class FilmModel:
     layers: list[LayerModel]
     inhibition: list[InhibitionSource]
     notes: list[str] = field(default_factory=list)
+    filter_density: float = 0.0
 
     @property
     def base_density(self) -> float:
-        return self.stock.base.base_density
+        """Clear-film density: the base plus filters that stay after processing."""
+        return self.stock.base.base_density + self.filter_density
 
     def index(self, layer_id: str) -> int | None:
         for i, m in enumerate(self.layers):
@@ -62,9 +64,13 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     notes: list[str] = []
     fitted: dict[str, list] = {}
     above = np.ones(grid.count)
+    kept = np.ones(grid.count)
     for lay in stock.layers:
         if lay.role == "filter":
-            above = above * np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
+            t = np.clip(spectral.evaluate(lay.transmittance.model_dump(by_alias=True), grid, roots), 0.0, None)
+            above = above * t
+            if not lay.removed_in_processing:
+                kept = kept * t
         elif isinstance(lay, EmulsionLayer) and lay.response.mode == "target":
             pops, rms = fit_layer(lay, above, grid, roots)
             fitted[lay.id] = pops
@@ -78,7 +84,11 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     layers = build_layers(stock, dev, roots, grid, fitted, self_inhib)
     for m in layers:
         notes.extend(f"{m.id}: {n}" for n in m.notes)
-    fm = FilmModel(stock, dev, layers, inhib, notes)
+    # The B&W scan is monochrome, so a coloured filter counts by its visual density.
+    # TODO(Phase 3): per channel, against the scanner's spectral response.
+    vis = colour.illuminant(grid) * colour.cmf(grid)[1]
+    filter_density = -math.log10(max(float((kept * vis).sum() / vis.sum()), 1e-6))
+    fm = FilmModel(stock, dev, layers, inhib, notes, filter_density)
     if len(_PREP_CACHE) > 16:
         _PREP_CACHE.clear()
     _PREP_CACHE[key] = fm
@@ -91,11 +101,17 @@ def exposure(fm: FilmModel, lin: np.ndarray, h_white: float) -> list[list[np.nda
     r_blue = upsample.clamp_tail(lin, tl.b_blue.astype(np.float32)).astype(np.float32)
     r_red = upsample.clamp_tail(lin, tl.b_red.astype(np.float32)).astype(np.float32)
     out = []
+    shared: dict[bytes, np.ndarray] = {}  # populations with the same sensitivity see the same light
     for m in fm.layers:
         layer = []
         for p in m.pops:
+            key = np.r_[p.weights, p.tail_blue, p.tail_red].tobytes()
+            if key in shared:
+                layer.append(shared[key])
+                continue
             phi = lin @ p.weights.astype(np.float32) + np.float32(p.tail_blue) * r_blue + np.float32(p.tail_red) * r_red
-            layer.append(np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32))
+            shared[key] = np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32)
+            layer.append(shared[key])
         out.append(layer)
     return out
 

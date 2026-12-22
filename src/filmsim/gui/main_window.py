@@ -253,7 +253,7 @@ class MainWindow(QMainWindow):
             self.doc.set_session(preset_id)
             return
         path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[type_name]
-        self.doc.set_session_value(path, preset_id, f"Use {preset_id}", merge=False)
+        self.doc.use_preset(path, preset_id)
         self.inspector.setCurrentIndex({"stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT}[type_name])
 
     def show_paper_stock(self) -> None:

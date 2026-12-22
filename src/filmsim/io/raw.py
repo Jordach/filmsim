@@ -12,9 +12,14 @@ from pathlib import Path
 import numpy as np
 
 from ..render.interface import LinearImage
+from .raf import lens_distortion
 
 RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
 RASTER_EXTS = {".tif", ".tiff", ".png", ".jpg", ".jpeg"}
+
+
+# linear sRGB (D65) → XYZ, the constants LibRaw uses
+SRGB_TO_XYZ = np.array([[0.412453, 0.357580, 0.180423], [0.212671, 0.715160, 0.072169], [0.019334, 0.119193, 0.950227]])
 
 
 class ImageLoadError(Exception):
@@ -43,19 +48,53 @@ def load_image(
     white_balance: str = "none",
     custom_wb: tuple[float, float, float] | None = None,
     half_size: bool = True,
+    highlights: str = "none",
+    with_reference: bool = True,
 ) -> LinearImage:
+    """``highlights``: clipped-highlight reconstruction (``sim/highlights.py``).
+
+    ``with_reference`` also keeps the plain decode (for the before view) when
+    the white balance or the highlights differ from it; for RAWs that is a
+    second decode.
+    """
     p = Path(path)
     if not p.is_file():
         raise ImageLoadError(f"file not found: {p}")
     ext = p.suffix.lower()
     if ext in RAW_EXTS:
-        return _load_raw(p, white_balance, custom_wb, half_size)
+        return _load_raw(p, white_balance, custom_wb, half_size, highlights, with_reference)
     if ext in RASTER_EXTS:
-        return _load_raster(p, white_balance, custom_wb)
+        return _load_raster(p, white_balance, custom_wb, highlights)
     raise ImageLoadError(f"unsupported file type {ext!r}")
 
 
-def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True) -> LinearImage:
+def _camera_to_srgb(raw) -> np.ndarray:
+    """Camera RGB → linear sRGB, as LibRaw builds it (rows of the inverse sum to 1)."""
+    m = np.asarray(raw.rgb_xyz_matrix, float)[:3] @ SRGB_TO_XYZ
+    if not np.isfinite(m).all() or (np.abs(m.sum(axis=1)) < 1e-6).any():
+        raise ImageLoadError("no camera colour matrix, so highlights cannot be reconstructed")
+    return np.linalg.inv(m / m.sum(axis=1, keepdims=True))
+
+
+def _reconstructed(raw, wb: list[float], mode: str, half_size: bool) -> np.ndarray:
+    """Decode without clipping in camera RGB, rebuild highlights, convert to sRGB."""
+    import rawpy
+
+    from ..sim.highlights import reconstruct
+
+    mult = np.asarray(wb[:3], float)
+    cam = raw.postprocess(
+        half_size=half_size, gamma=(1, 1), no_auto_bright=True, output_bps=16, user_flip=None, user_wb=wb,
+        output_color=rawpy.ColorSpace.raw, highlight_mode=rawpy.HighlightMode.Ignore)
+    # Ignore scales by the largest multiplier, so nothing overflows; the
+    # default decode scales by the smallest.  Undo that.
+    cam = cam.astype(np.float32) * np.float32(max(wb) / min(wb) / 65535.0)
+    cam = reconstruct(cam, mult / min(wb), mode)
+    return np.maximum(cam @ _camera_to_srgb(raw).astype(np.float32).T, 0.0)
+
+
+def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True, highlights: str = "none",
+              with_reference: bool = True) -> LinearImage:
     import rawpy
 
     try:
@@ -64,12 +103,18 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True) -> LinearImag
                 half_size=half_size, gamma=(1, 1), no_auto_bright=True, output_bps=16,
                 output_color=rawpy.ColorSpace.sRGB, user_flip=None,
             )
+            # before decoding: a half-size decode halves the "visible" view's
+            # size, which would leave only the sensor's top-left quarter
+            vis = raw.raw_image_visible
+            white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
+            clip_full = vis >= 0.98 * white
+            daylight = _daylight_wb(raw)
             if wb == "as_shot":
-                kwargs["use_camera_wb"] = True
+                kwargs["user_wb"] = _as_shot_wb(raw)
             elif wb == "custom" and custom_wb:
                 # a conversion filter on the lens: relative to daylight, as for TIFF/PNG
                 r, g, b = custom_wb
-                d = _daylight_wb(raw)
+                d = daylight
                 kwargs["user_wb"] = [d[0] * float(r), d[1] * float(g), d[2] * float(b), d[3] * float(g)]
             else:
                 # none: the film sees scene light.  LibRaw's camera → sRGB matrix
@@ -77,19 +122,34 @@ def _load_raw(p: Path, wb: str, custom_wb, half_size: bool = True) -> LinearImag
                 # multipliers: a daylight-lit grey stays neutral, and tungsten
                 # light stays orange, as on daylight film.  Unit multipliers
                 # would leave the camera's native (green) cast in the image.
-                kwargs["user_wb"] = _daylight_wb(raw)
-            rgb = raw.postprocess(**kwargs)
-            vis = raw.raw_image_visible
-            white = float(np.max(raw.camera_white_level_per_channel or [raw.white_level]))
-            clip_full = vis >= 0.98 * white
+                kwargs["user_wb"] = daylight
+            plain = kwargs["user_wb"] == daylight
+            reference = None
+            if highlights == "none":
+                data = raw.postprocess(**kwargs).astype(np.float32) / 65535.0
+            else:
+                data = _reconstructed(raw, kwargs["user_wb"], highlights, half_size)
+                plain = False
+            if with_reference and not plain:
+                reference = raw.postprocess(**{**kwargs, "user_wb": daylight}).astype(np.float32) / 65535.0
+    except ImageLoadError:
+        raise
     except Exception as e:  # rawpy raises several LibRaw error types
         raise ImageLoadError(f"cannot decode RAW {p.name}: {e}") from e
-    data = rgb.astype(np.float32) / 65535.0
     h, w = data.shape[:2]
     clip = _block_any(clip_full, h, w)
     # half_size output is ceil(sensor / 2); measure the scale on the long edge
     scale = 0.5 if half_size else 1.0
-    return LinearImage(data, clip, str(p), wb, True, scale)
+    return LinearImage(data, clip, str(p), wb, True, scale, reference, lens_distortion(p))
+
+
+def _as_shot_wb(raw) -> list[float]:
+    """Camera as-shot multipliers normalised to green, or daylight if missing."""
+    wb = [float(v) for v in raw.camera_whitebalance]
+    if len(wb) < 3 or not all(v > 0 for v in wb[:3]):
+        return _daylight_wb(raw)
+    g = wb[1]
+    return [wb[0] / g, 1.0, wb[2] / g, wb[3] / g if len(wb) > 3 and wb[3] > 0 else 1.0]
 
 
 def _daylight_wb(raw) -> list[float]:
@@ -114,7 +174,7 @@ def _block_any(mask: np.ndarray, h: int, w: int) -> np.ndarray:
     return m
 
 
-def _load_raster(p: Path, wb: str, custom_wb) -> LinearImage:
+def _load_raster(p: Path, wb: str, custom_wb, highlights: str = "none") -> LinearImage:
     ext = p.suffix.lower()
     if ext in (".tif", ".tiff"):
         import tifffile
@@ -137,9 +197,15 @@ def _load_raster(p: Path, wb: str, custom_wb) -> LinearImage:
     clipped = (data >= 0.999).any(axis=-1) if maxv is not None else np.zeros(data.shape[:2], bool)
     if not linear:
         data = srgb_to_linear(np.clip(data, 0, 1))
+    plain = data
+    if highlights != "none" and maxv is not None:
+        from ..sim.highlights import reconstruct
+
+        data = reconstruct(data, (1.0, 1.0, 1.0), highlights)
     if wb == "custom" and custom_wb:
         data = data * np.asarray(custom_wb, np.float32)
-    return LinearImage(np.ascontiguousarray(data, dtype=np.float32), clipped, str(p), wb, False)
+    return LinearImage(np.ascontiguousarray(data, dtype=np.float32), clipped, str(p), wb, False,
+                       reference=None if data is plain else plain)
 
 
 def synthetic_test_image(h: int = 1440, w: int = 2160) -> LinearImage:

@@ -35,6 +35,7 @@ from ...schema.models import (
     Grain,
     InterlayerLayer,
     MaskingCoupler,
+    Optics,
     Sensitivity,
     Stock,
 )
@@ -42,7 +43,7 @@ from ..document import Document
 from ..widgets.coupler_matrix import CouplerMatrix
 from ..widgets.curve_editor import PointsEditor
 from ..widgets.film_format import FilmFormatEditor
-from ..widgets.form import FieldEditor, ModelForm, no_preview_label, section_label
+from ..widgets.form import FieldEditor, ModelForm, section_label
 from ..widgets.layer_stack import LayerStackWidget
 from ..widgets.population_table import PopulationTable
 from ..widgets.spectral_editor import SpectralCurveEditor
@@ -52,12 +53,10 @@ from .common import RefCombo, refresh_tree, scrolled
 DEFAULT_MTF = [[2, 1.02], [10, 0.95], [20, 0.8], [40, 0.5], [80, 0.2]]
 
 
-def _group(title: str, *widgets: QWidget, no_preview: bool = False) -> QGroupBox:
+def _group(title: str, *widgets: QWidget) -> QGroupBox:
     box = QGroupBox(title)
     lay = QVBoxLayout(box)
     lay.setContentsMargins(6, 4, 6, 6)
-    if no_preview:
-        lay.addWidget(no_preview_label())
     for w in widgets:
         lay.addWidget(w)
     return box
@@ -182,17 +181,18 @@ class LayerEditor(QWidget):
                     "derived": lambda: {"mode": "derived"},
                     "sampled": lambda: {"mode": "sampled", "points": [list(p) for p in DEFAULT_MTF]},
                 })
+                ml.addWidget(FieldEditor(self.doc, k, ("optics", "mtf"), Optics, "mtf", "MTF on (whole stock)"))
                 ml.addWidget(ms)
                 self.mtf_points = PointsEditor(self.doc, k, (*lp, "mtf", "points"), "cycles/mm", "response", (0, 100), (0, 1.2))
                 ml.addWidget(self.mtf_points)
                 self.mtf_switch = ms
-                bl.addWidget(_group("MTF", mtf, no_preview=True))
+                bl.addWidget(_group("MTF", mtf))
             elif role == "filter":
                 bl.addWidget(_group("Filter", ModelForm(self.doc, k, FilterLayer, lp, include=("label", "thickness_um", "removed_in_processing"))))
                 bl.addWidget(SpectralCurveEditor(self.doc, k, (*lp, "transmittance"), "Transmittance", y_label="T"))
             else:
                 bl.addWidget(_group("Interlayer", ModelForm(self.doc, k, InterlayerLayer, lp, include=("label", "thickness_um"))))
-                bl.addWidget(QLabel("Spacer: affects depth blur only (later phases)."))
+                bl.addWidget(QLabel("Spacer: makes the layers below it deeper, so softer with the derived MTF."))
         bl.addStretch(1)
         self.body = body
         self.lay.addWidget(body)
@@ -405,8 +405,8 @@ class BaseEditor(QWidget):
             "derived": lambda: {"mode": "derived", "back_reflectance": 0.04},
             "explicit": lambda: {"mode": "explicit", "strength": 0.05, "spread_um": 200},
         })
+        lay.addWidget(FieldEditor(doc, kind, ("optics", "halation"), Optics, "halation", "halation on"))
         lay.addWidget(self.switch)
-        lay.addWidget(no_preview_label())
         self.derived = ModelForm(doc, kind, DerivedHalation, ("base", "halation"), exclude=("mode",))
         self.explicit = ModelForm(doc, kind, ExplicitHalation, ("base", "halation"), exclude=("mode",))
         lay.addWidget(self.derived)

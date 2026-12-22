@@ -8,7 +8,10 @@ editable object, and presets are plain JSON with inheritance.
 **Status: Phase 2 (initial B&W pipeline).** Presets, validation, CLI and the
 editor GUI from Phase 1, plus a physical **B&W film simulation**:
 
+- lens distortion correction (the profile embedded in Fujifilm RAFs, or manual),
+  clipped-highlight reconstruction, contrast and gamma before the film;
 - spectral exposure from linear RAW;
+- optional halation and layer MTF, switched by the stock preset (off by default);
 - Boolean-model silver grain from log-normal populations with a Poisson
   hit threshold, rendered analytically (preview) or by Monte Carlo (every
   grain);
@@ -75,6 +78,10 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   - Inherited values are dimmed and italic. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.
   - Fields that no renderer uses yet carry **⊘ no preview**.
+- **Before/after:** *before* is the image with only the exposure offset applied.
+- **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and the
+  layer's MTF group). A stock preset stores both, and applying a stock sets them.
+  `generic-bw-pan-400-halation` is an example with both on.
 - **Preview:** B&W film stocks (all layers forming silver) with scan output
   render through the simulation (neutral badge: grain mode and film µm per
   pixel). Everything else shows the red **PLACEHOLDER RENDER** badge and the

@@ -63,7 +63,6 @@
           ],
           "default": null,
           "description": "Antihalation method.",
-          "preview": false,
           "title": "Type"
         },
         "strength": {
@@ -79,7 +78,6 @@
           ],
           "default": null,
           "description": "Fraction of back-reflected light absorbed.",
-          "preview": false,
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -391,8 +389,7 @@
             }
           ],
           "default": null,
-          "description": "Reflectance at the back of the base.",
-          "preview": false,
+          "description": "Reflectance at the back of the base, for light below the critical angle. Steeper light is reflected totally.",
           "soft_max": 0.2,
           "soft_min": 0,
           "step": 0.005,
@@ -410,8 +407,7 @@
             }
           ],
           "default": null,
-          "description": "Halation strength.",
-          "preview": false,
+          "description": "Reflected light as a fraction of the direct exposure.",
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.005,
@@ -429,8 +425,7 @@
             }
           ],
           "default": null,
-          "description": "Halation kernel radius.",
-          "preview": false,
+          "description": "Halation spread (Gaussian sigma).",
           "soft_max": 1000,
           "soft_min": 0,
           "step": 5,
@@ -769,7 +764,6 @@
           ],
           "default": null,
           "description": "Display label.",
-          "preview": false,
           "title": "Label"
         },
         "thickness_um": {
@@ -784,8 +778,7 @@
             }
           ],
           "default": null,
-          "description": "Layer thickness.",
-          "preview": false,
+          "description": "Layer thickness. With the derived MTF on, deeper and thicker layers are softer.",
           "soft_max": 25,
           "soft_min": 0,
           "step": 0.1,
@@ -845,8 +838,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "preview": false
+          "default": null
         },
         "transmittance": {
           "anyOf": [
@@ -869,8 +861,7 @@
             }
           ],
           "default": null,
-          "description": "Filter dye is bleached/washed out in processing.",
-          "preview": false,
+          "description": "Filter dye is bleached/washed out in processing. If it stays, its density adds to the film base, which automatic mask removal cancels in the scan.",
           "title": "Removed In Processing"
         }
       },
@@ -894,7 +885,6 @@
           ],
           "default": null,
           "description": "Base material.",
-          "preview": false,
           "title": "Material"
         },
         "thickness_um": {
@@ -909,8 +899,7 @@
             }
           ],
           "default": null,
-          "description": "Base thickness.",
-          "preview": false,
+          "description": "Base thickness. Sets the radius of derived halation.",
           "soft_max": 300,
           "soft_min": 0,
           "step": 1,
@@ -1063,8 +1052,7 @@
             }
           ],
           "default": null,
-          "description": "Spectral density of the unreacted coupler.",
-          "preview": false
+          "description": "Spectral density of the unreacted coupler."
         },
         "density": {
           "anyOf": [
@@ -1086,6 +1074,39 @@
         }
       },
       "title": "PartialMaskingCoupler",
+      "type": "object"
+    },
+    "PartialOptics": {
+      "additionalProperties": false,
+      "properties": {
+        "halation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Halation: light reflected from the back of the base glows around bright areas.",
+          "title": "Halation"
+        },
+        "mtf": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.",
+          "title": "Mtf"
+        }
+      },
+      "title": "PartialOptics",
       "type": "object"
     },
     "PartialPopulationEntry": {
@@ -1142,7 +1163,6 @@
           ],
           "default": null,
           "description": "Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
-          "preview": false,
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -1180,7 +1200,6 @@
           ],
           "default": null,
           "description": "Fraction of incident photons that produce a latent-image hit.",
-          "preview": false,
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.001,
@@ -1232,8 +1251,7 @@
             }
           ],
           "default": null,
-          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper.",
-          "preview": false
+          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper."
         }
       },
       "required": [
@@ -1284,7 +1302,6 @@
   "properties": {
     "schema_version": {
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -1295,7 +1312,6 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
@@ -1309,7 +1325,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Name"
     },
     "notes": {
@@ -1323,7 +1338,6 @@
       ],
       "default": null,
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes"
     },
     "inherits": {
@@ -1336,7 +1350,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "kind": {
@@ -1354,7 +1367,6 @@
       ],
       "default": null,
       "description": "Film or print paper.",
-      "preview": false,
       "title": "Kind"
     },
     "process_type": {
@@ -1400,6 +1412,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/PartialFilmBase"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "optics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialOptics"
         },
         {
           "type": "null"

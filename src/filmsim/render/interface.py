@@ -50,6 +50,11 @@ class LinearImage:
     is_raw: bool = False
     # resolution relative to the full source (0.5 for a half-size RAW decode)
     scale: float = 1.0
+    # the plain decode for the "before" view, when ``data`` has a white-balance
+    # choice or highlight reconstruction in it (None: ``data`` is plain)
+    reference: np.ndarray | None = None
+    # embedded lens distortion: (radii, source radius factor), 1 = corner
+    lens_profile: tuple[np.ndarray, np.ndarray] | None = None
 
     def resize_factor(self, scale: float) -> float:
         """Resize factor for a render at ``scale`` of the full source."""

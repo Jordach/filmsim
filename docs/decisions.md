@@ -334,3 +334,55 @@ open questions for the user.
   analytic / 17.5 Monte Carlo, clumps 47% of the variance. Grain relative to
   scene detail now rises 0.07 → 0.13 from shadows to highlights, where it
   went 0.08 → 0.19. Causes 1 and 2 remain, as on real film.
+
+### Remaining "no preview" flags, light spread, input controls (2026-12-22)
+
+- **Flags.** Population `log_sigma`, `quantum_efficiency` and `sensitivity`,
+  masking-coupler density curve and manual mask removal already worked; their
+  flags were out of date. Names, notes, labels, process and base material are
+  descriptive and no longer flagged, so the marker always means "not built
+  yet". Still flagged: dye spectral density, dye cloud radius, camera SSF and
+  the other upsampling methods (Phase 3), and everything under Print (Phase 4).
+- **Halation and MTF were brought forward from Phase 3**, at the user's
+  request, as options. The stock has `optics.halation` and `optics.mtf`, both
+  **off by default**, so existing stocks render as before. The no-blur rule
+  stands: they spread the *light* before development, and never touch grain
+  or scanned pixels.
+- **Presets set the switches.** Applying a stock preset drops a session
+  override of `optics` left from the previous stock (same undo step), so the
+  preset's own setting wins. Other overrides stay, as before.
+- **Derived MTF** (`sim/optics.py`): Frieser's curve with K = 1.5 × the depth of
+  the layer's lower face, so layer, filter and spacer thickness now matter.
+  A 10 µm emulsion has 50% at 49 cycles/mm.
+- **Derived halation:** Lambertian light in the base, total reflection beyond
+  the critical angle (the ring at 1.8 × base thickness), Fresnel
+  `back_reflectance` below it. A dyed base absorbs along the path; remjet also
+  removes the total reflection. 30% of the light is assumed to reach the base.
+  Total: 17% without antihalation, 1.8% for generic-bw-pan-400 (dyed base, 0.7).
+  **Q:** that 30% and the 1.5 above are plausible constants, not measurements.
+- **Uniform areas keep their exposure** with halation on: box speed is measured
+  on film that has its halation.
+- **`removed_in_processing: false`** adds the filter's visual density to the
+  base. Automatic mask removal cancels it in the scan, as a lab scanner would;
+  it shows with manual mask removal and in `filmsim calibrate`.
+- **Highlight reconstruction** runs in camera RGB on an unclipped decode.
+  `inpaint` takes colour from the surroundings and brightness from the channels
+  that did not clip. `extend` also continues the brightness slope into fully
+  clipped areas (at most 2 stops, invented).
+- **Lens distortion** (`input.lens`): `embedded` uses the profile Fujifilm
+  cameras store in the RAF, `manual` is k1 and k2. Checked against the camera
+  JPEGs of X-T5 files with −10% to +4% distortion: what remains is a uniform
+  0.3% scale (the JPEG's own crop). It is one Catmull–Rom resampling before scaling down.
+- **Contrast and gamma before the film** (`input.tone`) act on scene luminance
+  after the exposure offset: contrast pivots on mid-grey, gamma on white.
+- **"Before" shows only the exposure offset**: daylight decode, no
+  white-balance choice, no reconstruction, lens correction, denoise or tone.
+- **Output colour space** converts on export (GUI and CLI) and embeds an ICC
+  profile generated from the published primaries. The preview stays sRGB.
+- **Clipped overlay fixed.** The clip mask was measured after the decode; at
+  half size it covered only the sensor's top-left quarter.
+- **Known issue (LibRaw):** half-size decodes of X-Trans files are not
+  repeatable. A thread race in LibRaw changes about 9% of the green values by
+  more than 1% from one load to the next. Full-size decodes are practically
+  unaffected. One thread fixes it but is about 6× slower. **Q:** worth
+  replacing with our own 2×2 binning?

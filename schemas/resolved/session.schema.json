@@ -30,7 +30,6 @@
         "label": {
           "default": "135",
           "description": "Format name.",
-          "preview": false,
           "title": "Label",
           "type": "string"
         },
@@ -67,13 +66,12 @@
       "properties": {
         "reconstruction": {
           "default": "none",
-          "description": "Clipped-highlight reconstruction.",
+          "description": "Clipped highlights. inpaint: colour from the surroundings, brightness from the channels that did not clip. extend: also continues the brightness slope into fully clipped areas (a guess, up to 2 stops).",
           "enum": [
             "none",
             "inpaint",
             "extend"
           ],
-          "preview": false,
           "title": "Reconstruction",
           "type": "string"
         }
@@ -152,6 +150,12 @@
         "highlights": {
           "$ref": "#/$defs/Highlights"
         },
+        "lens": {
+          "$ref": "#/$defs/Lens"
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone"
+        },
         "camera_spectral_sensitivity": {
           "anyOf": [
             {
@@ -182,6 +186,52 @@
         }
       },
       "title": "Input",
+      "type": "object"
+    },
+    "Lens": {
+      "additionalProperties": false,
+      "properties": {
+        "correction": {
+          "default": "none",
+          "description": "Lens distortion correction. embedded: the profile the camera stored in the file (Fujifilm RAF). manual: k1 and k2.",
+          "enum": [
+            "none",
+            "embedded",
+            "manual"
+          ],
+          "title": "Correction",
+          "type": "string"
+        },
+        "k1": {
+          "default": 0.0,
+          "description": "Manual distortion, main term: negative corrects barrel, positive pincushion.",
+          "maximum": 0.2,
+          "minimum": -0.2,
+          "soft_max": 0.12,
+          "soft_min": -0.12,
+          "step": 0.001,
+          "title": "K1",
+          "type": "number"
+        },
+        "k2": {
+          "default": 0.0,
+          "description": "Manual distortion, corner term.",
+          "maximum": 0.05,
+          "minimum": -0.05,
+          "soft_max": 0.05,
+          "soft_min": -0.05,
+          "step": 0.001,
+          "title": "K2",
+          "type": "number"
+        },
+        "fill_frame": {
+          "default": true,
+          "description": "Scale the corrected image to fill the frame without empty edges.",
+          "title": "Fill Frame",
+          "type": "boolean"
+        }
+      },
+      "title": "Lens",
       "type": "object"
     },
     "Noise": {
@@ -264,6 +314,35 @@
       },
       "title": "Render",
       "type": "object"
+    },
+    "Tone": {
+      "additionalProperties": false,
+      "properties": {
+        "contrast": {
+          "default": 1.0,
+          "description": "Scene contrast before the film, around mid-grey (1 = unchanged).",
+          "maximum": 4,
+          "minimum": 0.1,
+          "soft_max": 2,
+          "soft_min": 0.5,
+          "step": 0.01,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "gamma": {
+          "default": 1.0,
+          "description": "Scene gamma before the film: above 1 lifts shadows and mid-tones, white stays (1 = unchanged).",
+          "maximum": 5,
+          "minimum": 0.1,
+          "soft_max": 2,
+          "soft_min": 0.5,
+          "step": 0.01,
+          "title": "Gamma",
+          "type": "number"
+        }
+      },
+      "title": "Tone",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -271,7 +350,6 @@
     "schema_version": {
       "default": 1,
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -283,20 +361,17 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
     "name": {
       "default": "",
-      "preview": false,
       "title": "Name",
       "type": "string"
     },
     "notes": {
       "default": "",
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes",
       "type": "string"
     },
@@ -310,7 +385,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "input": {

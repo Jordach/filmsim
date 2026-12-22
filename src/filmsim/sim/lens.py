@@ -1,0 +1,116 @@
+"""Lens distortion correction: a radial remap of the linear image.
+
+Radii are normalised to the half-diagonal (1 = corner).  An output pixel at
+radius r is read from radius ``r · f(r)``:
+
+* ``manual``: ``f = 1 + k1·r² + k2·r⁴`` (k1 < 0 corrects barrel, > 0 pincushion);
+* ``embedded``: the profile the camera wrote into the file (``io/raf.py``).
+
+``fill_frame`` scales the result to the largest view with no empty edges.
+Resampling is Catmull–Rom (interpolating, so it adds no softness of its own
+beyond resampling), done once, at the decoded resolution, before the image is
+scaled down.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from numba import njit, prange
+
+from ..schema.models import Lens
+
+R2_MAX = 6.0  # table range in r², room for fill_frame scales
+TABLE = 8192
+
+
+def factor_fn(lens: Lens, profile) -> tuple[object, str]:
+    """(f(r²) or None for no correction, note)."""
+    if lens.correction == "manual":
+        if lens.k1 == 0 and lens.k2 == 0:
+            return None, ""
+        return (lambda u: 1.0 + lens.k1 * u + lens.k2 * u * u), ""
+    if lens.correction == "embedded":
+        if profile is None:
+            return None, "no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected"
+        r, f = (np.asarray(v, float) for v in profile)
+        if np.allclose(f, 1.0, atol=1e-6):
+            return None, "the file's lens profile is empty (manual or already corrected lens): nothing to correct"
+        # f is even in r and f(0) = 1: a polynomial in r² without constant term
+        deg = min(5, len(r))
+        a = np.stack([r ** (2 * k) for k in range(1, deg + 1)], axis=1)
+        c = np.linalg.lstsq(a, f - 1.0, rcond=None)[0]
+        u_end = float(r[-1] ** 2)
+
+        def fn(u):
+            u = np.minimum(u, u_end)
+            return 1.0 + sum(ck * u ** (k + 1) for k, ck in enumerate(c))
+
+        return fn, ""
+    return None, ""
+
+
+def fill_scale(fn, h: int, w: int) -> float:
+    """Largest output scale whose border still lies inside the source frame."""
+    half = math.hypot(h, w) / 2.0
+    ax, ay = w / 2.0 / half, h / 2.0 / half
+    t = np.linspace(0.0, 1.0, 129)
+    r2 = np.concatenate([ax**2 + (ay * t) ** 2, ay**2 + (ax * t) ** 2])
+    s = np.linspace(0.4, 2.0, 3201)
+    ok = (s[:, None] * fn(r2[None, :] * s[:, None] ** 2) <= 1.0).all(axis=1)
+    bad = np.flatnonzero(~ok)
+    if bad.size == 0:
+        return float(s[-1])
+    return float(s[max(bad[0] - 1, 0)])
+
+
+@njit(cache=True)
+def _cubic(t):
+    t2, t3 = t * t, t * t * t
+    return (-0.5 * t + t2 - 0.5 * t3, 1.0 - 2.5 * t2 + 1.5 * t3, 0.5 * t + 2.0 * t2 - 1.5 * t3, 0.5 * (t3 - t2))
+
+
+@njit(cache=True, parallel=True)
+def _remap(img, table, u_step, scale):
+    h, w, nc = img.shape
+    out = np.zeros((h, w, nc), np.float32)
+    cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
+    inv = 4.0 / (h * h + w * w)
+    for y in prange(h):
+        dy = (y - cy) * scale
+        for x in range(w):
+            dx = (x - cx) * scale
+            p = (dx * dx + dy * dy) * inv / u_step
+            i = min(int(p), table.size - 2)
+            f = table[i] + (table[i + 1] - table[i]) * min(p - i, 1.0)
+            sx, sy = cx + dx * f, cy + dy * f
+            if sx < -0.51 or sy < -0.51 or sx > w - 0.49 or sy > h - 0.49:
+                continue  # outside the source: unexposed
+            x0, y0 = int(math.floor(sx)), int(math.floor(sy))
+            wx, wy = _cubic(sx - x0), _cubic(sy - y0)
+            for c in range(nc):
+                acc = 0.0
+                for j in range(4):
+                    yy = min(max(y0 - 1 + j, 0), h - 1)
+                    row = 0.0
+                    for k in range(4):
+                        row += wx[k] * img[yy, min(max(x0 - 1 + k, 0), w - 1), c]
+                    acc += wy[j] * row
+                out[y, x, c] = max(acc, 0.0)
+    return out
+
+
+def correct(img: np.ndarray, clipped: np.ndarray, lens: Lens, profile=None) -> tuple[np.ndarray, np.ndarray, str]:
+    """(image, clip mask, note) with the distortion removed; same size."""
+    fn, note = factor_fn(lens, profile)
+    if fn is None:
+        return img, clipped, note
+    h, w = img.shape[:2]
+    scale = fill_scale(fn, h, w) if lens.fill_frame else 1.0
+    table = np.asarray(fn(np.linspace(0.0, R2_MAX, TABLE)), np.float64)
+    step = R2_MAX / (TABLE - 1)
+    out = _remap(np.ascontiguousarray(img, np.float32), table, step, scale)
+    if clipped.any():
+        clipped = _remap(clipped.astype(np.float32)[..., None], table, step, scale)[..., 0] > 0.5
+    return out, clipped, note

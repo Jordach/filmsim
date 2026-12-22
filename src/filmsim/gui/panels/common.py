@@ -76,7 +76,11 @@ class RefCombo(QWidget):
         t = self.doc.target(self.kind)
         v = self.combo.itemData(i)
         if t is not None and v is not None and v != t.get(self.path):
-            t.set(self.path, v, text=f"Choose {self.ptype} {v}", merge=False)
+            text = f"Choose {self.ptype} {v}"
+            if self.kind == "session":
+                self.doc.use_preset(self.path, v, text)
+            else:
+                t.set(self.path, v, text=text, merge=False)
 
     def flash(self) -> None:
         self.combo.setFocus()

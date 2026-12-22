@@ -1,0 +1,177 @@
+"""Light spread inside the film: per-layer MTF and halation (optional).
+
+Both are switched by the stock's ``optics`` flags and are off by default.
+They act on the *exposure* (photons per µm² of film), before any grain is
+developed.  Grain itself is never blurred.
+
+**MTF, derived.**  Light scatters as it goes down through the emulsion, so a
+layer is softer the deeper it lies.  Frieser's form
+``M(f) = 1 / (1 + (π K f / 2.3)²)``, with K = ``SCATTER`` × the depth of the
+layer's lower face below the film surface (every layer above counts, spacers
+included).  A single 10 µm emulsion reaches 50% near 49 cycles/mm, typical of
+a fast B&W film.  **Sampled** uses the given points.
+
+**Halation, derived.**  Light that passes the emulsion enters the base as
+diffuse (Lambertian) light, reflects off the back, and lands at
+``r = 2 t tan θ``.  Beyond the critical angle the back reflects everything,
+which makes the classic ring at about 1.8 × the base thickness.  Below it,
+``back_reflectance`` applies.  Antihalation of strength s:
+
+* ``dyed_base``: absorbs on the way, ``(1 − s)^(1/cos θ)``;
+* ``remjet``: an index-matched black backing, so there is no total
+  reflection, and ``1 − s`` of the rest;
+* ``none``: ignored.
+
+**Explicit** is a Gaussian of σ = ``spread_um`` and total ``strength``.
+
+The spread is normalised, ``(φ + h · K∗φ) / (1 + h)``: a uniform area keeps
+its exposure, because box speed is measured on film that has its halation.
+
+TODO(physics): SCATTER and EMULSION_TRANSMITTANCE are plausible constants,
+not measurements.  Returning light passes all layers alike here; in colour
+film the bottom layer catches it first (Phase 3).
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from ..schema.models import EmulsionLayer, Stock
+
+BASE_INDEX = 1.5
+EMULSION_TRANSMITTANCE = 0.3  # share of the light that reaches the base
+SCATTER = 1.5  # Frieser K per µm of depth
+MAX_PAD_PX = 1500
+
+
+def j0(x: np.ndarray) -> np.ndarray:
+    """Bessel J0 (Abramowitz & Stegun 9.4.1 and 9.4.3, error < 1e-7)."""
+    x = np.abs(np.asarray(x, np.float64))
+    t = np.minimum(x / 3.0, 1.0) ** 2
+    small = 1 + t * (-2.2499997 + t * (1.2656208 + t * (-0.3163866 + t * (0.0444479 + t * (-0.0039444 + t * 0.0002100)))))
+    u = 3.0 / np.maximum(x, 3.0)
+    amp = 0.79788456 + u * (-0.00000077 + u * (-0.00552740 + u * (-0.00009512 + u * (0.00137237 + u * (-0.00072805 + u * 0.00013558)))))
+    ph = x - 0.78539816 + u * (-0.04166397 + u * (-0.00003954 + u * (0.00262573 + u * (-0.00054125 + u * (-0.00029333 + u * 0.00013558)))))
+    return np.where(x <= 3.0, small, amp * np.cos(ph) / np.sqrt(np.maximum(x, 3.0)))
+
+
+def halation_rays(stock: Stock) -> tuple[np.ndarray, np.ndarray]:
+    """Derived halation: landing radii (µm) and the share of light arriving there."""
+    base = stock.base
+    th = (np.arange(600) + 0.5) / 600 * math.radians(86.0)
+    w = 2 * np.sin(th) * np.cos(th) * (th[1] - th[0])  # Lambertian
+    s = 0.0 if base.antihalation.type == "none" else base.antihalation.strength
+    refl = np.full_like(th, base.halation.back_reflectance)
+    if base.antihalation.type == "remjet":
+        refl *= 1.0 - s
+    else:
+        refl[np.sin(th) > 1.0 / BASE_INDEX] = 1.0
+        refl *= (1.0 - s) ** (1.0 / np.cos(th))
+    return 2.0 * base.thickness_um * np.tan(th), EMULSION_TRANSMITTANCE * w * refl
+
+
+def halation_strength(stock: Stock) -> float:
+    hal = stock.base.halation
+    return hal.strength if hal.mode == "explicit" else float(halation_rays(stock)[1].sum())
+
+
+def halation_transfer(stock: Stock, f: np.ndarray) -> np.ndarray:
+    """(1 + h·K̂(f)) / (1 + h) at spatial frequencies f (cycles/µm)."""
+    hal = stock.base.halation
+    if hal.mode == "explicit":
+        h = hal.strength
+        back = h * np.exp(-2.0 * (math.pi * hal.spread_um * f) ** 2)
+    else:
+        r, w = halation_rays(stock)
+        h = float(w.sum())
+        back = np.concatenate([j0(2 * math.pi * c[:, None] * r[None, :]) @ w for c in np.array_split(f, max(1, f.size // 1000))])
+    return (1.0 + back) / (1.0 + h)
+
+
+def layer_depth(stock: Stock, layer_id: str) -> float:
+    """Depth (µm) of a layer's lower face below the film surface."""
+    z = 0.0
+    for lay in stock.layers:
+        z += lay.thickness_um
+        if lay.id == layer_id:
+            break
+    return z
+
+
+def mtf(stock: Stock, layer: EmulsionLayer, f: np.ndarray) -> np.ndarray:
+    """Layer MTF at spatial frequencies f (cycles/µm)."""
+    if layer.mtf.mode == "sampled":
+        pts = sorted((x * 1e-3, y) for x, y in layer.mtf.points)
+        if not pts:
+            return np.ones_like(f)
+        xs, ys = np.array(pts, float).T
+        if xs[0] > 0:
+            xs, ys = np.r_[0.0, xs], np.r_[1.0, ys]
+        else:
+            ys = np.r_[1.0, ys[1:]]  # a uniform area keeps its exposure
+        m = np.interp(f, xs, ys)
+        # past the last point: roll off as Frieser's curve does
+        return np.maximum(np.where(f > xs[-1], ys[-1] * (xs[-1] / np.maximum(f, 1e-12)) ** 2, m), 0.0)
+    k = SCATTER * layer_depth(stock, layer.id)
+    return 1.0 / (1.0 + (math.pi * k * f / 2.3) ** 2)
+
+
+def _reach_um(stock: Stock) -> float:
+    r = 0.0
+    if stock.optics.mtf:
+        r = max(r, 100.0)
+    if stock.optics.halation:
+        hal = stock.base.halation
+        r = max(r, 3.0 * hal.spread_um if hal.mode == "explicit" else 8.0 * stock.base.thickness_um)
+    return r
+
+
+def _fast_size(n: int) -> int:
+    while True:
+        m = n
+        for p in (2, 3, 5):
+            while m % p == 0:
+                m //= p
+        if m == 1:
+            return n
+        n += 1
+
+
+def spread(phis: list[list[np.ndarray]], stock: Stock, px_um: float, check=None) -> list[list[np.ndarray]]:
+    """Apply the enabled light spread to every population's photon density.
+
+    ``phis`` is per emulsion layer, top to bottom, as from ``pipeline.exposure``.
+    """
+    opt = stock.optics
+    if not (opt.mtf or opt.halation) or not phis or not phis[0]:
+        return phis
+    h, w = phis[0][0].shape
+    pad = min(int(math.ceil(_reach_um(stock) / px_um)), MAX_PAD_PX)
+    nh, nw = _fast_size(h + 2 * pad), _fast_size(w + 2 * pad)
+    fy = np.fft.fftfreq(nh, px_um)[:, None]
+    fx = np.fft.rfftfreq(nw, px_um)[None, :]
+    f = np.hypot(fy, fx).astype(np.float32)
+    f_max = float(f.max())
+    # dense at low frequencies, where the halation transfer has structure
+    knee = min(f_max, 0.1)
+    grid = np.r_[np.linspace(0.0, knee, 4000), np.linspace(knee, f_max, 1001)[1:]] if f_max > knee else np.linspace(0.0, f_max, 4000)
+    hal = halation_transfer(stock, grid) if opt.halation else np.ones_like(grid)
+    ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
+    out = []
+    for lay, layer_phis in zip(ems, phis, strict=True):
+        t = hal * mtf(stock, lay, grid) if opt.mtf else hal
+        tf = np.interp(f, grid, t).astype(np.float32)
+        done: dict[int, np.ndarray] = {}  # populations sharing one exposure
+        res = []
+        for ph in layer_phis:
+            if id(ph) not in done:
+                if check is not None:
+                    check()
+                p = np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric")
+                s = np.fft.irfft2(np.fft.rfft2(p) * tf, s=(nh, nw))
+                done[id(ph)] = np.maximum(s[pad : pad + h, pad : pad + w], 0.0).astype(np.float32)
+            res.append(done[id(ph)])
+        out.append(res)
+    return out

@@ -59,10 +59,6 @@ class OutputPanel(QWidget):
             "manual": lambda: {"mode": "manual", "base_rgb": [0.8, 0.5, 0.3]},
         })
         sl.addWidget(self.mask_switch)
-        mr = QHBoxLayout()
-        mr.addStretch(1)
-        mr.addWidget(no_preview_label())
-        sl.addLayout(mr)
         self.mask_manual = ModelForm(doc, "output", MaskManual, ("scan", "mask_removal"), exclude=("mode",))
         sl.addWidget(self.mask_manual)
         lay.addWidget(self.scan_box)

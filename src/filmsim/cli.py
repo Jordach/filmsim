@@ -152,7 +152,8 @@ def cmd_render(args: argparse.Namespace) -> int:
     scale = args.scale if args.scale is not None else rs.session.render.preview_scale
     if path:
         img = load_image(p, inp.white_balance, tuple(inp.custom_wb) if inp.custom_wb else None,
-                         half_size=not needs_full_size(scale))
+                         half_size=not needs_full_size(scale), highlights=inp.highlights.reconstruction,
+                         with_reference=bool(args.before))
     else:
         img = synthetic_test_image()
     roi = Rect(*[int(v) for v in args.roi.split(",")]) if args.roi else None
@@ -161,17 +162,17 @@ def cmd_render(args: argparse.Namespace) -> int:
     if why:
         print(f"PLACEHOLDER RENDER ({why}): not a simulation", file=sys.stderr)
     print(out.note, file=sys.stderr)
-    _save_image(Path(args.out), out.data)
+    _save_image(Path(args.out), out.data, rs.output.colourspace)
     if args.before and out.before is not None:
         _save_image(Path(args.before), out.before)
     print(f"wrote {args.out} ({out.data.shape[1]}x{out.data.shape[0]})")
     return 0 if np.isfinite(out.data).all() else 1
 
 
-def _save_image(path: Path, rgb) -> None:
+def _save_image(path: Path, rgb, colourspace: str = "sRGB") -> None:
     from .io.export import save_image
 
-    save_image(path, rgb)
+    save_image(path, rgb, colourspace=colourspace)
 
 
 def cmd_calibrate(args: argparse.Namespace) -> int:
@@ -245,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="override render.grain")
     rd.add_argument("--seed", type=int, help="override render.seed")
     rd.add_argument("--roi", help="x,y,w,h in scale-1 pixels")
-    rd.add_argument("--before", help="also write the unprocessed input here")
+    rd.add_argument("--before", help="also write the input here, with only the exposure offset applied")
     rd.set_defaults(fn=cmd_render)
     c = sub.add_parser("calibrate", help="simulate a step wedge: curve, speed, gradient, granularity")
     c.add_argument("stock", help="stock file or id")

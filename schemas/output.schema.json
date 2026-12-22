@@ -469,8 +469,7 @@
             }
           ],
           "default": null,
-          "description": "Output colour space.",
-          "preview": false,
+          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
           "title": "Output Colourspace"
         }
       },
@@ -574,7 +573,6 @@
   "properties": {
     "schema_version": {
       "minimum": 1,
-      "preview": false,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -585,7 +583,6 @@
     },
     "id": {
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "preview": false,
       "title": "Id",
       "type": "string"
     },
@@ -599,7 +596,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Name"
     },
     "notes": {
@@ -613,7 +609,6 @@
       ],
       "default": null,
       "description": "Free-text notes (JSON has no comments).",
-      "preview": false,
       "title": "Notes"
     },
     "inherits": {
@@ -626,7 +621,6 @@
         }
       ],
       "default": null,
-      "preview": false,
       "title": "Inherits"
     },
     "mode": {
