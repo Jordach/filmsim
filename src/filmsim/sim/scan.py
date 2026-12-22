@@ -8,12 +8,14 @@ its own reference curve.
 Inversion is done the way a lab scanner does it, using the stock's own
 characteristic curve, which the model knows exactly:
 
-* ``D_ref(log H)`` is the large-area neutral curve of this stock and
-  development.  It includes the base, fog, and the exhaustion that a uniform
+* ``D_ref(log H)`` is the large-area neutral curve of this stock in *normal*
+  development: time, contrast and fog at 1, no per-layer changes.  The scanner
+  is set up for that, so departures from it show in the scan (``physical``).
+  It includes the base, fog, and the exhaustion that a uniform
   area would get.
   Colour film has one per channel, and each channel is inverted with its
   own: that removes the orange mask, evens out the layers' contrasts, and
-  makes daylight greys neutral at every exposure.
+  makes daylight greys neutral at every exposure (in normal development).
 * Mask removal: ``auto`` uses the modelled base + fog density (D-min).
   ``manual`` uses ``−log10(base_rgb)`` per channel.
 * **Invert** maps density back to scene exposure through the curve's average

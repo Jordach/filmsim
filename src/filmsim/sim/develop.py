@@ -73,6 +73,11 @@ def layer_development(dev: Development, layer_id: str) -> LayerDevelopment:
     )
 
 
+def normal_development(dev: Development) -> Development:
+    """The same process at its normal time, contrast and fog: what a scanner is set up for."""
+    return dev.model_copy(update={"time_scale": 1.0, "contrast_scale": 1.0, "fog_scale": 1.0, "layer_overrides": {}})
+
+
 def exposure_scale(dev: Development) -> float:
     """Push/pull: the film was rated at box_iso · 2^push."""
     return 2.0 ** (-dev.push_pull_stops)

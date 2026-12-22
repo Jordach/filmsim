@@ -19,7 +19,7 @@ import math
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
 from ..sim import upsample
-from ..sim.develop import exposure_scale
+from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
 from ..sim.pipeline import exposure, prepare, reference_curve, returning_exposure, transmittance
@@ -104,7 +104,10 @@ class PhysicalRenderer:
             notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
         cancel.check()
 
-        ref = reference_curve(fm)
+        # scanned as normally developed film: a reference with this development's own
+        # time, contrast, fog and per-layer changes would cancel them
+        normal = normal_development(dev)
+        ref = reference_curve(fm if normal == dev else prepare(stock, normal, self.curve_roots))
         img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal)
         if n:
             notes.append(n)

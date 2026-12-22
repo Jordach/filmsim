@@ -146,6 +146,14 @@ open questions for the user.
   point is clear film (base + fog, or the manual base), mid-grey stays 0.18,
   and a display shoulder follows (linear to 0.6, then an exponential roll-off to 1). Push and exposure offset are
   *not* compensated (a fixed lab scan).
+- **The scanner's reference is normal development** (user report, 2026-12-22): this
+  stock and process with time, contrast and fog at 1 and no per-layer changes. It used
+  to be the curve of the film as actually developed, which cancelled those controls,
+  overall and per layer, almost completely. Now they show as on real film: pushing adds
+  contrast and density, fog veils the blacks, and developing one layer differently
+  gives a colour cast. Standard development renders as before. Solvent, exhaustion and
+  DIR strength stay in the reference, so they change grain, edges and colour separation
+  but not overall contrast.
 - `invert: auto` inverts negatives and leaves reversal-processed film as a
   positive (viewed `T / T_clear`).
 

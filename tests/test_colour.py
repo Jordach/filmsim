@@ -258,3 +258,45 @@ def test_yellow_filter_removal_changes_colours(lib):
     a = _render(lib, (0.05, 0.08, 0.40)).data.mean(axis=(0, 1))
     b = _render(lib, (0.05, 0.08, 0.40), lib.resolve("impossible-no-yellow-filter").model).data.mean(axis=(0, 1))
     assert (a[2] - a[0]) > 1.2 * (b[2] - b[0])  # blue light also exposes green and red: less saturated
+
+
+# ---------------------------------------------------------------- development seen through the scanner
+
+
+def _scan_greys(development="c41-standard", **changes):
+    """Mean scan (R, G, B) of black, mid-grey and light patches under a changed development."""
+    from filmsim.presets.library import Library
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken, LinearImage
+    from filmsim.render.physical import select_renderer
+    from filmsim.schema.models import Development
+
+    lib = Library()
+    rs = resolve_session(lib, "session-example").resolved
+    dev = lib.resolve(development).model.model_dump()
+    rs.development = Development.model_validate({**dev, **changes})
+    lin = np.repeat(np.array([0.004, 0.18, 0.4], np.float32), 40)[None, :, None] * np.ones((40, 1, 3), np.float32)
+    r, why = select_renderer(rs, lib.curve_roots)
+    assert not why
+    out = r.render(rs, LinearImage(lin, np.zeros(lin.shape[:2], bool)), None, 1.0, CancelToken()).data
+    return np.array([out[:, 40 * i + 5 : 40 * i + 35].mean(axis=(0, 1)) for i in range(3)])
+
+
+@pytest.mark.parametrize("key, value, patch", [("time_scale", 1.5, 1), ("contrast_scale", 1.3, 1), ("fog_scale", 10.0, 0)])
+def test_development_controls_show_in_the_scan(key, value, patch):
+    """The scanner must not cancel them, overall or for one layer."""
+    base = _scan_greys()
+    assert np.ptp(base[1]) < 0.01  # normal development: neutral
+    overall = (_scan_greys(**{key: value}) - base)[patch]
+    assert overall.min() > 0.03
+    for c, layer in enumerate(("red", "green", "blue")):
+        d = (_scan_greys(layer_overrides={layer: {key: value}}) - base)[patch]
+        others = np.delete(np.abs(d), c)
+        assert d[c] > 0.03 and others.max() < 0.25 * d[c], (layer, d)
+
+
+def test_push_development_makes_up_for_part_of_the_underexposure():
+    base = _scan_greys()[1].mean()
+    under = _scan_greys(push_pull_stops=1.0)[1].mean()
+    pushed = _scan_greys("c41-push-1")[1].mean()
+    assert 0.25 < (pushed - under) / (base - under) < 1  # it used to be 0: the scanner cancelled it
