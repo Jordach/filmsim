@@ -74,6 +74,7 @@ so that existing sidecars keep their look.
   - *Scanning:* light passes through the base, all dyes, the leftover mask and any filter that
     stays, per wavelength. Dye amounts are averaged per pixel before the exponential today;
     check the error with small clouds and correct it if it shows.
+
 **Suggested order** (Claude's; the user has not objected or confirmed): D8 with D1–D3 as one
 colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data is available.
 
