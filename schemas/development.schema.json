@@ -3,6 +3,19 @@
     "PartialDeveloper": {
       "additionalProperties": false,
       "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Developer with its dilution, e.g. D-76 or D-76 1:1. Finds the stock's published curves.",
+          "title": "Name"
+        },
         "exhaustion": {
           "anyOf": [
             {
@@ -189,6 +202,19 @@
       "default": null,
       "description": "Free process label (C-41, E-6, ECN-2, RA-4, B&W…).",
       "title": "Process"
+    },
+    "match_published": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for the combination, the general model is used.",
+      "title": "Match Published"
     },
     "push_pull_stops": {
       "anyOf": [

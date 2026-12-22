@@ -4,6 +4,9 @@ The brief leaves the chemistry open, so everything here is a **simple,
 documented first model** with its constants in one place.  The TODOs list the
 open questions for the user (also in docs/decisions.md).
 
+With ``match_published`` these rules only fill in around measured curves (see
+``published.py``).
+
 How each development control acts on the grain model
 -------------------------------------------------------
 * ``push_pull_stops``: the film was exposed at ``box_iso · 2^push``, so the

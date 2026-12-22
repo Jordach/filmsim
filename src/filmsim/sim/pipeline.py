@@ -18,7 +18,7 @@ from .. import spectral
 from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
-from . import colour, mc, upsample
+from . import colour, mc, published, upsample
 from .clump import explicit_needed
 from .develop import InhibitionSource, inhibition_factor, inhibition_sources
 from .dye import channel_transmittance, cloud_kernels, convolve
@@ -87,7 +87,11 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     for src in inhib:
         if src.source == src.target:
             self_inhib[src.target] = self_inhib.get(src.target, 0.0) + src.strength
-    layers = build_layers(stock, dev, roots, grid, fitted, self_inhib)
+    pub = None
+    if dev.match_published:
+        pub, why = published.find(stock, dev)
+        notes.append(f"development general model: {why}" if pub is None else published.describe(stock, dev, pub))
+    layers = build_layers(stock, dev, roots, grid, fitted, self_inhib, pub)
     for m in layers:
         notes.extend(f"{m.id}: {n}" for n in m.notes)
     # The B&W scan is monochrome, so a coloured filter counts by its visual density.
@@ -145,7 +149,7 @@ def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[lis
 
 
 def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform: bool = False) -> list[np.ndarray]:
-    """Covering-factor field per layer: development × local inhibition.
+    """Covering-factor field per layer: development × local inhibition × published tone (if any).
 
     The inhibitor released by a layer is proportional to the fraction of its
     grains developed, before inhibition (one fixed-point step).  ``uniform``
@@ -162,7 +166,7 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
         if not uniform and d.ndim >= 2:
             d = gaussian_blur(d, src.spread_um / px_um)
         inhib[i_to] = inhib[i_to] + src.strength * d
-    return [m.covering * inhibition_factor(i) for m, i in zip(fm.layers, inhib, strict=True)]
+    return [m.covering * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]
 
 
 def analytic_layer(

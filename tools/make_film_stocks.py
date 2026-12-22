@@ -70,6 +70,15 @@ def photon_sensitivity(points) -> list[float]:
     return [float(f"{v:.4g}") if v > 1e-5 else 0.0 for v in s]
 
 
+def published(data: dict, chart: str, base: float) -> dict:
+    """The sheet's curves for one developer, as density above the base."""
+    n = data["normal"]
+    return {"developer": n["developer"], "conditions": f"{n['tank']} tank, {n['temperature_c']} °C", "source": data["source"],
+            "normal_minutes": n["minutes"],
+            "curves": [{"minutes": float(t), "points": [[x, round(max(d - base, 0.0), 4)] for x, d in pts]}
+                       for t, pts in sorted(data["charts"][chart]["curves"].items(), key=lambda kv: float(kv[0]))]}
+
+
 def tri_x(data: dict, fit: dict) -> dict:
     ch = data["charts"]
     pops = [{"id": i, "mean_diameter_um": d, "log_sigma": s, "per_um2": n, "quantum_efficiency": q, "hits_to_develop": 4, "aspect_ratio": a}
@@ -96,6 +105,7 @@ def tri_x(data: dict, fit: dict) -> dict:
             "mtf": {"mode": "sampled", "points": mtf},
         }],
         "couplers": {"dir": []},
+        "published_development": [published(data, "d76_large_tank", fit["base_density"])],
     }
 
 
@@ -107,14 +117,17 @@ NOTES = (
     "spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak measured in HC-110). With d76-standard, filmsim "
     "calibrate gives about ISO 390, the curve within 0.01 D up to 7 stops over mid-grey, and granularity 17. "
     "Assumed: everything beyond the chart (so also the maximum density), grain sizes and clumps, layer and base thickness, "
-    "antihalation. The grains are parameters of the model, not Tri-X's own crystals. Development time still follows the general "
-    "model, not Kodak's times: at 12 min it is up to 0.26 D too thin.")
+    "antihalation. The grains are parameters of the model, not Tri-X's own crystals. The preset carries Kodak's D-76 curves for 6, "
+    "8, 10 and 12 min; with 'match published curves' on, the development time follows them. How the grain changes with time is "
+    "the model's.")
 START = {"log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423],
          "max_density": 2.8, "fog_probability": 0.01, "base_density": 0.25}
 
 
 def development() -> Development:
-    return Development.model_validate(json.loads((ROOT / "presets/development/d76-standard.json").read_text(encoding="utf-8")))
+    """D-76 by the general model: the grains are fitted without the help of the published curves."""
+    dev = json.loads((ROOT / "presets/development/d76-standard.json").read_text(encoding="utf-8"))
+    return Development.model_validate(dev | {"match_published": False})
 
 
 def _forget() -> None:

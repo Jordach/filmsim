@@ -190,6 +190,43 @@
       "title": "DerivedMTF",
       "type": "object"
     },
+    "DevelopmentCurve": {
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "description": "Development time of this curve.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Minutes",
+          "type": "number",
+          "unit": "min"
+        },
+        "points": {
+          "description": "Characteristic curve as [log10 H in lux·s, density above the base (fog included)] pairs, increasing in log H.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "minutes",
+        "points"
+      ],
+      "title": "DevelopmentCurve",
+      "type": "object"
+    },
     "DirCoupler": {
       "additionalProperties": false,
       "properties": {
@@ -982,6 +1019,52 @@
       "title": "Population",
       "type": "object"
     },
+    "PublishedDevelopment": {
+      "additionalProperties": false,
+      "description": "Characteristic curves measured for this film in one developer, at one or more times.",
+      "properties": {
+        "developer": {
+          "description": "Developer with its dilution, e.g. D-76 or D-76 1:1. Matched to the development's developer name.",
+          "title": "Developer",
+          "type": "string"
+        },
+        "conditions": {
+          "default": "",
+          "description": "Temperature, tank and so on.",
+          "title": "Conditions",
+          "type": "string"
+        },
+        "source": {
+          "default": "",
+          "description": "Where the curves come from.",
+          "title": "Source",
+          "type": "string"
+        },
+        "normal_minutes": {
+          "description": "The development time that time scale 1 stands for.",
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Normal Minutes",
+          "type": "number",
+          "unit": "min"
+        },
+        "curves": {
+          "default": [],
+          "description": "One curve per development time.",
+          "items": {
+            "$ref": "#/$defs/DevelopmentCurve"
+          },
+          "title": "Curves",
+          "type": "array"
+        }
+      },
+      "required": [
+        "developer",
+        "normal_minutes"
+      ],
+      "title": "PublishedDevelopment",
+      "type": "object"
+    },
     "SampledCurve": {
       "additionalProperties": false,
       "properties": {
@@ -1245,6 +1328,15 @@
     },
     "couplers": {
       "$ref": "#/$defs/Couplers"
+    },
+    "published_development": {
+      "default": [],
+      "description": "Measured development curves, used by developments with match_published on.",
+      "items": {
+        "$ref": "#/$defs/PublishedDevelopment"
+      },
+      "title": "Published Development",
+      "type": "array"
     }
   },
   "required": [

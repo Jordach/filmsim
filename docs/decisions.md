@@ -8,8 +8,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### Where the project is
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
-  negative. D9 (batch) and D10 (white balance) are built. The first stock made
-  from a datasheet, `tri-x-400-style`, is in. The tests pass (292).
+  negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The first stock made
+  from a datasheet, `tri-x-400-style`, is in. The tests pass (304).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -26,7 +26,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py`; everything else. Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_film_stocks.py tests/test_published.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -64,12 +64,6 @@ so that existing sidecars keep their look.
     mask and no DIR couplers. It needs Phase 4's reversal process first.
   - Numbers for real films need a source with a usable licence (§2.5). Don't invent them and
     label them as a real film.
-- **D7: match development to published data, behind a checkbox at the top of the Development
-  tab.** Off = the present model. On = time and contrast follow curves measured for that film
-  and developer. Disabled, with the reason shown, when there is no data for the combination.
-  Tri-X 400 in D-76 has the data now: curves at 6, 8, 10 and 12 min in `tools/film_data/tri-x-400.json`.
-  The present model, set to those times, is off by up to 0.10 / 0.02 / 0.12 / 0.26 D. (Which film
-  and developer comes first is Claude's suggestion, not confirmed by the user.)
 - **D8: model how light passes through the film, accurately,** both when exposing and when
   scanning.
   - *Exposing:* each emulsion layer absorbs part of the light, by wavelength, so lower layers
@@ -79,7 +73,7 @@ so that existing sidecars keep their look.
     check the error with small clouds and correct it if it shows.
 
 **Suggested order** (Claude's; the user has not objected or confirmed): D8 with D1–D3 as one
-colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data is available.
+colour pass, so the stocks are re-fitted only once; then Phase 4.
 
 ### Settled or built since
 
@@ -104,6 +98,28 @@ colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data i
   is off, so existing sidecars and output presets render as before. Normal development is
   identical either way.
 
+- **D7: development that follows published curves** (built 2026-12-22, `sim/published.py`). A
+  "match published curves" checkbox at the top of the Development tab (`development.match_published`).
+  - The curves are in the stock (`published_development`: developer, source, normal time, and a curve
+    per time), so a sidecar carries them. They are found by the development's `developer.name`, which
+    includes the dilution. Without a match the checkbox is disabled, the reason is shown and the
+    general model is used.
+  - At a published time the tone curve is met to 0.003 D, and speed and fog with it. Times in
+    between are interpolated in log time. Outside them the general model continues from the nearest
+    curve. How: threshold, silver per grain and fog are fitted to the curve, and a factor on the silver
+    per grain takes up the rest, so the grain changes with the tone.
+  - On Tri-X in D-76 the general model was off by 0.10 / 0.02 / 0.12 / 0.26 D at 6 / 8 / 10 / 12 min.
+    Granularity now runs from 15.9 at 6 min to 20.5 at 12 min. Kodak gives no figures per time, so
+    that part is the model's.
+  - By Kodak's own D-76 curve, 0.8 / H gives ISO 350 at the normal time, not 400; so does the
+    matched film. The general model's fit gives 392, from less than 0.01 D difference in the toe.
+  - Claude's choices: the schema default is off (old sidecars keep their look), but `d76-standard`
+    has it on. Contrast and fog scale work on top of the curves. The solvent value then does nothing,
+    and exhaustion makes only edge effects, because the measured curves contain both.
+  - Only for B&W negatives with one emulsion layer. Colour would need a curve per layer.
+  - *To add a film:* trace its curves (`tools/trace_datasheet.py`) and put them in the stock. From the
+    text of the sheets, T-Max 100 and 400, Plus-X and the 1999 Tri-X look like they have curves for several
+    times. A sheet with a single curve works too.
 - **`d76-standard`** (added 2026-12-22, the user missed it): the development `tri-x-400-style` is fitted
   with. Its chemistry values equal `bw-standard`'s and are assumptions. Changing them needs a new
   `make_film_stocks.py --fit`.
@@ -180,7 +196,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 ### Still open: questions for the user
 
-**Film data (D1–D3, D7, planned stocks):** does the user have datasheets or measurements for
+**Film data (D1–D3, planned stocks):** does the user have datasheets or measurements for
 Portra, Gold, Kodachrome 64 or others, and which film and developer come first? Asked on
 2026-12-22, not answered yet. It doesn't block the mechanisms of D8 and D1–D3.
 
@@ -352,7 +368,7 @@ under "Start here".
   base]` under standard development, before adjacency effects. QE and
   `hits_to_develop` are kept.
 
-### Development (all constants in `sim/develop.py`; see D7)
+### Development (all constants in `sim/develop.py`; D7 replaces them where a stock has published curves)
 
 - `time_scale` t: threshold × t^−0.3 (speed), covering × t^0.5 (density,
   contrast, coarser grain), fog × t^1.5.

@@ -1,12 +1,13 @@
-"""Development inspector: all fields plus per-layer overrides keyed by the stock's layers."""
+"""Development inspector: published curves on or off, all fields, plus per-layer overrides keyed by the stock's layers."""
 
 from __future__ import annotations
 
 from PySide6.QtWidgets import QGroupBox, QLabel, QVBoxLayout, QWidget
 
 from ...schema.models import Development, LayerOverride
+from ...sim import published
 from ..document import Document
-from ..widgets.form import ModelForm
+from ..widgets.form import FieldEditor, ModelForm
 from .common import RefCombo, refresh_tree
 
 
@@ -21,7 +22,14 @@ class DevelopmentPanel(QWidget):
         self.note.setStyleSheet("color: #888;")
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
-        self.form = ModelForm(doc, "development", Development, (), exclude=("schema_version", "type", "id", "inherits", "layer_overrides"))
+        self.match = FieldEditor(doc, "development", ("match_published",), Development, "match_published", "match published curves")
+        lay.addWidget(self.match)
+        self.match_note = QLabel()
+        self.match_note.setStyleSheet("color: #888;")
+        self.match_note.setWordWrap(True)
+        lay.addWidget(self.match_note)
+        self.form = ModelForm(doc, "development", Development, (), exclude=("schema_version", "type", "id", "inherits", "match_published",
+                                                                                 "layer_overrides"))
         lay.addWidget(self.form)
         self.ov_box = QGroupBox("Per-layer overrides (layers of the current stock)")
         self.ov_lay = QVBoxLayout(self.ov_box)
@@ -53,6 +61,22 @@ class DevelopmentPanel(QWidget):
             bl.addWidget(ModelForm(self.doc, "development", LayerOverride, ("layer_overrides", lid)))
             self.ov_lay.addWidget(box)
 
+    def _refresh_match(self) -> None:
+        """The checkbox is usable only where the stock has curves for this developer."""
+        stock, dev = (getattr(self.doc.sres.parts.get(k), "model", None) for k in ("stock", "development"))
+        if stock is None or dev is None:
+            self.match.setEnabled(False)
+            self.match_note.setText("")
+            return
+        pub, why = published.find(stock, dev)
+        self.match.setEnabled(pub is not None)
+        if pub is None:
+            self.match_note.setText(why + " The general model is used.")
+            return
+        text = published.describe(stock, dev, pub)
+        where = ", ".join(s for s in (pub.source, pub.conditions) if s)
+        self.match_note.setText(text + (f". {where}." if where else "."))
+
     def refresh(self) -> None:
         t = self.doc.target("development")
         self.form.setEnabled(t is not None)
@@ -61,3 +85,4 @@ class DevelopmentPanel(QWidget):
             self.note.setText(t.note)
         self._rebuild_overrides()
         refresh_tree(self)
+        self._refresh_match()

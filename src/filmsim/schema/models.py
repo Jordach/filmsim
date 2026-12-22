@@ -302,6 +302,23 @@ class Couplers(Base):
     dir: list[DirCoupler] = F([], desc="DIR coupler edges (from → to).")
 
 
+class DevelopmentCurve(Base):
+    minutes: float = F(..., unit="min", gt=0, le=1000, desc="Development time of this curve.")
+    points: list[tuple[float, float]] = F(
+        ..., desc="Characteristic curve as [log10 H in lux·s, density above the base (fog included)] pairs, increasing in log H.",
+    )
+
+
+class PublishedDevelopment(Base):
+    """Characteristic curves measured for this film in one developer, at one or more times."""
+
+    developer: str = F(..., desc="Developer with its dilution, e.g. D-76 or D-76 1:1. Matched to the development's developer name.")
+    conditions: str = F("", desc="Temperature, tank and so on.")
+    source: str = F("", desc="Where the curves come from.")
+    normal_minutes: float = F(..., unit="min", gt=0, le=1000, desc="The development time that time scale 1 stands for.")
+    curves: list[DevelopmentCurve] = F([], desc="One curve per development time.")
+
+
 class Envelope(Base):
     schema_version: int = F(SCHEMA_VERSION, ge=1, desc="File format version.")
     id: str = F(..., pattern=PRESET_ID_PATTERN, desc="Unique kebab-case id.")
@@ -326,6 +343,8 @@ class Stock(Base):
     optics: Optics = F(default_factory=Optics)
     layers: list[Layer] = F([], desc="Layer stack; index 0 is the top (light enters first).")
     couplers: Couplers = F(default_factory=Couplers)
+    published_development: list[PublishedDevelopment] = F(
+        [], desc="Measured development curves, used by developments with match_published on.")
 
 
 # --------------------------------------------------------------------------
@@ -334,6 +353,7 @@ class Stock(Base):
 
 
 class Developer(Base):
+    name: str = F("", desc="Developer with its dilution, e.g. D-76 or D-76 1:1. Finds the stock's published curves.")
     exhaustion: float = F(0.2, ge=0, le=1, soft=(0, 1), step=0.01, desc="Local developer exhaustion (adjacency effects).")
     exhaustion_spread_um: float = F(40, unit="µm", ge=0, soft=(0, 200), step=1, desc="Spread of exhaustion.")
     solvent_action: float = F(0.0, ge=0, le=1, soft=(0, 1), step=0.01, desc="Silver-halide solvent action (finer grain).")
@@ -353,6 +373,7 @@ class Development(Base):
     notes: str = _notes()
     inherits: str | None = F(None)
     process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).")
+    match_published: bool = F(False, desc="Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for the combination, the general model is used.")
     push_pull_stops: float = F(0, unit="stops", ge=-6, le=6, soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
     time_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
     contrast_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier. Each developed grain leaves more silver or dye, so grain gets coarser too. For contrast without extra grain, use the input's contrast.")

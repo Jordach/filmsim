@@ -3,15 +3,16 @@
   "type": "development",
   "id": "d76-standard",
   "name": "D-76, normal time",
-  "notes": "Kodak D-76, undiluted, 20 °C, for the film's normal time. tri-x-400-style is fitted to Kodak's D-76 curves with this preset; time 1 stands for 7¾ min in a large tank there, so 8, 10 and 12 min are 1.03, 1.29 and 1.55. Away from 1 the general time model applies, not Kodak's measured curves. The exhaustion and solvent values are assumptions for a mildly solvent developer, not measurements; they are the same as in bw-standard.",
+  "notes": "Kodak D-76, undiluted, 20 °C, for the film's normal time. tri-x-400-style is fitted to Kodak's D-76 curves with this preset. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. For tri-x-400-style, time 1 stands for 7¾ min in a large tank, so 6, 8, 10 and 12 min are 0.774, 1.032, 1.29 and 1.548. The exhaustion and solvent values are assumptions for a mildly solvent developer, not measurements; they are the same as in bw-standard.",
   "inherits": null,
   "process": "D-76",
+  "match_published": true,
   "push_pull_stops": 0,
   "time_scale": 1.0,
   "contrast_scale": 1.0,
   "fog_scale": 1.0,
   "dir_scale": 1.0,
-  "developer": { "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "developer": { "name": "D-76", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
   "reversal": false,
   "layer_overrides": {}
 }

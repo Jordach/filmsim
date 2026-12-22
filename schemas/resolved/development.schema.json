@@ -3,6 +3,12 @@
     "Developer": {
       "additionalProperties": false,
       "properties": {
+        "name": {
+          "default": "",
+          "description": "Developer with its dilution, e.g. D-76 or D-76 1:1. Finds the stock's published curves.",
+          "title": "Name",
+          "type": "string"
+        },
         "exhaustion": {
           "default": 0.2,
           "description": "Local developer exhaustion (adjacency effects).",
@@ -149,6 +155,12 @@
       "description": "Free process label (C-41, E-6, ECN-2, RA-4, B&W…).",
       "title": "Process",
       "type": "string"
+    },
+    "match_published": {
+      "default": false,
+      "description": "Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for the combination, the general model is used.",
+      "title": "Match Published",
+      "type": "boolean"
     },
     "push_pull_stops": {
       "default": 0,

@@ -211,20 +211,22 @@ presets["stocks/impossible-no-yellow-filter"] = {
 }
 
 # ---- development --------------------------------------------------------------
-def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=False, notes=""):
+def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=False, notes="", developer=None):
     return {**env("development", pid, name, notes), "process": process, "push_pull_stops": 0,
             "time_scale": 1.0, "contrast_scale": 1.0, "fog_scale": 1.0, "dir_scale": 1.0,
-            "developer": {"exhaustion": exhaustion, "exhaustion_spread_um": spread, "solvent_action": solvent},
+            "developer": ({"name": developer} if developer else {}) | {"exhaustion": exhaustion, "exhaustion_spread_um": spread, "solvent_action": solvent},
             "reversal": reversal, "layer_overrides": {}}
 
 presets["development/c41-standard"] = dev("c41-standard", "C-41 standard", "C-41")
 presets["development/c41-push-1"] = {**env("development", "c41-push-1", "C-41 push +1", "", "c41-standard"),
                                      "push_pull_stops": 1, "time_scale": 1.3}
 presets["development/bw-standard"] = dev("bw-standard", "B&W standard", "B&W", 0.35, 60, 0.15)
-presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "D-76", 0.35, 60, 0.15) | {
+presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "D-76", 0.35, 60, 0.15, developer="D-76") | {
+    "match_published": True,
     "notes": "Kodak D-76, undiluted, 20 °C, for the film's normal time. tri-x-400-style is fitted to Kodak's D-76 curves with "
-             "this preset; time 1 stands for 7¾ min in a large tank there, so 8, 10 and 12 min are 1.03, 1.29 and 1.55. Away from 1 the "
-             "general time model applies, not Kodak's measured curves. The exhaustion and solvent values are assumptions "
+             "this preset. Time follows the curves published for the film where the stock has them (match published curves), and the "
+             "general model otherwise. For tri-x-400-style, time 1 stands for 7¾ min in a large tank, so 6, 8, 10 and 12 min are "
+             "0.774, 1.032, 1.29 and 1.548. The exhaustion and solvent values are assumptions "
              "for a mildly solvent developer, not measurements; they are the same as in bw-standard."}
 presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20)
 

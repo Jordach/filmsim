@@ -196,6 +196,8 @@ def check_stock(ctx: _Ctx, data: dict, lib: Library) -> None:
         if isinstance(mtf, dict) and mtf.get("mode") == "sampled" and not _increasing(mtf.get("points")):
             ctx.error("MTF points must increase in frequency", (*lp, "mtf", "points"))
 
+    check_published(ctx, data.get("published_development"))
+
     # couplers
     couplers = data.get("couplers")
     edges = couplers.get("dir") if isinstance(couplers, dict) else None
@@ -226,6 +228,30 @@ def check_stock(ctx: _Ctx, data: dict, lib: Library) -> None:
 
     check_blue_exposure(ctx, layers, lib)
     check_curves(ctx, data, lib)
+
+
+def check_published(ctx: _Ctx, entries: Any) -> None:
+    if not isinstance(entries, list):
+        return
+    seen: set[str] = set()
+    for i, e in enumerate(entries):
+        if not isinstance(e, dict):
+            continue
+        p: IdPath = ("published_development", i)
+        name = " ".join(str(e.get("developer", "")).split()).casefold()
+        if name in seen:
+            ctx.error(f"second set of published curves for {e.get('developer')!r}", (*p, "developer"))
+        seen.add(name)
+        curves = e.get("curves")
+        if not isinstance(curves, list):
+            continue
+        times = [c.get("minutes") for c in curves if isinstance(c, dict)]
+        if len(set(times)) < len(times):
+            ctx.error("two published curves have the same development time", (*p, "curves"))
+        for j, c in enumerate(curves):
+            pts = c.get("points") if isinstance(c, dict) else None
+            if isinstance(pts, list) and (len(pts) < 2 or not _increasing(pts)):
+                ctx.error("a published curve needs at least 2 points, increasing in log H", (*p, "curves", j, "points"))
 
 
 def _blue_mean(arr: np.ndarray) -> float:

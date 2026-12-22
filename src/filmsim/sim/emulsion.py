@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import spectral
-from ..schema.models import Development, EmulsionLayer, Stock
+from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, Stock
 from ..settings import SpectralGrid, spectral_grid
 from . import colour, upsample
 from .clump import ClumpModel
@@ -54,6 +54,8 @@ from .grain import (
     pixel_variance,
 )
 from .optics import return_share
+from .published import Match
+from .published import match as match_published
 
 MID_GREY = 0.18
 MID_GREY_H_ISO = 8.0  # lux·s × iso at metered mid-grey
@@ -98,6 +100,7 @@ class LayerModel:
     spectra: DyeSpectra | None = None  # dye layers; None = silver
     cloud_radius: float = 0.0  # µm, from the preset
     cloud: float = 0.0  # µm, cloud radius including the developed grain
+    match: Match | None = None  # published curve this layer follows
 
     @property
     def is_dye(self) -> bool:
@@ -203,6 +206,12 @@ class LayerModel:
         """Fraction of the layer's crystal area developed (0..1), before inhibition."""
         lam, _ = self.coverage(phis, 1.0)
         return lam / max(self.capacity, 1e-12)
+
+    def tone_factor(self, fraction: np.ndarray) -> np.ndarray | float:
+        """Factor on the covering factor that makes the layer follow a published curve."""
+        if self.match is None:
+            return 1.0
+        return np.interp(fraction, self.match.fraction, self.match.factor).astype(np.float32)
 
     def coverage(self, phis: Sequence[np.ndarray], cover: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
         """(Λ, Λ2) for per-population photon densities and a covering-factor field."""
@@ -373,6 +382,7 @@ def build_layers(
     grid: SpectralGrid | None = None,
     fitted: dict[str, list] | None = None,
     self_inhibition: dict[str, float] | None = None,
+    published: PublishedDevelopment | None = None,
 ) -> list[LayerModel]:
     """One LayerModel per emulsion layer, top to bottom.
 
@@ -381,6 +391,7 @@ def build_layers(
     (exhaustion + same-layer DIR).  ``max_density`` is the D-max of the
     *developed* film, so the covering factor is raised by exp(strength) to
     cancel the inhibition a uniform, fully developed area gets.
+    ``published``: curves the (single) emulsion layer follows, from ``published.find``.
     """
     grid = grid or spectral_grid()
     above = np.ones(grid.count)
@@ -399,7 +410,13 @@ def build_layers(
         std_pops = population_models(lay, above, grid, roots, std, pops_src)
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
-        c0 *= math.exp((self_inhibition or {}).get(lay.id, 0.0))
+        inhibition = (self_inhibition or {}).get(lay.id, 0.0)
+        c0 *= math.exp(inhibition)
+        matched = None
+        if published is not None:
+            matched = match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
+            if matched is not None:
+                ld = matched.development
         pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id])
         spectra = dye_spectra(lay, grid, roots)
         if spectra is not None and not spectra.dye.any():
@@ -417,6 +434,7 @@ def build_layers(
             clump=clump,
             opacity=layer_opacity(lay),
             spectra=spectra,
+            match=matched,
         )
         if spectra is not None:
             m.cloud_radius = lay.dye.cloud_radius_um
