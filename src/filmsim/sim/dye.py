@@ -33,6 +33,8 @@ measured scanner.
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache
 
@@ -124,6 +126,7 @@ def cloud_aperture(radius_um: float, side_um: float) -> float:
 
 
 MIN_CLOUD_PX = 1.0 / 32.0  # clouds smaller than this (radius ÷ pixel) stay in their pixel
+FFT_THREADS = min(8, os.cpu_count() or 1)
 MAX_DIRECT_REACH = 8  # px; wider kernels are applied by FFT
 
 
@@ -180,8 +183,24 @@ def convolve(img: np.ndarray, kernel: np.ndarray) -> np.ndarray:
         out = np.empty((h, w), np.float32)
         _convolve(np.ascontiguousarray(img, dtype=np.float32), kernel.astype(np.float32), out)
         return out
-    spec = np.fft.rfft2(img) * np.fft.rfft2(kernel, s=img.shape)
-    return np.fft.irfft2(spec, s=img.shape)[2 * r :, 2 * r :].astype(np.float32)
+    # by FFT, in tiles that overlap by the kernel's reach: the same result as in one piece
+    size = 512
+    while size < 8 * r:
+        size *= 2
+    step = size - 2 * r
+    spec = np.fft.rfft2(kernel, s=(size, size))
+    out = np.empty((h, w), np.float32)
+
+    def one(at: tuple[int, int]) -> None:
+        y, x = at
+        part = img[y : y + size, x : x + size]
+        res = np.fft.irfft2(np.fft.rfft2(part, s=(size, size)) * spec, s=(size, size))
+        nh, nw = min(step, h - y), min(step, w - x)
+        out[y : y + nh, x : x + nw] = res[2 * r : 2 * r + nh, 2 * r : 2 * r + nw]
+
+    with ThreadPoolExecutor(FFT_THREADS) as pool:
+        list(pool.map(one, [(y, x) for y in range(0, h, step) for x in range(0, w, step)]))
+    return out
 
 
 @njit(cache=True, parallel=True, fastmath=True)

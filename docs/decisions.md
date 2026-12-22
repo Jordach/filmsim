@@ -10,7 +10,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
   pass (D8 with D1–D3) is built. Made from datasheets: eight B&W stocks with four developers, and
-  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (421).
+  four colour negatives (Portra 400 and 160, Ektar 100, Gold 200). The tests pass (429).
 - **Next** is **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -82,6 +82,10 @@ the file is the history, by phase. Where they disagree, this section wins.
     between the sensitivity and tone charts to 0.35 log H.
   - The Status M weights in the tool were written down from memory, not copied from the standard; the D-min
     check supports them. TODO: compare with ISO 5-3.
+- **Small film sizes export at normal speed** (reported by the user, 2026-12-22). Below about 10 mm an export looked
+  stuck: the inhibitor blur grows in pixels as the film shrinks, ran on one core, and was repeated per coupler.
+  It now runs on all cores, once per layer and reach (above σ = 48 px on a reduced image), and the dye clouds are convolved in
+  tiles. A 40 MP frame takes about 30 s with the analytic grain at any film size, and needs about 8 GB of memory.
 - **Same curves, same chemistry** (user, 2026-12-22). D-76, T-MAX, Microphen and HC-110 keep identical
   exhaustion and solvent values: no invented differences between developers.
 - **Gaps in a sheet are filled with the standard window curves** (user, 2026-12-22): a missing spectral

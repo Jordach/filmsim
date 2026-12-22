@@ -422,6 +422,31 @@ def test_dye_profile_separates_the_layers_and_keeps_greys(lib):
     assert np.allclose(pipeline.scan_profile(_film(lib, st.model_copy(update={"scan_profile": own})))[0], [[1.2, -0.1, -0.1], [0, 1, 0], [0, 0, 1]])
 
 
+@pytest.mark.parametrize("reach", [9, 40, 90])
+def test_convolution_in_tiles_is_exact(reach):
+    rng = np.random.default_rng(reach)
+    img = rng.random((700 + 2 * reach, 611 + 2 * reach)).astype(np.float32)
+    kernel = rng.random((2 * reach + 1, 2 * reach + 1))
+    kernel /= kernel.sum()
+    whole = np.fft.irfft2(np.fft.rfft2(img) * np.fft.rfft2(kernel, s=img.shape), s=img.shape)[2 * reach :, 2 * reach :]
+    assert np.allclose(convolve(img, kernel), whole, atol=1e-5)
+
+
+@pytest.mark.parametrize("sigma", [0.3, 5.0, 40.0, 49.0, 130.0])
+def test_blur_is_a_gaussian(sigma):
+    from filmsim.render.imageops import gaussian_blur
+
+    img = np.random.default_rng(2).random((300, 420)).astype(np.float32)
+    img[:, 200:] += 3.0  # an edge, and noise
+    r = max(1, int(3 * sigma + 0.5))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    want = np.pad(img.astype(float), r, mode="edge")
+    want = np.apply_along_axis(np.convolve, 0, want, k, "valid")
+    want = np.apply_along_axis(np.convolve, 1, want, k, "valid")
+    assert np.abs(gaussian_blur(img, sigma) - want).max() < (1e-4 if sigma <= 48 else 6e-3)
+
+
 def test_couplers_can_run_out(lib):
     st = lib.resolve(STOCK).model
     assert all(e.runs_out_at is None for e in st.couplers.dir)

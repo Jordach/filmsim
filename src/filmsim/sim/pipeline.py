@@ -158,13 +158,18 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
     """
     base = [m.developed_fraction(ph) for m, ph in zip(fm.layers, phis, strict=True)]
     inhib = [np.zeros_like(b) for b in base]
+    spread: dict[tuple, np.ndarray] = {}  # one layer's inhibitor often acts on several layers
     for src in fm.inhibition:
         i_from, i_to = fm.index(src.source), fm.index(src.target)
         if i_from is None or i_to is None:
             continue
-        d = src.released(base[i_from])
-        if not uniform and d.ndim >= 2:
-            d = gaussian_blur(d, src.spread_um / px_um)
+        key = (i_from, src.runs_out_at, src.spread_um)
+        if key not in spread:
+            d = src.released(base[i_from])
+            if not uniform and d.ndim >= 2:
+                d = gaussian_blur(d, src.spread_um / px_um)
+            spread[key] = d
+        d = spread[key]
         inhib[i_to] = inhib[i_to] + src.strength * d
     return [m.covering * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]
 
