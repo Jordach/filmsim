@@ -82,7 +82,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   beside it. An image without one copies the session preset in use into a new
   sidecar, and edits save themselves. A sidecar holds every setting, with copies of
   the stock, development and output presets, so changing or deleting a preset never
-  changes your images. *Save as session preset…* makes
+  changes your images. If an image's stock, development or output differ from those
+  in use, opening it asks whether to save them as presets, replace or keep them. *Save as session preset…* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
@@ -95,8 +96,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Before/after:** *before* is the image with only the exposure offset applied.
 - **Clipped** marks full white (red) and full black (blue) in the picture shown, so
   it follows the exposure offset, and photosites clipped in the camera (magenta).
-- **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and the
-  layer's MTF group). A stock preset stores both, and applying a stock sets them.
+- **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and above
+  the layer order in Stock → *Layers*). A stock preset stores both, and applying a stock sets them.
   `generic-bw-pan-400-halation` is an example with both on.
 - **Preview:** B&W film stocks (all layers forming silver) with scan output
   render through the simulation (neutral badge: grain mode and film µm per

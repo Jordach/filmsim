@@ -510,6 +510,10 @@ Started 2026-12-22. **Q** marks open questions for the user.
   - An image without a sidecar starts from the session preset in use, or the one the
     previous image started from (never its edits), else `session-example`. Unsaved
     session edits made before opening the image move into its sidecar.
+  - Opening an image whose sidecar has another stock, development or output than those
+    in use warns (user request): save its own as new presets, replace them (undoable),
+    keep them, or cancel. Exposure, contrast etc. are kept in every case. It doesn't
+    ask when they look the same, so a batch under one preset stays quiet.
   - Choosing a session preset copies it into the open image and drops the image's
     edits in one undo step. Choosing any preset again takes its present version.
   - *The preset file* mode changes the preset, and the open image follows while its

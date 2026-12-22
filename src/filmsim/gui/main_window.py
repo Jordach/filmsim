@@ -222,7 +222,13 @@ class MainWindow(QMainWindow):
         if not self._leave_image():
             return False
         path = sidecar.sidecar_path(image)
-        moved = False
+        moved = cur.image is None and cur.dirty
+        # what an image without a sidecar starts from
+        data = sidecar.blank(image, self._start_preset())
+        if moved:
+            data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
+        data = sidecar.freeze(data, self.library)
+        choice = "keep"
         if path.exists():
             new = load_file(path)
             if new.type is None:  # never overwrite edits we can't read
@@ -230,16 +236,16 @@ class MainWindow(QMainWindow):
                                     + "\n".join(i.message for i in new.load_issues)
                                     + "\n\nThe image was not opened. Fix, move or delete that file first.")
                 return False
-            if cur.image is None and cur.dirty and not self._confirm_discard():
-                return False
             if new.inherits or not new.data.get("presets"):  # hand-written: make it complete
                 new.data = sidecar.freeze(new.data, self.library)
+            differ = sidecar.different_parts(new.data, data, self.library)
+            if differ:
+                choice = self.ask_existing(image, new.data, data, differ)
+            if choice == "cancel" or (moved and choice != "replace" and not self._confirm_discard()):
+                return False
+            moved = False
         else:
-            moved = cur.image is None and cur.dirty
-            data = sidecar.blank(image, self._start_preset())
-            if moved:
-                data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
-            new = sidecar.new_sidecar(image, sidecar.freeze(data, self.library))
+            new = sidecar.new_sidecar(image, data)
         sidecar.add_unique(self.library, new)
         self._switch_session(new.id)
         self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)
@@ -248,7 +254,42 @@ class MainWindow(QMainWindow):
             if cur.saved_text is not None:
                 cur.data = jsonio.loads(cur.saved_text)
             self.doc.notify()
+        if choice == "save":
+            self.save_overrides_as_preset()
+        elif choice == "replace":  # an edit, so it can be undone
+            self.doc.edit(self.doc.session_entry, "Replace stock, development and output", lambda d: sidecar.take_parts(d, data))
+            self.statusBar().showMessage("Replaced the image's stock, development and output. Undo brings them back.", 10000)
         return True
+
+    def ask_existing(self, image: Path, theirs: dict, ours: dict, differ: list[str]) -> str:
+        """The image has a sidecar whose stock, development or output differ from those in use.
+
+        Returns "save", "replace", "keep" or "cancel".
+        """
+        unsaved = sidecar.unsaved_parts(theirs, self.library)
+
+        def name(d: dict, kind: str) -> str:
+            return str(d.get("output") if kind == "output" else (d.get("film") or {}).get(kind))
+
+        rows = [f"•  {k.capitalize()}: {name(theirs, k)}{' (with its own changes)' if k in unsaved else ''}"
+                f"   —   in use now: {name(ours, k)}" for k in differ]
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle("Image already has settings")
+        box.setText(f"{image.name} already has settings in {sidecar.sidecar_path(image).name}, "
+                    "and they differ from the ones in use:\n\n" + "\n".join(rows))
+        box.setInformativeText("Exposure, contrast and the image's other settings are kept in every case."
+                               + ("" if unsaved else " Its settings are all saved presets already."))
+        save = box.addButton("Save as new preset…", QMessageBox.ButtonRole.AcceptRole)
+        save.setEnabled(bool(unsaved))
+        save.setToolTip("Open the image with its settings, and save its changed stock, development and output as presets.")
+        replace = box.addButton("Replace with those in use", QMessageBox.ButtonRole.DestructiveRole)
+        keep = box.addButton("Keep as they are", QMessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(keep)
+        box.setEscapeButton(cancel)
+        box.exec()
+        return {save: "save", replace: "replace", keep: "keep"}.get(box.clickedButton(), "cancel")
 
     def _start_preset(self) -> str:
         """Session preset for an image without a sidecar: the one in use."""
@@ -537,21 +578,22 @@ class MainWindow(QMainWindow):
 
     def save_overrides_as_preset(self) -> None:
         ov = {k: self.doc.effective_overrides(k) for k in ("stock", "development", "output")}
-        kinds = [k for k in ov if ov[k]]
+        own = self.doc.own_copies()
+        kinds = [k for k in ov if ov[k] or k in own]
         if not kinds:
-            QMessageBox.information(self, "Save overrides", "There are no edits on the stock, development or output preset.")
+            QMessageBox.information(self, "Save overrides", "The stock, development and output are unchanged presets.")
             return
         for kind in kinds:
             res = self.doc.sres.parts.get(kind)
             if res is None:
                 continue
             parent = res.id
-            pid = ask_id(self, f"Save {kind} overrides as a child of {parent!r}", self.library.unique_id(f"{parent}-custom"), self.library)
+            pid = ask_id(self, f"Save this {kind} (from {parent!r}) as a new preset", self.library.unique_id(f"{parent}-custom"), self.library)
             if not pid:
                 continue
             data = {"schema_version": 1, "type": kind, "id": pid, "name": f"{parent} (custom)", "notes": "",
                     "inherits": parent, **copy.deepcopy(ov[kind])}
-            if kind in self.doc.own_copies():  # the session's copy differs from the parent: save it whole
+            if kind in own:  # the session's copy differs from the parent: save it whole
                 data = {**sidecar.snapshot(self.library.view([new_entry(copy.deepcopy(res.data))]), res.id),
                         "id": pid, "name": f"{parent} (custom)", "notes": ""}
             new = new_entry(data)

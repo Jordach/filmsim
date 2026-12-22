@@ -27,6 +27,7 @@ from .session import COPY_TYPES, SessionResolution, merged_overrides, resolve_se
 SUFFIX = ".rdv"
 DEFAULT_SESSION = "session-example"  # what an image without a sidecar starts from
 KEPT = ("schema_version", "type", "id", "name", "notes")  # describe the image, not the look
+PARTS = ("stock", "development", "output")
 LABELS = ("schema_version", "id", "name", "notes", "inherits")
 
 
@@ -109,7 +110,7 @@ def sync(data: dict, lib: Library) -> None:
             continue
         e = lib.get(ref)
         presets[kind] = snapshot(lib, ref) if e is not None and e.type == COPY_TYPES[kind] else None
-        if kind in ("stock", "development", "output"):
+        if kind in PARTS:
             sync(data, lib)  # the output decides which paper is used
             return
 
@@ -121,10 +122,45 @@ def freeze(data: dict, lib: Library) -> dict:
         return data  # e.g. inherits a missing preset: leave it for the user to repair
     out = _full(sres.session, lib)
     out["based_on"] = data.get("inherits") or data.get("based_on")
-    out["overrides"] = {k: merged_overrides(sres.session, k) for k in ("stock", "development", "output")}
+    out["overrides"] = {k: merged_overrides(sres.session, k) for k in PARTS}
     out["presets"] = copy.deepcopy(sres.copies)
     sync(out, lib)
     return out
+
+
+def different_parts(a: dict, b: dict, lib: Library) -> list[str]:
+    """Which of stock, development and output look different in two sessions (paper counts as output)."""
+    pa, pb = (_resolve(lib, d).parts for d in (a, b))
+    out = []
+    for kind in PARTS:
+        for k in (kind, *(("paper_stock", "paper_development") if kind == "output" else ())):
+            x, y = pa.get(k), pb.get(k)
+            if (x is None) != (y is None) or (x is not None and not same_look(_full(x, lib), _full(y, lib))):
+                out.append(kind)
+                break
+    return out
+
+
+def unsaved_parts(data: dict, lib: Library) -> list[str]:
+    """Parts with edits, or whose copy differs from the library's preset: only this file has them."""
+    sres = _resolve(lib, data)
+    refs = sres.references()
+    out = []
+    for kind in PARTS:
+        c = sres.copies.get(kind)
+        e = lib.get(refs.get(kind, ""))
+        own = c is not None and c["id"] == refs.get(kind) and (
+            e is None or e.type != kind or not same_look(c, snapshot(lib, e.id)))
+        if own or merged_overrides(sres.session, kind):
+            out.append(kind)
+    return out
+
+
+def take_parts(data: dict, source: dict) -> None:
+    """Replace stock, development and output (with their edits) by those of ``source``; keep the rest."""
+    src = copy.deepcopy(source)
+    data.setdefault("film", {}).update({k: src["film"][k] for k in ("stock", "development")})
+    data.update({k: src.get(k) for k in ("output", "overrides", "presets", "based_on")})
 
 
 def bind(data: dict, image: Path) -> dict:

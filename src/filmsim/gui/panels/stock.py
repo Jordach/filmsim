@@ -181,12 +181,11 @@ class LayerEditor(QWidget):
                     "derived": lambda: {"mode": "derived"},
                     "sampled": lambda: {"mode": "sampled", "points": [list(p) for p in DEFAULT_MTF]},
                 })
-                ml.addWidget(FieldEditor(self.doc, k, ("optics", "mtf"), Optics, "mtf", "MTF on (whole stock)"))
                 ml.addWidget(ms)
                 self.mtf_points = PointsEditor(self.doc, k, (*lp, "mtf", "points"), "cycles/mm", "response", (0, 100), (0, 1.2))
                 ml.addWidget(self.mtf_points)
                 self.mtf_switch = ms
-                bl.addWidget(_group("MTF", mtf))
+                bl.addWidget(_group("MTF (switched on above the layers)", mtf))
             elif role == "filter":
                 bl.addWidget(_group("Filter", ModelForm(self.doc, k, FilterLayer, lp, include=("label", "thickness_um", "removed_in_processing"))))
                 bl.addWidget(SpectralCurveEditor(self.doc, k, (*lp, "transmittance"), "Transmittance", y_label="T"))
@@ -451,7 +450,12 @@ class StockPanel(QWidget):
         lay.addWidget(self.invalid)
 
         self.tabs = QTabWidget()
-        # Layers tab
+        # Layers tab: the MTF switch stays in view above the layer order
+        layers_page = QWidget()
+        self.layers_lay = QVBoxLayout(layers_page)
+        self.layers_lay.setContentsMargins(0, 4, 0, 0)
+        self.mtf_field = self._mtf_field()
+        self.layers_lay.addWidget(self.mtf_field)
         split = QSplitter(Qt.Orientation.Vertical)
         stack_box = QWidget()
         sb = QVBoxLayout(stack_box)
@@ -482,7 +486,8 @@ class StockPanel(QWidget):
         split.setStretchFactor(0, 1)
         split.setStretchFactor(1, 3)
         split.setSizes([300, 700])
-        self.tabs.addTab(split, "Layers")
+        self.layers_lay.addWidget(split, 1)
+        self.tabs.addTab(layers_page, "Layers")
         self.overview = SpectralOverview(doc, self.kind)
         self.tabs.addTab(self.overview, "Spectral")
         self.couplers = CouplerMatrix(doc, self.kind)
@@ -509,6 +514,9 @@ class StockPanel(QWidget):
         self._image_hw = hw
         self.format_editor.set_image_hw(hw)
 
+    def _mtf_field(self) -> FieldEditor:
+        return FieldEditor(self.doc, self.kind, ("optics", "mtf"), Optics, "mtf", "MTF on (all layers)")
+
     def _kind_of(self, preset_id: str):
         for e in self.doc.library.chain(preset_id)[0]:
             if "kind" in e.data:
@@ -521,6 +529,11 @@ class StockPanel(QWidget):
             return
         self._built_kind = self.kind
         idx = self.tabs.currentIndex()
+        old_mtf, self.mtf_field = self.mtf_field, self._mtf_field()
+        self.layers_lay.replaceWidget(old_mtf, self.mtf_field)
+        self.mtf_field.show()
+        old_mtf.hide()
+        old_mtf.deleteLater()
         for old, attr, maker, title, pos in (
             (self.overview, "overview", lambda: SpectralOverview(self.doc, self.kind), "Spectral", 1),
             (self.couplers, "couplers", lambda: CouplerMatrix(self.doc, self.kind), "Couplers", 2),
@@ -640,6 +653,7 @@ class StockPanel(QWidget):
         self.stack.set_layers(layers, self.doc.library.curve_roots)
         self.layer_editor.sync(self.stack.current)
         refresh_tree(self.film_ref)
+        self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()
         self.props_form.refresh()

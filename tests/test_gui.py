@@ -504,6 +504,27 @@ def test_population_table_aspect_ratio_column(win):
     assert tbl.table.cellWidget(0, col).text() == "layer"
 
 
+def test_mtf_switch_sits_above_the_layers(win):
+    ev(win, TAB_STOCK)
+    sp = win.stock_panel
+    mtf = lambda: win.doc.sres.resolved.stock.optics.mtf  # noqa: E731
+    for layer in ("red", "yellow_filter"):  # whichever layer is selected
+        sp.select_layer(layer)
+        fe = field(win, "stock", ("optics", "mtf"))
+        assert fe is sp.mtf_field and fe.isVisible()
+        assert fe.mapTo(sp, fe.rect().bottomLeft()).y() <= sp.stack.mapTo(sp, sp.stack.rect().topLeft()).y()
+        before = mtf()
+        fe.editor.click() if hasattr(fe.editor, "click") else fe.editor.setChecked(not before)
+        assert mtf() != before
+    win.use_preset("output", "print-ra4-neutral")
+    win.show_paper_stock()
+    assert sp.mtf_field.kind == "paper_stock" and sp.mtf_field.isVisible()
+    sp.show_film()
+    assert sp.mtf_field.kind == "stock" and sp.mtf_field.isVisible()
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
 def test_halation_and_mtf_switches_follow_the_stock_preset(win):
     doc = win.doc
     doc.use_preset(("film", "stock"), "generic-bw-pan-400")

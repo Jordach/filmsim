@@ -1,4 +1,4 @@
-"""Sidecar files: per-image edits beside the image, inheriting a session preset."""
+"""Sidecar files: per-image settings beside the image, independent of the presets."""
 
 from __future__ import annotations
 
@@ -34,6 +34,9 @@ def photos(tmp_path):
 
 @pytest.fixture
 def w(win):  # noqa: F811
+    win.asked = []
+    win.answer = "keep"
+    win.ask_existing = lambda image, theirs, ours, differ: win.asked.append((image.name, differ)) or win.answer
     yield win
     win.autosave.stop()
     win.renderer.timer.stop()
@@ -268,12 +271,11 @@ def test_changing_or_deleting_a_preset_leaves_images_alone(w, photos, ids, tmp_p
     w.library.remove("look")
     assert w.open_image(a) and w.doc.sres.ok and w.doc.sres.resolved == resolved
     assert "no longer exists" in w.doc.target("stock").note
-    # and its stock can be recovered as a preset
-    w.doc.target("stock").set(("box_iso",), 320)
+    # and its stock can be recovered as a preset, even without edits
     ids.append("rescued")
     w.save_overrides_as_preset()
     got = Library(w.library.roots).resolve("rescued").model
-    assert got.box_iso == 320 and got.layers == resolved.stock.layers
+    assert got.box_iso == resolved.stock.box_iso and got.layers == resolved.stock.layers
 
 
 def test_a_session_preset_from_an_outdated_image_keeps_its_look(w, photos, ids):  # noqa: F811
@@ -318,6 +320,50 @@ def test_tuning_a_preset_on_a_photo(w, photos, ids):  # noqa: F811
     assert w.doc.sres.parts["paper_stock"].data["box_iso"] == 7 and not paper.dirty
     w.doc.renew_copy("paper_stock", paper.id)
     assert w.doc.sres.parts["paper_stock"].data["box_iso"] != 7
+
+
+def test_existing_sidecar_warns_only_if_its_look_differs(w, photos, ids):  # noqa: F811
+    a, b = str(photos / "a.tif"), str(photos / "b.tif")
+    w.open_image(a)
+    w.doc.set_session_value(EXPOSURE, 1.0)
+    w.open_image(b)
+    w.open_image(a)
+    assert w.asked == []  # same preset, own exposure: nothing to ask in a batch
+    w.doc.target("stock").set(("box_iso",), 200)
+    w.use_preset("output", "print-ra4-neutral")
+    mine = w.doc.sres.resolved
+    w.open_image(b)
+    assert w.asked == []
+
+    w.answer = "cancel"
+    assert not w.open_image(a) and w.doc.session_entry.image.name == "b.tif"
+    assert w.asked == [("a.tif", ["stock", "output"])]
+
+    w.answer = "replace"
+    text = (photos / "a.tif.rdv").read_text(encoding="utf-8")
+    assert w.open_image(a)
+    assert w.doc.sres.resolved.stock.box_iso == 400 and w.doc.session_entry.data["output"] == "scan-neutral"
+    assert value(w, EXPOSURE) == 1  # the image's own settings stay
+    w.doc.undo_stack.undo()
+    assert w.doc.sres.resolved == mine
+    w.open_image(b)
+    assert (photos / "a.tif.rdv").read_text(encoding="utf-8") == text
+
+    w.answer = "save"
+    ids.append("a-stock")  # one prompt: its output is a saved preset already
+    assert w.open_image(a) and not ids
+    assert w.doc.session_entry.data["film"]["stock"] == "a-stock" and w.library.get("a-stock").path.exists()
+    assert w.doc.sres.resolved.stock.box_iso == 200 and w.doc.sres.resolved.output == mine.output
+    assert sidecar.unsaved_parts(w.doc.session_entry.data, w.library) == []
+
+
+def test_replacing_uses_edits_made_before_opening(w, photos):
+    w.open_image(str(photos / "a.tif"))
+    w.new_session()
+    w.doc.use_preset(("film", "stock"), "generic-bw-pan-400")
+    w.answer = "replace"
+    w.open_image(str(photos / "a.tif"))
+    assert w.asked[-1] == ("a.tif", ["stock"]) and w.doc.sres.resolved.stock.id == "generic-bw-pan-400"
 
 
 def test_unedited_image_in_a_read_only_folder_can_be_left(w, photos, monkeypatch):
