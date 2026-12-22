@@ -7,14 +7,27 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Where the project is
 
-- **Phases 1–3 are done** against the brief: presets and GUI, B&W film, colour negative.
-- **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with variable-contrast B&W paper).
-  These still use the placeholder renderer. Then Phase 5: batch export, tiled full-size
-  rendering, speed.
-- Work is done in a git worktree on a branch. The user merges into `master` themselves;
-  there is no remote. Tests need `PYTHONPATH=src` in a worktree, because the installed
-  package points at the main checkout. After a schema change run
-  `python -m filmsim.cli schema export`.
+- **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
+  negative. The tests pass (259).
+- **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
+  variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
+  full-size rendering and speed. Its batch export has been brought forward as D9.
+- **This file wins over the brief** where they differ. The brief is the original plan and is
+  not updated.
+
+### How to work on it
+
+- Work in a new git worktree on a branch from `master`. The user merges into `master`
+  themselves; there is no remote.
+- Use the main checkout's `.venv`, with `PYTHONPATH=src` set in the worktree: the installed
+  package points at the main checkout, so without it the wrong code is tested.
+- After a schema change run `python -m filmsim.cli schema export` (a test checks it). After
+  changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
+- The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
+  `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
+  `tests/test_sidecar.py`; everything else. Then `ruff check src tests tools`.
+- Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
+  it, so copy a RAF to a temporary folder first.
 
 ### Rules the user has set
 
@@ -43,13 +56,13 @@ so that existing sidecars keep their look.
   - *D3 halation colour:* the base, antihalation type and back reflectance are already per
     stock. The 30% of light that reaches the base is one constant for all films
     (`optics.EMULSION_TRANSMITTANCE`); replace it with the layers' own absorption from D8.
-    The glow's colour then follows from the stock.
+    The glow's colour then follows from the stock. A stock without the new absorption field
+    keeps the 30%, because sidecars hold copies of old stocks.
   - Known structure: Portra and Gold are masked C-41 negatives without remjet. Kodachrome is
     a reversal film with a remjet backing, and its couplers are in the developer, so it has no
     mask and no DIR couplers. It needs Phase 4's reversal process first.
   - Numbers for real films need a source with a usable licence (§2.5). Don't invent them and
     label them as a real film.
-- **D4: `auto_balance` stays off by default.** Closed.
 - **D7: match development to published data, behind a checkbox at the top of the Development
   tab.** Off = the present model. On = time and contrast follow curves measured for that film
   and developer. Disabled, with the reason shown, when there is no data for the combination.
@@ -66,16 +79,26 @@ so that existing sidecars keep their look.
   - Minimum: apply a preset to many images, which writes each image its own `.rdv` for later
     fixing. Existing sidecars are not overwritten unless asked. Export uses each image's own
     sidecar. One failing image doesn't stop the rest; list the failures at the end.
+  - Where: `presets/sidecar.py` already creates, freezes and rebases sidecars; `cli.py`
+    `render` takes one image and uses its sidecar. Neither the GUI nor the CLI has a batch yet.
+  - Claude's suggestion, not confirmed: a folder shown as a filmstrip in the GUI.
 - **D10: full white-balance controls on the input.** At minimum a colour picker (click
   something neutral). Also colour temperature and tint, ± sliders for blue and for red,
   light-source presets, and as-shot. All are filters in front of the film, as `custom` is now.
+  - Where: `Input.white_balance` and `custom_wb` (`schema/models.py`), applied while decoding
+    in `io/raw.py`. The white balance is part of the image cache key
+    (`gui/render_controller.py`), so each change decodes the RAW again. Sliders need a
+    faster way, with the same result as the decode.
+  - Assumption: the picker reads the input image, not the scan, and sets the filter that
+    makes that spot neutral. The default stays `none`.
 
-**Suggested order:** D10 and D9 first (independent, useful at once); then D8 with
+**Suggested order** (Claude's; the user has not objected or confirmed): D10 and D9 first (independent, useful at once); then D8 with
 D1–D3 as one colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data
 is available.
 
-### Built since
+### Settled or built since
 
+- **D4: `auto_balance` stays off by default** (user, 2026-12-22).
 - **D6: `contrast_scale` stays density per grain** (user, 2026-12-22). Narrowing the spread of
   grain thresholds instead would equal the input's `contrast` for greys. So input contrast
   changes the scene and keeps the grain, and development contrast is the darkroom way: the
@@ -134,7 +157,11 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
   would cancel a tungsten film's balance, and daylight would not turn blue as it should. The
   reference should use the light the film is balanced for, which means a new stock field.
 
-### Still open
+### Still open: questions for the user
+
+**Film data (D1–D3, D7, planned stocks):** does the user have datasheets or measurements for
+Portra, Gold, Kodachrome 64 or others, and which film and developer come first? Asked on
+2026-12-22, not answered yet. It doesn't block D9, D10, or the mechanisms of D8 and D1–D3.
 
 **For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
 RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper
