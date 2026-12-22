@@ -97,12 +97,27 @@ def test_reasons(stock, d76):
         return published.find(s, d76.model_copy(update={"developer": d76.developer.model_copy(update={"name": name}), **kw}))
 
     assert why(name=" d-76 ")[0] is stock.published_development[0]
-    assert "HC-110. It has curves for D-76, T-MAX" in why(name="HC-110")[1]
-    assert "doesn't name its developer" in why(name="")[1]
+    for name, text in (("HC-110", "in HC-110, so"), ("", "doesn't name its developer, so")):
+        pub, note = why(name=name)
+        assert pub is stock.published_development[0]
+        assert text in note and "D-76 curves stand in. It has curves for D-76, T-MAX" in note
     assert "reversal" in why(reversal=True)[1]
     colour = Library().resolve("generic-colour-neg-400").model
     assert "no published" in why(s=colour)[1]
     assert "one emulsion layer" in why(s=colour.model_copy(update={"published_development": stock.published_development}))[1]
+
+
+def test_any_developer_can_be_used_with_any_film(stock, d76):
+    x = np.linspace(-4, 1, 40)
+    other = d76.model_copy(update={"developer": d76.developer.model_copy(update={"name": "Caffenol"})})
+    fm = prepare(stock, other)
+    assert np.array_equal(mean_density(fm, x)[0], mean_density(prepare(stock, d76), x)[0])
+    assert any("stand in" in n for n in fm.notes)
+    lib = Library()
+    for dev in ("d76-standard", "tmax-standard", "microphen-standard"):
+        for film in ("fomapan-200-style", "tmax-400-style", "generic-bw-pan-400"):
+            d = mean_density(prepare(lib.resolve(film).model, lib.resolve(dev).model), x)[0]
+            assert d[-1] - d[0] > 1
 
 
 def test_a_single_curve_is_enough(stock, d76):

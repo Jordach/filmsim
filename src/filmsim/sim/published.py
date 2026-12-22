@@ -22,6 +22,10 @@ A curve's first point counts as unexposed film (base + fog), so the film stays
 at that density in less light.  Beyond its last point the factor of step 3
 keeps its last value, and the grains decide.
 
+Any developer may be used with any film.  Without curves for the combination
+the film's first set stands in, and the notes say so: the result is then an
+experiment, not data.
+
 Only single-layer B&W negatives for now.
 TODO(physics): datasheets seldom give granularity per time, so the grain at
 other times is the model's, not checked against anything.
@@ -48,7 +52,7 @@ def _norm(name: str) -> str:
 
 
 def find(stock: Stock, dev: Development) -> tuple[PublishedDevelopment | None, str]:
-    """(data for this film and developer, "") or (None, why there is none)."""
+    """(data, "") for this film and developer, (the film's first data, a note that it stands in), or (None, why)."""
     film = stock.name or stock.id
     if not stock.published_development:
         return None, f"{film} has no published development curves."
@@ -58,13 +62,15 @@ def find(stock: Stock, dev: Development) -> tuple[PublishedDevelopment | None, s
     if dev.reversal:
         return None, "The published curves are for a negative, not for reversal processing."
     has = ", ".join(p.developer for p in stock.published_development)
-    name = dev.developer.name
-    if not name.strip():
-        return None, f"This development doesn't name its developer. {film} has curves for {has}."
-    for p in stock.published_development:
+    usable = [p for p in stock.published_development if p.curves]
+    if not usable:
+        return None, f"The data for {has} has no curves."
+    name = dev.developer.name.strip()
+    for p in usable:
         if _norm(p.developer) == _norm(name):
-            return (p, "") if p.curves else (None, f"The data for {p.developer} has no curves.")
-    return None, f"No published curves for {film} in {name}. It has curves for {has}."
+            return p, ""
+    why = f"No published curves for {film} in {name}" if name else "This development doesn't name its developer"
+    return usable[0], f"{why}, so the film's {usable[0].developer} curves stand in. It has curves for {has}."
 
 
 def _times(pub: PublishedDevelopment) -> list[float]:

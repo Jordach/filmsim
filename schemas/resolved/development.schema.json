@@ -158,7 +158,7 @@
     },
     "match_published": {
       "default": false,
-      "description": "Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for the combination, the general model is used.",
+      "description": "Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for this developer, the film's curves for another one stand in; a film without any uses the general model.",
       "title": "Match Published",
       "type": "boolean"
     },

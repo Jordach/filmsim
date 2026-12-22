@@ -9,7 +9,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. Seven B&W
-  stocks made from datasheets are in, with three developers. The tests pass (363).
+  stocks made from datasheets are in, with three developers. The tests pass (364).
 - **Next** are the decisions below, then **Phase 4:** colour reversal, paper and print (with
   variable-contrast B&W paper), which still use the placeholder renderer. Then Phase 5: tiled
   full-size rendering and speed. Its batch export was brought forward and is done (D9).
@@ -102,8 +102,10 @@ colour pass, so the stocks are re-fitted only once; then Phase 4.
   "match published curves" checkbox at the top of the Development tab (`development.match_published`).
   - The curves are in the stock (`published_development`: developer, source, normal time, and a curve
     per time), so a sidecar carries them. They are found by the development's `developer.name`, which
-    includes the dilution. Without a match the checkbox is disabled, the reason is shown and the
-    general model is used.
+    includes the dilution. Without a match the
+    film's first set (the developer it was fitted to) stands in, and the panel and render notes say so: any
+    developer may be tried on any film (user, 2026-12-22). The checkbox is disabled only for a film without
+    curves, which uses the general model.
   - At a published time the tone curve is met to 0.003 D (Fomapan 400: 0.007), and speed and fog with it, to the end of that curve. Times in
     between are interpolated in log time. Outside them the general model continues from the nearest
     curve. How: threshold, silver per grain and fog are fitted to the curve, and a factor on the silver

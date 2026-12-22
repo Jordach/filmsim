@@ -62,7 +62,7 @@ class DevelopmentPanel(QWidget):
             self.ov_lay.addWidget(box)
 
     def _refresh_match(self) -> None:
-        """The checkbox is usable only where the stock has curves for this developer."""
+        """The checkbox is usable where the stock has curves, if need be those of another developer."""
         stock, dev = (getattr(self.doc.sres.parts.get(k), "model", None) for k in ("stock", "development"))
         if stock is None or dev is None:
             self.match.setEnabled(False)
@@ -71,9 +71,9 @@ class DevelopmentPanel(QWidget):
         pub, why = published.find(stock, dev)
         self.match.setEnabled(pub is not None)
         if pub is None:
-            self.match_note.setText(why + " The general model is used.")
+            self.match_note.setText(why + " Any developer still works, by the general model.")
             return
-        text = published.describe(stock, dev, pub)
+        text = " ".join(s for s in (why, published.describe(stock, dev, pub)) if s)
         where = ", ".join(s for s in (pub.source, pub.conditions) if s)
         self.match_note.setText(text + (f". {where}." if where else "."))
 

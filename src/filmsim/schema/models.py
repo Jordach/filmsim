@@ -373,7 +373,7 @@ class Development(Base):
     notes: str = _notes()
     inherits: str | None = F(None)
     process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).")
-    match_published: bool = F(False, desc="Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for the combination, the general model is used.")
+    match_published: bool = F(False, desc="Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for this developer, the film's curves for another one stand in; a film without any uses the general model.")
     push_pull_stops: float = F(0, unit="stops", ge=-6, le=6, soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
     time_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
     contrast_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier. Each developed grain leaves more silver or dye, so grain gets coarser too. For contrast without extra grain, use the input's contrast.")

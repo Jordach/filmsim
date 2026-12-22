@@ -789,11 +789,14 @@ def test_factory_presets_cannot_be_overwritten(win, ids, no_dialogs, monkeypatch
     win.renderer.wait()
 
 
-def test_match_published_checkbox_needs_curves_for_the_film_and_developer(win):
+def test_match_published_checkbox_needs_curves_for_the_film(win):
     panel = win.dev_panel
     win.use_preset("stock", "tri-x-400-style")
     win.use_preset("development", "bw-standard")
-    assert not panel.match.isEnabled() and "doesn't name its developer" in panel.match_note.text()
+    assert panel.match.isEnabled() and not panel.match.editor.isChecked()
+    assert "D-76 curves stand in" in panel.match_note.text()
+    win.use_preset("development", "microphen-standard")
+    assert panel.match.isEnabled() and "in Microphen, so" in panel.match_note.text()
     win.use_preset("development", "d76-standard")
     assert panel.match.isEnabled() and panel.match.editor.isChecked()
     assert "7.75 min" in panel.match_note.text() and "F-4017" in panel.match_note.text()

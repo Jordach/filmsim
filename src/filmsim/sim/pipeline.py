@@ -90,7 +90,7 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     pub = None
     if dev.match_published:
         pub, why = published.find(stock, dev)
-        notes.append(f"development general model: {why}" if pub is None else published.describe(stock, dev, pub))
+        notes.append(f"development general model: {why}" if pub is None else " ".join(s for s in (why, published.describe(stock, dev, pub)) if s))
     layers = build_layers(stock, dev, roots, grid, fitted, self_inhib, pub)
     for m in layers:
         notes.extend(f"{m.id}: {n}" for n in m.notes)
