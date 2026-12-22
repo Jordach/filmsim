@@ -28,7 +28,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Factory presets are read-only.**
 - When physics is unclear, leave a TODO and ask. Never show placeholder output as simulation.
 
-### Decided by the user on 2026-12-22, not built yet
+### Decided by the user on 2026-12-22, still to build
 
 "Assumption" marks how Claude read an answer. New fields must default to today's behaviour,
 so that existing sidecars keep their look.
@@ -50,12 +50,6 @@ so that existing sidecars keep their look.
   - Numbers for real films need a source with a usable licence (§2.5). Don't invent them and
     label them as a real film.
 - **D4: `auto_balance` stays off by default.** Closed.
-- **D5: add a "hold mid-grey" switch to the scan**, since this is a hybrid of darkroom, film
-  chemistry and RAW editing. On: a mid-grey exposed at the film's rated speed scans to
-  mid-grey whatever the time, contrast, fog or push.
-  - Assumptions: one shift for all channels, so per-layer changes still give a colour cast.
-    The input's exposure offset is not compensated. On in `scan-neutral`; the schema default
-    is off, so old sidecars don't change.
 - **D7: match development to published data, behind a checkbox at the top of the Development
   tab.** Off = the present model. On = time and contrast follow curves measured for that film
   and developer. Disabled, with the reason shown, when there is no data for the combination.
@@ -76,9 +70,31 @@ so that existing sidecars keep their look.
   something neutral). Also colour temperature and tint, ± sliders for blue and for red,
   light-source presets, and as-shot. All are filters in front of the film, as `custom` is now.
 
-**Suggested order:** D5, D10 and D9 first (small, independent, useful at once); then D8 with
+**Suggested order:** D10 and D9 first (independent, useful at once); then D8 with
 D1–D3 as one colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data
 is available.
+
+### Built since
+
+- **D6: `contrast_scale` stays density per grain** (user, 2026-12-22). Narrowing the spread of
+  grain thresholds instead would equal the input's `contrast` for greys. So input contrast
+  changes the scene and keeps the grain, and development contrast is the darkroom way: the
+  same steepening with coarser grain. Measured at 1.3 on `generic-bw-pan-400`:
+
+| | Now (1.0) | A: density per grain (as built) | A with D5 on | B: spread of grain thresholds |
+|---|---|---|---|---|
+| What happens in the film | | every developed grain leaves 30% more silver | same negative as A | grains start developing over a narrower range of light |
+| Negative density at −3 / 0 / +3 stops | 0.23 / 0.76 / 1.35 | 0.27 / 0.97 / 1.72 | as A | 0.15 / 0.76 / 1.53 |
+| Maximum density | 2.71 | 3.48 | 3.48 | 2.71 |
+| Scan at −2 / 0 / +1 stops | 0.19 / 0.46 / 0.66 | 0.24 / 0.67 / 0.94 | 0.15 / 0.46 / 0.72 | 0.13 / 0.46 / 0.73 |
+| Grain in mid-grey (relative) | 1.0 | 1.8 | 1.3 | 1.0 |
+
+- **D5: `scan.hold_mid_grey`** (user, 2026-12-22). A mid-grey metered for the film's rated,
+  pushed speed keeps its brightness whatever the time, contrast, fog or push. All channels
+  shift together, so a layer developed differently still gives a cast, and the input's
+  exposure offset still shows. On in `scan-neutral` and new output presets; the schema default
+  is off, so existing sidecars and output presets render as before. Normal development is
+  identical either way.
 
 ### Planned stock presets (user's wish list, 2026-12-22; for later)
 
@@ -119,22 +135,6 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
   reference should use the light the film is balanced for, which means a new stock field.
 
 ### Still open
-
-**D6: what should the development tab's `contrast_scale` change?** Examples at 1.3 on
-`generic-bw-pan-400`, measured on 2026-12-22 (scan values 0–1, mid-grey 0.461 before):
-
-| | Now (1.0) | A: density per grain (as built) | A with D5 on | B: spread of grain thresholds |
-|---|---|---|---|---|
-| What happens in the film | | every developed grain leaves 30% more silver | same negative as A | grains start developing over a narrower range of light |
-| Negative density at −3 / 0 / +3 stops | 0.23 / 0.76 / 1.35 | 0.27 / 0.97 / 1.72 | as A | 0.15 / 0.76 / 1.53 |
-| Maximum density | 2.71 | 3.48 | 3.48 | 2.71 |
-| Scan at −2 / 0 / +1 stops | 0.19 / 0.46 / 0.66 | 0.24 / 0.67 / 0.94 | 0.15 / 0.46 / 0.72 | 0.13 / 0.46 / 0.73 |
-| Grain in mid-grey (relative) | 1.0 | 1.8 | 1.3 | 1.0 |
-
-B was simulated by stretching the exposure around mid-grey. For greys that is exactly what
-the input's `contrast` does already, so B would duplicate it. **Recommendation: keep A and
-add D5.** Then input contrast changes the scene and keeps the grain, while development
-contrast is the darkroom way: the same steepening, with coarser grain.
 
 **For Phase 4, to ask when it starts:** the order of the work (suggested: reversal, then
 RA-4 paper, then variable-contrast B&W). There is no reversal (E-6) and no B&W paper
@@ -313,7 +313,7 @@ under "Start here".
   contrast and density, fog veils the blacks, and developing one layer differently
   gives a colour cast. Standard development renders as before. Solvent, exhaustion and
   DIR strength stay in the reference, so they change grain, edges and colour separation
-  but not overall contrast. Mid-grey is not re-metered (see D5).
+  but not overall contrast. Mid-grey is re-metered only with `hold_mid_grey` (D5).
 - `invert: auto` inverts negatives and leaves reversal-processed film as a
   positive (viewed `T / T_clear`).
 

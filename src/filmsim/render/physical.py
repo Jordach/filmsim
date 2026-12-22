@@ -22,7 +22,14 @@ from ..sim import upsample
 from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
-from ..sim.pipeline import exposure, prepare, reference_curve, returning_exposure, transmittance
+from ..sim.pipeline import (
+    exposure,
+    metered_grey_density,
+    prepare,
+    reference_curve,
+    returning_exposure,
+    transmittance,
+)
 from ..sim.scan import scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
@@ -108,7 +115,10 @@ class PhysicalRenderer:
         # time, contrast, fog and per-layer changes would cancel them
         normal = normal_development(dev)
         ref = reference_curve(fm if normal == dev else prepare(stock, normal, self.curve_roots))
-        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal)
+        held = None
+        if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
+            held = metered_grey_density(fm, dev.push_pull_stops)
+        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held)
         if n:
             notes.append(n)
         if stock.process_type == "bw_reversal" and not dev.reversal:

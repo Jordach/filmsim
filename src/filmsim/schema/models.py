@@ -340,7 +340,7 @@ class Developer(Base):
 
 
 class LayerOverride(Base):
-    contrast_scale: float | None = F(None, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Per-layer contrast multiplier.")
+    contrast_scale: float | None = F(None, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Per-layer contrast multiplier: more silver or dye per developed grain.")
     fog_scale: float | None = F(None, ge=0, le=50, soft=(0, 4), step=0.05, desc="Per-layer fog multiplier.")
     time_scale: float | None = F(None, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Per-layer development time multiplier.")
 
@@ -355,7 +355,7 @@ class Development(Base):
     process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).")
     push_pull_stops: float = F(0, unit="stops", ge=-6, le=6, soft=(-3, 3), step=0.5, desc="Push (+) or pull (−) processing.")
     time_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Development time multiplier.")
-    contrast_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier.")
+    contrast_scale: float = F(1.0, gt=0, le=10, soft=(0.5, 2), step=0.01, desc="Overall contrast multiplier. Each developed grain leaves more silver or dye, so grain gets coarser too. For contrast without extra grain, use the input's contrast.")
     fog_scale: float = F(1.0, ge=0, le=50, soft=(0, 4), step=0.05, desc="Fog multiplier.")
     dir_scale: float = F(1.0, ge=0, le=10, soft=(0, 3), step=0.05, desc="Multiplier on all DIR coupler strengths.")
     developer: Developer = F(default_factory=Developer)
@@ -404,6 +404,7 @@ class Scan(Base):
     invert: Literal["auto", "always", "never"] = F("auto", desc="auto inverts negatives but not reversal stocks.")
     mask_removal: MaskRemoval = F(default_factory=MaskAuto)
     auto_balance: bool = F(False, desc="Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.")
+    hold_mid_grey: bool = F(False, desc="Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)

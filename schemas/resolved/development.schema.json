@@ -55,7 +55,7 @@
             }
           ],
           "default": null,
-          "description": "Per-layer contrast multiplier.",
+          "description": "Per-layer contrast multiplier: more silver or dye per developed grain.",
           "soft_max": 2,
           "soft_min": 0.5,
           "step": 0.01,
@@ -175,7 +175,7 @@
     },
     "contrast_scale": {
       "default": 1.0,
-      "description": "Overall contrast multiplier.",
+      "description": "Overall contrast multiplier. Each developed grain leaves more silver or dye, so grain gets coarser too. For contrast without extra grain, use the input's contrast.",
       "exclusiveMinimum": 0,
       "maximum": 10,
       "soft_max": 2,

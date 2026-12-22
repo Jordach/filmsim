@@ -274,6 +274,12 @@
           "title": "Auto Balance",
           "type": "boolean"
         },
+        "hold_mid_grey": {
+          "default": false,
+          "description": "Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.",
+          "title": "Hold Mid Grey",
+          "type": "boolean"
+        },
         "channels": {
           "$ref": "#/$defs/Channels"
         },

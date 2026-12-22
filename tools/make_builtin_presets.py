@@ -227,7 +227,7 @@ presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4
 lv = {"black": 0.0, "white": 1.0, "gamma": 1.0}
 presets["output/scan-neutral"] = {
     **env("output", "scan-neutral", "Neutral scan"), "mode": "scan",
-    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False,
+    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False, "hold_mid_grey": True,
              "channels": {"r": dict(lv), "g": dict(lv), "b": dict(lv)}, "blur_px": 0.0,
              "sharpen": {"amount": 0.0, "radius_px": 1.0}, "output_colourspace": "sRGB"},
     "print": None,

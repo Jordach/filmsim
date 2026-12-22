@@ -10,6 +10,7 @@
     "invert": "auto",
     "mask_removal": { "mode": "auto" },
     "auto_balance": false,
+    "hold_mid_grey": true,
     "channels": {
       "r": { "black": 0.0, "white": 1.0, "gamma": 1.0 },
       "g": { "black": 0.0, "white": 1.0, "gamma": 1.0 },

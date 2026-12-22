@@ -29,6 +29,10 @@ characteristic curve, which the model knows exactly:
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
 * ``invert: auto`` inverts negatives (γ̄ > 0) and leaves positives
   (reversal-processed, γ̄ < 0) as they are.
+* ``hold_mid_grey`` shifts the exposure of the scan so that a metered mid-grey
+  keeps its brightness however the film was pushed or developed (``held`` is
+  that grey's density on the actual film).  All channels shift together, so a
+  layer developed differently still gives a colour cast.
 * ``auto_balance`` equalises the channels' log-means ("grey world"), black
   points included.  It corrects the light's colour, not the film's, and it
   shifts scenes dominated by one colour, so it is off by default.  No effect on
@@ -45,6 +49,7 @@ from ..io.raw import linear_to_srgb
 from ..render.imageops import gaussian_blur
 from ..schema.models import MaskManual, Scan
 
+LUMA = np.array([0.2126, 0.7152, 0.0722])
 SHOULDER_START = 0.6  # display is linear below this, then rolls off smoothly towards 1
 GRADIENT_SPAN = (-0.9, 0.6)  # logH range around metered mid-grey for γ̄
 
@@ -55,7 +60,7 @@ class ReferenceCurve:
     density: np.ndarray  # total diffuse density incl. base: N, or N×3 (scanner R, G, B)
     log_h_mid: float
 
-    def _at(self, x: float) -> np.ndarray:
+    def at(self, x: float) -> np.ndarray:
         d = self.density.reshape(len(self.log_h), -1)
         return np.array([np.interp(x, self.log_h, d[:, c]) for c in range(d.shape[1])])
 
@@ -66,12 +71,12 @@ class ReferenceCurve:
 
     @property
     def d_mid(self) -> np.ndarray:
-        return self._at(self.log_h_mid)
+        return self.at(self.log_h_mid)
 
     @property
     def gamma(self) -> np.ndarray:
         a, b = self.log_h_mid + GRADIENT_SPAN[0], self.log_h_mid + GRADIENT_SPAN[1]
-        return (self._at(b) - self._at(a)) / (b - a)
+        return (self.at(b) - self.at(a)) / (b - a)
 
 
 def display_shoulder(y: np.ndarray) -> np.ndarray:
@@ -81,8 +86,19 @@ def display_shoulder(y: np.ndarray) -> np.ndarray:
     return np.where(y <= SHOULDER_START, y, SHOULDER_START + k * (1.0 - np.exp(-(y - SHOULDER_START) / k)))
 
 
-def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hint: bool | None = None) -> tuple[np.ndarray, str]:
-    """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note)."""
+def _hold_shift(log_light: np.ndarray) -> float:
+    """Common log10 shift that returns grey to its luminance, from each channel's log10 change."""
+    return float(np.log10((LUMA * 10.0 ** np.broadcast_to(log_light, 3)).sum() / LUMA.sum()))
+
+
+def scan(
+    t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
+    negative_hint: bool | None = None, held: np.ndarray | None = None,
+) -> tuple[np.ndarray, str]:
+    """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
+
+    ``held``: density per channel of the grey to hold at mid-grey, if any.
+    """
     if t.ndim == 2:
         t = np.repeat(t[..., None], 3, axis=-1)
     d = -np.log10(np.maximum(t, 1e-7))
@@ -100,10 +116,14 @@ def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hi
         # denser → brighter: a negative becomes positive, a positive becomes negative
         lg = (d - ref.d_mid) / g
         shift = np.zeros(3)
+        if held is not None:
+            shift = shift + _hold_shift((held - ref.d_mid) / g)
+            lg = lg - shift
         if sc.auto_balance:
             mean = lg.reshape(-1, 3).mean(axis=0)
-            shift = mean - mean.mean()
-            lg = lg - shift
+            balance = mean - mean.mean()
+            lg = lg - balance
+            shift = shift + balance
         y = 0.18 * 10.0 ** np.clip(lg, -8, 8)
         # black point: clear film (base + fog, or the manual base) is black, mid-grey stays 0.18
         y_black = 0.18 * 10.0 ** ((ref.d_clear - ref.d_mid) / g - shift)
@@ -112,6 +132,8 @@ def scan(t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float, negative_hi
         lin = display_shoulder(y)
     else:
         lin = 10.0 ** -(d - ref.d_clear)
+        if held is not None:
+            lin = lin * 10.0 ** -_hold_shift(ref.d_mid - held)
         if sc.auto_balance:
             lg = np.log10(np.maximum(lin, 1e-6))
             mean = lg.reshape(-1, 3).mean(axis=0)

@@ -263,7 +263,7 @@ def test_yellow_filter_removal_changes_colours(lib):
 # ---------------------------------------------------------------- development seen through the scanner
 
 
-def _scan_greys(development="c41-standard", **changes):
+def _scan_greys(development="c41-standard", hold=False, session="session-example", **changes):
     """Mean scan (R, G, B) of black, mid-grey and light patches under a changed development."""
     from filmsim.presets.library import Library
     from filmsim.presets.session import resolve_session
@@ -272,7 +272,8 @@ def _scan_greys(development="c41-standard", **changes):
     from filmsim.schema.models import Development
 
     lib = Library()
-    rs = resolve_session(lib, "session-example").resolved
+    rs = resolve_session(lib, session).resolved
+    rs.output.scan.hold_mid_grey = hold
     dev = lib.resolve(development).model.model_dump()
     rs.development = Development.model_validate({**dev, **changes})
     lin = np.repeat(np.array([0.004, 0.18, 0.4], np.float32), 40)[None, :, None] * np.ones((40, 1, 3), np.float32)
@@ -300,3 +301,29 @@ def test_push_development_makes_up_for_part_of_the_underexposure():
     under = _scan_greys(push_pull_stops=1.0)[1].mean()
     pushed = _scan_greys("c41-push-1")[1].mean()
     assert 0.25 < (pushed - under) / (base - under) < 1  # it used to be 0: the scanner cancelled it
+
+
+@pytest.mark.parametrize("session, dev", [("session-example", "c41-standard"), ("session-bw-example", "bw-standard")])
+def test_hold_mid_grey(session, dev):
+    luma = np.array([0.2126, 0.7152, 0.0722])
+
+    def grey(**kw):
+        return _scan_greys(dev, session=session, **kw)
+
+    def light(v):  # display → linear luminance
+        return float((((v + 0.055) / 1.055) ** 2.4) @ luma)
+
+    base = grey()
+    assert np.array_equal(grey(hold=True), base)  # normal development: no difference
+    for kw in ({"contrast_scale": 1.3}, {"time_scale": 1.5}, {"time_scale": 0.7}, {"push_pull_stops": 1.0},
+               {"push_pull_stops": 2.0, "time_scale": 1.6}, {"fog_scale": 10.0}):
+        free, held = grey(**kw), grey(hold=True, **kw)
+        assert light(held[1]) == pytest.approx(0.18, rel=0.03), kw
+        assert abs(light(free[1]) - 0.18) > 1.5 * abs(light(held[1]) - 0.18), kw
+    steep = grey(hold=True, contrast_scale=1.3)  # still more contrast around it
+    assert steep[2].mean() > base[2].mean() + 0.02 and steep[0].mean() < base[0].mean()
+
+
+def test_hold_mid_grey_keeps_the_cast_of_one_layer():
+    v = _scan_greys(hold=True, layer_overrides={"red": {"time_scale": 1.5}})[1]
+    assert v[0] > v[1] + 0.05 and v[0] > v[2] + 0.05

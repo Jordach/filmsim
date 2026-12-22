@@ -32,8 +32,8 @@ How each development control acts on the grain model
   formed by the grains the first developer did *not* develop.
 
 TODO(physics): calibrate these exponents against datasheet time/gamma
-families.  Question for the user: should ``contrast_scale`` act on covering
-power (as now) or on the threshold distribution?
+families.  ``contrast_scale`` acts on covering power, not on the spread of
+thresholds: the user's choice, because the latter equals the input's contrast.
 """
 
 from __future__ import annotations

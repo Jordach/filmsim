@@ -297,6 +297,12 @@ def layers_density(fm: FilmModel, per: list[np.ndarray]) -> np.ndarray:
     return silver[..., None] - np.log10(np.maximum(t, 1e-12).astype(np.float64))
 
 
+def metered_grey_density(fm: FilmModel, push_stops: float = 0.0) -> np.ndarray:
+    """Per channel (length 1 for B&W): density of a mid-grey metered for the film's rated, pushed speed."""
+    ref = reference_curve(fm)
+    return ref.at(ref.log_h_mid - push_stops * math.log10(2.0))
+
+
 def reference_curve(fm: FilmModel) -> ReferenceCurve:
     d, _ = mean_density(fm, REF_LOG_H)
     return ReferenceCurve(REF_LOG_H, d, math.log10(8.0 / fm.stock.box_iso))
