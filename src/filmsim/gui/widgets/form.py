@@ -58,6 +58,8 @@ class PreciseSpinBox(QDoubleSpinBox):
         self.setDecimals(12)
 
     def textFromValue(self, value: float) -> str:  # noqa: N802
+        if value == self.minimum() and self.specialValueText():
+            return self.specialValueText()
         if value == 0:
             return "0"
         text = f"{value:.{self.SIG}g}"
@@ -68,6 +70,8 @@ class PreciseSpinBox(QDoubleSpinBox):
         return text
 
     def valueFromText(self, text: str) -> float:  # noqa: N802
+        if self.specialValueText() and text.strip() == self.specialValueText():
+            return self.minimum()
         try:
             v = float(text.strip().replace(",", "."))
         except ValueError:

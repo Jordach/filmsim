@@ -280,3 +280,33 @@ open questions for the user.
   so little silver: the T-grain principle, with `grain.shape` and
   `aspect_ratio` already in the schema). Clump noise is separate (about 25 of
   the 47 here) and is set by the clumping parameters.
+
+### Tabular grains: speed from area, silver from volume (added after review)
+
+- A grain's **speed** follows its projected area (it catches light). Its
+  **silver**, and so the density it adds (constant covering power), follows
+  its volume: projected area × thickness. Cubic grains are as thick as they
+  are wide (silver ∝ d³). A tabular population shares one thickness, mean
+  diameter ÷ aspect ratio, whatever each grain's diameter: real tabular
+  emulsions grow to a fairly uniform thickness.
+- `grain.shape` / `grain.aspect_ratio` (layer, default 8 when tabular) and a
+  new `Population.aspect_ratio` (blank = the layer's shape) control it. The
+  population table has an "AR" column; 0 means "layer". A tabular layer with
+  no aspect ratio is now a warning (default 8), not an error.
+- **Exact re-tuning rule:** multiplying one population's aspect ratio and its
+  grain count by a keeps each grain's speed and the population's density
+  share, so the characteristic curve and ISO are identical, while its grain
+  noise drops by a (tested). Giving every population the same thickness
+  reproduces the old area-based model exactly.
+- **Starter stock re-tuned** (generic-bw-pan-400, now tabular): fast
+  1.14 µm × 0.062 µm (AR 18.5, 21.6 /µm²), medium 0.4 µm × 0.185 µm (AR 2.16,
+  58.4 /µm²), slow 0.37 µm (AR 1, 27.2 /µm²); clumping 8 µm, 10% of grains.
+  The result is ISO 401, gradient 0.69, D-max 2.62, and RMS granularity 20.8
+  analytic / 21.4 Monte Carlo (it was 47), with clumps 42% of the variance.
+  The fast grains' thickness (0.06 µm) is at the thin end of published
+  high-aspect-ratio emulsions. Keeping the curve fixes the relative
+  thicknesses (fast : medium : slow = 1/6 : 1/2 : 1), not the absolute ones.
+- Colour stocks with tabular layers and no aspect ratio now use 8. They are
+  still placeholder-rendered in Phase 2, so only their estimated curves
+  change.
+- Monte Carlo cost rises with the grain count: 107 /µm² against 60 before.

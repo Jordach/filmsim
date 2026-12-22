@@ -115,6 +115,11 @@ class Population(Base):
         4, ge=0, le=50, soft=(1, 12), step=1,
         desc="Photon hits needed for a grain to become developable.",
     )
+    aspect_ratio: float | None = F(
+        None, ge=1, le=100, soft=(1, 20), step=0.5,
+        desc="This population's diameter / thickness, overriding the layer's shape: 1 = cubic, "
+             "above 1 = tabular. Blank = the layer's shape.",
+    )
     sensitivity: Sensitivity | None = F(
         None,
         desc="Optional per-population spectral sensitivity (null = use the layer's). "
@@ -147,10 +152,13 @@ class Clumping(Base):
 
 
 class Grain(Base):
-    shape: Literal["cubic", "tabular"] = F("cubic", desc="Crystal habit.", preview=False)
+    shape: Literal["cubic", "tabular"] = F(
+        "cubic", desc="Crystal habit. Speed follows a grain's projected area, its silver (density) follows its "
+                      "volume: tabular grains are thin, so they are fast but add little density each (finer grain).",
+    )
     aspect_ratio: float | None = F(
         None, ge=1, le=100, soft=(1, 20), step=0.5,
-        desc="Diameter / thickness for tabular grains.", preview=False,
+        desc="Diameter / thickness of tabular grains (default 8).",
     )
     fog_probability: float = F(
         0.002, ge=0, le=1, soft=(0, 0.05), step=0.001,

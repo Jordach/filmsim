@@ -130,7 +130,18 @@ def size_nodes(mean_d: float, log_sigma: float, n: int = N_NODES) -> tuple[np.nd
 
 @dataclass
 class PopulationModel:
-    """One grain population, ready to simulate (development already applied)."""
+    """One grain population, ready to simulate (development already applied).
+
+    Two areas per size node.  ``area`` = π d²/4 is the projected crystal area:
+    it catches light, so it sets speed.  ``silver`` = area · thickness is
+    proportional to the crystal's volume: a cubic grain is as thick as it is
+    wide, while a tabular population shares one thickness (mean diameter ÷
+    aspect ratio) whatever each grain's diameter.  With constant covering
+    power, a developed grain's density is proportional to its silver, so the
+    developed disc has area c · silver.  Thin tabular grains are fast but add
+    little density each, which is why T-grain films are finer at the same
+    speed.
+    """
 
     id: str
     per_um2: float
@@ -142,13 +153,16 @@ class PopulationModel:
     weights: np.ndarray  # (3,) linear RGB → effective photons/µm² per lux·s (visible range)
     tail_blue: float = 0.0  # × clamped blue-tail reflectance (see upsample)
     tail_red: float = 0.0  # × clamped red-tail reflectance
+    thickness: float = 0.0  # µm, shared by a tabular population; 0 = cubic (each grain as thick as wide)
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
+    silver: np.ndarray = field(init=False)
     w: np.ndarray = field(init=False)
 
     def __post_init__(self) -> None:
         self.diam, self.w = size_nodes(self.mean_d, self.log_sigma)
         self.area = math.pi / 4.0 * self.diam**2
+        self.silver = self.area * (self.thickness if self.thickness > 0 else self.diam)
 
     @property
     def neutral_weight(self) -> float:
@@ -159,6 +173,10 @@ class PopulationModel:
     def mean_area(self) -> float:
         return float(self.area @ self.w)
 
+    @property
+    def mean_silver(self) -> float:
+        return float(self.silver @ self.w)
+
     def p_develop(self, phi: np.ndarray, reversal: bool = False) -> np.ndarray:
         """P(developed) per size node: shape phi.shape + (N_NODES,)."""
         lam = self.qe * self.area * np.asarray(phi, np.float64)[..., None]
@@ -167,10 +185,10 @@ class PopulationModel:
         return 1.0 - p if reversal else p
 
     def moments(self, phi: np.ndarray, reversal: bool = False) -> tuple[np.ndarray, np.ndarray]:
-        """(n·E[a·P], n·E[a²·P]) at photon densities ``phi`` (crystal areas)."""
+        """(n·E[s·P], n·E[s²·P]) at photon densities ``phi`` (s = silver per grain)."""
         p = self.p_develop(phi, reversal)
-        m1 = self.per_um2 * (p * self.area) @ self.w
-        m2 = self.per_um2 * (p * self.area**2) @ self.w
+        m1 = self.per_um2 * (p * self.silver) @ self.w
+        m2 = self.per_um2 * (p * self.silver**2) @ self.w
         return m1, m2
 
 
@@ -260,11 +278,11 @@ def covariance_integral(
     lam = lam2 = 0.0
     for p, ph in zip(pops, phis, strict=True):
         pd = p.p_develop(np.array([ph]), reversal)[0]
-        wa = p.per_um2 * p.w * pd * cover * p.area  # coverage per node
+        wa = p.per_um2 * p.w * pd * cover * p.silver  # coverage per node
         weights.append(wa)
-        radii.append(np.sqrt(cover * p.area / math.pi))
+        radii.append(np.sqrt(cover * p.silver / math.pi))
         lam += float(wa.sum())
-        lam2 += float((wa * cover * p.area).sum())
+        lam2 += float((wa * cover * p.silver).sum())
     if lam <= 0:
         return (0.0, 0.0, 0.0, 0.0, 0.0) if moments else (0.0, 0.0, 0.0)
     wts = np.concatenate(weights)

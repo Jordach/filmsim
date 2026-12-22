@@ -477,3 +477,21 @@ def test_clumping_toggle(win):
     assert editor().form.isHidden() and not editor().cb.isChecked()
     editor().cb.setChecked(True)
     assert win.doc.sres.parts["stock"].data["layers"][0]["grain"]["clumping"]["radius_um"] == 4.0
+
+
+def test_population_table_aspect_ratio_column(win):
+    from filmsim.gui.widgets.form import PreciseSpinBox
+    from filmsim.gui.widgets.population_table import COLUMNS, PopulationTable
+
+    win.doc.set_session("session-bw-example")
+    ev(win, win.panels.index(win.stock_panel))
+    win.stock_panel.select_layer("emulsion")
+    (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
+    col = 1 + COLUMNS.index("aspect_ratio")
+    spin: PreciseSpinBox = tbl.table.cellWidget(0, col)
+    assert spin.value() == pytest.approx(18.5)
+    spin.setValue(0.0)  # back to the layer's shape
+    pops = win.doc.sres.parts["stock"].data["layers"][0]["grain"]["populations"]
+    assert pops[0].get("aspect_ratio") is None
+    (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
+    assert tbl.table.cellWidget(0, col).text() == "layer"

@@ -699,12 +699,11 @@
       "properties": {
         "shape": {
           "default": "cubic",
-          "description": "Crystal habit.",
+          "description": "Crystal habit. Speed follows a grain's projected area, its silver (density) follows its volume: tabular grains are thin, so they are fast but add little density each (finer grain).",
           "enum": [
             "cubic",
             "tabular"
           ],
-          "preview": false,
           "title": "Shape",
           "type": "string"
         },
@@ -720,8 +719,7 @@
             }
           ],
           "default": null,
-          "description": "Diameter / thickness for tabular grains.",
-          "preview": false,
+          "description": "Diameter / thickness of tabular grains (default 8).",
           "soft_max": 20,
           "soft_min": 1,
           "step": 0.5,
@@ -944,6 +942,24 @@
           "step": 1,
           "title": "Hits To Develop",
           "type": "integer"
+        },
+        "aspect_ratio": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "This population's diameter / thickness, overriding the layer's shape: 1 = cubic, above 1 = tabular. Blank = the layer's shape.",
+          "soft_max": 20,
+          "soft_min": 1,
+          "step": 0.5,
+          "title": "Aspect Ratio"
         },
         "sensitivity": {
           "anyOf": [

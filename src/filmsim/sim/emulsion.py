@@ -194,7 +194,7 @@ def covering_factor(
     Solved in opacity × coverage (what sets density), then divided by the
     opacity: semi-transparent silver must cover more area.
     """
-    cap = sum(p.per_um2 * p.mean_area for p in pops) * max(opacity, 1e-6)
+    cap = sum(p.per_um2 * p.mean_silver for p in pops) * max(opacity, 1e-6)
     if cap <= 0:
         return 0.0, "layer has no grains"
     target = max_density * LN10
@@ -213,8 +213,8 @@ def developed_radius(pops: list[PopulationModel], covering: float) -> float:
     """Area-weighted radius (µm) of developed grains at covering factor ``covering``."""
     num = den = 0.0
     for p in pops:
-        wa = p.per_um2 * p.w * p.area
-        num += float((wa * np.sqrt(max(covering, 0.0) * p.area / math.pi)).sum())
+        wa = p.per_um2 * p.w * p.silver
+        num += float((wa * np.sqrt(max(covering, 0.0) * p.silver / math.pi)).sum())
         den += float(wa.sum())
     return num / den if den > 0 else 0.0
 
@@ -232,6 +232,21 @@ def clump_model(lay: EmulsionLayer, pops: list[PopulationModel], max_density: fl
         return None
     c0, _ = covering_factor(lay.dye.max_density if max_density is None else max_density, pops, model, layer_opacity(lay))
     return ClumpModel.from_schema(cl, total, developed_radius(pops, c0))
+
+
+TABULAR_DEFAULT_ASPECT = 8.0
+
+
+def grain_thickness(layer: EmulsionLayer, pop) -> float:
+    """Shared thickness (µm) of a tabular population, or 0 for cubic grains.
+
+    The population's own aspect ratio makes it tabular; otherwise the layer's
+    shape decides.  Thickness = mean diameter ÷ aspect ratio.
+    """
+    ar = getattr(pop, "aspect_ratio", None)
+    if ar is None and layer.grain.shape == "tabular":
+        ar = layer.grain.aspect_ratio or TABULAR_DEFAULT_ASPECT
+    return float(pop.mean_diameter_um) / float(ar) if ar is not None else 0.0
 
 
 def population_models(
@@ -255,6 +270,7 @@ def population_models(
                 id=p.id,
                 per_um2=p.per_um2,
                 mean_d=p.mean_diameter_um,
+                thickness=grain_thickness(layer, p),
                 log_sigma=p.log_sigma,
                 qe=p.quantum_efficiency,
                 k=p.hits_to_develop * ld.threshold_scale,
@@ -307,7 +323,7 @@ def build_layers(
             dye=lay.dye.forms,
             max_density=lay.dye.max_density,
             covering=c0 * ld.covering_scale,
-            capacity=sum(p.per_um2 * p.mean_area for p in pops),
+            capacity=sum(p.per_um2 * p.mean_silver for p in pops),
             reversal=ld.reversal,
             pops=pops,
             notes=[note] if note else [],

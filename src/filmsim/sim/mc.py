@@ -10,10 +10,15 @@ Per tile of output pixels:
    uniform positions and log-normal diameters.
 2. Read the exposure φ at the grain centre (bilinear) and develop the grain
    with probability ``f + (1 − f)·P(k, qe·a·φ)``, complemented for reversal.
-3. Rasterise each developed grain as an opaque disc of area c(x)·a onto a
-   sub-pixel grid (spacing ``sub_um``, a fraction of the smallest grain
-   radius), then box-average to pixels, which acts as the scanner aperture.
-   Pixel transmittance is the uncovered fraction.
+3. Rasterise each developed grain as a disc of area c(x)·silver (silver =
+   projected area × thickness: the crystal's volume) onto a sub-pixel grid
+   (spacing ``sub_um``, a fraction of the smallest developed radius), counting
+   the grains covering each sub-sample.  Pixel transmittance is the mean of
+   τ^count (τ = grain transmittance; 0 = opaque) over its sub-samples, which
+   is an exact area average, not a blur.
+4. Clumped grains (``grain.clumping``) are drawn around hashed clump centres,
+   which ``render_clumps`` shares, so clumps sit at the same place in every
+   mode.
 
 CPU-parallel (``prange`` over tiles).  The kernel is written as plain loops so
 that it can move to numba.cuda or Warp later (Phase 5).
@@ -60,7 +65,7 @@ def clump_cell(radius_um: float) -> float:
 
 
 @njit(cache=True, inline="always")
-def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
            px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw):
     """Develop one grain and rasterise it, if developed, as an opaque disc."""
     d = math.exp(mu[p] + sg[p] * normal(k, base // 2 + 1))
@@ -80,7 +85,8 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, rev
     c = _bilinear(cover, iy, ix)
     if c <= 0.0:
         return
-    r = 0.5 * d * math.sqrt(c)
+    t = thick[p] if thick[p] > 0.0 else d  # thickness: shared (tabular) or own diameter (cubic)
+    r = 0.5 * d * math.sqrt(c * t)  # developed disc: area c · (π/4)d² · thickness
     if gx + r < fx0 or gx - r > fx1 or gy + r < fy0 or gy - r > fy1:
         return
     r2 = r * r
@@ -101,7 +107,7 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, rev
 
 @njit(cache=True, parallel=True)
 def _render_tiles(
-    phi, cover, n, mu, sg, dcap, qe, kdev, fog, reversal,
+    phi, cover, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
     clumped, lp, crad, ccell, mu_off, tpow,
     tile_lo, tile_hi, out,
@@ -142,7 +148,7 @@ def _render_tiles(
                         base = 8 * (i + 1)
                         gx = (cx + uniform(k, base)) * cell_um
                         gy = (cy + uniform(k, base + 1)) * cell_um
-                        _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+                        _grain(buf, k, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         if clumped:
             # clumped grains: Poisson(μ_p) per clump, uniform over a disc of radius R
@@ -172,7 +178,7 @@ def _render_tiles(
                                 ang = 6.283185307179586 * uniform(kk, base + 1)
                                 gx = cxp + rr * math.cos(ang)
                                 gy = cyp + rr * math.sin(ang)
-                                _grain(buf, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, reversal,
+                                _grain(buf, kk, base, gx, gy, p, phi, cover, mu, sg, dcap, qe, kdev, fog, thick, reversal,
                                        px_um, ox_um, oy_um, fx0, fy0, fx1, fy1, sub, bh, bw)
         inv = 1.0 / (ss * ss)
         for yy in range(th):
@@ -237,8 +243,10 @@ def render_layer(
     fog = np.array([p.fog for p in pops], np.float64)
     cmax = float(cover.max()) if cover.size else 0.0
     cmed = float(np.median(cover)) if cover.size else 0.0
-    rmax = 0.5 * float(dcap.max()) * math.sqrt(max(cmax, 1e-6))
-    rmin = 0.5 * float(min(p.mean_d for p in pops)) * math.sqrt(max(cmed, 1e-6))
+    thick = np.array([p.thickness for p in pops], np.float64)  # 0 = cubic
+    thick_max = np.where(thick > 0, thick, dcap)
+    rmax = float((0.5 * dcap * np.sqrt(max(cmax, 1e-6) * thick_max)).max())
+    rmin = float(min(0.5 * p.mean_d * math.sqrt(max(cmed, 1e-6) * (p.thickness or p.mean_d)) for p in pops))
     ss, tile, sub = plan(px_um, rmin, w, h, quality)
     under = sub > 1.5 * rmin
     cell = max(1.0, 2.0 * rmax)
@@ -249,7 +257,7 @@ def render_layer(
         if check is not None:
             check()
         _render_tiles(
-            phi, cover, n, mu, sg, dcap, qe, kdev, fog, bool(layer_model.reversal),
+            phi, cover, n, mu, sg, dcap, qe, kdev, fog, thick, bool(layer_model.reversal),
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,

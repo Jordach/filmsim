@@ -510,3 +510,63 @@ def test_semi_transparent_grains_match_monte_carlo(lib):
     cal = calibrate(st, dv, lib.curve_roots)
     sigma_mc, _ = mc_granularity(fm, cal.log_h_granularity, seed=3, n_ap=32)
     assert sigma_mc == pytest.approx(cal.rms_granularity, rel=0.08)
+
+
+# ---------------------------------------------------------------- tabular grains
+
+
+def _pops_bw(lib, update):
+    st, dv = _bw(lib)
+    lay = st.layers[0]
+    pops = [p.model_copy(update=update(p)) for p in lay.grain.populations]
+    g = lay.grain.model_copy(update={"populations": pops, "clumping": None})
+    return st.model_copy(update={"layers": [lay.model_copy(update={"grain": g})]}), dv
+
+
+def test_tabular_thinner_and_more_numerous_keeps_curve_and_lowers_grain(lib):
+    """AR × a and n × a: same speed per grain and same density share, noise ÷ a."""
+    base, dv = _pops_bw(lib, lambda p: {})
+    a = 4.0
+    thin, _ = _pops_bw(lib, lambda p: {"aspect_ratio": p.aspect_ratio * a, "per_um2": p.per_um2 * a}
+                       if p.id == "fast" else {})
+    c0 = calibrate(base, dv, lib.curve_roots)
+    c1 = calibrate(thin, dv, lib.curve_roots)
+    assert np.allclose(c0.density, c1.density, atol=1e-6)
+    assert c1.iso == pytest.approx(c0.iso, rel=1e-6)
+    assert c1.rms_granularity < 0.8 * c0.rms_granularity
+
+
+def test_silver_follows_volume_and_speed_follows_area(lib):
+    from filmsim.sim.grain import PopulationModel
+
+    w = np.ones(3)
+    cubic = PopulationModel("c", 1.0, 1.0, 0.0, 0.01, 4, 0.0, w)
+    tab = PopulationModel("t", 1.0, 1.0, 0.0, 0.01, 4, 0.0, w, thickness=0.1)
+    assert np.allclose(cubic.area, tab.area)  # same light-catching area: same speed
+    assert tab.mean_silver == pytest.approx(cubic.mean_silver * 0.1)
+    assert np.allclose(cubic.p_develop(np.array([500.0])), tab.p_develop(np.array([500.0])))
+    wide = PopulationModel("w", 1.0, 1.0, 0.5, 0.01, 4, 0.0, w, thickness=0.1)
+    assert np.allclose(wide.silver / wide.area, 0.1)  # one thickness for the whole population
+
+
+def test_builtin_bw_stock_granularity_is_realistic(lib):
+    st, dv = _bw(lib)
+    cal = calibrate(st, dv, lib.curve_roots)
+    assert 15.0 < cal.rms_granularity * 1000 < 26.0  # ISO 400 films: about 17–20
+
+
+def test_tabular_layer_without_aspect_ratio_warns(lib):
+    from filmsim.presets.validate import _Ctx, check_stock
+
+    def issues(data):
+        ctx = _Ctx(data, "t")
+        check_stock(ctx, data, lib)
+        return [i for i in ctx.issues if "aspect_ratio" in i.message]
+
+    st, _ = _bw(lib)
+    data = st.model_dump(mode="json", by_alias=True)
+    data["layers"][0]["grain"]["aspect_ratio"] = None
+    assert issues(data) == []  # every population has its own
+    data["layers"][0]["grain"]["populations"][0]["aspect_ratio"] = None
+    (i,) = issues(data)
+    assert not i.is_error  # falls back to 8

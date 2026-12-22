@@ -22,8 +22,9 @@ from ...schema.models import Population
 from ..document import Document
 from .form import INHERITED_STYLE, PreciseSpinBox
 
-COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop")
-HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits")
+COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop", "aspect_ratio")
+HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits", "AR")
+OPTIONAL = {"aspect_ratio"}  # 0 in the spin box = not set (the layer's shape decides)
 
 
 class PopulationTable(QWidget):
@@ -100,16 +101,22 @@ class PopulationTable(QWidget):
                     lo = m.hard_min if m.hard_min is not None else 0
                     if m.exclusive_min:
                         lo += (m.step or 0.001) / 100
+                    if key in OPTIONAL:
+                        lo = 0.0
+                        w.setSpecialValueText("layer")
                     w.setRange(lo, m.hard_max if m.hard_max is not None else 1e6)
                     w.setSingleStep(m.step or 0.01)
                     w.setKeyboardTracking(False)
                     w._path = path  # type: ignore[attr-defined]
-                    w.valueChanged.connect(lambda v, pth=path, i=integer: self._edit(pth, int(v) if i else float(v)))
+                    w.valueChanged.connect(lambda v, pth=path, i=integer, opt=key in OPTIONAL: self._edit(
+                        pth, None if opt and v < 1.0 else (int(v) if i else float(v))))
                     self.table.setCellWidget(r, c, w)
                 w.blockSignals(True)
                 v = p.get(key)
                 if isinstance(v, (int, float)):
                     w.setValue(v)
+                elif key in OPTIONAL:
+                    w.setValue(0.0)
                 w.blockSignals(False)
                 inherited = t.is_inherited(path)
                 w.setStyleSheet(INHERITED_STYLE if inherited else "")

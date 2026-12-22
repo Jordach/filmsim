@@ -24,8 +24,10 @@ def bands(*b):
     return {"model": "bands", "bands": [{"peak_nm": p, "fwhm_nm": w, "gain": g} for p, w, g in b]}
 
 
-def pop(pid, d, s, n, qe=0.4, hits=4, sens=None):
+def pop(pid, d, s, n, qe=0.4, hits=4, sens=None, ar=None):
     p = {"id": pid, "mean_diameter_um": d, "log_sigma": s, "per_um2": n, "quantum_efficiency": qe, "hits_to_develop": hits}
+    if ar is not None:
+        p["aspect_ratio"] = ar
     if sens is not None:
         p["sensitivity"] = sens
     return p
@@ -92,18 +94,20 @@ presets["stocks/generic-bw-pan-400"] = {
     **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400",
           NOTE + " Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) "
           "to a smooth target curve: with bw-standard the film measures about ISO 400, average "
-          "gradient 0.71 and diffuse RMS granularity about 47 (48 µm aperture, net D 1.0; coarse). "
+          "gradient 0.69 and diffuse RMS granularity about 21 (48 µm aperture, net D 1.0). "
           "Three populations with staggered quantum efficiency give the long latitude, since in "
-          "the model a grain's sensitivity comes only from its size and efficiency. A fifth of the "
-          "grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and "
-          "about 30% of the granularity variance. The targets are plausible, not measured."),
+          "the model a grain's sensitivity comes only from its size and efficiency. The emulsion is "
+          "tabular (T-grain): speed follows a grain's projected area, its silver its volume, so the "
+          "thin fast grains (1.14 µm across, 0.06 µm thick) are fast but add little density each. "
+          "A tenth of the grains sit in 8 µm clumps, which gives the grain its texture at scan "
+          "resolution and about 40% of the granularity variance. The targets are plausible, not measured."),
     "kind": "film", "process_type": "bw_negative", "box_iso": 400,
     "base": base(dens=0.08, ah=("dyed_base", 0.7)),
-    "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "cubic",
-                        [pop("fast", 1.14, 0.6, 3.6, 0.0139), pop("medium", 0.4, 0.6, 29.2, 0.00265),
-                         pop("slow", 0.37, 0.6, 27.2, 5.52e-05)],
+    "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "tabular",
+                        [pop("fast", 1.14, 0.6, 21.6, 0.0139, ar=18.5), pop("medium", 0.4, 0.6, 58.4, 0.00265, ar=2.16),
+                         pop("slow", 0.37, 0.6, 27.2, 5.52e-05, ar=1.0)],
                         ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003,
-                        clumping={"radius_um": 4.0, "grains_per_clump": 500, "fraction": 0.2})],
+                        clumping={"radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1})],
     "couplers": {"dir": []},
 }
 

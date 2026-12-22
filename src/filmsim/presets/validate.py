@@ -181,7 +181,10 @@ def check_stock(ctx: _Ctx, data: dict, lib: Library) -> None:
                         (*pp, "log_sigma"),
                     )
         if isinstance(grain, dict) and grain.get("shape") == "tabular" and grain.get("aspect_ratio") is None:
-            ctx.error("tabular grains need an aspect_ratio", (*lp, "grain", "aspect_ratio"))
+            pops_ = grain.get("populations") if isinstance(grain.get("populations"), list) else []
+            if any(isinstance(p, dict) and p.get("aspect_ratio") is None for p in pops_):
+                ctx.warn("tabular layer without an aspect_ratio: populations without their own use 8",
+                         (*lp, "grain", "aspect_ratio"))
         resp = lay.get("response")
         if isinstance(resp, dict) and resp.get("mode") == "target":
             pts = resp.get("points")
