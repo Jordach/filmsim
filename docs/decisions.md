@@ -80,6 +80,44 @@ so that existing sidecars keep their look.
 D1–D3 as one colour pass, so the stocks are re-fitted only once; then Phase 4. D7 when data
 is available.
 
+### Planned stock presets (user's wish list, 2026-12-22; for later)
+
+The built-in stocks should become films people know and like, plus some experiments that only
+this software can make. **Bold** = asked for by the user; the rest are Claude's additions.
+
+| Group | Stocks | Needs first |
+|---|---|---|
+| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today |
+| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | The colour pass (D8, D1–D3). Superia and Pro 400H have a fourth, cyan-sensitive layer that acts through inhibition. |
+| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | The colour pass, above all D3: CineStill is cinema film without its remjet, hence the red glow. Vision3 needs an ECN-2 development preset. See the tungsten note below. |
+| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: the colour pass. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
+| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
+| Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
+
+**Experiments**
+
+- The existing `impossible-no-yellow-filter`.
+- **Tri-X in colour:** Tri-X's grain in the colour layers of Portra or Gold. (Assumption: the
+  layer order, sensitivities and dyes come from the colour film, the grain from Tri-X.)
+- Redscale: colour film exposed through its base, so the layer order is reversed.
+- Kodachrome with an orange mask and DIR couplers, which it never had.
+- Portra without antihalation, for a CineStill-like glow on daylight film.
+- Swapped dyes: each layer forms another layer's colour.
+- Orthochromatic colour film: no red-sensitive layer.
+- Cross-processing: slide film in C-41, as a development preset (after Phase 4).
+
+**Rules for making them**
+
+- A preset must not claim to be a real film on made-up numbers. Until a stock is matched to
+  published data (usable licence, §2.5), its name and notes say it is an approximation, for
+  example "Tri-X 400 style".
+- Each stock is checked with `filmsim calibrate` (speed, contrast, grain) against the figures
+  it aims for, and the notes say where those came from.
+- The `generic-*` stocks stay, because sessions and tests refer to them.
+- **Tungsten films need an engine check.** The scanner's reference is a *daylight* grey, so it
+  would cancel a tungsten film's balance, and daylight would not turn blue as it should. The
+  reference should use the light the film is balanced for, which means a new stock field.
+
 ### Still open
 
 **D6: what should the development tab's `contrast_scale` change?** Examples at 1.3 on
