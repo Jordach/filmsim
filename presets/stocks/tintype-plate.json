@@ -4,7 +4,7 @@
   "id": "tintype-plate",
   "name": "Tintype, wet collodion",
   "group": "Vintage",
-  "notes": "An illustration of the process, not a measured plate or paper: there is no datasheet. Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. Develop with collodion-iron, output scan-neutral. The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only violet and blue, to about 530 nm: skies turn white, red and green go dark. The speed (ISO 1) is what the literature gives. Assumed: the contrast, the colours, the size of the grains. Pour marks and plate flaws are not simulated. With the scan's invert set to always it is the negative on glass, and can be printed, for example on salt-paper.",
+  "notes": "Developer: collodion-iron. Output: scan-neutral. An illustration of the process, not a measured plate or paper: there is no datasheet. Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only violet and blue, to about 530 nm: skies turn white, red and green go dark. The speed (ISO 1) is what the literature gives. Assumed: the contrast, the colours, the size of the grains. Pour marks and plate flaws are not simulated. With the scan's invert set to always it is the negative on glass, and can be printed, for example on salt-paper.",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

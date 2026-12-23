@@ -4,7 +4,7 @@
   "id": "generic-colour-reversal-100",
   "name": "Generic colour reversal 100",
   "group": "Generic",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. About ISO 100 in e6-standard, with ordinary slide contrast. No published film.",
+  "notes": "Developer: e6-standard. Illustrative starter values. Not calibrated to any real stock. About ISO 100, with ordinary slide contrast. No published film.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

@@ -4,7 +4,7 @@
   "id": "cinestill-800t-style",
   "name": "CineStill 800T style",
   "group": "CineStill",
-  "notes": "An approximation of CineStill 800T; not made or endorsed by CineStill or Kodak. There is no datasheet with curves for it. It is widely described as Vision3 500T without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the base and gives bright lights their red glow, whose strength is the model's estimate. Develop with c41-standard. In real C-41 this film gets more contrast and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
+  "notes": "Developer: c41-standard. Unofficial approximation. There is no datasheet with curves for it. It is widely described as Vision3 500T without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the base and gives bright lights their red glow, whose strength is the model's estimate. In real C-41 this film gets more contrast and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
   "inherits": "vision3-500t-style",
   "box_iso": 800,
   "base": {

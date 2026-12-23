@@ -67,8 +67,8 @@ presets: dict[str, dict] = {}
 # ---- stocks -----------------------------------------------------------------
 presets["stocks/generic-colour-neg-400"] = {
     **env("stock", "generic-colour-neg-400", "Generic colour negative 400",
-          NOTE + " Grain populations fitted with the calibration harness (filmsim calibrate) to straight "
-          "curves with the couplers on: with c41-standard the film measures about ISO 400, channel "
+          "Developer: c41-standard. " + NOTE + " Grain populations fitted with the calibration harness (filmsim calibrate) to straight "
+          "curves with the couplers on: the film measures about ISO 400, channel "
           "gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). "
           "The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking "
           "couplers are set to cancel that. The targets are plausible, not measured."),
@@ -104,8 +104,8 @@ presets["stocks/generic-colour-neg-400"] = {
 
 presets["stocks/generic-bw-pan-400"] = {
     **env("stock", "generic-bw-pan-400", "Generic B&W panchromatic 400",
-          NOTE + " Grain populations fitted with the Phase 2 calibration harness (filmsim calibrate) "
-          "to a straight curve: with bw-standard the film measures about ISO 400, a local gradient "
+          "Developer: bw-standard. " + NOTE + " Grain populations fitted with the calibration harness (filmsim calibrate) "
+          "to a straight curve: the film measures about ISO 400, a local gradient "
           "of 0.63–0.69 from 1.5 stops under to 6 stops over mid-grey (average gradient 0.59 from the "
           "speed point, which includes the toe) and diffuse RMS granularity about 17 (48 µm aperture, "
           "net D 1.0). Three populations with overlapping speeds (quantum efficiency) hand over to "
@@ -127,7 +127,7 @@ presets["stocks/generic-bw-pan-400"] = {
 
 presets["stocks/generic-colour-reversal-100"] = {
     **env("stock", "generic-colour-reversal-100", "Generic colour reversal 100",
-          NOTE + " About ISO 100 in e6-standard, with ordinary slide contrast. No published film."),
+          "Developer: e6-standard. " + NOTE + " About ISO 100, with ordinary slide contrast. No published film."),
     "kind": "film", "process_type": "colour_reversal", "box_iso": 100,
     "base": base(dens=0.03, ah=("dyed_base", 0.7), refl=0.03),
     "layers": [
@@ -151,7 +151,7 @@ presets["stocks/generic-colour-reversal-100"] = {
 
 presets["stocks/generic-ra4-paper"] = {
     **env("stock", "generic-ra4-paper", "Generic RA-4 colour paper",
-          NOTE + " Silver-chloride emulsions: the red and green layers have little native blue response, "
+          "Developer: ra4-standard. " + NOTE + " Silver-chloride emulsions: the red and green layers have little native blue response, "
           "so no yellow filter is needed. The cyan dye density is read from curves/generic-cyan-dye.csv."),
     "kind": "paper", "process_type": "colour_paper", "box_iso": 100,
     "base": {"material": "rc_paper", "thickness_um": 220, "base_density": 0.04,
@@ -173,7 +173,7 @@ presets["stocks/generic-ra4-paper"] = {
 
 presets["stocks/generic-vc-bw-paper"] = {
     **env("stock", "generic-vc-bw-paper", "Generic variable-contrast B&W paper",
-          NOTE + " One mixed emulsion layer, two populations: a blue-only, narrow-spread population "
+          "Developer: bw-paper-standard. " + NOTE + " One mixed emulsion layer, two populations: a blue-only, narrow-spread population "
           "(high contrast) and a green-sensitised, wide-spread population (low contrast). Contrast is "
           "chosen by enlarger filtration (yellow = soft, magenta = hard)."),
     "kind": "paper", "process_type": "bw_paper", "box_iso": 50,
@@ -190,15 +190,14 @@ presets["stocks/generic-vc-bw-paper"] = {
 
 presets["stocks/impossible-no-yellow-filter"] = {
     **env("stock", "impossible-no-yellow-filter", "Impossible: no yellow filter",
-          "Green and red layers also record blue light.", "generic-colour-neg-400"),
+          "Developer: c41-standard. Green and red layers also record blue light.", "generic-colour-neg-400"),
     "layers": [{"id": "yellow_filter", "remove": True}],
 }
 
 presets["stocks/passthrough"] = {
     **env("stock", "passthrough", "Passthrough: no film",
-          "No film simulation. Scanned, the picture comes out as it came in, with only the settings under Input and the scan's own levels. "
-          "Printed, the paper gets a perfect negative of the picture, without grain, mask or curve, so the print shows what the paper alone does. "
-          "The development isn't used; passthrough is the one to pair it with."),
+          "Developer: passthrough-development, though it has no effect. No film simulation. Scanned, the picture comes out as it came in, with only the settings under Input and the scan's own levels. "
+          "Printed, the paper gets a perfect negative of the picture, without grain, mask or curve, so the print shows what the paper alone does."),
     "kind": "film", "process_type": "passthrough", "box_iso": 100, "layers": [], "couplers": {"dir": []},
 }
 

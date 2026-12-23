@@ -294,8 +294,8 @@ def layer_rms(name: str) -> dict[str, float]:
 
 def vision_notes(film: Film, data: dict) -> str:
     return (
-        f"An approximation of {data['film']}, a motion picture film, made from Kodak's datasheet {film.sheet} ({film.year}); not made or endorsed by Kodak. "
-        "Develop with ecn2-standard. It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and "
+        f"Developer: ecn2-standard. A motion picture film. Unofficial approximation, made from Kodak's datasheet {film.sheet} ({film.year}). "
+        "It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and "
         "blue −0.95 under Input do about what that filter does (found for a Fujifilm RAW; it depends a little on the camera). For a picture taken by lamplight, white balance 'none' keeps the lamp's colour, which the film then "
         "makes neutral. From the datasheet: characteristic curves, each dye's spectrum and "
         "the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer. The DIR couplers' strength comes from the edge effect in the MTF "
@@ -322,7 +322,8 @@ def notes(name: str) -> str:
         gap += f"The sheet's tone curves read about ISO {round(math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2), -1):.0f} by the ISO 5800 rule; they are followed as printed. "
     measured = "characteristic curves, dye and D-min spectra, spectral sensitivities" + ("" if film.mtf_from else ", MTF")
     return (
-        f"An approximation of {data['film']}, made from {film.maker}'s datasheet {film.sheet} ({film.year}); not made or endorsed by {film.maker}. "
+        f"Developer: {film.process}.{' A motion picture film.' if film.process == 'ecn2-standard' else ''} "
+        f"Unofficial approximation, made from {film.maker}'s datasheet {film.sheet} ({film.year}). "
         f"From the datasheet: {measured}. "
         + ("Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. " if kodak else
            f"Granularity is the sheet's RMS value ({data['granularity']['rms_x1000']}), taken as a visual reading through all layers. ")
@@ -586,9 +587,9 @@ def visual_rms(fm) -> float:
 
 CINESTILL = {
     "schema_version": 1, "type": "stock", "id": "cinestill-800t-style", "name": "CineStill 800T style",
-    "notes": "An approximation of CineStill 800T; not made or endorsed by CineStill or Kodak. There is no datasheet with curves for it. It is widely described as Vision3 500T "
+    "notes": "Developer: c41-standard. Unofficial approximation. There is no datasheet with curves for it. It is widely described as Vision3 500T "
              "without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the "
-             "base and gives bright lights their red glow, whose strength is the model's estimate. Develop with c41-standard. In real C-41 this film gets more contrast "
+             "base and gives bright lights their red glow, whose strength is the model's estimate. In real C-41 this film gets more contrast "
              "and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: "
              "daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
     "inherits": "vision3-500t-style", "box_iso": 800,

@@ -4,7 +4,7 @@
   "id": "experimental-ortho-colour",
   "name": "Orthochromatic colour (experiment)",
   "group": "Experimental",
-  "notes": "An experiment, not a film that exists. portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. Reds go dark, and what is left is a picture between yellow and blue, like two-colour film. Develop with c41-standard.",
+  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. Reds go dark, and what is left is a picture between yellow and blue, like two-colour film.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

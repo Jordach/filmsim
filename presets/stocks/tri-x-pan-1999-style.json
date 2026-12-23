@@ -4,7 +4,7 @@
   "id": "tri-x-pan-1999-style",
   "name": "Tri-X Pan 1999 style (35 mm)",
   "group": "Kodak",
-  "notes": "An approximation of 35 mm Tri-X Pan, the version before today's Tri-X 400, made from Kodak's datasheet F-9 (June 1999); not made or endorsed by Kodak. From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. The grains are fitted to D-76 at 9 min. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the development time follows Kodak's curves (D-76 for 7 to 11 min, T-MAX developer at 24 °C for 5 to 11 min). How the grain changes with time and developer is the model's.",
+  "notes": "Developer: d76-standard (preferred; 9 min, published for 7 to 11) or tmax-standard (5 to 11 min at 24 °C). The version before today's Tri-X 400. Unofficial approximation, made from Kodak's datasheet F-9 (June 1999). From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

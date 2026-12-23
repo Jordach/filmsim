@@ -112,7 +112,7 @@ def presets() -> dict[str, dict]:
         out[f"development/{d['id']}"] = d
     out["stocks/daguerreotype-plate"] = metered(material(
         "daguerreotype-plate", "Daguerreotype plate",
-        CAVEAT + "A silvered copper plate made sensitive with iodine and bromine vapour (1840s). Develop with daguerreotype-mercury, output scan-neutral. The picture is a "
+        "Developer: daguerreotype-mercury. Output: scan-neutral. " + CAVEAT + "A silvered copper plate made sensitive with iodine and bromine vapour (1840s). The picture is a "
         "positive straight from the camera: pale amalgam on a mirror that reflects something dark. The original is mirror-reversed; this is not. "
         "It sees only violet and blue: skies turn white, red and green go dark. The speed (ISO 0.05) is from the literature. Assumed: the contrast, "
         "the colours, the size of the particles and the exact sensitivity. The plate is so slow that a real one needs seconds to minutes in the sun; "
@@ -121,8 +121,8 @@ def presets() -> dict[str, dict]:
         paper=False, scan_profile={"mode": "plate", "image": [0.95, 0.91, 0.84], "backing": [0.005, 0.005, 0.006]}), mercury)
     out["stocks/tintype-plate"] = metered(material(
         "tintype-plate", "Tintype, wet collodion",
-        CAVEAT + "Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. Develop with collodion-iron, output "
-        "scan-neutral. The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only "
+        "Developer: collodion-iron. Output: scan-neutral. " + CAVEAT + "Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. "
+        "The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only "
         "violet and blue, to about 530 nm: skies turn white, red and green go dark. The speed (ISO 1) is what the literature gives. Assumed: the "
         "contrast, the colours, the size of the grains. Pour marks and plate flaws are not simulated. With the scan's invert set to always it is "
         "the negative on glass, and can be printed, for example on salt-paper.",
@@ -131,13 +131,13 @@ def presets() -> dict[str, dict]:
     fine = {"um": 0.1, "per_um2": 100.0, "fog": 0.0, "qe": 0.1}
     out["stocks/cyanotype-paper"] = material(
         "cyanotype-paper", "Cyanotype paper",
-        CAVEAT + "Iron salts brushed on paper (1842): light turns them into Prussian blue. Use print-cyanotype with a B&W film. " + UV
+        "Developer: cyanotype-wash. Output: print-cyanotype, with a B&W film. " + CAVEAT + "Iron salts brushed on paper (1842): light turns them into Prussian blue. " + UV
         + "Assumed: the spectrum of the blue (an absorption band around 690 nm), its greatest density and the exact tone curve. Contrast comes "
         "from the negative (contrast under Development). The paper's texture is not simulated.",
         0.01, bands((380, 80, 1.0)), fine | {"hits": 3, "sigma": 0.12}, pigment(bands((690, 330, 1.0), (570, 120, 0.2), (400, 100, 0.25)), 2.0), paper=True)
     out["stocks/salt-paper"] = material(
         "salt-paper", "Salted paper",
-        CAVEAT + "Paper soaked in salt and silver nitrate (1830s), which darkens in the light by itself. Use print-salt with a B&W film. " + UV
+        "Developer: salt-print-fix. Output: print-salt, with a B&W film. " + CAVEAT + "Paper soaked in salt and silver nitrate (1830s), which darkens in the light by itself. " + UV
         + "Assumed: the reddish brown of the very fine silver, its greatest density and the exact tone curve. Real salt prints have a very long scale and "
         "are made from contrasty negatives; this one is shorter, so that ordinary negatives print well. The paper's texture is not simulated.",
         0.01, bands((380, 60, 1.0)), fine | {"hits": 2, "sigma": 0.2}, pigment(bands((450, 200, 1.0), (650, 250, 0.6)), 1.4), paper=True)

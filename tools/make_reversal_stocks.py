@@ -138,8 +138,8 @@ def notes(name: str) -> str:
         extra = ("Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what "
                  "development itself releases. ")
     return (
-        f"An approximation of {data['film']}, made from {film.maker}'s datasheet {film.sheet}; not made or endorsed by {film.maker}. "
-        f"Develop with {film.process}. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "
+        f"Developer: {film.process}{'' if film.maker == 'Kodak' else ', or c41-cross-process to cross-process it'}. "
+        f"Unofficial approximation, made from {film.maker}'s datasheet {film.sheet}. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "
         f"and the RMS granularity ({data['granularity']['rms_x1000']}, taken as a visual reading through all layers). "
         "The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. " + extra +
         "Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, "

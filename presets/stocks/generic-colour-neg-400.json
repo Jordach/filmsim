@@ -4,7 +4,7 @@
   "id": "generic-colour-neg-400",
   "name": "Generic colour negative 400",
   "group": "Generic",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to straight curves with the couplers on: with c41-standard the film measures about ISO 400, channel gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking couplers are set to cancel that. The targets are plausible, not measured.",
+  "notes": "Developer: c41-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to straight curves with the couplers on: the film measures about ISO 400, channel gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking couplers are set to cancel that. The targets are plausible, not measured.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

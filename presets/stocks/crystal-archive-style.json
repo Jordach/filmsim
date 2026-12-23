@@ -4,7 +4,7 @@
   "id": "crystal-archive-style",
   "name": "Crystal Archive style paper",
   "group": "Fujifilm",
-  "notes": "An approximation of Fujifilm's Fujicolor Crystal Archive paper, made from the bulletin AF3-198E (2012); not made or endorsed by Fujifilm. Develop with ra4-standard. From the bulletin: the spectrum of each dye and the relative spectral sensitivities. It has no characteristic curves, so the contrast and the blacks are Endura Premier's: this paper differs in its colours, not in its tones. The sensitivity chart doesn't say whether it is linear or logarithmic; logarithmic is assumed, as in Fujifilm's film bulletins. Also assumed: the paper's absolute speed, a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
+  "notes": "Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Fujifilm's bulletin AF3-198E (2012). From the bulletin: the spectrum of each dye and the relative spectral sensitivities. It has no characteristic curves, so the contrast and the blacks are Endura Premier's: this paper differs in its colours, not in its tones. The sensitivity chart doesn't say whether it is linear or logarithmic; logarithmic is assumed, as in Fujifilm's film bulletins. Also assumed: the paper's absolute speed, a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
   "inherits": null,
   "kind": "paper",
   "process_type": "colour_paper",

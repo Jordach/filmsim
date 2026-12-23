@@ -237,95 +237,95 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
 
 ASSUMED = ("Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base "
            "thickness, antihalation. The grains are parameters of the model, not the film's own crystals. ")
-MATCHED = ("With 'match published curves' on, the development time follows Kodak's curves ({}). How the grain changes with "
-           "time and developer is the model's.")
-FOMA = ("An approximation of 35 mm {0}, made from Foma's leaflet of 7/02; not made or endorsed by Foma. From the leaflet: {1}, "
+MATCHED = ("The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. "
+           "How the grain changes with time and developer is the model's.")
+ONE_CURVE = "With 'match published curves' on, the normal time follows the published curve; other times and developers are the model's."
+FOMA = ("Developer: {0}. Unofficial approximation, made from Foma's leaflet of 7/02. From the leaflet: {1}, "
         "MTF, and granularity {2} (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time "
         "chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical "
         "axis, whose height is assumed to be 2 decades, and the {3} is divided out. "
-        "The grains are fitted to Microphen at {4}. " + ASSUMED + MATCHED.replace("Kodak's", "Foma's").replace("{}", "{5}"))
+        + ASSUMED + MATCHED)
 FILMS = {
     "tri-x-400": Film("tri-x-400-style", "Tri-X 400 style (35 mm)", 400,
-        "An approximation of 35 mm Tri-X 400, made from Kodak's datasheet F-4017 (2016); not made or endorsed by Kodak. "
+        "Developer: d76-standard (preferred; 7¾ min, published for 6 to 12) or tmax-standard (6 to 11 min). Unofficial approximation, made from Kodak's datasheet F-4017 (2016). "
         "From the datasheet: the tone curves, base and fog, spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak "
-        "measured in HC-110). The grains are fitted to D-76 at 7¾ min. " + ASSUMED
-        + MATCHED.format("D-76 for 6 to 12 min, T-MAX developer for 6 to 11 min")),
+        "measured in HC-110). " + ASSUMED
+        + MATCHED),
     "hp5-plus": Film("hp5-plus-style", "HP5 Plus style (35 mm)", 400,
-        "An approximation of 35 mm Ilford HP5 Plus, made from Harman technology's sheet of November 2018; not made or endorsed by Harman technology. "
-        "From the sheet: one tone curve (ILFOTEC HC 1+31, 6½ min, 20 °C) and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; its scale is "
+        "Developer: ilfotec-hc-standard (6½ min). Unofficial approximation, made from Harman technology's sheet of November 2018. "
+        "From the sheet: one tone curve and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; its scale is "
         "taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 400. The sheet has no granularity and "
         "no MTF: granularity 17 is assumed, as Kodak gives for Tri-X, and the sharpness is the model's own estimate. How the first density "
-        "divides into base and fog is assumed too. " + ASSUMED + "With 'match published curves' on, ILFOTEC HC at 6½ min follows Ilford's curve; other "
-        "times and developers are the model's.",
+        "divides into base and fog is assumed too. " + ASSUMED + ONE_CURVE,
         geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
     "pan-f-plus": Film("pan-f-plus-style", "Pan F Plus style", 50,
-        "An approximation of Ilford Pan F Plus, made from Harman technology's sheet of December 2018; not made or endorsed by Harman technology. "
-        "From the sheet: one tone curve (ILFOTEC HC 1+31, 4 min, 20 °C) and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; "
+        "Developer: ilfotec-hc-standard (4 min). Unofficial approximation, made from Harman technology's sheet of December 2018. "
+        "From the sheet: one tone curve and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; "
         "its scale is taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 50. The sheet has no "
         "granularity and no MTF: granularity 8 is assumed, as Kodak gives for T-Max 100, and the sharpness is the model's own estimate. How the first "
-        "density divides into base and fog is assumed too. " + ASSUMED + "With 'match published curves' on, ILFOTEC HC at 4 min follows Ilford's "
-        "curve; other times and developers are the model's.",
+        "density divides into base and fog is assumed too. " + ASSUMED + ONE_CURVE,
         geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
                "max_density": 3.0}),
     "delta-3200": Film("delta-3200-style", "Delta 3200 style (35 mm)", 3200,
-        "An approximation of 35 mm Ilford Delta 3200 Professional, made from Harman technology's sheet of June 2025; not made or endorsed by Harman technology. "
+        "Developer: ilfotec-ddx-standard (preferred; 9½ min, published for 7 to 16) or microphen-standard (7 to 16 min). Unofficial approximation, made from Harman technology's sheet of June 2025. "
         "From the sheet: the tone curves and the spectral sensitivity (a spectrogram, with its 2856 K lamp divided out; its scale is taken as log10). "
         "The exposures on the sheet are relative. Its ISO speed is 1000 (in ID-11), which is assumed for the normal time here too; the film is metered "
         "at 3200, as on the box, so shadows get little light. The sheet has no granularity and no MTF: granularity 18 is assumed (a figure often "
-        "quoted for T-MAX P3200), and the sharpness is the model's own estimate. The grains are fitted to ILFOTEC DD-X at 9½ min. " + ASSUMED
-        + MATCHED.replace("Kodak's", "Ilford's").format("ILFOTEC DD-X and Microphen for 7 to 16 min"),
+        "quoted for T-MAX P3200), and the sharpness is the model's own estimate. " + ASSUMED
+        + MATCHED,
         geometry=((1.5, 12.0), (0.6, 3.0), (0.45, 1.0)),
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [15.0, 35.0, 40.0], "quantum_efficiency": [0.03, 0.01, 0.0006],
                "max_density": 2.8}),
     "acros-100-ii": Film("acros-100-ii-style", "Neopan Acros 100 II style", 100,
-        "An approximation of Neopan 100 Acros II, made from Fujifilm's datasheet AF3-0258E (February 2020); not made or endorsed by Fujifilm. "
+        "Developer: d76-standard (preferred; 7¼ min, published for 4 to 10) or microfine-standard (5 to 20 min). Unofficial approximation, made from Fujifilm's datasheet AF3-0258E (February 2020). "
         "From the datasheet: the tone curves, base and fog, spectral sensitivity (a spectrogram, with its 5400 K light divided out) and granularity 7 "
-        "(measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. The grains are fitted to D-76 at 7¼ min. "
-        + ASSUMED + MATCHED.replace("Kodak's", "Fujifilm's").format("D-76 for 4 to 10 min, Microfine for 5 to 20 min"),
+        "(measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. "
+        + ASSUMED + MATCHED,
         geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0005],
                "max_density": 3.2}),
     "tmax-400": Film("tmax-400-style", "T-Max 400 style", 400,
-        "An approximation of T-Max 400, made from Kodak's datasheet F-4043 (2016); not made or endorsed by Kodak. "
-        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 10. The grains are fitted to D-76 at 7½ min. "
-        + ASSUMED + MATCHED.format("D-76 for 6 to 11 min, T-MAX developer at 24 °C for 5 to 9 min"),
+        "Developer: d76-standard (preferred; 7½ min, published for 6 to 11) or tmax-standard (5 to 9 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-4043 (2016). "
+        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 10. "
+        + ASSUMED + MATCHED,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 150.0, 150.0], "quantum_efficiency": [0.06, 0.015, 0.001],
                "max_density": 3.2}),
     "tmax-100": Film("tmax-100-style", "T-Max 100 style", 100,
-        "An approximation of T-Max 100, made from Kodak's datasheet F-4016 (2016); not made or endorsed by Kodak. "
-        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 8. The grains are fitted to D-76 at 6½ min. "
-        "The D-76 times are unreadable in the file and were deduced from the sheet's contrast index chart as 6, 7½ and 10 min. "
-        + ASSUMED + MATCHED.format("D-76 for 6 to 10 min, T-MAX developer at 20 °C for 6 to 12 min"),
+        "Developer: d76-standard (preferred; 6½ min, published for 6 to 10) or tmax-standard (6 to 12 min at 20 °C). Unofficial approximation, made from Kodak's datasheet F-4016 (2016). "
+        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 8. "
+        "The times for d76-standard are unreadable in the file and were deduced from the sheet's contrast index chart as 6, 7½ and 10 min. "
+        + ASSUMED + MATCHED,
         geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0005],
                "max_density": 3.2}),
     "tri-x-pan-1999": Film("tri-x-pan-1999-style", "Tri-X Pan 1999 style (35 mm)", 400,
-        "An approximation of 35 mm Tri-X Pan, the version before today's Tri-X 400, made from Kodak's datasheet F-9 (June 1999); not made or endorsed by Kodak. "
-        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. The grains are fitted to D-76 at 9 min. "
-        + ASSUMED + MATCHED.format("D-76 for 7 to 11 min, T-MAX developer at 24 °C for 5 to 11 min")),
+        "Developer: d76-standard (preferred; 9 min, published for 7 to 11) or tmax-standard (5 to 11 min at 24 °C). The version before today's Tri-X 400. "
+        "Unofficial approximation, made from Kodak's datasheet F-9 (June 1999). "
+        "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. "
+        + ASSUMED + MATCHED),
     "plus-x-2002": Film("plus-x-2002-style", "Plus-X Pan 2002 style (35 mm)", 125,
-        "An approximation of 35 mm Plus-X Pan, made from Kodak's datasheet F-8 (December 2002); not made or endorsed by Kodak. "
-        "From the datasheet: the tone curves, base and fog, MTF and granularity 10. The grains are fitted to HC-110 (dilution B) at 5½ min. "
+        "Developer: hc110-standard (preferred; 5½ min, published for 5 to 16) or tmax-standard (5 to 11 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-8 (December 2002). "
+        "From the datasheet: the tone curves, base and fog, MTF and granularity 10. "
         "The sheet has no spectral sensitivity chart, so the colour response is assumed: the standard panchromatic peaks and widths of "
-        "generic-bw-pan-400. " + ASSUMED + MATCHED.format("HC-110 for 5 to 16 min, T-MAX developer at 24 °C for 5 to 11 min"),
+        "generic-bw-pan-400. " + ASSUMED + MATCHED,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0004],
                "max_density": 3.0}),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100,
-        "The leaflet's tone curves are the same drawing as Fomapan 400's and don't fit this film's own contrast chart. So only their "
-        "shape is used, scaled to the contrast, speed and fog that the leaflet gives per time. " + FOMA.format(
-            "Fomapan 100", "speed, contrast and fog per time", "13.5", "2850 K lamp it was measured with", "6 min",
-            "Microphen and D-76 for 5 to 11 min, both rebuilt"),
+        FOMA.format("microphen-standard (preferred; 6 min, published for 5 to 11) or d76-standard (5 to 11 min)",
+                    "speed, contrast and fog per time", "13.5", "2850 K lamp it was measured with")
+        + " The leaflet's tone curves are the same drawing as Fomapan 400's and don't fit this film's own contrast chart. So only their "
+        "shape is used, scaled to the contrast, speed and fog that the leaflet gives per time.",
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),
     "fomapan-200": Film("fomapan-200-style", "Fomapan 200 style (35 mm)", 200,
-        FOMA.format("Fomapan 200", "the tone curves", "14", "2850 K lamp it was measured with", "5½ min", "Microphen for 4 to 8 min"),
+        FOMA.format("microphen-standard (5½ min, published for 4 to 8)", "the tone curves", "14", "2850 K lamp it was measured with"),
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.012, 0.004, 0.0003],
                "max_density": 3.2}),
     "fomapan-400": Film("fomapan-400-style", "Fomapan 400 style (35 mm)", 400,
-        FOMA.format("Fomapan 400", "the tone curves", "17.5", "lamp (not named; 2850 K as for the other Fomapans)", "8½ min",
-                    "Microphen for 7 to 11 min, D-76 for 5 to 11 min") + " The D-76 curves are rebuilt: the shape of the Microphen "
-        "curves, scaled to the leaflet's contrast, speed and fog for D-76."),
+        FOMA.format("microphen-standard (preferred; 8½ min, published for 7 to 11) or d76-standard (5 to 11 min)",
+                    "the tone curves", "17.5", "lamp (not named; 2850 K as for the other Fomapans)")
+        + " The curves for d76-standard are rebuilt: the shape of the preferred developer's curves, scaled to the leaflet's contrast, speed and fog for it."),
 }
 
 

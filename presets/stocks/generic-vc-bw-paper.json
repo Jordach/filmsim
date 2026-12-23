@@ -4,7 +4,7 @@
   "id": "generic-vc-bw-paper",
   "name": "Generic variable-contrast B&W paper",
   "group": "Generic",
-  "notes": "Illustrative starter values. Not calibrated to any real stock. One mixed emulsion layer, two populations: a blue-only, narrow-spread population (high contrast) and a green-sensitised, wide-spread population (low contrast). Contrast is chosen by enlarger filtration (yellow = soft, magenta = hard).",
+  "notes": "Developer: bw-paper-standard. Illustrative starter values. Not calibrated to any real stock. One mixed emulsion layer, two populations: a blue-only, narrow-spread population (high contrast) and a green-sensitised, wide-spread population (low contrast). Contrast is chosen by enlarger filtration (yellow = soft, magenta = hard).",
   "inherits": null,
   "kind": "paper",
   "process_type": "bw_paper",

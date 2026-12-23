@@ -4,7 +4,7 @@
   "id": "lomochrome-purple-style",
   "name": "LomoChrome Purple style",
   "group": "Lomography",
-  "notes": "A reconstruction of LomoChrome Purple XR 100-400; not made or endorsed by Lomography, which publishes neither curves nor how the film works. It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not measured. People expose it at ISO 100 to 400 for paler or stronger colours. Develop with c41-standard.",
+  "notes": "Developer: c41-standard. Unofficial reconstruction: Lomography publishes neither curves nor how the film works. It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not measured. People expose it at ISO 100 to 400 for paler or stronger colours.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

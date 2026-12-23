@@ -4,7 +4,7 @@
   "id": "impossible-no-yellow-filter",
   "name": "Impossible: no yellow filter",
   "group": "Experimental",
-  "notes": "Green and red layers also record blue light.",
+  "notes": "Developer: c41-standard. Green and red layers also record blue light.",
   "inherits": "generic-colour-neg-400",
   "layers": [
     { "id": "yellow_filter", "remove": true }
