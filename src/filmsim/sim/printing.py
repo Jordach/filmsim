@@ -38,14 +38,16 @@ density); lamps are blackbodies; the enlarger's lens is perfect.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 import numpy as np
-from numba import njit, prange
 
 from ..schema.models import Enlarger, Viewing
 from ..settings import spectral_grid
 from . import colour
+from .dye import DyeSpectra, light_through
 from .grain import LN10
 from .passthrough import PerfectNegative
 from .pipeline import FilmModel, covering, develop_layers, mean_density
@@ -85,59 +87,20 @@ def lamp_photons(name: str) -> np.ndarray:
 
 @dataclass
 class _Stack:
-    """The spectra of a developed material, ready for the kernel."""
+    """The spectra of a developed material."""
 
-    eps: np.ndarray
-    mu: np.ndarray
-    inv_max: np.ndarray
+    spectra: list[DyeSpectra]
     fixed: np.ndarray
 
     @classmethod
     def of(cls, fm: Negative) -> _Stack:
-        dyes = [m for m in fm.layers if m.is_dye]
-        n = spectral_grid().count
-        return cls(np.array([m.spectra.dye for m in dyes]).reshape(-1, n), np.array([m.spectra.mask for m in dyes]).reshape(-1, n),
-                   np.array([1.0 / max(m.max_density, 1e-6) for m in dyes]), fm.fixed_density)
+        return cls([m.spectra for m in fm.layers if m.is_dye], fm.fixed_density)
 
-    def light(self, amounts: list[np.ndarray], weights: np.ndarray, in_cloud: list[np.ndarray] | None = None) -> np.ndarray:
+    def light(self, amounts: list[np.ndarray], weights: np.ndarray, in_cloud: list[Callable] | None = None) -> np.ndarray:
         """Σ_λ weights(c, λ) · T(λ) for dye amounts: …×C.  Without dyes, one value per weight."""
-        k = np.flatnonzero(np.abs(weights).max(axis=0) > 1e-7 * np.abs(weights).max())
         if not amounts:
-            return (weights[:, k] * 10.0 ** -self.fixed[k]).sum(axis=1).astype(np.float32)
-        shape = np.shape(amounts[0])
-        q = np.stack([np.asarray(a, np.float32).reshape(-1) for a in amounts])
-        dq = np.zeros_like(q) if in_cloud is None else np.stack([np.broadcast_to(a, shape).reshape(-1).astype(np.float32) for a in in_cloud])
-        out = np.empty((q.shape[1], len(weights)), np.float32)
-        _light(q, dq, (self.eps[:, k] * LN10).astype(np.float32), (self.mu[:, k] * LN10).astype(np.float32), self.inv_max.astype(np.float32),
-               (self.fixed[k] * LN10).astype(np.float32), weights[:, k].astype(np.float32), out)
-        return out.reshape(*shape, len(weights))
-
-
-@njit(cache=True, parallel=True, fastmath=True)
-def _light(q, dq, eps, mu, inv_max, fixed, w, out):
-    nl, n = q.shape
-    nk = fixed.shape[0]
-    nc = w.shape[0]
-    for i in prange(n):
-        d = fixed.copy()
-        for m in range(nl):
-            a = q[m, i]
-            left = max(np.float32(0.0), np.float32(1.0) - a * inv_max[m])
-            if dq[m, i] > 0:  # light passes between the clouds (see dye.py)
-                for k in range(nk):
-                    x = min(max(dq[m, i] * eps[m, k], np.float32(0.0)), np.float32(3.0))
-                    g = np.float32(1.0) - x * (np.float32(0.5) - x * np.float32(1 / 6)) if x < 0.05 else (np.float32(1.0) - math.exp(-x)) / x
-                    d[k] += a * eps[m, k] * g + left * mu[m, k]
-            else:
-                for k in range(nk):
-                    d[k] += a * eps[m, k] + left * mu[m, k]
-        for k in range(nk):
-            d[k] = math.exp(-d[k])
-        for c in range(nc):
-            s = np.float32(0.0)
-            for k in range(nk):
-                s += w[c, k] * d[k]
-            out[i, c] = s
+            return (weights * 10.0 ** -self.fixed).sum(axis=1).astype(np.float32)
+        return light_through(amounts, self.spectra, self.fixed, weights, in_cloud)
 
 
 @dataclass
@@ -186,7 +149,7 @@ class Printer:
         """Per paper layer and population: photons/µm² through the negative."""
         inside = None
         if film.stock.optics.light_path and amounts and not isinstance(film, PerfectNegative):  # which has no dye clouds
-            inside = [m.amount_in_cloud(a, px_um) for m, a in zip([m for m in film.layers if m.is_dye], amounts, strict=True)]
+            inside = [partial(m.amount_in_cloud, side_um=px_um) for m in film.layers if m.is_dye]
         got = _Stack.of(film).light(amounts, self._weights(cc) * 10.0 ** (self.log_e if log_e is None else log_e), inside)
         q = 1.0 + (CALLIER_Q - 1.0) * (1.0 - self.enlarger.diffusion)
         s = np.asarray(silver) ** q

@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 from numba import njit, prange
 
+from .. import parallel
 from ..render.interface import LinearImage
 from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
 from .raf import lens_distortion
@@ -46,6 +47,19 @@ def srgb_to_linear(v: np.ndarray) -> np.ndarray:
 
 
 def linear_to_srgb(v: np.ndarray) -> np.ndarray:
+    v = np.asarray(v)
+    if v.ndim < 2 or v.size < parallel.SMALL:
+        return _encode(v)
+    out = np.empty(v.shape, np.float32)
+
+    def part(s):
+        out[s] = _encode(v[s])
+
+    parallel.strips(part, v.shape[0], v.size)
+    return out
+
+
+def _encode(v: np.ndarray) -> np.ndarray:
     v = np.clip(v, 0.0, 1.0)
     return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055).astype(np.float32)
 

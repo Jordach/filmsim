@@ -8,6 +8,8 @@ import numpy as np
 from numba import njit, prange
 from PIL import Image
 
+from .. import parallel
+
 MAX_DIRECT_SIGMA = 48.0  # px; wider blurs work on a reduced image
 
 
@@ -118,8 +120,13 @@ def resize(img: np.ndarray, scale: float) -> np.ndarray:
         if img.dtype == bool:
             return np.asarray(Image.fromarray(img.astype(np.uint8) * 255).resize((nw, nh), Image.NEAREST)) > 127
         return np.asarray(Image.fromarray(img.astype(np.float32)).resize((nw, nh), Image.BOX))
-    chans = [np.asarray(Image.fromarray(np.ascontiguousarray(img[..., c], dtype=np.float32)).resize((nw, nh), Image.BOX)) for c in range(img.shape[2])]
-    return np.stack(chans, axis=-1)
+    out = np.empty((nh, nw, img.shape[2]), np.float32)
+
+    def channel(c):
+        out[..., c] = np.asarray(Image.fromarray(np.ascontiguousarray(img[..., c], dtype=np.float32)).resize((nw, nh), Image.BOX))
+
+    parallel.each(channel, range(img.shape[2]))
+    return out
 
 
 __all__ = ["gaussian_blur", "resize"]

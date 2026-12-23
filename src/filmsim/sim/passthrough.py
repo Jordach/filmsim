@@ -30,6 +30,7 @@ import numpy as np
 
 from ..schema.models import Stock
 from ..settings import spectral_grid
+from .dye import DyeSpectra
 
 GRADIENT = 0.6
 MID_GREY = 0.18
@@ -51,7 +52,7 @@ class PerfectNegative:
         wl = spectral_grid().wavelengths
         lo, hi = (1.0 / (1.0 + np.exp(-(wl - e) / EDGE_NM)) for e in FILTER_EDGES)
         none = np.zeros(len(wl))
-        self.layers = [SimpleNamespace(is_dye=True, dye=n, max_density=10.0, spectra=SimpleNamespace(dye=s, mask=none))
+        self.layers = [SimpleNamespace(is_dye=True, dye=n, max_density=10.0, spectra=DyeSpectra(s, none, 10.0))
                        for n, s in (("cyan", hi), ("magenta", lo * (1.0 - hi)), ("yellow", 1.0 - lo))]
         self.fixed_density = none
 

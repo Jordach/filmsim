@@ -15,9 +15,11 @@ the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 from __future__ import annotations
 
 import math
+import threading
 
 import numpy as np
 
+from .. import parallel
 from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
@@ -84,15 +86,16 @@ def _cut(phis, part) -> list[list[np.ndarray]]:
 
 def _by_tile(hw: tuple[int, int], margin: int, cancel: CancelToken, one) -> np.ndarray:
     """``one(rows and columns, (x, y) of their corner)`` → that part of the picture, put together."""
-    out = None
-    for tile in tiles(*hw, margin):
-        part = one(tile.outer, tile.origin)
-        if tile.only:
-            return part
-        if out is None:
-            out = np.empty((*hw, part.shape[2]), np.float32)
-        out[tile.inner] = part[tile.keep]
+    todo = list(tiles(*hw, margin))
+    if todo[0].only:
+        return one(todo[0].outer, todo[0].origin)
+    out = np.empty((*hw, 3), np.float32)
+
+    def work(tile):
         cancel.check()
+        out[tile.inner] = one(tile.outer, tile.origin)[tile.keep]
+
+    parallel.each(work, todo)
     return out
 
 
@@ -198,10 +201,14 @@ class PhysicalRenderer:
     def _develop(self, fm, phis, px_um, origin, seed, mode, cancel, quality, layers) -> tuple[np.ndarray, list, dict]:
         """(transmittance, dye amount per dye layer, info), tile by tile.  ``layers``: leave the dyes out of the transmittance."""
         h, w = phis[0][0].shape
-        t: np.ndarray | None = None
-        amounts: list[np.ndarray] = []
+        monte_carlo = mode == "monte_carlo"
+        todo = list(tiles(h, w, develop_margin(fm, px_um), monte_carlo))
         info: dict = {}
-        for tile in tiles(h, w, develop_margin(fm, px_um)):
+        whole: list[np.ndarray] = []
+        lock = threading.Lock()
+
+        def one(tile):
+            cancel.check()
             part = _cut(phis, tile.outer)
             at = (origin[0] + tile.origin[0], origin[1] + tile.origin[1])
             if layers:
@@ -209,17 +216,21 @@ class PhysicalRenderer:
             else:
                 pt, pi = transmittance(fm, part, px_um, at, seed, mode, cancel.check, quality, tile.keep)
                 pa = []
-            if tile.only:
-                return pt, pa, pi
-            if t is None:
-                t = np.empty((h, w, *pt.shape[2:]), np.float32)
-                amounts = [np.empty((h, w), np.float32) for _ in pa]
-            for whole, piece in zip([t, *amounts], [pt, *pa], strict=True):
-                whole[tile.inner] = piece[tile.keep]
-            for k, v in pi.items():
-                info[k] = info.get(k, {}) | v | {"under_resolved": v.get("under_resolved") or info.get(k, {}).get("under_resolved")}
-            cancel.check()
-        return t, amounts, info
+            with lock:
+                if not whole:  # now their shapes are known
+                    whole.extend([pt, *pa] if tile.only else [np.empty((h, w, *a.shape[2:]), np.float32) for a in (pt, *pa)])
+                for k, v in pi.items():
+                    info[k] = info.get(k, {}) | v | {"under_resolved": v.get("under_resolved") or info.get(k, {}).get("under_resolved")}
+            if not tile.only:
+                for a, piece in zip(whole, [pt, *pa], strict=True):
+                    a[tile.inner] = piece[tile.keep]
+
+        if monte_carlo:  # uses every thread, or the GPU, for each tile
+            for tile in todo:
+                one(tile)
+        else:
+            parallel.each(one, todo)
+        return whole[0], whole[1:], info
 
     def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel) -> DisplayImage:
         """No film and no developer: the picture itself, or a print from a perfect negative of it."""
@@ -287,7 +298,7 @@ class PhysicalRenderer:
             parts = list(tiles(*t.shape[:2], 0))
             if sc.auto_balance and len(parts) > 1:  # the whole frame's average, not each tile's
                 size = np.array([(p.inner[0].stop - p.inner[0].start) * (p.inner[1].stop - p.inner[1].start) for p in parts], float)
-                mean = size @ np.stack([scan(t[p.inner], ref, sc, scale, measure=True, **how)[0] for p in parts]) / size.sum()
+                mean = size @ np.stack(parallel.each(lambda p: scan(t[p.inner], ref, sc, scale, measure=True, **how)[0], parts)) / size.sum()
 
             def one(cut, _):
                 img, said[0] = scan(t[cut], ref, sc, scale, mean_light=mean, **how)

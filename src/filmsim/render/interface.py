@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import numpy as np
@@ -61,6 +61,9 @@ class LinearImage:
     # and XYZ → the channels they act on
     wb_gains: tuple[float, float, float] = (1.0, 1.0, 1.0)
     wb_from_xyz: np.ndarray | None = None
+
+    # the last preview's input (settings, ``FilmInput``): most edits leave it alone
+    prepared: tuple | None = field(default=None, repr=False, compare=False)
 
     def resize_factor(self, scale: float) -> float:
         """Resize factor for a render at ``scale`` of the full source."""

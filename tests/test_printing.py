@@ -150,8 +150,8 @@ def test_kernel_matches_the_plain_sum(lib):
     rng = np.random.default_rng(1)
     q = [rng.uniform(0, 1.5, 7).astype(np.float32) for _ in range(3)]
     w = rng.uniform(0, 1, (2, len(s.fixed)))
-    left = [np.maximum(1 - a * i, 0) for a, i in zip(q, s.inv_max, strict=True)]
-    d = s.fixed + sum(np.outer(a, e) + np.outer(b, m) for a, b, e, m in zip(q, left, s.eps, s.mu, strict=True))
+    left = [np.maximum(1 - a * i, 0) for a, i in zip(q, [1 / x.max_density for x in s.spectra], strict=True)]
+    d = s.fixed + sum(np.outer(a, e) + np.outer(b, m) for a, b, e, m in zip(q, left, [x.dye for x in s.spectra], [x.mask for x in s.spectra], strict=True))
     assert np.allclose(s.light(q, w), 10.0**-d @ w.T, rtol=2e-3)
 
 

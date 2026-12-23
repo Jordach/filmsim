@@ -8,7 +8,7 @@ correction, denoise or tone.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -19,6 +19,8 @@ from ..sim.denoise import denoise
 from ..sim.tone import apply_tone
 from .imageops import resize
 from .interface import CancelToken, LinearImage, Rect
+
+KEEP_PX = 12_000_000  # larger previews are not kept: they take up to 25 bytes per pixel
 
 
 @dataclass
@@ -35,6 +37,18 @@ def _crop(a: np.ndarray, roi: Rect | None) -> np.ndarray:
 
 
 def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken, with_before: bool = True) -> FilmInput:
+    """Kept with the image for the next preview.  Its arrays must not be changed."""
+    h, w = image.full_hw
+    if roi is not None or not with_before or h * w * scale * scale > KEEP_PX:
+        return _film_input(inp, image, roi, scale, cancel, with_before)
+    key = (inp.model_dump_json(), scale)
+    kept = image.prepared
+    if kept is None or kept[0] != key:
+        kept = image.prepared = key, _film_input(inp, image, roi, scale, cancel, with_before)
+    return replace(kept[1], notes=list(kept[1].notes))
+
+
+def _film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken, with_before: bool) -> FilmInput:
     k = image.resize_factor(scale)
     before = None
     if with_before:

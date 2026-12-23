@@ -50,6 +50,7 @@ import math
 
 import numpy as np
 
+from .. import parallel
 from ..schema.models import EmulsionLayer, Stock
 
 BASE_INDEX = 1.5
@@ -188,7 +189,12 @@ def spread(
     nh, nw = _fast_size(h + 2 * pad), _fast_size(w + 2 * pad)
     fy = np.fft.fftfreq(nh, px_um)[:, None]
     fx = np.fft.rfftfreq(nw, px_um)[None, :]
-    f = np.hypot(fy, fx).astype(np.float32)
+    f = np.empty((nh, nw // 2 + 1), np.float32)
+
+    def frequencies(s):
+        f[s] = np.hypot(fy[s], fx)
+
+    parallel.strips(frequencies, nh, f.size)
     f_max = float(f.max())
     # dense at low frequencies, where the halation transfer has structure
     knee = min(f_max, 0.1)
@@ -196,10 +202,17 @@ def spread(
     back, strength = halation_kernel(stock, grid) if opt.halation else (np.zeros_like(grid), 0.0)
 
     def fft(ph: np.ndarray) -> np.ndarray:
-        return np.fft.rfft2(np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric"))
+        return parallel.rfft2(np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric"))
 
-    def on_f(t: np.ndarray) -> np.ndarray:
-        return np.interp(f, grid, t).astype(np.float32)
+    def times(spec: np.ndarray, t: np.ndarray, spec2: np.ndarray | None = None, t2: np.ndarray | None = None) -> np.ndarray:
+        """spec · t (+ spec2 · t2), into ``spec``; the transfers are given on ``grid``."""
+        def part(s):
+            spec[s] *= np.interp(f[s], grid, t).astype(np.float32)
+            if spec2 is not None:
+                spec[s] += spec2[s] * np.interp(f[s], grid, t2).astype(np.float32)
+
+        parallel.strips(part, nh, spec.size)
+        return spec
 
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     out = []
@@ -215,10 +228,10 @@ def spread(
                     check()
                 norm = 1.0 + strength * rho
                 if ret is ph or strength <= 0.0:
-                    spec = fft(ph) * on_f((1.0 + back) / norm * m)
+                    spec = times(fft(ph), (1.0 + back) / norm * m)
                 else:
-                    spec = fft(ph) * on_f(m / norm) + fft(ret) * on_f(back * m / norm)
-                s = np.fft.irfft2(spec, s=(nh, nw))
+                    spec = times(fft(ph), m / norm, fft(ret), back * m / norm)
+                s = parallel.irfft2(spec, nw)
                 done[k] = np.maximum(s[pad : pad + h, pad : pad + w], 0.0).astype(np.float32)
             res.append(done[k])
         out.append(res)

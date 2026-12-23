@@ -80,9 +80,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
-- **Tiled full-size rendering** (built 2026-12-23, `render/tiles.py`). Frames above 6 MP are developed, scanned and printed in tiles of 1536 px that overlap as far as
+- **Tiled full-size rendering** (built 2026-12-23, `render/tiles.py`). Frames are developed, scanned and printed in tiles that overlap as far as
   each step looks. Identical to one piece (tests: scans, prints, slides, auto balance, both kinds of grain). 40 MP, Portra 400, peak memory: 7.0 → 1.8 GB; with halation and MTF
-  7.5 → 3.4 GB. The time is unchanged (20 and 30 s).
+  7.5 → 3.4 GB. The time stayed the same (20 and 30 s) until the threads below.
   - *Exposure and light spread stay whole:* halation has a faint tail far beyond any overlap, and cutting it off could show as seams in deep shadows.
   - *Auto balance* measures the whole frame first.
   - *Monte Carlo's layout* (cell size, sub-samples) used to follow the brightest and the median part of the region rendered, so a crop could get other grains than the frame. It now follows
@@ -94,7 +94,16 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Used whenever it is there*, and named in the preview's badge. Not stored with the image, since it isn't part of the look. `FILMSIM_GPU=0` switches it off. If the card fails, the CPU takes over.
   - *Launches are short,* because Windows resets a card that is busy for 2 s. Each thread gets at most 64 grains, and only the ends of each row of a disc are written; without those two it was hardly faster than the CPU.
   - numba-cuda 0.30 needs `np.row_stack`, which NumPy 2.5 dropped; `gpu.py` lends it the name while loading.
-  - *Analytic grain stays on the CPU:* 20 to 30 s at full size.
+  - *Analytic grain stays on the CPU,* see the next point.
+- **Faster previews and exports with analytic grain** (user's question, 2026-12-23; `parallel.py`). 40 MP RAF, Portra 400, Ryzen 9800X3D, seconds per preview after an edit
+  to the film, before → after: scan 1.7 → 0.35 at scale 0.25, 5.8 → 1.2 at 0.5, 21 → 5.7 at 1; with halation and MTF 2.3 → 0.6, 8.0 → 1.9, 30 → 8.1; print 2.3 → 0.8, 6.8 → 1.9, 24 → 7.1.
+  - *Threads:* tiles of 256 px, a thread each; exposure, FFTs and the display curve in strips. Threads and not processes: NumPy and numba let others run meanwhile, and nothing has to be copied.
+    Limited by memory more than by cores: big temporary arrays are slow to allocate side by side, hence the small tiles. The result doesn't depend on the number of threads.
+  - *Dye tables* (`dye.light_through`): a layer's transmittance at each wavelength depends on its dye amount alone, so it is looked up and multiplied instead of worked out with an exponential
+    per pixel and wavelength. That was over half the work. Film scans and paper share it. At most 0.000007 of the picture's range off.
+  - *The input is kept* (lens, denoise, tone; up to 12 MP) while only film, development or output change.
+  - *Not on the GPU:* it wasn't needed for this, and this way it works on every computer. Monte Carlo keeps its larger tiles, one by one, since each already uses every core or the card.
+- **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.

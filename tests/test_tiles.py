@@ -51,6 +51,8 @@ def both(lib, rs, monkeypatch, roi=None):
     for whole in (10**9, 1):
         monkeypatch.setattr(tiles, "WHOLE_PX", whole)
         monkeypatch.setattr(tiles, "TILE_PX", 130)
+        monkeypatch.setattr(tiles, "GRAIN_WHOLE_PX", whole)
+        monkeypatch.setattr(tiles, "GRAIN_TILE_PX", 130)
         out.append(physical.PhysicalRenderer(lib.curve_roots).render(rs, picture(), roi, 1.0, CancelToken()).data)
     return out
 

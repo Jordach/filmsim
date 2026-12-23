@@ -33,14 +33,14 @@ measured scanner.
 from __future__ import annotations
 
 import math
-import os
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 
 import numpy as np
 from numba import njit, prange
 
+from .. import parallel
 from ..settings import SpectralGrid, spectral_grid
 from .grain import LN10, _disc_overlap
 
@@ -77,43 +77,96 @@ class DyeSpectra:
 
 
 def channel_transmittance(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: np.ndarray,
-                          in_cloud: list[np.ndarray] | None = None) -> np.ndarray:
+                          in_cloud: list[Callable] | None = None) -> np.ndarray:
     """Scanner RGB transmittance (…×3) for per-layer dye amounts.
 
     ``fixed`` is the density of everything that doesn't change with exposure
-    (base, retained filters), on the grid.  ``in_cloud``: per layer, the amount
+    (base, retained filters), on the grid.  ``in_cloud``: per layer, amount → the amount
     that one cloud adds where it lies (None: dye spread evenly in the pixel).
     """
     idx, wts = scanner_bands()
+    weights = np.zeros((3, len(fixed)))
+    np.put_along_axis(weights, idx, wts, axis=1)
+    return light_through(amounts, spectra, fixed, weights, in_cloud)
+
+
+STEPS = 512  # table entries per unit of dye amount: linear steps are then within 3e-6 of the light
+FEW = 4096  # pixels; fewer are worked out directly
+
+
+def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: np.ndarray, weights: np.ndarray,
+                  in_cloud: list[Callable] | None = None) -> np.ndarray:
+    """Σ_λ weights(c, λ) · T(λ) of the dye layers and ``fixed``: …×C.
+
+    A layer's transmittance at each wavelength depends on its dye amount alone, so it comes from a table,
+    and the layers' values are multiplied.
+    """
+    size = np.abs(weights).max(axis=0)
+    k = np.flatnonzero(size > 1e-7 * size.max())
+    lit = weights[:, k] * 10.0 ** -fixed[k]
+    clouds = in_cloud or [None] * len(amounts)
     shape = np.shape(amounts[0])
+    if np.size(amounts[0]) < FEW:
+        t = np.ones(())
+        for a, s, cloud in zip(amounts, spectra, clouds, strict=True):
+            t = t * _layer_light(np.asarray(a, np.float64).reshape(-1), s.dye[k], s.mask[k], s.max_density, cloud)
+        return (t @ lit.T).astype(np.float32).reshape(*shape, len(weights))
     q = np.stack([np.asarray(a, np.float32).reshape(-1) for a in amounts])
-    eps = np.stack([s.dye[idx] for s in spectra])
-    mu = np.stack([s.mask[idx] for s in spectra])
-    inv_max = np.array([1.0 / max(s.max_density, 1e-6) for s in spectra])
-    out = np.empty((q.shape[1], 3), np.float32)
-    dq = np.zeros_like(q) if in_cloud is None else np.stack(
-        [np.broadcast_to(np.asarray(a, np.float32), shape).reshape(-1) for a in in_cloud])
-    _channels(q, dq, eps * LN10, mu * LN10, inv_max, fixed[idx] * LN10, wts, out)
-    return out.reshape(*shape, 3)
+    tables, per_unit = [], []
+    for a, s, cloud in zip(q, spectra, clouds, strict=True):
+        full = max(s.max_density, 1e-6)
+        n = max(math.ceil(full * STEPS), 1)  # full development, where the mask is used up, falls on an entry
+        top = 1
+        while top * full <= float(a.max()):
+            top *= 2
+        nodes = np.arange(top * n + 2) * (full / n)
+        tables.append(_table(s.dye[k].tobytes(), s.mask[k].tobytes(), s.max_density, full / n, nodes.size,
+                             None if cloud is None else np.asarray(cloud(nodes), np.float64).tobytes()))
+        per_unit.append(n / full)
+    out = np.empty((q.shape[1], len(weights)), np.float32)
+    _multiply(q, tuple(tables), np.array(per_unit, np.float32), lit.astype(np.float32), out)
+    return out.reshape(*shape, len(weights))
 
 
-@njit(cache=True, parallel=True)
-def _channels(q, dq, eps, mu, inv_max, fixed, wts, out):
+def _layer_light(a: np.ndarray, dye: np.ndarray, mask: np.ndarray, max_density: float, cloud: Callable | None) -> np.ndarray:
+    """N×K transmittance of one layer for N dye amounts."""
+    a = a[:, None]
+    d = a * dye * LN10
+    if cloud is not None:
+        x = np.clip(np.asarray(cloud(a[:, 0]), np.float64)[:, None] * dye * LN10, 0.0, 3.0)
+        # (1 − e^−x) / x
+        d = d * np.where(x < 1e-6, 1.0, -np.expm1(-x) / np.maximum(x, 1e-6))
+    return np.exp(-d - np.maximum(0.0, 1.0 - a / max(max_density, 1e-6)) * mask * LN10)
+
+
+@lru_cache(maxsize=48)
+def _table(dye: bytes, mask: bytes, max_density: float, step: float, n: int, cloud: bytes | None) -> np.ndarray:
+    inside = None if cloud is None else (lambda _: np.frombuffer(cloud))
+    return _layer_light(np.arange(n) * step, np.frombuffer(dye), np.frombuffer(mask), max_density, inside).astype(np.float32)
+
+
+@njit(cache=True, parallel=True, fastmath=True)
+def _multiply(q, tables, per_unit, lit, out):
     nl, n = q.shape
-    nk = wts.shape[1]
-    for i in prange(n):
-        for c in range(3):
-            s = 0.0
-            for k in range(nk):
-                d = fixed[c, k]
-                for m in range(nl):
-                    a = q[m, i]
-                    x = min(dq[m, i] * eps[m, c, k], 3.0)
-                    # (1 − e^−x) / x
-                    g = 1.0 if x <= 0.0 else (1.0 - x * (0.5 - x * (1.0 / 6.0 - x / 24.0)) if x < 0.1 else (1.0 - math.exp(-x)) / x)
-                    d += a * eps[m, c, k] * g + max(0.0, 1.0 - a * inv_max[m]) * mu[m, c, k]
-                s += wts[c, k] * math.exp(-d)
-            out[i, c] = s
+    nc, nk = lit.shape
+    block = 1024
+    for b in prange((n + block - 1) // block):
+        t = np.empty(nk, np.float32)
+        for i in range(b * block, min((b + 1) * block, n)):
+            t[:] = 1.0
+            for m in range(nl):
+                tab = tables[m]
+                x = max(q[m, i], np.float32(0.0)) * per_unit[m]
+                j = min(int(x), tab.shape[0] - 2)
+                f = x - np.float32(j)
+                lo, hi = tab[j], tab[j + 1]
+                for k in range(nk):
+                    t[k] *= lo[k] + f * (hi[k] - lo[k])
+            for c in range(nc):
+                s = np.float32(0.0)
+                for k in range(nk):
+                    s += lit[c, k] * t[k]
+                out[i, c] = s
 
 
 def cloud_aperture(radius_um: float, side_um: float) -> float:
@@ -126,7 +179,6 @@ def cloud_aperture(radius_um: float, side_um: float) -> float:
 
 
 MIN_CLOUD_PX = 1.0 / 32.0  # clouds smaller than this (radius ÷ pixel) stay in their pixel
-FFT_THREADS = min(8, os.cpu_count() or 1)
 MAX_DIRECT_REACH = 8  # px; wider kernels are applied by FFT
 
 
@@ -198,8 +250,7 @@ def convolve(img: np.ndarray, kernel: np.ndarray) -> np.ndarray:
         nh, nw = min(step, h - y), min(step, w - x)
         out[y : y + nh, x : x + nw] = res[2 * r : 2 * r + nh, 2 * r : 2 * r + nw]
 
-    with ThreadPoolExecutor(FFT_THREADS) as pool:
-        list(pool.map(one, [(y, x) for y in range(0, h, step) for x in range(0, w, step)]))
+    parallel.each(one, [(y, x) for y in range(0, h, step) for x in range(0, w, step)])
     return out
 
 

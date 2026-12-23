@@ -397,7 +397,7 @@ def test_light_between_dye_clouds(lib):
     n = rng.poisson(q / d, 400000)
     assert q * (1 - math.exp(-x)) / x == pytest.approx(-math.log10((10.0 ** (-d * n)).mean()), abs=0.01)
     spectra = DyeSpectra(np.ones(spectral_grid().count), np.zeros(spectral_grid().count), 3.0)
-    t = channel_transmittance([np.full(1, q)], [spectra], np.zeros(spectral_grid().count), [np.full(1, d)])
+    t = channel_transmittance([np.full(1, q)], [spectra], np.zeros(spectral_grid().count), [lambda a: np.full_like(a, d)])
     assert -np.log10(t[0]) == pytest.approx(q * (1 - math.exp(-x)) / x, abs=1e-3)
 
 

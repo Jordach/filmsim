@@ -10,11 +10,12 @@ import json
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 import numpy as np
 
-from .. import spectral
+from .. import parallel, spectral
 from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
@@ -137,20 +138,28 @@ def returning_exposure(
 
 def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[list[np.ndarray]]:
     tl = upsample.tails()
-    r_blue = upsample.clamp_tail(lin, tl.b_blue.astype(np.float32)).astype(np.float32)
-    r_red = upsample.clamp_tail(lin, tl.b_red.astype(np.float32)).astype(np.float32)
     out = []
     shared: dict[bytes, np.ndarray] = {}  # populations with the same sensitivity see the same light
+    todo = []
     for m in fm.layers:
         layer = []
         for p in m.pops:
             w, t_blue, t_red = weights(p)
             key = np.r_[w, t_blue, t_red].tobytes()
             if key not in shared:
-                phi = lin @ w.astype(np.float32) + np.float32(t_blue) * r_blue + np.float32(t_red) * r_red
-                shared[key] = np.maximum(np.float32(h_white) * phi, 0.0).astype(np.float32)
+                shared[key] = np.empty(lin.shape[:-1], np.float32)
+                todo.append((shared[key], w.astype(np.float32), np.float32(t_blue), np.float32(t_red)))
             layer.append(shared[key])
         out.append(layer)
+
+    def part(s):
+        x = lin[s]
+        r_blue = upsample.clamp_tail(x, tl.b_blue.astype(np.float32)).astype(np.float32)
+        r_red = upsample.clamp_tail(x, tl.b_red.astype(np.float32)).astype(np.float32)
+        for phi, w, t_blue, t_red in todo:
+            phi[s] = np.maximum(np.float32(h_white) * (x @ w + t_blue * r_blue + t_red * r_red), 0.0)
+
+    parallel.strips(part, lin.shape[0], lin.size)
     return out
 
 
@@ -322,7 +331,7 @@ def develop_layers(
 def _dye_channels(fm: FilmModel, amounts: list[np.ndarray], px_um: float | None = None) -> np.ndarray:
     """``px_um``: pixels of that size; None: a large uniform area."""
     dyes = [m for m in fm.layers if m.is_dye]
-    inside = [m.amount_in_cloud(a, px_um) for m, a in zip(dyes, amounts, strict=True)] if fm.stock.optics.light_path else None
+    inside = [partial(m.amount_in_cloud, side_um=px_um) for m in dyes] if fm.stock.optics.light_path else None
     return channel_transmittance(amounts, [m.spectra for m in dyes], fm.fixed_density, inside)
 
 

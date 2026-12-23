@@ -1,4 +1,4 @@
-"""Splitting a large frame into tiles, so that a full-size render fits in memory.
+"""Splitting a frame into tiles: the threads work on them side by side, and a full-size render fits in memory.
 
 Exposure and light spread (halation, MTF) are worked out for the whole frame:
 halation has a faint tail that reaches across a tile, and cutting it off would
@@ -19,8 +19,10 @@ from ..sim import optics
 from ..sim.dye import MIN_CLOUD_PX
 from ..sim.pipeline import FilmModel
 
-TILE_PX = 1536  # side of the part that is kept
-WHOLE_PX = 6_000_000  # smaller frames are done in one piece
+TILE_PX = 256  # side of the part that is kept.  Small: every thread works on one, and big arrays are slow to allocate side by side
+WHOLE_PX = 400_000  # smaller frames are done in one piece
+GRAIN_TILE_PX = 1536  # the same for Monte Carlo grain, which takes its tiles one by one and shares each out itself
+GRAIN_WHOLE_PX = 6_000_000
 BLUR_REACH = 3.0  # σ, where ``gaussian_blur`` is cut off
 WIDE_BLUR_MARGIN = 0.25  # σ: a wide blur works on blocks of σ/16 pixels
 
@@ -38,12 +40,12 @@ class Tile:
         return self.outer[1].start, self.outer[0].start
 
 
-def tiles(h: int, w: int, margin: int) -> Iterator[Tile]:
-    if h * w <= WHOLE_PX:
+def tiles(h: int, w: int, margin: int, monte_carlo: bool = False) -> Iterator[Tile]:
+    if h * w <= (GRAIN_WHOLE_PX if monte_carlo else WHOLE_PX):
         full = (slice(0, h), slice(0, w))
         yield Tile(full, full, full, only=True)
         return
-    side = max(TILE_PX, 2 * margin)  # with wide margins, small tiles are mostly margin
+    side = max(GRAIN_TILE_PX if monte_carlo else TILE_PX, 2 * margin)  # with wide margins, small tiles are mostly margin
     for y in range(0, h, side):
         for x in range(0, w, side):
             y1, x1 = min(y + side, h), min(x + side, w)
