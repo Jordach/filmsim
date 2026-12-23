@@ -21,6 +21,7 @@ from filmsim.schema.models import Development, Stock
 from filmsim.sim.pipeline import clear_cache, mean_density, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
+PURPLE_BLUE = {"green": 2.0, "red": 3.0}  # LomoChrome Purple: added blue sensitivity, relative to the layer's own peak; chosen by eye for a grey sky
 WHAT = "An experiment, not a film that exists. "
 
 
@@ -92,9 +93,25 @@ def ortho() -> dict:
 
 
 def lomochrome_purple() -> dict:
-    """Superia with the dyes of its blue- and green-sensitive layers exchanged, and no orange mask."""
+    """Superia with the dyes of its blue- and green-sensitive layers exchanged, every layer sensitive to blue, and no orange mask."""
     s = load("stocks", "superia-xtra-400-style")
     e = emulsions(s)
+    want = grey_amounts(s)
+    # Blue light reaches all layers, so that a blue sky comes out grey: no yellow filter, and blue sensitivity in the other two as well.
+    s["layers"] = [lay for lay in s["layers"] if lay["id"] != "yellow_filter"]
+    blue = np.array(e["blue"]["sensitivity"]["sensitised"]["values"])
+    for lay, k in PURPLE_BLUE.items():
+        c = e[lay]["sensitivity"]["sensitised"]
+        v = np.array(c["values"])
+        c["values"] = [float(f"{x:.4g}") for x in v + k * v.max() * blue / blue.max()]
+    # ... and each layer as fast in grey light as it was
+    base = {i: [p["quantum_efficiency"] for p in lay["grain"]["populations"]] for i, lay in e.items()}
+    speed = np.ones(len(e))
+    for _ in range(25):
+        for k, (i, lay) in zip(speed, e.items(), strict=True):
+            for p, q in zip(lay["grain"]["populations"], base[i], strict=True):
+                p["quantum_efficiency"] = float(f"{min(q * k, 1.0):.4g}")
+        speed *= (want / grey_amounts(s)) ** 1.2
     e["blue"]["dye"], e["green"]["dye"] = e["green"]["dye"], e["blue"]["dye"]
     for lay in e.values():
         lay["dye"]["masking_coupler"] = None
@@ -104,9 +121,9 @@ def lomochrome_purple() -> dict:
                         "transmittance": {"model": "bands", "bands": [{"peak_nm": 530.0, "fwhm_nm": 220.0, "gain": 0.9}]}})
     return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style", "notes":
                 "A reconstruction of LomoChrome Purple XR 100-400; not made or endorsed by Lomography, which publishes neither curves nor how the film works. "
-                "It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged and without the orange mask. That exchange is a guess, but it gives "
-                "the colours people describe: foliage turns purple, blue sky turquoise to green, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone "
-                "curves, sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not "
+                "It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives "
+                "the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone "
+                "curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not "
                 "measured. People expose it at ISO 100 to 400 for paler or stronger colours. Develop with c41-standard."}
 
 

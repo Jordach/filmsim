@@ -4,7 +4,7 @@
   "id": "lomochrome-purple-style",
   "name": "LomoChrome Purple style",
   "group": "Lomography",
-  "notes": "A reconstruction of LomoChrome Purple XR 100-400; not made or endorsed by Lomography, which publishes neither curves nor how the film works. It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged and without the orange mask. That exchange is a guess, but it gives the colours people describe: foliage turns purple, blue sky turquoise to green, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone curves, sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not measured. People expose it at ISO 100 to 400 for paler or stronger colours. Develop with c41-standard.",
+  "notes": "A reconstruction of LomoChrome Purple XR 100-400; not made or endorsed by Lomography, which publishes neither curves nor how the film works. It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not measured. People expose it at ISO 100 to 400 for paler or stronger colours. Develop with c41-standard.",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",
@@ -98,19 +98,6 @@
       }
     },
     {
-      "id": "yellow_filter",
-      "role": "filter",
-      "label": "Yellow filter",
-      "thickness_um": 1.0,
-      "transmittance": {
-        "model": "sampled",
-        "start_nm": 380,
-        "step_nm": 5,
-        "values": [0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3982, 0.3983, 0.3986, 0.3992, 0.4006, 0.4037, 0.4109, 0.4269, 0.4608, 0.5262, 0.631, 0.7565, 0.8639, 0.9325, 0.9688, 0.986, 0.9939, 0.9973, 0.9988, 0.9995, 0.9998, 0.9999, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-      },
-      "removed_in_processing": true
-    },
-    {
       "id": "green",
       "role": "emulsion",
       "label": "Green-sensitive, forms yellow dye",
@@ -121,7 +108,7 @@
           "model": "sampled",
           "start_nm": 380,
           "step_nm": 5,
-          "values": [0.0, 0.0, 8.049e-05, 0.0001269, 0.0002016, 0.000323, 0.0005338, 0.0008582, 0.001349, 0.002088, 0.003213, 0.004933, 0.007574, 0.01165, 0.01804, 0.02827, 0.0452, 0.07525, 0.1267, 0.1791, 0.2168, 0.2303, 0.228, 0.2183, 0.2116, 0.2105, 0.2171, 0.2303, 0.2495, 0.2992, 0.3653, 0.4413, 0.5226, 0.6009, 0.6663, 0.702, 0.6941, 0.6385, 0.5167, 0.3073, 0.1536, 0.07383, 0.03516, 0.01682, 0.008028, 0.003832, 0.001829, 0.0008734, 0.000417, 0.0001991, 9.508e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+          "values": [0.2051, 0.2548, 0.3168, 0.3938, 0.4896, 0.609, 0.8071, 0.9216, 0.9746, 0.9877, 0.9856, 0.9785, 0.9723, 0.9717, 0.99, 1.044, 1.154, 1.369, 1.531, 1.53, 1.335, 0.9614, 0.5901, 0.3485, 0.2732, 0.2485, 0.2376, 0.2414, 0.2555, 0.3024, 0.3671, 0.4422, 0.5231, 0.6012, 0.6664, 0.702, 0.6941, 0.6385, 0.5167, 0.3073, 0.1536, 0.07383, 0.03516, 0.01682, 0.008028, 0.003832, 0.001829, 0.0008734, 0.000417, 0.0001991, 9.508e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         }
       },
       "absorptance": 0.5,
@@ -134,7 +121,7 @@
             "mean_diameter_um": 0.918,
             "log_sigma": 0.3978,
             "per_um2": 13.35,
-            "quantum_efficiency": 0.5067,
+            "quantum_efficiency": 0.1853,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
@@ -143,7 +130,7 @@
             "mean_diameter_um": 0.459,
             "log_sigma": 0.6481,
             "per_um2": 66.13,
-            "quantum_efficiency": 0.08203,
+            "quantum_efficiency": 0.03001,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
@@ -152,7 +139,7 @@
             "mean_diameter_um": 0.276,
             "log_sigma": 0.7376,
             "per_um2": 169.0,
-            "quantum_efficiency": 0.005892,
+            "quantum_efficiency": 0.002155,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -200,7 +187,7 @@
           "model": "sampled",
           "start_nm": 380,
           "step_nm": 5,
-          "values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.269e-05, 6.856e-05, 0.0001153, 0.0001993, 0.0003579, 0.0006573, 0.001227, 0.002322, 0.004417, 0.008337, 0.01519, 0.02605, 0.0419, 0.06412, 0.08798, 0.1171, 0.1601, 0.1996, 0.2387, 0.2775, 0.3105, 0.3335, 0.3471, 0.3555, 0.3606, 0.3637, 0.3662, 0.3657, 0.3592, 0.3257, 0.2472, 0.1419, 0.07076, 0.03277, 0.01681, 0.008198, 0.003997, 0.001949, 0.0009502, 0.0004633, 0.0002259, 0.0001102, 5.374e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+          "values": [0.1605, 0.1994, 0.2478, 0.308, 0.383, 0.4762, 0.6311, 0.7205, 0.7615, 0.7712, 0.7687, 0.7618, 0.7548, 0.7512, 0.7606, 0.7947, 0.8676, 1.012, 1.099, 1.057, 0.8746, 0.572, 0.2833, 0.1018, 0.04821, 0.02977, 0.01613, 0.008795, 0.00489, 0.002893, 0.002028, 0.001968, 0.002723, 0.004634, 0.008454, 0.01519, 0.02605, 0.0419, 0.06412, 0.08798, 0.1171, 0.1601, 0.1996, 0.2387, 0.2775, 0.3105, 0.3335, 0.3471, 0.3555, 0.3606, 0.3637, 0.3662, 0.3657, 0.3592, 0.3257, 0.2472, 0.1419, 0.07076, 0.03277, 0.01681, 0.008198, 0.003997, 0.001949, 0.0009502, 0.0004633, 0.0002259, 0.0001102, 5.374e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         }
       },
       "absorptance": 0.4,
@@ -213,7 +200,7 @@
             "mean_diameter_um": 0.96,
             "log_sigma": 0.5021,
             "per_um2": 12.96,
-            "quantum_efficiency": 1.0,
+            "quantum_efficiency": 0.4336,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
@@ -222,7 +209,7 @@
             "mean_diameter_um": 0.459,
             "log_sigma": 0.711,
             "per_um2": 172.7,
-            "quantum_efficiency": 0.1812,
+            "quantum_efficiency": 0.07856,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
@@ -231,7 +218,7 @@
             "mean_diameter_um": 0.276,
             "log_sigma": 0.7281,
             "per_um2": 437.3,
-            "quantum_efficiency": 0.01466,
+            "quantum_efficiency": 0.006356,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }

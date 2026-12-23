@@ -180,9 +180,13 @@ the file is the history, by phase. Where they disagree, this section wins.
     normally loaded film, so the cast shows. It comes out yellow-orange; real redscale is often described as redder. The filter density (0.4) and the absorptances are assumed.
   - *Tri-X grain* makes the green layer's granularity only 20% higher than Portra's, because dye clouds stand in for the silver.
 - **LomoChrome Purple** (user's request, built 2026-12-23, `lomochrome-purple-style`, same tool). There is no datasheet, and Lomography doesn't say how it works. The stock is Superia X-TRA 400
-  with the dyes of the blue- and green-sensitive layers exchanged, no orange mask, and a greenish base.
-  - *The exchange is a guess* (users suggest it too), but it alone gives the shifts reviewers describe: foliage purple, sky turquoise to green, yellow pink, red and greys unchanged.
+  with the dyes of the blue- and green-sensitive layers exchanged, blue sensitivity in every layer (no yellow filter), no orange mask, and a greenish base.
+  - *The exchange is a guess* (users suggest it too), but it alone gives the shifts reviewers describe: foliage purple, yellow pink, red and greys unchanged.
     Portra 400 and Gold 200 as the starting film gave the same shifts; Superia's were the least saturated.
+  - *Grey sky* (user, 2026-12-23: skies in Purple pictures are consistently grey or white). The exchange alone made them turquoise. If the green- and red-sensitive layers also see blue, as in
+    Aerochrome, a sky exposes all three alike and goes nearly grey, while foliage, which reflects little blue, stays purple. The amounts (2× and 3× the layer's own peak) were chosen by eye.
+    The price is less saturation: reds and yellows are more subdued. Some reviewers do report turquoise skies; lower `PURPLE_BLUE` in the tool gives those.
+    On Endura, dark foliage loses its purple in the paper's teal black; leaves about a stop brighter keep it.
   - *From reviews:* the base is green, not orange (one review says orange). *Borrowed from Superia:* everything else. A photo of a colour chart on the real film would allow a fit.
 
 - **D8 and D1–D3: the colour pass** (built 2026-12-22). Colour character belongs to the film stock.

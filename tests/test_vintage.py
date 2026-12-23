@@ -147,15 +147,16 @@ def test_swapped_dyes_and_ortho_change_what_red_looks_like():
 
 
 def test_lomochrome_purple_shifts_colours_as_described():
-    """Foliage to purple, blue sky to turquoise, yellow to pink; red and grey stay."""
+    """Foliage to purple, blue sky to grey, yellow to pink; red and grey stay."""
     rgb = [(0.18, 0.18, 0.18), (0.07, 0.12, 0.035), (0.2, 0.35, 0.65), (0.6, 0.45, 0.04), (0.4, 0.03, 0.03)]
     grey, leaf, sky, yellow, red = render("lomochrome-purple-style", "c41-standard", rgb=rgb)[0]
     assert np.ptp(grey) < 0.01
-    assert leaf[2] > leaf[0] > 1.3 * leaf[1]
-    assert sky[1] > sky[2] > sky[0]
-    assert yellow[0] > yellow[2] > 2 * yellow[1]
-    assert red.argmax() == 0 and red[0] > 2.5 * max(red[1], red[2])
-    printed = render("lomochrome-purple-style", "c41-standard", out="print-ra4-neutral", rgb=rgb[:2])[0]
+    assert leaf[2] > leaf[0] > 1.25 * leaf[1]
+    assert np.ptp(sky) < 0.12 and sky.min() > 0.7
+    assert min(yellow[0], yellow[2]) > 1.5 * yellow[1] and yellow[0] > yellow[2]
+    assert red.argmax() == 0 and red[0] > 2 * max(red[1], red[2])
+    # in a print, a leaf in the sun: a darker one sinks into the paper's teal black
+    printed = render("lomochrome-purple-style", "c41-standard", out="print-ra4-neutral", rgb=[rgb[0], (0.14, 0.24, 0.07)])[0]
     assert np.ptp(printed[0]) < 0.03 and printed[1][2] > printed[1][1] and printed[1][0] > printed[1][1]
 
 
