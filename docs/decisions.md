@@ -61,6 +61,14 @@ the file is the history, by phase. Where they disagree, this section wins.
     [Copy](https://juneleung.github.io/filmdoc/fuji/astia_100f_datasheet.pdf)
   - *FP4 Plus*: Harman's sheet of November 2018, by its text with a tone curve (ILFOTEC HC, 8 min) and a spectrogram, as Pan F+'s. Not opened: the site refuses scripts.
     [Harman](https://www.ilfordphoto.com/amfile/file/download/file/1919/product/687). `ILFORD-FP4-TYPE517.pdf` in the folder is a shop's leaflet for old cine stock and has only developing times.
+- **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
+  The sheets are the makers' copyright: trace points, never commit the PDFs. These were opened by a script, which looked for the charts' names and vector drawing; nobody has looked at the charts yet.
+  - *Vector drawing, tone, sensitivity, dye and MTF charts:* Vision3 50D (5203) and 200T (5213), 5230 500T, EXR 50D (5245), Ektachrome 100D (5285), Ektachrome 64T (7280), Provia 400X.
+  - *The same without dyes (B&W):* Double-X (5222), Tri-X reversal (7266), print film 5302.
+  - *Cinema print film Vision 2383* (`Kodak/Print/2383_ti2397.pdf`), vector, all charts: would give the look of a projected cinema print from Vision3 stocks. A new kind of output, not only a preset.
+  - *Charts probably bitmaps, to be traced from pixels like Velvia 50:* Astia 100F, Velvia 100F, T64, Pro 160S, 160C and 800Z, Superia 1600 and Reala. Neopan 1600 has no readable text at all; 5274 is a scan.
+  - *For checking what we have:* Vision3 200T is the film in ECN-2 Module 8 (density against time and temperature), so with its sheet the push model can be checked.
+  - *Not in it:* Portra, FP4 Plus, E100, infrared films, Ilfochrome, still-photo papers.
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
     softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.) The Callier factor (1.2) is assumed.
