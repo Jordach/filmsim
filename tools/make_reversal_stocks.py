@@ -14,6 +14,7 @@ From the sheet:
 * **MTF**: one curve for the film, split into a blur and the couplers' edge effect, which gives the couplers their
   strength.  100% stands for coarse detail.
 * **Granularity**: the RMS value, taken as a visual reading through all layers.
+* **What is grey**: Kodak's sheet for Kodachrome shows a neutral made of the three dyes; Fujifilm's don't (see ``sim/positive.py``).
 * **D-min**: from the tone chart.  It has no spectrum there, so it is taken as neutral.
 
 Not on any sheet, so assumed: which layer inhibits which (as for the negatives), that the couplers don't run out, the first developer's fog, the yellow filter, absorptances, layer thicknesses, and the size of the grains
@@ -41,8 +42,8 @@ from make_colour_stocks import (
     SPREAD_UM,
     sampled,
 )
+from preset_groups import format_preset
 
-from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.settings import spectral_grid
@@ -68,12 +69,17 @@ class Film:
     box_iso: float
     sheet: str
     base_um: float = 127
+    maker: str = "Fujifilm"
+    process: str = "e6-standard"
 
 
 FILMS = {
     "velvia-50": Film("velvia-50-style", "Velvia 50 style", 50, "AF3-0221E2 (2007)"),
     "velvia-100": Film("velvia-100-style", "Velvia 100 style", 100, "for RVP100"),
     "provia-100f": Film("provia-100f-style", "Provia 100F style", 100, "AF3-036E (2000)"),
+    "kodachrome-25": Film("kodachrome-25-style", "Kodachrome 25 style", 25, "E-55 (2009)", maker="Kodak", process="k14-standard"),
+    "kodachrome-64": Film("kodachrome-64-style", "Kodachrome 64 style", 64, "E-55 (2009)", maker="Kodak", process="k14-standard"),
+    "kodachrome-200": Film("kodachrome-200-style", "Kodachrome 200 style", 200, "E-55 (2009)", maker="Kodak", process="k14-standard"),
 }
 
 
@@ -87,7 +93,18 @@ def tone(data: dict) -> tuple[np.ndarray, np.ndarray]:
 
 
 def dyes(data: dict) -> dict[str, np.ndarray]:
-    return {c: np.maximum(cs.on_grid(data["charts"]["dyes"]["curves"][DYE[c]]), 0.0) for c in RGB}
+    curves = data["charts"]["dyes"]["curves"]
+    out = {c: np.maximum(cs.on_grid(curves[DYE[c]]), 0.0) for c in RGB}
+    return {c: v / v.max() for c, v in out.items()} if "neutral" in curves else out  # others are at a peak of 1 already
+
+
+def neutral(data: dict) -> list[float] | None:
+    """Status A densities (R, G, B) of the sheet's visual neutral, green = 1."""
+    curves = data["charts"]["dyes"]["curves"]
+    if "neutral" not in curves:
+        return None
+    d = status_a(cs.on_grid(curves["neutral"]))
+    return [round(float(v), 3) for v in d / d[1]]
 
 
 def base_density(data: dict) -> float:
@@ -108,8 +125,8 @@ def dye_amounts(data: dict) -> tuple[np.ndarray, np.ndarray]:
     return x, np.maximum(q, 0.0)
 
 
-def development() -> Development:
-    return Development.model_validate(json.loads((ROOT / "presets/development/e6-standard.json").read_text(encoding="utf-8")))
+def development(name: str = "velvia-50") -> Development:
+    return Development.model_validate(json.loads((ROOT / f"presets/development/{FILMS[name].process}.json").read_text(encoding="utf-8")))
 
 
 def notes(name: str) -> str:
@@ -117,9 +134,12 @@ def notes(name: str) -> str:
     extra = {"provia-100f": ("The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the "
              "model only builds up by about 10 cycles/mm. "),
              "velvia-50": ("On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. ")}.get(name, "")
+    if film.maker == "Kodak":
+        extra = ("Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what "
+                 "development itself releases. ")
     return (
-        f"An approximation of {data['film']}, made from Fujifilm's datasheet {film.sheet}; not made or endorsed by Fujifilm. "
-        "Develop with e6-standard. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "
+        f"An approximation of {data['film']}, made from {film.maker}'s datasheet {film.sheet}; not made or endorsed by {film.maker}. "
+        f"Develop with {film.process}. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "
         f"and the RMS granularity ({data['granularity']['rms_x1000']}, taken as a visual reading through all layers). "
         "The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. " + extra +
         "Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, "
@@ -157,13 +177,13 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "notes": notes(name), "inherits": None,
         "kind": "film", "process_type": "colour_reversal", "box_iso": film.box_iso,
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
-                 "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
+                 "antihalation": {"type": "remjet", "strength": 0.99} if film.maker == "Kodak" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
             for to in "BGR" for src, share in SHARES[to].items()]},
         "optics": {"light_path": True},
-        "scan_profile": {"mode": "dyes"},
+        "scan_profile": {"mode": "dyes"} | ({"neutral": neutral(data)} if neutral(data) else {}),
     }
 
 
@@ -200,8 +220,8 @@ def edge_gain(fm, log_h: float, f_mm: np.ndarray) -> np.ndarray:
     return out
 
 
-def visual_rms(fm) -> float:
-    """σ_D of a neutral patch as the eye sees it, 1.0 above D-min, 48 µm aperture."""
+def visual_rms(fm, gross: bool = False) -> float:
+    """σ_D of a neutral patch as the eye sees it, at a density of 1.0 (above D-min, or ``gross``), 48 µm aperture."""
     g = spectral_grid()
     eye = colour.cmf(g)[1] * colour.illuminant(g)
 
@@ -210,7 +230,7 @@ def visual_rms(fm) -> float:
 
     x = np.linspace(1.5, -3.5, 400)
     d = density(mean_density(fm, x)[1])
-    phis = [neutral_phi(m, np.array([10.0 ** float(np.interp(d[0] + 1.0, d, x))])) for m in fm.layers]
+    phis = [neutral_phi(m, np.array([10.0 ** float(np.interp(1.0 if gross else d[0] + 1.0, d, x))])) for m in fm.layers]
     covers = [m.coverage(p, c) for m, p, c in zip(fm.layers, phis, covering(fm, phis, 1.0, uniform=True), strict=True)]
     q = [np.broadcast_to(m.lam_eff(a) / LN10, (1,)) for m, (a, _) in zip(fm.layers, covers, strict=True)]
     total, step = 0.0, 0.02
@@ -223,14 +243,14 @@ def visual_rms(fm) -> float:
 def errors(name: str, data: dict, fit: dict) -> np.ndarray:
     """N×3 Status A error of the finished stock."""
     x, want = tone(data)
-    return film_status_a(prepare(Stock.model_validate(stock(name, data, fit)), development()), x) - want
+    return film_status_a(prepare(Stock.model_validate(stock(name, data, fit)), development(name)), x) - want
 
 
 # ---------------------------------------------------------------- the fit
 
 
 def fit_film(name: str, data: dict) -> dict:
-    dev, target = development(), cs.edge_effect(data)
+    dev, target = development(name), cs.edge_effect(data)
     x, want = (v[1::2] for v in dye_amounts(data))
     h, mid = 10.0**x, math.log10(8.0 / FILMS[name].box_iso)
     cycles = cs.mtf_curve(data, "G")[0]
@@ -282,7 +302,7 @@ def fit_film(name: str, data: dict) -> dict:
             fit["layers"][c]["max_density"] = round(dmax * float(want[0, i] / amount[0]), 3)
         clear_cache()
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
-        seen = visual_rms(fm) * 1000
+        seen = visual_rms(fm, "gross_density" in data["granularity"]) * 1000
         goal *= (data["granularity"]["rms_x1000"] / seen) ** 0.7
         got = edge_gain(fm, mid, np.array([1e4]))[0] - 1
         print(name, turn, "error", np.abs(errors(name, data, fit)).max(axis=0).round(3), "RMS", round(seen, 2), "edge effect", got.round(3),
@@ -304,7 +324,7 @@ def main() -> None:
         if name in refit:
             path.write_text(json.dumps(fit_film(name, data), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
-        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", jsonio.format_preset(stock(name, data, fit)))
+        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", format_preset(stock(name, data, fit)))
 
 
 if __name__ == "__main__":

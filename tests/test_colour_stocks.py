@@ -19,6 +19,7 @@ from filmsim.sim.pipeline import prepare
 
 sys.path.insert(0, str(REPO / "tools"))
 import make_colour_stocks as cs  # noqa: E402
+from preset_groups import group  # noqa: E402
 
 DATA = {name: cs.load(name) for name in cs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
@@ -145,7 +146,7 @@ def test_couplers_and_profile_make_colour():
 @each
 def test_preset_is_what_the_tool_makes(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-    made = Stock.model_validate(cs.stock(name, DATA[name], fit))
+    made = Stock.model_validate(cs.stock(name, DATA[name], fit) | {"group": group(cs.FILMS[name].id)})
     assert made == Library().resolve(cs.FILMS[name].id).model
 
 

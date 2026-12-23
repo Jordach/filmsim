@@ -3,6 +3,7 @@
   "type": "output",
   "id": "print-cyanotype",
   "name": "Cyanotype print",
+  "group": "Prints",
   "notes": "Contact print in sunlight on cyanotype-paper. The exposure is set for the negative.",
   "inherits": null,
   "mode": "print",

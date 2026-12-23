@@ -3,6 +3,7 @@
   "type": "development",
   "id": "bw-standard",
   "name": "B&W standard",
+  "group": "B&W film",
   "notes": "",
   "inherits": null,
   "process": "B&W",

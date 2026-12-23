@@ -417,11 +417,25 @@ class MainWindow(QMainWindow):
                 return
             self.doc.set_session(preset_id)
             return
+        if type_name == "paper":
+            self._use_paper(preset_id)
+            return
         path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[type_name]
         self.doc.use_preset(path, preset_id)
         if type_name == "stock":
             self.stock_panel.show_film()
         self.inspector.setCurrentIndex({"stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT}[type_name])
+
+    def _use_paper(self, preset_id: str) -> None:
+        """A paper belongs to a print, never to the camera."""
+        t = self.doc.target("output")
+        self.inspector.setCurrentIndex(TAB_OUTPUT)
+        if t is None or t.get(("mode",)) != "print":
+            self.doc.message.emit(f"{preset_id} is a paper. Choose Print as the output first.")
+        elif t.get(("print", "paper_stock")) != preset_id:
+            t.set(("print", "paper_stock"), preset_id, text=f"Print on {preset_id}", merge=False)
+        else:
+            self.doc.renew_copy("paper_stock", preset_id)
 
     def show_paper_stock(self) -> None:
         self.inspector.setCurrentIndex(TAB_STOCK)

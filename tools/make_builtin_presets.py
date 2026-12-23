@@ -9,7 +9,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from filmsim.presets import jsonio
+from preset_groups import format_preset
+
 from filmsim.presets.library import write_atomic
 
 ROOT = Path(__file__).resolve().parents[1] / "presets"
@@ -210,6 +211,14 @@ presets["stocks/impossible-no-yellow-filter"] = {
     "layers": [{"id": "yellow_filter", "remove": True}],
 }
 
+presets["stocks/passthrough"] = {
+    **env("stock", "passthrough", "Passthrough: no film",
+          "No film simulation. Scanned, the picture comes out as it came in, with only the settings under Input and the scan's own levels. "
+          "Printed, the paper gets a perfect negative of the picture, without grain, mask or curve, so the print shows what the paper alone does. "
+          "The development isn't used; passthrough is the one to pair it with."),
+    "kind": "film", "process_type": "passthrough", "box_iso": 100, "layers": [], "couplers": {"dir": []},
+}
+
 # ---- development --------------------------------------------------------------
 def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=False, notes="", developer=None):
     return {**env("development", pid, name, notes), "process": process, "push_pull_stops": 0,
@@ -225,6 +234,15 @@ presets["development/e6-standard"] = dev("e6-standard", "E-6 standard", "E-6", r
     "developer, bleach, fixer. Time acts on the first developer only; the colour developer always runs to completion. "
     "To push one stop set push to 1 and time to 1.33 (8 min), for two stops 2 and 1.92 (11½ min). "
     "The exhaustion values are assumptions, the same as in c41-standard."))
+presets["development/k14-standard"] = dev("k14-standard", "K-14 standard", "K-14", reversal=True, developer="K-14", notes=(
+    "Process K-14, for Kodachrome: a B&W first developer, then a colour developer for each layer in turn, which brings that layer's dye coupler "
+    "with it. The picture forms as in E-6: the first developer takes the exposed grains, and everything left becomes dye. So the model is the "
+    "one of e6-standard. Time acts on the first developer only. Kodak recommended pushing for Kodachrome 200 only (to EI 500 and 800). "
+    "The exhaustion values are assumptions, the same as in e6-standard."))
+presets["development/passthrough-development"] = dev("passthrough-development", "Passthrough: no developer effects", "none", 0.0, 0) | {
+    "dir_scale": 0.0,
+    "notes": "The one to pair with the passthrough film, which isn't developed at all. With a real film it is development without any effect of its own: "
+             "no exhaustion, no solvent action, and no DIR couplers, so no edge effects and less colour separation."}
 presets["development/bw-standard"] = dev("bw-standard", "B&W standard", "B&W", 0.35, 60, 0.15)
 presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "D-76", 0.35, 60, 0.15, developer="D-76") | {
     "match_published": True,
@@ -328,7 +346,7 @@ presets["sessions/session-bw-example"] = {
 
 def main() -> None:
     for rel, data in presets.items():
-        write_atomic(ROOT / f"{rel}.json", jsonio.format_preset(data))
+        write_atomic(ROOT / f"{rel}.json", format_preset(data))
     # example CSV curve (used by generic-ra4-paper)
     lines = ["wavelength_nm,density"]
     for wl in range(380, 785, 5):

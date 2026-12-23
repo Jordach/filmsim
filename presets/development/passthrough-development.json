@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "passthrough-development",
+  "name": "Passthrough: no developer effects",
+  "group": "No simulation",
+  "notes": "The one to pair with the passthrough film, which isn't developed at all. With a real film it is development without any effect of its own: no exhaustion, no solvent action, and no DIR couplers, so no edge effects and less colour separation.",
+  "inherits": null,
+  "process": "none",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 0.0,
+  "developer": { "exhaustion": 0.0, "exhaustion_spread_um": 0, "solvent_action": 0.0 },
+  "reversal": false,
+  "layer_overrides": {}
+}

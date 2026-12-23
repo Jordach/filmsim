@@ -21,7 +21,8 @@ Status A densities.  Through the eye's curves such a patch comes out slightly
 cyan (by about 0.06 D in red), because the dyes leave a gap near 500 nm.  That
 is within what dye charts and the approximate observer can tell, so the maker is
 taken at their word: equal Status A densities above clear film are shown as
-grey.  Where the film's own curves for grey differ, that cast stays.
+grey.  A stock whose sheet shows what a neutral is made of can say so itself
+(``DyesProfile.neutral``): Kodachrome's has more density in red.  Where the film's own curves for grey differ, that cast stays.
 
 **Plates** (``Plate``).  Daguerreotypes, tintypes and ambrotypes are negatives that look
 like positives: the silver is pale and lies on something dark.  What the eye
@@ -195,8 +196,9 @@ def _light_box(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | None, str
         xyz = cones / clear * (BRADFORD @ white) @ np.linalg.inv(BRADFORD).T
         return xyz @ np.linalg.inv(colour.rgb_to_xyz_matrix(white)).T
 
-    # what a patch of equal Status A densities looks like, and the factors that make it grey
-    even = status_a(film_spectrum(fm, q[:1])) + np.linspace(0.0, 3.6, 73)[:, None]
+    # what a neutral patch looks like, and the factors that make it grey
+    neutral = np.array(getattr(fm.stock.scan_profile, "neutral", None) or (1.0, 1.0, 1.0))
+    even = status_a(film_spectrum(fm, q[:1])) + np.linspace(0.0, 3.6, 73)[:, None] * neutral / neutral.mean()
     grey = shown(dyes_for(lambda a: status_a(film_spectrum(fm, a)), even))
     y = grey @ LUMA
     rgb = shown(q[1:])

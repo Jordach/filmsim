@@ -3,6 +3,7 @@
   "type": "output",
   "id": "scan-neutral",
   "name": "Neutral scan",
+  "group": "Scans",
   "notes": "",
   "inherits": null,
   "mode": "scan",

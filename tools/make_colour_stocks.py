@@ -33,8 +33,8 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+from preset_groups import format_preset
 
-from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.settings import spectral_grid
@@ -606,8 +606,8 @@ def main() -> None:
             target = edge_effect(load(film.mtf_from) if film.mtf_from else data)
             path.write_text(json.dumps(fit_film(name, data, target), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
-        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", jsonio.format_preset(stock(name, data, fit)))
-    write_atomic(ROOT / "presets/stocks/cinestill-800t-style.json", jsonio.format_preset(CINESTILL))
+        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", format_preset(stock(name, data, fit)))
+    write_atomic(ROOT / "presets/stocks/cinestill-800t-style.json", format_preset(CINESTILL))
 
 
 if __name__ == "__main__":

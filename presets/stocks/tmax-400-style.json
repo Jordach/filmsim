@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "tmax-400-style",
   "name": "T-Max 400 style",
+  "group": "Kodak",
   "notes": "An approximation of T-Max 400, made from Kodak's datasheet F-4043 (2016); not made or endorsed by Kodak. From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 10. The grains are fitted to D-76 at 7½ min. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the development time follows Kodak's curves (D-76 for 6 to 11 min, T-MAX developer at 24 °C for 5 to 9 min). How the grain changes with time and developer is the model's.",
   "inherits": null,
   "kind": "film",

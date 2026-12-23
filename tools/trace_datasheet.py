@@ -86,7 +86,36 @@ MTF_AXIS = (1, 5, 10, 20, 50, 100, 200)
 
 PAPER_LOG_H = np.round(np.arange(-3.0, 0.01, 0.05), 3)
 
+
+def kodachrome(speed, rms, exposure, page, log_h, tone, sens, right, curves):
+    """One film of publication E-55.  ``tone``, ``sens``: (left, top) of those charts' frames; ``right``: left edge of the dye and
+    MTF charts, and the heights of density 1 and of a response of 100%.  ``curves``: numbers of the tone and sensitivity lines, R, G, B."""
+    left, dye_top, mtf_top = right
+    return {
+        "film": f"Kodachrome {speed} Professional", "source": "Kodak publication E-55, June 2009", "process": "K-14",
+        "granularity": {"rms_x1000": rms, "gross_density": 1.0, "aperture_um": 48},
+        "notes": f"The tone chart is for {exposure}, the sensitivities for an equivalent neutral density of 1.0. One MTF curve stands for the whole "
+                 "film. The dyes are shown in the amounts that together look neutral, at a visual density of 1.0 in 3200 K light. ",
+        "charts": {
+            "tone": A_TONE | {"page": page, "frame": (tone[0], tone[1], tone[0] + 184.5, tone[1] + 184.5), "x": log_h, "y": (0, 4),
+                              "at": np.round(np.arange(-3.0, 2.0, 0.05), 3), "curves": dict(zip(curves[0], "RGB", strict=True))},
+            "log_sensitivity": SENS | {"page": page, "frame": (sens[0], sens[1], sens[0] + 200.5, sens[1] + 151.5), "y": (-2, 2),
+                                       "at": np.arange(380, 751, 5), "curves": dict(zip(curves[1], "RGB", strict=True))},
+            "dyes": {"kind": "nm → diffuse spectral density of each dye in a visual neutral, and of the neutral", "page": page,
+                     "at": np.arange(400, 701, 5), "x_ticks": ticks(left, left + 184.3, values=(400, 700)),
+                     "y_ticks": ticks(dye_top + 127.0, dye_top + 63.5, dye_top, values=(0, 0.5, 1)), "curves": {10: "Y", 8: "M", 11: "C", 9: "neutral"}},
+            "mtf": {"kind": "cycles/mm → response (%)", "log": True, "page": page, "at": np.log10([2.5, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80]),
+                    "x_ticks": ticks(left - 0.2, left + 202.3, values=(1, 600), log=True),
+                    "y_ticks": ticks(mtf_top + 133.7, mtf_top, values=(1, 100), log=True), "curves": {12: "all"}},
+        },
+    }
+
+
 SHEETS = {
+    "kodachrome-25": kodachrome(25, 9, "1/25 s", 3, (-2, 2), (86.6, 135.4), (86.7, 402.8), (368.4, 191.0, 418.8), ((2, 1, 0), (6, 4, 5))),
+    "kodachrome-64": kodachrome(64, 10, "1/50 s", 4, (-3, 1), (72.1, 117.5), (74.7, 386.8), (350.8, 176.9, 404.8), ((2, 0, 1), (6, 5, 4))),
+    "kodachrome-200": kodachrome(200, 16, "1/100 s through a 0.20 ND filter", 5, (-3, 1), (84.1, 117.5), (86.7, 386.8), (362.8, 176.9, 404.8),
+                                 ((2, 0, 1), (6, 4, 5))),
     "endura-premier": {
         "film": "Kodak Professional Endura Premier Paper", "source": "Kodak Alaris publication E-4070, revised December 2017", "process": "RA-4",
         "charts": {

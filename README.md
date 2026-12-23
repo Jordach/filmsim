@@ -28,6 +28,9 @@ the editor GUI, plus a physical **film simulation**:
   the paper is developed by the same engine;
 - a calibration harness.
 
+- the film `passthrough` leaves film and developer out: a scan is then the picture as it came in, and a print shows only
+  what the paper does, from a perfect negative of the picture.
+
 What can't be simulated, such as paper loaded as film, uses the **placeholder renderer** (red badge). See
 [`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
@@ -58,6 +61,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
 .venv\Scripts\filmsim calibrate portra-400-style   # colour negatives: Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H
 .venv\Scripts\filmsim calibrate velvia-50-style   # slides, in e6-standard: Velvia 50 and 100, Provia 100F
+.venv\Scripts\filmsim calibrate kodachrome-64-style   # also 25 and 200, in k14-standard
 .venv\Scripts\filmsim calibrate vision3-500t-style   # tungsten film, in ecn2-standard
 .venv\Scripts\filmsim calibrate tintype-plate -d collodion-iron   # vintage: also daguerreotype-plate; papers through print-cyanotype and print-salt
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)

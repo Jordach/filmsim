@@ -738,6 +738,32 @@
           "default": null,
           "title": "Mode"
         },
+        "neutral": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slide film: Status A densities (red, green, blue) above clear film of a patch that looks grey; only their proportions count. Empty: equal densities look grey.",
+          "title": "Neutral"
+        },
         "r": {
           "anyOf": [
             {
@@ -1624,6 +1650,19 @@
       "default": null,
       "title": "Name"
     },
+    "group": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "title": "Group"
+    },
     "notes": {
       "anyOf": [
         {
@@ -1675,7 +1714,8 @@
             "bw_negative",
             "bw_reversal",
             "colour_paper",
-            "bw_paper"
+            "bw_paper",
+            "passthrough"
           ],
           "type": "string"
         },
@@ -1684,7 +1724,7 @@
         }
       ],
       "default": null,
-      "description": "Process family (decides auto inversion).",
+      "description": "Process family (decides auto inversion). passthrough: no film at all. A scan is the picture as it came in, and a print is made from a perfect negative of it.",
       "title": "Process Type"
     },
     "box_iso": {

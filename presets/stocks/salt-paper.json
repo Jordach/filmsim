@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "salt-paper",
   "name": "Salted paper",
+  "group": "Vintage",
   "notes": "An illustration of the process, not a measured plate or paper: there is no datasheet. Paper soaked in salt and silver nitrate (1830s), which darkens in the light by itself. Use print-salt with a B&W film. The process is mostly sensitive to ultraviolet, which a camera doesn't record and the simulation leaves out below 380 nm, so its sensitivity here is only the violet and blue end. Assumed: the reddish brown of the very fine silver, its greatest density and the exact tone curve. Real salt prints have a very long scale and are made from contrasty negatives; this one is shorter, so that ordinary negatives print well. The paper's texture is not simulated.",
   "inherits": null,
   "kind": "paper",

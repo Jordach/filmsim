@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "vision3-500t-style",
   "name": "Vision3 500T style",
+  "group": "Kodak",
   "notes": "An approximation of Kodak Vision3 500T 5219, a motion picture film, made from Kodak's datasheet H-1-5219 (2022); not made or endorsed by Kodak. Develop with ecn2-standard. It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and blue −0.95 under Input do about what that filter does (found for a Fujifilm RAW; it depends a little on the camera). For a picture taken by lamplight, white balance 'none' keeps the lamp's colour, which the film then makes neutral. From the datasheet: characteristic curves, each dye's spectrum and the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The remjet backing is modelled as a very strong antihalation layer. Also assumed: the yellow filter, how much light each layer absorbs, layer and base thickness, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
   "inherits": null,
   "kind": "film",

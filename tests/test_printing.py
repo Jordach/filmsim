@@ -16,6 +16,7 @@ from filmsim.sim.printing import Printer, reflection_density
 
 sys.path.insert(0, str(REPO / "tools"))
 import make_paper_stocks as mp  # noqa: E402
+from preset_groups import group  # noqa: E402
 
 STOP = np.log10(2.0)
 
@@ -66,7 +67,7 @@ def test_paper_presets_are_what_the_tool_makes(lib):
     for name, pid in mp.NAMES.items():
         fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
         made = (mp.colour_paper if name == "endura-premier" else mp.vc_paper)(mp.cs.load(name), fit)
-        assert made == lib.resolve(pid).data | {"inherits": None}
+        assert made | {"group": group(pid)} == lib.resolve(pid).data | {"inherits": None}
 
 
 # ---------------------------------------------------------------- colour prints

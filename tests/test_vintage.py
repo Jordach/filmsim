@@ -22,6 +22,7 @@ from filmsim.sim.positive import Plate
 sys.path.insert(0, str(REPO / "tools"))
 import make_experimental_stocks as ex  # noqa: E402
 import make_vintage_stocks as mv  # noqa: E402
+from preset_groups import group  # noqa: E402
 
 PLATES = [("daguerreotype-plate", "daguerreotype-mercury"), ("tintype-plate", "collodion-iron")]
 
@@ -47,9 +48,9 @@ def render(stock, dev, out="scan-neutral", rgb=((0.18, 0.18, 0.18),), size=48, *
 
 def test_presets_are_what_the_tools_make():
     for path, p in mv.presets().items():
-        assert builtin(f"{path}.json") == p, path
+        assert builtin(f"{path}.json") == p | {"group": group(p["id"])}, path
     for p in ex.presets():
-        assert builtin(f"stocks/{p['id']}.json") == p, p["id"]
+        assert builtin(f"stocks/{p['id']}.json") == p | {"group": "Experimental"}, p["id"]
 
 
 def test_every_new_preset_resolves_without_errors():

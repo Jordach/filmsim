@@ -850,3 +850,58 @@ def test_a_fault_in_a_panel_does_not_stop_the_preview(win, monkeypatch):
     with pytest.raises(ZeroDivisionError):
         win.on_changed()
     assert win.renderer.timer.isActive()
+
+
+# ---------------------------------------------------------------- grouped lists, papers
+
+
+def _rows(lw):
+    from PySide6.QtCore import Qt
+
+    return [(lw.item(i).text(), lw.item(i).data(Qt.ItemDataRole.UserRole)) for i in range(lw.count())]
+
+
+def test_lists_are_grouped_and_papers_have_their_own_tab(win, ids):
+    b = win.browser
+    ids.append("my-film")
+    b.select("stock", "portra-400-style")
+    b.derive()
+    film, paper = _rows(b.lists["stock"]), _rows(b.lists["paper"])
+    headings = [t for t, pid in film if pid is None]
+    assert headings == ["My presets", "No simulation", "Generic", "Experimental", "CineStill", "Foma", "Fujifilm", "Ilford", "Kodak", "Vintage"]
+    assert film[1][1] == "my-film"
+    papers = {pid for _, pid in paper if pid}
+    assert "endura-premier-style" in papers and not papers & {pid for _, pid in film}
+    combo = win.stock_panel.film_ref.combo
+    assert papers.isdisjoint({combo.itemData(i) for i in range(combo.count())})
+    assert not combo.model().flags(combo.model().index(0, 0))  # a heading can't be chosen
+
+
+def test_choosing_a_paper_never_changes_the_film(win):
+    b, doc = win.browser, win.doc
+    said = []
+    doc.message.connect(said.append)
+
+    def pick(pid):
+        b.select("stock", pid)
+        lw = b.lists[b.current_tab()]
+        lw.itemDoubleClicked.emit(lw.currentItem())
+
+    film = doc.sres.session.data["film"]["stock"]
+    pick("multigrade-iv-rc-style")
+    assert doc.sres.session.data["film"]["stock"] == film and "paper" in said[-1]  # the output is a scan
+    win.use_preset("output", "print-ra4-neutral")
+    pick("multigrade-iv-rc-style")
+    assert doc.sres.parts["output"].data["print"]["paper_stock"] == "multigrade-iv-rc-style"
+    assert doc.sres.session.data["film"]["stock"] == film
+
+
+def test_passthrough_opens_in_every_panel(win):
+    win.use_preset("stock", "passthrough")
+    win.use_preset("development", "passthrough-development")
+    assert win.doc.sres.ok and win.doc.sres.resolved.stock.layers == []
+    for i in range(win.inspector.count()):
+        ev(win, i)
+    assert "No film" in win.stock_panel.paper_note.text()
+    win.renderer.timer.stop()
+    win.renderer.wait()

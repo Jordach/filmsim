@@ -25,6 +25,7 @@ from ..sim import positive, upsample
 from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
+from ..sim.passthrough import PerfectNegative
 from ..sim.pipeline import (
     develop_layers,
     exposure,
@@ -36,7 +37,7 @@ from ..sim.pipeline import (
     transmittance,
 )
 from ..sim.printing import Printer
-from ..sim.scan import scan
+from ..sim.scan import finish, scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
@@ -55,7 +56,7 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     elif out.scan is None:
         return False, "no scan settings"
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
-    if not ems:
+    if not ems and stock.process_type != "passthrough":
         return False, "stock has no emulsion layer"
     return True, ""
 
@@ -90,6 +91,8 @@ class PhysicalRenderer:
         film_in = film_input(s.input, image, roi, scale, cancel)
         lin, clip, before = film_in.lin, film_in.clipped, film_in.before
         notes.extend(film_in.notes)
+        if stock.process_type == "passthrough":
+            return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel)
         if n := upsample.method_note(s.input.spectral_upsampling):
             notes.append(n)
 
@@ -155,15 +158,31 @@ class PhysicalRenderer:
             note="; ".join([head, *notes]),
         )
 
+    def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel) -> DisplayImage:
+        """No film and no developer: the picture itself, or a print from a perfect negative of it."""
+        lin = film_in.lin * np.float32(2.0**rs.session.input.exposure_offset_ev)
+        if rs.output.mode == "print":
+            film = PerfectNegative(rs.stock)
+            colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
+            img, notes = self._print(rs, film, film, np.float32(1.0), film.amounts(lin, colour), px_um, origin, full_hw, scale, cancel)
+            head = f"{ENGINE_LABEL} · paper only, no film"
+        else:
+            img, notes = finish(lin, rs.output.scan, scale), []
+            head = "NO SIMULATION · passthrough: the picture as it came in"
+        return DisplayImage(data=img, before=film_in.before, clipped=film_in.clipped, before_clipped=film_in.before_clipped, placeholder=False,
+                            note="; ".join([head, *film_in.notes, *notes]))
+
     def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
         pr = rs.output.print
+        push = rs.development.push_pull_stops if rs.stock.process_type != "passthrough" else 0.0
+        positive_film = rs.development.reversal and rs.stock.process_type != "passthrough"
         paper_stock = rs.paper_stock
         profile = rs.stock.scan_profile
         plate = profile is not None and profile.mode == "plate"
         paper = prepare(paper_stock, rs.paper_development, self.curve_roots)
         cancel.check()
         p = Printer(paper, pr.enlarger, pr.viewing)
-        p.set_up(fm, fm_normal, rs.development.push_pull_stops)
+        p.set_up(fm, fm_normal, push)
         cancel.check()
         paper_px = pr.enlarger.print_long_edge_mm * 1000.0 / max(full_hw) / scale
         blur = None
@@ -177,7 +196,7 @@ class PhysicalRenderer:
         notes = [p.describe(), *p.notes, *(f"paper {n}" for n in paper.notes)]
         if paper_stock.optics.halation:
             notes.append("halation in paper is not simulated")
-        if rs.development.reversal != rs.paper_development.reversal:
+        if positive_film != rs.paper_development.reversal:
             notes.append("a positive on negative paper, or the other way round, gives a negative print")
         if plate:
             notes.append("the plate is printed as if it were glass; a metal plate can't be")

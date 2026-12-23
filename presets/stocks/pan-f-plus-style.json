@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "pan-f-plus-style",
   "name": "Pan F Plus style",
+  "group": "Ilford",
   "notes": "An approximation of Ilford Pan F Plus, made from Harman technology's sheet of December 2018; not made or endorsed by Harman technology. From the sheet: one tone curve (ILFOTEC HC 1+31, 4 min, 20 °C) and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; its scale is taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 50. The sheet has no granularity and no MTF: granularity 8 is assumed, as Kodak gives for T-Max 100, and the sharpness is the model's own estimate. How the first density divides into base and fog is assumed too. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, ILFOTEC HC at 4 min follows Ilford's curve; other times and developers are the model's.",
   "inherits": null,
   "kind": "film",

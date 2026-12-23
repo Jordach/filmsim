@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "generic-bw-pan-400-halation",
   "name": "Generic B&W panchromatic 400, halation and MTF",
+  "group": "Generic",
   "notes": "Illustrative starter values. Not calibrated to any real stock. The parent stock with light spread switched on and no antihalation layer, so bright areas glow. Shows how a preset sets the halation and MTF switches.",
   "inherits": "generic-bw-pan-400",
   "base": {

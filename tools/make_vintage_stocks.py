@@ -20,8 +20,8 @@ import math
 from pathlib import Path
 
 import numpy as np
+from preset_groups import format_preset
 
-from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.sim.pipeline import clear_cache, mean_density, prepare
@@ -150,7 +150,7 @@ def presets() -> dict[str, dict]:
 
 def main() -> None:
     for path, p in presets().items():
-        write_atomic(ROOT / "presets" / f"{path}.json", jsonio.format_preset(p))
+        write_atomic(ROOT / "presets" / f"{path}.json", format_preset(p))
 
 
 if __name__ == "__main__":

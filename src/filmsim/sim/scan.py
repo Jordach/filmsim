@@ -150,6 +150,11 @@ def scan(
             lg = np.log10(np.maximum(lin, 1e-6))
             mean = lg.reshape(-1, 3).mean(axis=0)
             lin = lin * 10.0 ** -(mean - mean.mean())[None, None, :]
+    return finish(lin, sc, scale), note
+
+
+def finish(lin: np.ndarray, sc: Scan, scale: float) -> np.ndarray:
+    """Linear light → display sRGB with the scan's levels, blur and sharpening."""
     img = linear_to_srgb(np.clip(lin, 0, 1).astype(np.float32))
     for c, ch in enumerate((sc.channels.r, sc.channels.g, sc.channels.b)):
         span = ch.white - ch.black
@@ -159,4 +164,4 @@ def scan(
         img = gaussian_blur(img, sc.blur_px * scale)
     if sc.sharpen.amount > 0:
         img = img + (img - gaussian_blur(img, sc.sharpen.radius_px * scale)) * sc.sharpen.amount
-    return np.clip(img, 0, 1).astype(np.float32), note
+    return np.clip(img, 0, 1).astype(np.float32)

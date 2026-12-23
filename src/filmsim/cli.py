@@ -221,9 +221,11 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     if dev_id is None:
         st_data = lib.resolve(stock_id).data
         process = str(st_data.get("process_type", ""))
-        dev_id = "bw-standard" if process.startswith("bw") else "e6-standard" if process == "colour_reversal" else \
+        dev_id = "bw-standard" if process.startswith("bw") else "k14-standard" if stock_id.startswith("kodachrome") else "e6-standard" if process == "colour_reversal" else \
             "ecn2-standard" if stock_id.startswith("vision3") else "c41-standard"
     sres, dres = lib.resolve(stock_id), lib.resolve(dev_id)
+    if sres.data.get("process_type") == "passthrough":
+        raise SystemExit("passthrough is no film: there is nothing to calibrate")
     if _print_issues([*sres.issues, *dres.issues]) or sres.model is None or dres.model is None:
         return 1
     if sres.model.type != "stock" or dres.model.type != "development":

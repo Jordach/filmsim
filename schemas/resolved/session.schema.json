@@ -559,6 +559,12 @@
       "title": "Name",
       "type": "string"
     },
+    "group": {
+      "default": "",
+      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "title": "Group",
+      "type": "string"
+    },
     "notes": {
       "default": "",
       "description": "Free-text notes (JSON has no comments).",

@@ -47,6 +47,7 @@ from ..schema.models import Enlarger, Viewing
 from ..settings import spectral_grid
 from . import colour
 from .grain import LN10
+from .passthrough import PerfectNegative
 from .pipeline import FilmModel, covering, develop_layers, mean_density
 from .positive import BRADFORD, LUMA
 
@@ -61,6 +62,13 @@ CONTRAST_FILTERS: dict[str, tuple[float, float]] = {
     "5": (3.0, 0.0),
 }
 PAPER_STREAM = 50  # random streams of the paper's layers, away from the film's
+
+Negative = FilmModel | PerfectNegative
+
+
+def densities(film: Negative, log_h: np.ndarray) -> list[np.ndarray]:
+    """Per layer, for a neutral wedge."""
+    return film.densities(log_h) if isinstance(film, PerfectNegative) else mean_density(film, log_h)[1]
 
 
 def filter_transmittance(cc: np.ndarray) -> np.ndarray:
@@ -85,7 +93,7 @@ class _Stack:
     fixed: np.ndarray
 
     @classmethod
-    def of(cls, fm: FilmModel) -> _Stack:
+    def of(cls, fm: Negative) -> _Stack:
         dyes = [m for m in fm.layers if m.is_dye]
         n = spectral_grid().count
         return cls(np.array([m.spectra.dye for m in dyes]).reshape(-1, n), np.array([m.spectra.mask for m in dyes]).reshape(-1, n),
@@ -173,7 +181,7 @@ class Printer:
         light = self._lamp * filter_transmittance(self.cc if cc is None else cc)
         return light * np.array(self._sens)
 
-    def at_paper(self, film: FilmModel, silver: np.ndarray | float, amounts: list[np.ndarray], px_um: float | None,
+    def at_paper(self, film: Negative, silver: np.ndarray | float, amounts: list[np.ndarray], px_um: float | None,
                  cc: np.ndarray | None = None, log_e: float | None = None) -> list[list[np.ndarray]]:
         """Per paper layer and population: photons/µm² through the negative."""
         inside = None
@@ -205,18 +213,18 @@ class Printer:
 
     # -- large even areas --------------------------------------------------------
 
-    def wedge(self, film: FilmModel, log_h: np.ndarray, cc=None, log_e=None) -> np.ndarray:
+    def wedge(self, film: Negative, log_h: np.ndarray, cc=None, log_e=None) -> np.ndarray:
         """N×3 linear sRGB of the print of a neutral step wedge."""
-        return self.of_layers(film, mean_density(film, np.atleast_1d(log_h))[1], cc, log_e)
+        return self.of_layers(film, densities(film, np.atleast_1d(log_h)), cc, log_e)
 
-    def of_layers(self, film: FilmModel, per: list[np.ndarray], cc=None, log_e=None) -> np.ndarray:
+    def of_layers(self, film: Negative, per: list[np.ndarray], cc=None, log_e=None) -> np.ndarray:
         dyes = [d for m, d in zip(film.layers, per, strict=True) if m.is_dye]
         silver = 10.0 ** -sum((d for m, d in zip(film.layers, per, strict=True) if not m.is_dye), np.zeros(np.shape(per[0])))
         return self._seen(*self._respond(self.at_paper(film, silver, dyes, None, cc, log_e)))
 
     # -- setting it up -------------------------------------------------------------
 
-    def _expose_for(self, per: list[np.ndarray], film: FilmModel, cc: np.ndarray) -> float:
+    def _expose_for(self, per: list[np.ndarray], film: Negative, cc: np.ndarray) -> float:
         """log10 exposure at which this grey prints at mid-grey's luminance."""
         lo, hi = -6.0, 8.0
         for _ in range(40):
@@ -226,7 +234,7 @@ class Printer:
             lo, hi = (lo, mid) if darker != self.paper.development.reversal else (mid, hi)
         return 0.5 * (lo + hi)
 
-    def _neutral_pack(self, per: list[np.ndarray], film: FilmModel) -> np.ndarray | None:
+    def _neutral_pack(self, per: list[np.ndarray], film: Negative) -> np.ndarray | None:
         for pair in ((1, 2), (0, 2), (0, 1)):  # which two filters are in
             def miss(x, pair=pair):
                 c = np.zeros(3)
@@ -259,14 +267,14 @@ class Printer:
                 return cc
         return None
 
-    def set_up(self, film: FilmModel, normal: FilmModel, push_stops: float = 0.0) -> None:
+    def set_up(self, film: Negative, normal: Negative, push_stops: float = 0.0) -> None:
         """``normal``: the same film in normal development, which the filters are found for."""
         e = self.enlarger
         cc = np.array([e.filtration_cc.c, e.filtration_cc.m, e.filtration_cc.y], float)
         mid = math.log10(8.0 / film.stock.box_iso)
         dyes = {m.dye for m in self.paper.layers if m.is_dye}
         if len(dyes) >= 3 and e.balance == "auto":  # a paper of one colour can't print a neutral grey
-            pack = self._neutral_pack(mean_density(normal, np.array([mid]))[1], normal)
+            pack = self._neutral_pack(densities(normal, np.array([mid])), normal)
             if pack is None:
                 self.notes.append("no filters make a grey neutral with this film and paper")
             else:
@@ -278,7 +286,7 @@ class Printer:
                 m, y = CONTRAST_FILTERS[e.contrast_filter]
                 cc = cc + 100.0 * np.array([0.0, m, y])
         self.cc = cc - min(cc.min(), 0.0)  # taking out one filter is adding the other two
-        per = mean_density(film, np.array([mid - push_stops * math.log10(2.0)]))[1]
+        per = densities(film, np.array([mid - push_stops * math.log10(2.0)]))
         self.log_e = self._expose_for(per, film, self.cc) + e.exposure_stops * math.log10(2.0)
 
     def describe(self) -> str:
@@ -291,7 +299,7 @@ class Printer:
 
     # -- a picture --------------------------------------------------------------------
 
-    def print(self, film: FilmModel, silver: np.ndarray, amounts: list[np.ndarray], px_um: float, paper_px_um: float,
+    def print(self, film: Negative, silver: np.ndarray, amounts: list[np.ndarray], px_um: float, paper_px_um: float,
               origin_px: tuple[int, int], seed: int, check=None, spread=None) -> np.ndarray:
         """The print, linear sRGB (H×W×3), of a developed negative."""
         phis = self.at_paper(film, silver, amounts, px_um)

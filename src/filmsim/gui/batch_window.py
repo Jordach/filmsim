@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (
 from .. import batch
 from ..presets import sidecar
 from ..render.interface import CancelToken
-from .panels.common import preset_label
+from .panels.common import fill_combo
 from .panels.input import IMAGE_FILTER
 
 FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
@@ -173,10 +173,11 @@ class BatchWindow(QDialog):
             it.setText(1, "own settings" if sidecar.sidecar_path(it.data(0, PATH)).exists() else "none yet")
         cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.DEFAULT_SESSION
         self.preset.clear()
-        for e in self.main.library.by_type("session"):
-            if e.image is None and e.path is not None:
-                self.preset.addItem(preset_label(e), e.id)
-        self.preset.setCurrentIndex(max(self.preset.findData(cur), 0))
+        lib = self.main.library
+        fill_combo(self.preset, lib, [e for e in lib.by_type("session") if e.path is not None])
+        first = next((i for i in range(self.preset.count()) if self.preset.itemData(i)), -1)
+        i = self.preset.findData(cur)
+        self.preset.setCurrentIndex(i if i >= 0 else first)
         self._set_enabled()
 
     def _set_enabled(self) -> None:

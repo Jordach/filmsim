@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "endura-premier-style",
   "name": "Endura Premier style paper",
+  "group": "Kodak",
   "notes": "An approximation of Kodak Professional Endura Premier paper, made from Kodak Alaris's datasheet E-4070 (2017); not made or endorsed by Kodak Alaris. Develop with ra4-standard. From the datasheet: characteristic curves, the spectrum of each dye and the spectral sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is assumed. Also assumed: a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
   "inherits": null,
   "kind": "paper",

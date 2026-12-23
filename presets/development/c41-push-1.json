@@ -3,6 +3,7 @@
   "type": "development",
   "id": "c41-push-1",
   "name": "C-41 push +1",
+  "group": "Colour film",
   "notes": "",
   "inherits": "c41-standard",
   "push_pull_stops": 1,

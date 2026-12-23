@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "vision3-250d-style",
   "name": "Vision3 250D style",
+  "group": "Kodak",
   "notes": "An approximation of Kodak Vision3 250D 5207, made from Kodak's datasheet H-1-5207 (2016); not made or endorsed by Kodak. From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
   "inherits": null,
   "kind": "film",

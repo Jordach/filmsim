@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "experimental-tri-x-colour",
   "name": "Tri-X grain in colour (experiment)",
+  "group": "Experimental",
   "notes": "An experiment, not a film that exists. portra-400-style with the grains of tri-x-400-style in every layer, clumps and all; each layer keeps its speed at mid-grey. Layer order, sensitivities, dyes and couplers are Portra's, the grain and the shape of the tone curve are Tri-X's. Develop with c41-standard.",
   "inherits": null,
   "kind": "film",

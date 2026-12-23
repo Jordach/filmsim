@@ -3,6 +3,7 @@
   "type": "output",
   "id": "print-bw-multigrade",
   "name": "B&W print, Multigrade",
+  "group": "Prints",
   "notes": "On Multigrade IV RC style paper. The contrast filter sets the contrast: 00 is the softest, 5 the hardest.",
   "inherits": null,
   "mode": "print",

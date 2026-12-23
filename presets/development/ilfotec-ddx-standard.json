@@ -3,6 +3,7 @@
   "type": "development",
   "id": "ilfotec-ddx-standard",
   "name": "ILFOTEC DD-X, normal time",
+  "group": "B&W film",
   "notes": "Ilford ILFOTEC DD-X, 1+4, 20 °C, for the film's normal time: 9½ min for delta-3200-style at EI 3200 (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
   "inherits": null,
   "process": "ILFOTEC DD-X",

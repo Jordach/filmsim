@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...presets import stock_ops
+from ...presets.groups import is_paper
 from ...presets.paths import Ident, IdPath
 from ...render.estimate import estimate_curve
 from ...schema.models import (
@@ -463,7 +464,7 @@ class StockPanel(QWidget):
         top.addStretch(1)
         lay.addLayout(top)
         self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
-                                 accept=lambda e: self._kind_of(e.id) != "paper")
+                                 accept=lambda e: not is_paper(doc.library, e.id))
         lay.addWidget(self.film_ref)
         self.paper_note = QLabel()
         self.paper_note.setWordWrap(True)
@@ -518,7 +519,7 @@ class StockPanel(QWidget):
         self.tabs.addTab(self.couplers, "Couplers")
         props = QWidget()
         pl = QVBoxLayout(props)
-        self.props_form = ModelForm(doc, self.kind, Stock, (), include=("name", "notes", "kind", "process_type", "box_iso"))
+        self.props_form = ModelForm(doc, self.kind, Stock, (), include=("name", "group", "notes", "kind", "process_type", "box_iso"))
         pl.addWidget(self.props_form)
         self.base = BaseEditor(doc, self.kind)
         pl.addWidget(_group("Base", self.base))
@@ -540,12 +541,6 @@ class StockPanel(QWidget):
 
     def _mtf_field(self) -> FieldEditor:
         return FieldEditor(self.doc, self.kind, ("optics", "mtf"), Optics, "mtf", "MTF on (all layers)")
-
-    def _kind_of(self, preset_id: str):
-        for e in self.doc.library.chain(preset_id)[0]:
-            if "kind" in e.data:
-                return e.data["kind"]
-        return None
 
     def _rebuild_for_kind(self) -> None:
         """Recreate widgets bound to self.kind (film ↔ paper)."""
@@ -569,7 +564,7 @@ class StockPanel(QWidget):
             setattr(self, attr, new)
         props = QWidget()
         pl = QVBoxLayout(props)
-        self.props_form = ModelForm(self.doc, self.kind, Stock, (), include=("name", "notes", "kind", "process_type", "box_iso"))
+        self.props_form = ModelForm(self.doc, self.kind, Stock, (), include=("name", "group", "notes", "kind", "process_type", "box_iso"))
         pl.addWidget(self.props_form)
         self.base = BaseEditor(self.doc, self.kind)
         pl.addWidget(_group("Base", self.base))
@@ -667,6 +662,8 @@ class StockPanel(QWidget):
             mode_txt = t.note
             if self.kind == "paper_stock":
                 mode_txt = f"Paper stock of the print output. {mode_txt}"
+        if t is not None and t.get(("process_type",)) == "passthrough":
+            mode_txt = f"No film: a scan shows the picture as it came in, a print shows only what the paper does. The development isn't used. {mode_txt}"
         self.paper_note.setText(mode_txt)
         self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors below.")
         self.tabs.setEnabled(t is not None)

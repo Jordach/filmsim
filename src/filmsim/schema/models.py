@@ -308,6 +308,7 @@ class Couplers(Base):
 
 class DyesProfile(Base):
     mode: Literal["dyes"] = "dyes"
+    neutral: tuple[float, float, float] | None = F(None, desc="Slide film: Status A densities (red, green, blue) above clear film of a patch that looks grey; only their proportions count. Empty: equal densities look grey.")
 
 
 class MatrixProfile(Base):
@@ -358,12 +359,13 @@ class Stock(Base):
     type: Literal["stock"] = "stock"
     id: str = F(..., pattern=PRESET_ID_PATTERN)
     name: str = F("")
+    group: str = F("", desc="Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.")
     notes: str = _notes()
     inherits: str | None = F(None)
     kind: Literal["film", "paper"] = F("film", desc="Film or print paper.")
     process_type: Literal[
-        "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper"
-    ] = F("colour_negative", desc="Process family (decides auto inversion).")
+        "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper", "passthrough"
+    ] = F("colour_negative", desc="Process family (decides auto inversion). passthrough: no film at all. A scan is the picture as it came in, and a print is made from a perfect negative of it.")
     box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.")
     base: FilmBase = F(default_factory=FilmBase)
@@ -400,6 +402,7 @@ class Development(Base):
     type: Literal["development"] = "development"
     id: str = F(..., pattern=PRESET_ID_PATTERN)
     name: str = F("")
+    group: str = F("", desc="Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.")
     notes: str = _notes()
     inherits: str | None = F(None)
     process: str = F("C-41", desc="Free process label (C-41, E-6, ECN-2, RA-4, B&W…).")
@@ -497,6 +500,7 @@ class Output(Base):
     type: Literal["output"] = "output"
     id: str = F(..., pattern=PRESET_ID_PATTERN)
     name: str = F("")
+    group: str = F("", desc="Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.")
     notes: str = _notes()
     inherits: str | None = F(None)
     mode: Literal["scan", "print"] = F("scan", desc="Scan the film, or print it on paper.")
@@ -634,6 +638,7 @@ class Session(Base):
     type: Literal["session"] = "session"
     id: str = F(..., pattern=PRESET_ID_PATTERN)
     name: str = F("")
+    group: str = F("", desc="Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.")
     notes: str = _notes()
     inherits: str | None = F(None)
     input: Input = F(default_factory=Input)

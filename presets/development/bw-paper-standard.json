@@ -3,6 +3,7 @@
   "type": "development",
   "id": "bw-paper-standard",
   "name": "B&W paper, full development",
+  "group": "Paper",
   "notes": "Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always developed fully; its contrast comes from the filters.",
   "inherits": null,
   "process": "B&W paper",

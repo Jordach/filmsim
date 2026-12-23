@@ -29,8 +29,8 @@ import make_colour_stocks as cs
 import make_reversal_stocks as rs
 import numpy as np
 from make_colour_stocks import DATA, GRID, LAYERS, RGB, ROOT, curve, sampled
+from preset_groups import format_preset
 
-from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.sim import colour, printing
@@ -334,7 +334,7 @@ def main() -> None:
             path.write_text(json.dumps((fit_colour if colour_kind else fit_vc)(data), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
         st = (colour_paper if colour_kind else vc_paper)(data, fit)
-        write_atomic(ROOT / "presets/stocks" / f"{pid}.json", jsonio.format_preset(st))
+        write_atomic(ROOT / "presets/stocks" / f"{pid}.json", format_preset(st))
         if colour_kind:
             print(name, "worst error", np.abs(colour_errors(data, st)).max(axis=0).round(3))
         else:

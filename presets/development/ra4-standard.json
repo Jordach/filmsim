@@ -3,6 +3,7 @@
   "type": "development",
   "id": "ra4-standard",
   "name": "RA-4 standard",
+  "group": "Paper",
   "notes": "Colour paper: 45 s at 35 °C, always the same. The filters and the exposure do the rest.",
   "inherits": null,
   "process": "RA-4",

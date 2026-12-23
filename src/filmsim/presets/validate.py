@@ -150,7 +150,12 @@ def check_stock(ctx: _Ctx, data: dict, lib: Library) -> None:
     for dup in sorted({i for i in ids if isinstance(i, str) and ids.count(i) > 1}):
         ctx.error(f"duplicate layer id {dup!r}", ("layers", Ident(dup), "id"))
     emulsions = [lay for lay in layers if isinstance(lay, dict) and lay.get("role") == "emulsion"]
-    if not emulsions:
+    passthrough = data.get("process_type") == "passthrough"
+    if passthrough and data.get("kind") == "paper":
+        ctx.error("a paper can't be passthrough: choose a scan to leave out the print", ("process_type",))
+    elif passthrough and emulsions:
+        ctx.warn("passthrough: the layers are not used", ("layers",))
+    elif not emulsions and not passthrough:
         ctx.error("stock has no emulsion layer", ("layers",))
 
     for lay in layers:

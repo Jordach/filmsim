@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QScrollArea, QWidget
 
-from ...presets.library import PresetEntry
+from ...presets.groups import grouped
+from ...presets.library import Library, PresetEntry
 from ...presets.paths import IdPath
 from ..document import Document
 
 REFRESHABLE = ("FieldEditor", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
                "SpectralOverview", "RefCombo", "WhiteBalanceEditor")
+
+
+ITEM_FLAGS = Qt.ItemDataRole.UserRole - 1  # where Qt's standard item model keeps an item's flags
 
 
 def refresh_tree(root: QWidget) -> None:
@@ -35,6 +41,19 @@ def preset_label(e: PresetEntry) -> str:
     lock = "🔒 " if e.builtin else ""
     warn = " ⚠" if e.shadows is not None else ""
     return f"{lock}{e.id}{warn}"
+
+
+def fill_combo(combo: QComboBox, lib: Library, entries: Iterable[PresetEntry]) -> None:
+    """Presets under their headings, which can't be chosen."""
+    for heading, members in grouped(lib, entries):
+        combo.addItem(heading)
+        i = combo.count() - 1  # set through roles: Python handles on the items would outlive clear()
+        combo.setItemData(i, 0, ITEM_FLAGS)
+        font = QFont(combo.font())
+        font.setBold(True)
+        combo.setItemData(i, font, Qt.ItemDataRole.FontRole)
+        for e in members:
+            combo.addItem(preset_label(e), e.id)
 
 
 class RefCombo(QWidget):
@@ -63,10 +82,9 @@ class RefCombo(QWidget):
         cur = t.get(self.path) if t is not None else None
         self.combo.blockSignals(True)
         self.combo.clear()
-        for e in self.doc.library.by_type(self.ptype):
-            if self.accept is None or self.accept(e) or e.id == cur:
-                self.combo.addItem(preset_label(e), e.id)
-        i = self.combo.findData(cur)
+        lib = self.doc.library
+        fill_combo(self.combo, lib, [e for e in lib.by_type(self.ptype) if self.accept is None or self.accept(e) or e.id == cur])
+        i = self.combo.findData(cur) if cur is not None else -1
         if i < 0 and cur is not None:
             held = any(c.get("id") == cur for c in self.doc.sres.copies.values())
             self.combo.addItem(f"{cur} ({'only in this image' if held else 'missing'})", cur)

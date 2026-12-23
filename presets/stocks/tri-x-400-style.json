@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "tri-x-400-style",
   "name": "Tri-X 400 style (35 mm)",
+  "group": "Kodak",
   "notes": "An approximation of 35 mm Tri-X 400, made from Kodak's datasheet F-4017 (2016); not made or endorsed by Kodak. From the datasheet: the tone curves, base and fog, spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak measured in HC-110). The grains are fitted to D-76 at 7¾ min. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the development time follows Kodak's curves (D-76 for 6 to 12 min, T-MAX developer for 6 to 11 min). How the grain changes with time and developer is the model's.",
   "inherits": null,
   "kind": "film",

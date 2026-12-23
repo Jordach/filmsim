@@ -31,12 +31,14 @@ from PySide6.QtWidgets import (
 )
 
 from ...presets import jsonio, paths, sidecar
+from ...presets.groups import grouped, is_paper
 from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry, write_atomic
 from ...presets.templates import derived_preset, new_preset
 from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
 from ..document import Document
 
-TABS = (("stock", "Stocks"), ("development", "Development"), ("output", "Output"), ("session", "Sessions"))
+PAPER = "paper"  # a tab of its own: stocks that are printed on, not exposed in a camera
+TABS = (("stock", "Film"), (PAPER, "Paper"), ("development", "Development"), ("output", "Output"), ("session", "Sessions"))
 
 
 def ask_id(parent, title: str, default: str, lib) -> str | None:
@@ -57,7 +59,7 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
 
 
 class PresetBrowser(QWidget):
-    activated = Signal(str, str)  # type, id
+    activated = Signal(str, str)  # tab (a preset type, or "paper"), id
 
     def __init__(self, doc: Document):
         super().__init__()
@@ -99,7 +101,7 @@ class PresetBrowser(QWidget):
         self.lists: dict[str, QListWidget] = {}
         for t, title in TABS:
             lw = QListWidget()
-            lw.itemDoubleClicked.connect(lambda item, tt=t: self.activated.emit(tt, item.data(Qt.ItemDataRole.UserRole)))
+            lw.itemDoubleClicked.connect(lambda item, tt=t: self._use(item, tt))
             lw.currentItemChanged.connect(lambda *_: self._update_buttons())
             self.lists[t] = lw
             self.tabs.addTab(lw, title)
@@ -115,11 +117,23 @@ class PresetBrowser(QWidget):
     def lib(self):
         return self.doc.library
 
-    def current_type(self) -> str:
+    def current_tab(self) -> str:
         return TABS[self.tabs.currentIndex()][0]
 
+    def current_type(self) -> str:
+        t = self.current_tab()
+        return "stock" if t == PAPER else t
+
+    def tab_of(self, entry: PresetEntry) -> str:
+        return PAPER if entry.type == "stock" and is_paper(self.lib, entry.id) else entry.type or "stock"
+
+    def _use(self, item: QListWidgetItem, tab: str) -> None:
+        pid = item.data(Qt.ItemDataRole.UserRole)
+        if pid is not None:  # not a heading
+            self.activated.emit(tab, pid)
+
     def current_entry(self) -> PresetEntry | None:
-        item = self.lists[self.current_type()].currentItem()
+        item = self.lists[self.current_tab()].currentItem()
         return self.lib.get(item.data(Qt.ItemDataRole.UserRole)) if item else None
 
     def in_use(self) -> set[str]:
@@ -139,7 +153,16 @@ class PresetBrowser(QWidget):
             cur = lw.currentItem().data(Qt.ItemDataRole.UserRole) if lw.currentItem() else None
             lw.blockSignals(True)
             lw.clear()
-            for e in self.lib.by_type(t):
+            rows: list[PresetEntry | str] = []
+            for heading, members in grouped(self.lib, [e for e in self.lib.by_type("stock" if t == PAPER else t) if self.tab_of(e) == t]):
+                rows += [heading, *members]
+            for e in rows:
+                if isinstance(e, str):
+                    it = QListWidgetItem(e)
+                    it.setFlags(Qt.ItemFlag.ItemIsEnabled)  # can't be selected
+                    it.setForeground(self.palette().placeholderText())
+                    lw.addItem(it)
+                    continue
                 text = ("🔒 " if e.builtin else "") + e.id + (" ⚠" if e.shadows else "") + (" ●" if e.dirty else "")
                 if e.name and e.name != e.id:
                     text += f"  —  {e.name}"
@@ -162,9 +185,10 @@ class PresetBrowser(QWidget):
         self._update_buttons()
 
     def select(self, type_name: str, preset_id: str) -> None:
-        idx = [t for t, _ in TABS].index(type_name)
-        self.tabs.setCurrentIndex(idx)
-        lw = self.lists[type_name]
+        e = self.lib.get(preset_id)
+        tab = self.tab_of(e) if e is not None else type_name
+        self.tabs.setCurrentIndex([t for t, _ in TABS].index(tab))
+        lw = self.lists[tab]
         for i in range(lw.count()):
             if lw.item(i).data(Qt.ItemDataRole.UserRole) == preset_id:
                 lw.setCurrentRow(i)
@@ -192,16 +216,19 @@ class PresetBrowser(QWidget):
         self.doc.notify()
         self.select(entry.type or "stock", entry.id)
         if activate:
-            self.activated.emit(entry.type, entry.id)
+            self.activated.emit(self.tab_of(entry), entry.id)
         return entry
 
     # ------------------------------------------------------------ actions
 
     def new(self) -> None:
-        t = self.current_type()
-        pid = ask_id(self, f"New {t}", self.lib.unique_id(f"my-{t}"), self.lib)
+        t, tab = self.current_type(), self.current_tab()
+        pid = ask_id(self, f"New {tab}", self.lib.unique_id(f"my-{tab}"), self.lib)
         if pid:
-            self._create(new_preset(t, pid, pid))
+            data = new_preset(t, pid, pid)
+            if tab == PAPER:
+                data.update({"kind": "paper", "process_type": "bw_paper"})
+            self._create(data)
 
     def duplicate(self) -> PresetEntry | None:
         e = self.current_entry()

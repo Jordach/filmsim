@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "experimental-portra-no-antihalation",
   "name": "Portra 400 without antihalation (experiment)",
+  "group": "Experimental",
   "notes": "An experiment, not a film that exists. portra-400-style with nothing that stops light at the base: bright lights glow red, as in CineStill 800T, but on daylight film. Develop with c41-standard.",
   "inherits": "portra-400-style",
   "base": {

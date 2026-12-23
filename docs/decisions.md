@@ -16,8 +16,11 @@ the file is the history, by phase. Where they disagree, this section wins.
   the placeholder renderer.
 - **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it. Vision3 250D (daylight) since 2026-12-23.
 - **Vintage processes and experimental stocks** (2026-12-23): daguerreotype, tintype, cyanotype, salt print; five experiments.
-- **Next** is Phase 5: tiled
-  full-size rendering and speed. Later, both tiled rendering and Monte Carlo grain could run on the GPU (user, 2026-12-23). Its batch export was brought forward and is done (D9).
+- **Preset groups, passthrough and Kodachrome 25, 64 and 200** (2026-12-23), see below.
+- **Next** (order agreed with the user, 2026-12-23): tiled full-size rendering, then Monte Carlo on the GPU, then cross-processing.
+  Measured on a 40 MP RAF with Portra 400: analytic grain 21 s and 7.0 GB (30 s and 7.5 GB with halation and MTF); Monte Carlo about 2¾ hours, estimated
+  from a 256 px patch. A tile with a 64 px margin equals the full render exactly, or to 0.0003 with halation and MTF (one tile, scan output). Small film formats
+  need wider margins, and `auto_balance` averages the whole frame, so it has to be measured before tiling. Later, both tiled rendering and Monte Carlo grain could run on the GPU (user, 2026-12-23). Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -31,7 +34,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; everything else (with `tests/test_reversal.py` and `tests/test_printing.py`). Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; `tests/test_reversal.py`; `tests/test_printing.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -49,8 +52,6 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Preset lists in groups** (user, 2026-12-23): the user's own first, then generic, then experimental, then real film stocks by manufacturer, and so on.
-  Not built. The lists are sorted by id now. A group could follow from the id (`generic-`, `experimental-`), but a manufacturer needs a new field in the preset.
 - Phase 5, see above.
 - **Left over from Phase 4** (listed 2026-12-23). The phase itself is complete: slides, colour and B&W prints. None of these blocks Phase 5.
   1. *Cross-processing is wrong.* Slide film with `c41-standard` renders, but comes out flat (average gradient 0.3 to 0.8 for Velvia 50, Velvia 100 and
@@ -60,13 +61,39 @@ the file is the history, by phase. Where they disagree, this section wins.
      Then add a cross-processing preset.
   2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
   3. *Slides on paper:* there is no reversal paper (Ilfochrome or RA-4 reversal), so a print from a slide comes out negative. Needs a sheet.
-  4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive and a fibre paper would need sheets.
+  4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive's sheet (TMS 2012-04, added by the user) has dyes and
+     relative sensitivities as images, but **no tone curve**. A fibre paper would need a sheet.
   5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
-  6. *Kodachrome 64* needs its sheet and a K-14 process, with the couplers in the developers.
+  6. *Kodachrome*: done, see below.
   7. *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
+     Kodak's ECN-2 Modules 7 and 7A (added by the user) confirm the process (3 min at 41.1 °C) and the layer order, but have no curves.
+     Module 8, "Effects of Mechanical and Chemical Variations in Process ECN-2", might. 7A covers newer Vision3 without remjet, with an antihalation undercoat.
 - Films that need sheets or models we don't have: see the table of planned stocks.
 
 ### Settled or built since
+
+- **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
+  affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
+  A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.
+- **Papers have their own tab** in the preset browser (user: papers among the film stocks were confusing). Choosing one sets the print's paper, never the film.
+- **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
+  - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
+  - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour
+    negative), straight line, no grain, three dyes without overlap. B&W and one-colour papers get a neutral negative of the luminance.
+  - The passthrough film ignores its development. With a real film, `passthrough-development` means no exhaustion, solvent or DIR couplers.
+- **Kodachrome 25, 64 and 200** (built 2026-12-23, `tools/make_reversal_stocks.py`) from Kodak's E-55, all vector charts, with `k14-standard`. K-14 is E-6's model: the couplers come
+  with the colour developers, but the picture forms the same way.
+
+  | Stock | Error, Status A | Speed: sheet's curve / filmsim | RMS granularity: sheet / filmsim | Edge effect, as on the sheet |
+  |---|---|---|---|---|
+  | `kodachrome-25-style` | 0.042 D | 23 / 24 | 9 / 9.0 | 0.58 |
+  | `kodachrome-64-style` | 0.039 D | 59 / 63 | 10 / 10.0 | 0.39 |
+  | `kodachrome-200-style` | 0.025 D | 191 / 218 | 16 / 16.0 | 0.39 |
+
+  - *What is grey:* equal Status A densities aren't, for this film. The sheet shows a visual neutral, which reads 1.08 : 1 : 0.96 (R : G : B). New field `scan_profile.neutral`.
+  - *Greys come out cool* on the light box (red about 20% under green at mid-grey), because the sheet's tone curves have more red density than its neutral. Kept as the film's character.
+    The neutral is for 3200 K light, and it is used for the 5000 K light box as it is.
+  - The dyes are charted from 410 or 420 nm; below that the first value is used. The granularity is for a gross density of 1.0 and is fitted there.
 
 - **Print colours of the negatives stay as they are** (user, 2026-12-23). Prints from the colour negatives lean orange in foliage and yellows; the
   default neutral scan shows them normally, so nothing is changed. Don't bring it up again.
@@ -168,7 +195,9 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Flare* is 0 by default, because the screen adds its own.
   - **Finding: foliage and yellows lean orange in prints from the colour negatives**, most with Kodak's. The yellow dye also absorbs some
     green (true for the measured dyes of Vision3 too). Real film makes up for it with inhibition between layers, which no sheet gives and which is an estimate here
-    (see D1 above). In a scan the film profile hides it. `dir_scale` 3 helps only a little. **Decided: leave it** (user, 2026-12-23).
+    (see D1 above). In a scan the film profile hides it. `dir_scale` 3 helps only a little.
+    *Corrected 2026-12-23:* most of it is the paper. A perfect negative (passthrough) prints a green leaf orange too: by its sheet, Endura's green-sensitive layer also sees blue light,
+    and foliage, having little blue, lets much of it through. That raises the leaf's magenta from 0.47 to 0.73; the overlap of the paper's dyes adds to it. **Decided: leave it** (user, 2026-12-23).
 - **HP5 Plus** (built 2026-12-22): one curve in ILFOTEC HC (error 0.011 D, or 0.001 D with published curves on), placed at ISO 400 because the sheet's
   exposures are relative. No granularity (17 assumed, as Tri-X) and no MTF on the sheet.
 - **Vision3 500T and CineStill 800T** (built 2026-12-22). The new stock field `balance: tungsten` makes 3200 K light the neutral one for the
@@ -341,7 +370,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
-| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F. Astia and E100 need sheets. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
+| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Kodachrome 25, 64 and 200. Astia and E100 need sheets. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
 **Experiments** (made: redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
@@ -376,7 +405,7 @@ stocks digitised from the makers' datasheets, starting with Tri-X 400 in D-76 (K
 Datasheet sensitivities are per unit of energy, and filmsim counts photons: divide by the
 wavelength when importing any.
 
-**Datasheets (2026-12-22).** The user collected 31 PDFs in `datasheets/` of the main checkout. They are
+**Datasheets (2026-12-22).** The user collected 31 PDFs (35 since 2026-12-23) in `datasheets/` of the main checkout. They are
 copyrighted: the folder is git-ignored, and only points we trace ourselves are committed. Tri-X 400
 itself comes from Kodak's F-4017 (2016), downloaded from Kodak; the two Tri-X files in the folder are
 one and the same 1999 sheet.

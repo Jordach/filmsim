@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from preset_groups import format_preset
 
-from filmsim.presets import jsonio
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.sim import pipeline
@@ -397,7 +397,7 @@ def main() -> None:
         elif refit and len(refit) < len(FILMS):
             continue  # so that films can be fitted at the same time
         fit = json.loads(fit_path.read_text(encoding="utf-8"))
-        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", jsonio.format_preset(stock(film, data, fit)))
+        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", format_preset(stock(film, data, fit)))
 
 
 if __name__ == "__main__":

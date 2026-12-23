@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...presets.groups import is_paper
 from ...presets.templates import DEFAULT_PRINT, DEFAULT_SCAN
 from ...schema.models import MaskManual, Output, Print, Scan
 from ..document import Document
@@ -35,7 +36,7 @@ class OutputPanel(QWidget):
         self.note.setStyleSheet("color: #888;")
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
-        lay.addWidget(ModelForm(doc, "output", Output, (), include=("name", "notes")))
+        lay.addWidget(ModelForm(doc, "output", Output, (), include=("name", "group", "notes")))
         row = QHBoxLayout()
         self.scan_rb = QRadioButton("Scan")
         self.print_rb = QRadioButton("Print")
@@ -67,7 +68,7 @@ class OutputPanel(QWidget):
         self.print_box = QGroupBox("Print")
         pl = QVBoxLayout(self.print_box)
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_stock"), "stock", "paper stock",
-                              accept=lambda e: self._is_paper(e.id)))
+                              accept=lambda e: is_paper(doc.library, e.id)))
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_development"), "development", "paper development"))
         edit = QPushButton("Edit paper stock in the stack editor")
         edit.clicked.connect(lambda: self.show_paper and self.show_paper())
@@ -76,12 +77,6 @@ class OutputPanel(QWidget):
         lay.addWidget(self.print_box)
         doc.register("output", ("print",), self.print_box)
         lay.addStretch(1)
-
-    def _is_paper(self, pid: str) -> bool:
-        for e in self.doc.library.chain(pid)[0]:
-            if "kind" in e.data:
-                return e.data["kind"] == "paper"
-        return False
 
     def _set_mode(self, mode: str) -> None:
         t = self.doc.target("output")

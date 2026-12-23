@@ -21,6 +21,7 @@ from filmsim.sim.pipeline import prepare, reference_curve
 sys.path.insert(0, str(REPO / "tools"))
 import make_colour_stocks as cs  # noqa: E402
 import make_reversal_stocks as rs  # noqa: E402
+from preset_groups import group  # noqa: E402
 
 DATA = {name: cs.load(name) for name in rs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
@@ -33,20 +34,27 @@ def model(pid):
     return res.model
 
 
+def process(pid):
+    """The stock's own development."""
+    return rs.development(next((n for n, f in rs.FILMS.items() if f.id == pid), "velvia-50"))
+
+
 # ---------------------------------------------------------------- the process
 
 
 @pytest.mark.parametrize("pid", SLIDES)
-def test_e6_gives_a_positive(pid):
-    ref = reference_curve(prepare(model(pid), rs.development()))
+def test_reversal_gives_a_positive(pid):
+    ref = reference_curve(prepare(model(pid), process(pid)))
     assert (np.diff(ref.density, axis=0) < 1e-3).all()  # never rises with exposure
-    assert (ref.density[0] > 2.5).all() and (ref.density[-1] < 0.2).all()
-    assert calibrate(model(pid), rs.development()).iso == pytest.approx(model(pid).box_iso, rel=0.15)
+    assert (ref.density[0] > 2.5).all() and (ref.density[-1] < 0.25).all()
+    assert calibrate(model(pid), process(pid)).iso == pytest.approx(model(pid).box_iso, rel=0.15)
 
 
 def test_pushing_follows_the_lab_times():
     # first developer 6 min; 8 min for one stop and 11½ min for two
     for f in rs.FILMS.values():
+        if f.process != "e6-standard":
+            continue
         st, dev = model(f.id), rs.development()
         cal = [calibrate(st, dev.model_copy(update={"time_scale": t})) for t in (1.0, 8 / 6, 11.5 / 6)]
         stops = [math.log2(c.iso / cal[0].iso) for c in cal]
@@ -106,6 +114,26 @@ def test_light_box_shows_equal_status_a_as_grey():
     assert (np.diff(out[:, 1]) < 0).all()
 
 
+def test_kodachromes_own_neutral_is_grey_on_the_light_box():
+    for name in ("kodachrome-25", "kodachrome-64", "kodachrome-200"):
+        curves = DATA[name]["charts"]["dyes"]["curves"]
+        parts = sum(cs.on_grid(curves[c]) for c in "YMC")
+        inside = (cs.GRID >= 420) & (cs.GRID <= 700)
+        assert np.abs(parts - cs.on_grid(curves["neutral"]))[inside].max() < 0.06  # the charts agree with each other
+        st = model(rs.FILMS[name].id)
+        r, g, b = st.scan_profile.neutral
+        assert r > g > b
+        fm = prepare(st, rs.development(name))
+        ref = reference_curve(fm)
+        view, note = positive.view(fm, ref.d_clear)
+        assert note == ""
+        clear = positive.dyes_for(lambda a, fm=fm: positive.scanner_density(fm, a), ref.d_clear[None])
+        want = status_a(positive.film_spectrum(fm, clear)) + np.array([[r, g, b]])
+        q = positive.dyes_for(lambda a, fm=fm: status_a(positive.film_spectrum(fm, a)), want)
+        out = view((positive.scanner_density(fm, q) - ref.d_clear).astype(np.float32))[0]
+        assert out.max() / out.min() < 1.05
+
+
 def test_light_box_shows_each_dye_in_its_colour():
     fm = prepare(model("velvia-50-style"), rs.development())
     ref = reference_curve(fm)
@@ -151,18 +179,18 @@ def test_scan_profile_switch_and_cross_processing():
 @each
 def test_stock_matches_its_datasheet(name):
     st, fit = model(rs.FILMS[name].id), json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-    assert st == Stock.model_validate(rs.stock(name, DATA[name], fit))  # the preset is what the tool makes
-    fm = prepare(st, rs.development())
+    assert st == Stock.model_validate(rs.stock(name, DATA[name], fit) | {"group": group(rs.FILMS[name].id)})  # the preset is what the tool makes
+    fm = prepare(st, rs.development(name))
     x, want = rs.tone(DATA[name])
     got = rs.film_status_a(fm, x)
     assert np.abs(got - want).max() < 0.05
-    assert rs.visual_rms(fm) * 1000 == pytest.approx(DATA[name]["granularity"]["rms_x1000"], rel=0.05)
+    assert rs.visual_rms(fm, "gross_density" in DATA[name]["granularity"]) * 1000 == pytest.approx(DATA[name]["granularity"]["rms_x1000"], rel=0.05)
 
 
 @each
 def test_edge_effect_and_mtf_match_the_sheet(name):
     st = model(rs.FILMS[name].id)
-    fm = prepare(st, rs.development())
+    fm = prepare(st, rs.development(name))
     mid, target = math.log10(8.0 / st.box_iso), cs.edge_effect(DATA[name])
     assert np.allclose(rs.edge_gain(fm, mid, np.array([1e4]))[0] - 1, [target[c] for c in cs.RGB], atol=0.03)
     for i, c in enumerate(cs.RGB):

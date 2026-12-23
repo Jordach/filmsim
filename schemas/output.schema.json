@@ -680,6 +680,19 @@
       "default": null,
       "title": "Name"
     },
+    "group": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "title": "Group"
+    },
     "notes": {
       "anyOf": [
         {

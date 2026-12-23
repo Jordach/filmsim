@@ -18,7 +18,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..schema.models import SCHEMA_VERSION
+from pydantic import ValidationError
+
+from ..schema.models import PRESET_TYPES, SCHEMA_VERSION
 from ..settings import spectral_grid
 from .library import Library, PresetEntry, new_entry
 from .migrate import migrate
@@ -26,9 +28,9 @@ from .session import COPY_TYPES, SessionResolution, merged_overrides, resolve_se
 
 SUFFIX = ".rdv"
 DEFAULT_SESSION = "session-example"  # what an image without a sidecar starts from
-KEPT = ("schema_version", "type", "id", "name", "notes")  # describe the image, not the look
+KEPT = ("schema_version", "type", "id", "name", "group", "notes")  # describe the image, not the look
 PARTS = ("stock", "development", "output")
-LABELS = ("schema_version", "id", "name", "notes", "inherits")
+LABELS = ("schema_version", "id", "name", "group", "notes", "inherits")
 
 
 # ---------------------------------------------------------------- file names
@@ -89,7 +91,17 @@ def snapshot(lib: Library, preset_id: str) -> dict:
 
 
 def same_look(a: dict, b: dict) -> bool:
-    return {k: v for k, v in a.items() if k not in LABELS} == {k: v for k, v in b.items() if k not in LABELS}
+    def look(d: dict) -> dict:
+        return {k: v for k, v in d.items() if k not in LABELS}
+
+    def complete(d: dict) -> dict:
+        """With the defaults of fields that didn't exist yet when it was written."""
+        try:
+            return look(PRESET_TYPES[d["type"]].model_validate(d).model_dump(mode="json", by_alias=True))
+        except (KeyError, ValidationError):
+            return look(d)
+
+    return look(a) == look(b) or complete(a) == complete(b)
 
 
 # ---------------------------------------------------------------- session data

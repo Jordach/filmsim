@@ -3,6 +3,7 @@
   "type": "stock",
   "id": "provia-100f-style",
   "name": "Provia 100F style",
+  "group": "Fujifilm",
   "notes": "An approximation of Fujichrome Provia 100F Professional [RDP III], made from Fujifilm's datasheet AF3-036E (2000); not made or endorsed by Fujifilm. Develop with e6-standard. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (8, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the model only builds up by about 10 cycles/mm. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
   "inherits": null,
   "kind": "film",

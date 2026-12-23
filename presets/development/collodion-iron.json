@@ -3,6 +3,7 @@
   "type": "development",
   "id": "collodion-iron",
   "name": "Wet collodion, iron developer",
+  "group": "Vintage",
   "notes": "Iron sulphate developer, poured on while the plate is still wet and stopped after some 15 seconds. For tintype-plate. No measured values.",
   "inherits": null,
   "process": "Ferrous sulphate",
