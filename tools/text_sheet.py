@@ -32,7 +32,7 @@ def text_of(node: ast.AST) -> str | None:
 
 
 def is_prose(s: str) -> bool:
-    return len(s.split()) >= 3 and bool(re.search("[a-z]{3}", s)) and not re.search(r"\(\?:|[a-z-]+: ?[^;]+;|\*\.\w+ ", s)
+    return len(s.split()) >= 3 and bool(re.search("[a-z]{3}", s)) and not re.search(r"\(\?:|\*\.\w+ |^[a-z-]+: ?[^;]+;|^Q\w+ ?\{", s)
 
 
 def strings(path: Path):

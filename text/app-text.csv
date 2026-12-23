@@ -133,6 +133,7 @@ tooltip,DirCoupler.to,Layer whose development is inhibited (may equal from).,,c5
 tooltip,DirCoupler.spread_um,Diffusion distance of the inhibitor.,,1a9a3927
 tooltip,DirCoupler.runs_out_at,"Share of the releasing layer's grains developed at which the coupler is mostly (63%) used up: the inhibition then levels off, which leaves the highlights their contrast. Empty: it never runs out.",Share of developed grains at which the coupler is mostly used up. Blank: never,1d4bff38
 tooltip,Couplers.dir,DIR coupler edges (from → to).,,c1e39e9a
+tooltip,DyesProfile.neutral,"Slide film: Status A densities (red, green, blue) above clear film of a patch that looks grey; only their proportions count. Empty: equal densities look grey.",,4fb5d993
 tooltip,MatrixProfile.r,"Red output from the scanned red, green and blue exposures (log). Should add up to 1, to keep greys grey.",,088102f0
 tooltip,MatrixProfile.g,"Green output from the scanned red, green and blue exposures (log). Should add up to 1.",,4011a7b0
 tooltip,MatrixProfile.b,"Blue output from the scanned red, green and blue exposures (log). Should add up to 1.",,109eeebb
@@ -210,6 +211,7 @@ tooltip,Input.exposure_offset_ev,Exposure offset applied to the linear RAW.,,5ce
 tooltip,Input.white_balance,"A colour filter in front of the film. none: the film sees the scene's own light. as_shot: the camera's white balance. temperature: makes light of the given temperature and tint neutral. custom: multipliers, also set by the neutral picker.",Filter in front of the film. none: no filter. as_shot: the camera's white balance. temperature: temperature and tint. custom: multipliers or the neutral picker,7c18e8f2
 tooltip,Input.custom_wb,"RGB multipliers for white_balance = custom, relative to daylight.",,11b28556
 tooltip,Input.wb_temperature_k,"Colour temperature of the light that becomes neutral, for white_balance = temperature. 6500 = no filter; lower values cool the picture, higher ones warm it.","Colour temperature that becomes neutral. 6500 = no filter; lower is cooler, higher is warmer",d46cada6
+tooltip,Input.wb_tint,"Tint of that light: positive for greenish light, which makes the picture more magenta; negative makes it greener.","Positive makes the picture more magenta, negative greener",8700359c
 tooltip,Input.wb_red_ev,"More or less red light, on top of any white balance.","Red light, added to the white balance",dae2bee6
 tooltip,Input.wb_blue_ev,"More or less blue light, on top of any white balance.","Blue light, added to the white balance",43b2fe18
 tooltip,Input.camera_spectral_sensitivity,Measured camera SSF CSV.,,b5fb6af9
@@ -370,7 +372,9 @@ app,gui/panels/stock.py line 176,Response (characteristic curve),,13b64588
 app,gui/panels/stock.py line 189,MTF (switched on above the layers),,b3d744e8
 app,gui/panels/stock.py line 195,"Spacer: makes the layers below it deeper, so softer with the derived MTF.",Spacer: makes the layers below softer when MTF is derived,783329a0
 app,gui/panels/stock.py line 225,log₁₀ H (lux·s),,1bff0fd6
+app,gui/panels/stock.py line 260,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,ac4622b7
 app,gui/panels/stock.py line 262,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,7b1ae204
+app,gui/panels/stock.py line 264,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,00e02ca3
 app,gui/panels/stock.py line 280,"Grain clumping (texture at 5–20 µm, larger than single grains)",Grain clumping,33a2bbde
 app,gui/panels/stock.py line 281,"Gathers part of the grains into hard-edged clumps at fixed film positions. Clumped grains overlap more, so the covering factor is re-solved to keep max density.",Gathers some of the grains into clumps. Maximum density stays the same,07873fc2
 app,gui/panels/stock.py line 305,Toggle grain clumping,,6faba818
@@ -456,6 +460,7 @@ app,gui/widgets/form.py line 40,No preview effect yet: neither the simulation no
 app,gui/widgets/form.py line 119,⊘ no preview,,42cae09a
 app,gui/widgets/form.py line 244,Set a value (unchecked = null),,03328ed3
 app,gui/widgets/form.py line 258,Reset to parent value,,74202f0d
+app,gui/widgets/form.py line 421,FieldEditor { background: #ffe08a; },,39eff65c
 app,gui/widgets/layer_stack.py line 165,{lay.get('id')} · {role},,0d729c78
 app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,9fade792
 app,gui/widgets/population_table.py line 91,"
