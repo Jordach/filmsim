@@ -128,6 +128,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.
+  Each stock shows its developers, the preferred one first. They come from the start of its notes (`Developer: d76-standard or tmax-standard.`),
+  so your own stocks can have them too.
 - **Inspector (right):** Input · Stock · Development · Output · Render.
   - Inherited values are dimmed and italic. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.

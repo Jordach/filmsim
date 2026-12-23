@@ -879,6 +879,20 @@ def test_lists_are_grouped_and_papers_have_their_own_tab(win, ids):
     assert not combo.model().flags(combo.model().index(0, 0))  # a heading can't be chosen
 
 
+def test_stocks_are_listed_with_their_developers(win, ids):
+    b = win.browser
+    ids.append("my-tri-x")
+    b.select("stock", "tri-x-400-style")
+    b.derive()
+    rows = {pid: t for t, pid in _rows(b.lists["stock"]) + _rows(b.lists["paper"]) if pid}
+    assert rows["tri-x-400-style"].endswith("tri-x-400-style  —  D-76, also T-MAX")  # the name would only repeat the id
+    assert rows["velvia-50-style"].endswith("—  E-6, also C-41")
+    assert rows["endura-premier-style"].endswith("—  RA-4, also RA-4 reversal")
+    assert "—  C-41   ⟵ vision3" in rows["cinestill-800t-style"]
+    assert "no film" in rows["passthrough"]  # it has no developer
+    assert "—  D-76, also T-MAX   ⟵" in rows["my-tri-x"]  # its parent's
+
+
 def _pick_paper(win, pid):
     win.browser.select("stock", pid)
     lw = win.browser.lists[win.browser.current_tab()]

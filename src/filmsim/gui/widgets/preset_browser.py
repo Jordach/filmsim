@@ -58,6 +58,28 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
         return text
 
 
+def developers(lib, preset_id: str) -> list[str]:
+    """The developers that a stock's notes name first ("Developer: d76-standard or tmax-standard. …"), the preferred one first.
+
+    A stock whose notes don't say takes its parent's."""
+    seen = set()
+    while preset_id not in seen and (e := lib.get(preset_id)) is not None:
+        seen.add(preset_id)
+        if m := re.match(r"Developer: (.*?)(?:\. |\.?$)", str(e.data.get("notes") or ""), re.M):
+            out = []
+            for pid in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", m[1]):
+                d = lib.get(pid)
+                if d is None or d.type != "development":
+                    continue
+                dev = lib.resolve(pid).data
+                label = (dev.get("developer") or {}).get("name") or dev.get("process") or pid
+                if label != "none" and label not in out:
+                    out.append(label)
+            return out
+        preset_id = e.inherits or ""
+    return []
+
+
 class PresetBrowser(QWidget):
     activated = Signal(str, str)  # tab (a preset type, or "paper"), id
 
@@ -164,13 +186,18 @@ class PresetBrowser(QWidget):
                     lw.addItem(it)
                     continue
                 text = ("🔒 " if e.builtin else "") + e.id + (" ⚠" if e.shadows else "") + (" ●" if e.dirty else "")
-                if e.name and e.name != e.id:
+                devs = developers(self.lib, e.id) if e.type == "stock" else []
+                named = e.name != e.id
+                if named and not (devs and e.builtin):  # a built-in stock's name only repeats its id
                     text += f"  —  {e.name}"
+                if devs:
+                    text += f"  —  {', also '.join([devs[0], ', '.join(devs[1:])]) if devs[1:] else devs[0]}"
                 if e.inherits:
                     text += f"   ⟵ {e.inherits}"
                 it = QListWidgetItem(text)
                 it.setData(Qt.ItemDataRole.UserRole, e.id)
-                tip = [str(e.path) if e.path else "(not saved yet)"]
+                tip = [e.name] if named else []
+                tip.append(str(e.path) if e.path else "(not saved yet)")
                 if e.shadows is not None:
                     tip.append(f"Shadows built-in {e.shadows.path}")
                 it.setToolTip("\n".join(tip))
