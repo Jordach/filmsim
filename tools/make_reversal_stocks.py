@@ -129,24 +129,6 @@ def development(name: str = "velvia-50") -> Development:
     return Development.model_validate(json.loads((ROOT / f"presets/development/{FILMS[name].process}.json").read_text(encoding="utf-8")))
 
 
-def notes(name: str) -> str:
-    film, data = FILMS[name], cs.load(name)
-    extra = {"provia-100f": ("The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the "
-             "model only builds up by about 10 cycles/mm. "),
-             "velvia-50": ("On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. ")}.get(name, "")
-    if film.maker == "Kodak":
-        extra = ("Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what "
-                 "development itself releases. ")
-    return (
-        f"Developer: {film.process}{'' if film.maker == 'Kodak' else ', or c41-cross-process to cross-process it'}. "
-        f"Unofficial approximation, made from {film.maker}'s datasheet {film.sheet}. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "
-        f"and the RMS granularity ({data['granularity']['rms_x1000']}, taken as a visual reading through all layers). "
-        "The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. " + extra +
-        "Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, "
-        "antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so "
-        "pushing is the model's own. The grains are parameters of the model, not the film's own crystals.")
-
-
 def stock(name: str, data: dict, fit: dict) -> dict:
     film, sens, dye = FILMS[name], cs.photon_sensitivities(data), dyes(data)
     labels = {"B": ("Blue-sensitive, forms yellow dye", "yellow"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
@@ -174,7 +156,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             layers.append({"id": "yellow_filter", "role": "filter", "label": "Yellow filter", "thickness_um": 1.0,
                            "transmittance": sampled(cs.yellow_filter()), "removed_in_processing": True})
     return {
-        "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "notes": notes(name), "inherits": None,
+        "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_reversal", "box_iso": film.box_iso,
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.maker == "Kodak" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},

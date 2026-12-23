@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["ilfotec-hc-standard"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

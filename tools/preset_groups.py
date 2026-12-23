@@ -1,8 +1,17 @@
-"""Headings of the built-in presets in the lists (see ``filmsim/presets/groups.py``), in one place for all the maker tools."""
+"""What the lists and panels say about the built-in presets, in one place for all the maker tools.
+
+The headings are here (see ``filmsim/presets/groups.py``).  The notes and each stock's developers are in preset_text.json;
+docs/preset-sources.md has the long version: what was measured and what is assumed.
+"""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from filmsim.presets import jsonio
+
+TEXT = Path(__file__).with_name("preset_text.json")
 
 GROUPS = {
     "Generic": ("generic-", "session-"),
@@ -30,14 +39,18 @@ def group(preset_id: str) -> str:
     return found[0]
 
 
+def labels(preset_id: str) -> dict:
+    """The group, the notes and, for a stock, its developers."""
+    return {"group": group(preset_id), "notes": ""} | json.loads(TEXT.read_text(encoding="utf-8")).get(preset_id, {})
+
+
 def format_preset(data: dict) -> str:
-    """The preset as it is written to its file, with its group."""
+    """The preset as it is written to its file, with its labels."""
+    own = labels(data["id"])
     out = {}
     for k, v in data.items():
-        if k != "group":
+        if k not in own:
             out[k] = v
         if k == "name":
-            out["group"] = group(data["id"])
-    if "group" not in out:
-        out["group"] = group(data["id"])
-    return jsonio.format_preset(out)
+            out |= own
+    return jsonio.format_preset(own | out)

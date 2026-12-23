@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",
+  "developers": ["k14-standard"],
   "box_iso": 200,
   "base": {
     "material": "triacetate",

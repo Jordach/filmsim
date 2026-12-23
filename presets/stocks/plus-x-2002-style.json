@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["hc110-standard", "tmax-standard"],
   "box_iso": 125,
   "base": {
     "material": "triacetate",

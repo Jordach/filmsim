@@ -366,6 +366,7 @@ class Stock(Base):
     process_type: Literal[
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper", "passthrough"
     ] = F("colour_negative", desc="Process family (decides auto inversion). passthrough: no film at all. A scan is the picture as it came in, and a print is made from a perfect negative of it.")
+    developers: list[str] = F([], desc="Development presets for this stock, the preferred one first. Shown in the preset list")
     box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.")
     base: FilmBase = F(default_factory=FilmBase)

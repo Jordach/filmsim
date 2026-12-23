@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",
+  "developers": ["c41-standard"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

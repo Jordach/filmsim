@@ -292,49 +292,6 @@ def layer_rms(name: str) -> dict[str, float]:
     return {c: (each[c] if isinstance(each, dict) else PORTRA_400_RMS * granularity_ratio(name)) / 1000 for c in RGB}
 
 
-def vision_notes(film: Film, data: dict) -> str:
-    return (
-        f"Developer: ecn2-standard. A motion picture film. Unofficial approximation, made from Kodak's datasheet {film.sheet} ({film.year}). "
-        "It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and "
-        "blue −0.95 under Input do about what that filter does (found for a Fujifilm RAW; it depends a little on the camera). For a picture taken by lamplight, white balance 'none' keeps the lamp's colour, which the film then "
-        "makes neutral. From the datasheet: characteristic curves, each dye's spectrum and "
-        "the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer. The DIR couplers' strength comes from the edge effect in the MTF "
-        "curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The remjet "
-        "backing is modelled as a very strong antihalation layer. Also assumed: the yellow filter, how much light each layer absorbs, layer and base "
-        "thickness, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.")
-
-
-def notes(name: str) -> str:
-    film, data = FILMS[name], load(name)
-    if film.balance == "tungsten":
-        return vision_notes(film, data)
-    kodak = film.maker == "Kodak"
-    gap = ("The sheet has no MTF chart, so sharpness is the model's own estimate. "
-           if film.mtf_from else "")
-    if not kodak:
-        gap = "The sheet has one MTF curve, used for every layer. "
-    if "C" in order(data):
-        gap += ("The fourth, cyan-sensitive layer has the sheet's sensitivity and forms a light magenta; how dense that gets, its grains, "
-                "and how strongly it holds back the red-sensitive layer are assumed. ")
-    if not kodak:
-        x, want = tone(data)
-        at = [float(np.interp(want[0, i] + 0.15, want[:, i], x)) for i in range(3)]
-        gap += f"The sheet's tone curves read about ISO {round(math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2), -1):.0f} by the ISO 5800 rule; they are followed as printed. "
-    measured = "characteristic curves, dye and D-min spectra, spectral sensitivities" + ("" if film.mtf_from else ", MTF")
-    return (
-        f"Developer: {film.process}.{' A motion picture film.' if film.process == 'ecn2-standard' else ''} "
-        f"Unofficial approximation, made from {film.maker}'s datasheet {film.sheet} ({film.year}). "
-        f"From the datasheet: {measured}. "
-        + ("Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. " if kodak else
-           f"Granularity is the sheet's RMS value ({data['granularity']['rms_x1000']}), taken as a visual reading through all layers. ")
-        + "The DIR couplers' strength comes from "
-        + ("Portra 400's sheet; " if film.mtf_from else "the edge effect in the MTF curves; " if kodak else "the edge effect in the MTF curve; ")
-        + "that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. " + gap +
-        "Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted "
-        "absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, "
-        "grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.")
-
-
 def stock(name: str, data: dict, fit: dict) -> dict:
     film, sp, sens = FILMS[name], spectra(data), photon_sensitivities(data)
     finer = math.sqrt(fit.get("granularity_ratio") or granularity_ratio(name))
@@ -374,7 +331,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             layers.append({"id": "yellow_filter", "role": "filter", "label": "Yellow filter", "thickness_um": 1.0,
                            "transmittance": sampled(yellow_filter()), "removed_in_processing": True})
     return {
-        "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "notes": notes(name), "inherits": None,
+        "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
         **({} if film.balance == "daylight" else {"balance": film.balance}),
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
@@ -587,11 +544,6 @@ def visual_rms(fm) -> float:
 
 CINESTILL = {
     "schema_version": 1, "type": "stock", "id": "cinestill-800t-style", "name": "CineStill 800T style",
-    "notes": "Developer: c41-standard. Unofficial approximation. There is no datasheet with curves for it. It is widely described as Vision3 500T "
-             "without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the "
-             "base and gives bright lights their red glow, whose strength is the model's estimate. In real C-41 this film gets more contrast "
-             "and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: "
-             "daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
     "inherits": "vision3-500t-style", "box_iso": 800,
     "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True},
 }

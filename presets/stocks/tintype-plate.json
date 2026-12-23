@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["collodion-iron"],
   "box_iso": 1.0,
   "base": {
     "material": "metal plate",

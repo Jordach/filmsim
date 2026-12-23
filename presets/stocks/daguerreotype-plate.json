@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["daguerreotype-mercury"],
   "box_iso": 0.05,
   "base": {
     "material": "metal plate",

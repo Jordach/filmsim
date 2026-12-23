@@ -21,7 +21,7 @@ from filmsim.sim.pipeline import prepare, reference_curve
 sys.path.insert(0, str(REPO / "tools"))
 import make_colour_stocks as cs  # noqa: E402
 import make_reversal_stocks as rs  # noqa: E402
-from preset_groups import group  # noqa: E402
+from preset_groups import labels  # noqa: E402
 
 DATA = {name: cs.load(name) for name in rs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
@@ -249,7 +249,7 @@ def test_scan_profile_switch_and_cross_processing():
 @each
 def test_stock_matches_its_datasheet(name):
     st, fit = model(rs.FILMS[name].id), json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-    assert st == Stock.model_validate(rs.stock(name, DATA[name], fit) | {"group": group(rs.FILMS[name].id)})  # the preset is what the tool makes
+    assert st == Stock.model_validate(rs.stock(name, DATA[name], fit) | labels(rs.FILMS[name].id))  # the preset is what the tool makes
     fm = prepare(st, rs.development(name))
     x, want = rs.tone(DATA[name])
     got = rs.film_status_a(fm, x)

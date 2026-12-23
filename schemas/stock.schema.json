@@ -1727,6 +1727,22 @@
       "description": "Process family (decides auto inversion). passthrough: no film at all. A scan is the picture as it came in, and a print is made from a perfect negative of it.",
       "title": "Process Type"
     },
+    "developers": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Development presets for this stock, the preferred one first. Shown in the preset list",
+      "title": "Developers"
+    },
     "box_iso": {
       "anyOf": [
         {

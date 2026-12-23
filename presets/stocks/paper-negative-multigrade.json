@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["bw-paper-standard"],
   "box_iso": 6.0,
   "base": {
     "material": "rc_paper",

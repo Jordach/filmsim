@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "paper",
   "process_type": "bw_paper",
+  "developers": ["cyanotype-wash"],
   "box_iso": 0.01,
   "base": {
     "material": "paper",

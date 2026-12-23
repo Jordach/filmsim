@@ -22,7 +22,6 @@ from filmsim.sim.pipeline import clear_cache, mean_density, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 PURPLE_BLUE = {"green": 2.0, "red": 3.0}  # LomoChrome Purple: added blue sensitivity, relative to the layer's own peak; chosen by eye for a grey sky
-WHAT = "Developer: c41-standard. An experiment, not a film that exists. "
 
 
 def load(kind: str, pid: str) -> dict:
@@ -54,9 +53,7 @@ def tri_x_colour() -> dict:
                 p["quantum_efficiency"] = float(f"{min(q['quantum_efficiency'] * k, 1.0):.4g}")
         speed *= (want / grey_amounts(s)) ** 1.2
     s["layers"] = [lay for lay in s["layers"]]
-    return s | {"id": "experimental-tri-x-colour", "name": "Tri-X grain in colour (experiment)", "notes": WHAT +
-                "portra-400-style with the grains of tri-x-400-style in every layer, clumps and all; each layer keeps its speed at mid-grey. Layer order, "
-                "sensitivities, dyes and couplers are Portra's, the grain and the shape of the tone curve are Tri-X's."}
+    return s | {"id": "experimental-tri-x-colour", "name": "Tri-X grain in colour (experiment)"}
 
 
 def swapped() -> dict:
@@ -69,9 +66,7 @@ def swapped() -> dict:
         d = dyes[(i + 1) % len(ids)]
         e[lay]["dye"] = d
         e[lay]["label"] = e[lay]["label"].split(",")[0] + f", forms {names[d['forms']]} dye"
-    return s | {"id": "experimental-swapped-dyes", "name": "Swapped dyes (experiment)", "notes": WHAT +
-                "portra-400-style, but each layer forms the dye of the next one, as in false-colour infrared film (without the infrared). Greys stay grey; colours change "
-                "places. Each dye keeps its masking coupler."}
+    return s | {"id": "experimental-swapped-dyes", "name": "Swapped dyes (experiment)"}
 
 
 def ortho() -> dict:
@@ -87,9 +82,7 @@ def ortho() -> dict:
         for p, q in zip(red["grain"]["populations"], base, strict=True):
             p["quantum_efficiency"] = float(f"{min(q * k, 1.0):.4g}")
         k *= float(want[i] / grey_amounts(s)[i]) ** 1.2
-    return s | {"id": "experimental-ortho-colour", "name": "Orthochromatic colour (experiment)", "notes": WHAT +
-                "portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. "
-                "Reds go dark, and what is left is a picture between yellow and blue, like two-colour film."}
+    return s | {"id": "experimental-ortho-colour", "name": "Orthochromatic colour (experiment)"}
 
 
 def lomochrome_purple() -> dict:
@@ -119,25 +112,14 @@ def lomochrome_purple() -> dict:
     # The base is described as clear and greenish.  Below the emulsions, so it takes no light from them.
     s["layers"].append({"id": "base_tint", "role": "filter", "label": "Greenish base (assumed)", "thickness_um": 1.0, "removed_in_processing": False,
                         "transmittance": {"model": "bands", "bands": [{"peak_nm": 530.0, "fwhm_nm": 220.0, "gain": 0.9}]}})
-    return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style", "notes":
-                "Developer: c41-standard. Unofficial reconstruction: Lomography publishes neither curves nor how the film works. "
-                "It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives "
-                "the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone "
-                "curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not "
-                "measured. People expose it at ISO 100 to 400 for paler or stronger colours."}
+    return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style"}
 
 
 def presets() -> list[dict]:
     child = {"schema_version": 1, "type": "stock"}
     return [
-        child | {"id": "experimental-redscale-gold", "name": "Redscale Gold 200 (experiment)", "notes":
-                 "Developer: c41-standard. gold-200-style loaded back to front, as people really do: light comes through the base, and meets the red-sensitive layer first and the blue-sensitive one last, "
-                 "behind the yellow filter and the masking couplers. Green light and blue light arrive weakened, so whites turn yellow and orange. How much "
-                 "depends on the assumed filter and absorption: real redscale is often described as redder. More exposure gives a lighter yellow. The base's own colour and the back of the film are left out.",
-                 "inherits": "gold-200-style", "optics": {"through_base": True}},
-        child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "notes": WHAT +
-                 "portra-400-style with nothing that stops light at the base: bright lights glow red, as in CineStill 800T, but on daylight film.",
-                 "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
+        child | {"id": "experimental-redscale-gold", "name": "Redscale Gold 200 (experiment)", "inherits": "gold-200-style", "optics": {"through_base": True}},
+        child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
         tri_x_colour(), swapped(), ortho(), lomochrome_purple(),
     ]
 

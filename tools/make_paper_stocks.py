@@ -143,22 +143,14 @@ def fit_colour(data: dict) -> dict:
     return fit
 
 
-ABOUT = {
-    "endura-premier": ("endura-premier-style", "Endura Premier style paper",
-                       "Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Kodak Alaris's datasheet E-4070 (2017). "
-                       "From the datasheet: characteristic curves, the spectrum of each dye and the spectral "
-                       "sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is "
-                       "assumed. Also assumed: "),
-    "crystal-archive": ("crystal-archive-style", "Crystal Archive style paper",
-                        "Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Fujifilm's bulletin AF3-198E (2012). "
-                        "From the bulletin: the spectrum of each dye and the relative spectral sensitivities. It has no characteristic "
-                        "curves, so the contrast and the blacks are Endura Premier's: this paper differs in its colours, not in its tones. The sensitivity chart "
-                        "doesn't say whether it is linear or logarithmic; logarithmic is assumed, as in Fujifilm's film bulletins. Also assumed: the paper's absolute speed, "),
+COLOUR = {
+    "endura-premier": ("endura-premier-style", "Endura Premier style paper"),
+    "crystal-archive": ("crystal-archive-style", "Crystal Archive style paper"),
 }
 
 
 def colour_paper(name: str, data: dict, fit: dict) -> dict:
-    pid, title, about = ABOUT[name]
+    pid, title = COLOUR[name]
     dyes, layers = paper_dyes(data), []
     names = {"R": ("Red-sensitive, forms cyan dye", "cyan"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
              "B": ("Blue-sensitive, forms yellow dye", "yellow")}
@@ -175,8 +167,6 @@ def colour_paper(name: str, data: dict, fit: dict) -> dict:
             "mtf": {"mode": "derived"}})
     return {
         "schema_version": 1, "type": "stock", "id": pid, "name": title,
-        "notes": about + "a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and "
-                 "everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
         "inherits": None, "kind": "paper", "process_type": "colour_paper", "box_iso": 100, "base": base(paper_amounts(data)[2]),
         "layers": layers, "couplers": {"dir": []}, "optics": {"halation": False}}
 
@@ -318,12 +308,6 @@ def vc_paper(data: dict, fit: dict) -> dict:
             for i, d, s, a, b, g in zip(("green_1", "green_2", "green_3", "green_4"), [VC_D] * VC_N, fit["log_sigma"], share, fit["blue"], fit["green"], strict=True)]
     return {
         "schema_version": 1, "type": "stock", "id": "multigrade-iv-rc-style", "name": "Multigrade IV RC style paper",
-        "notes": "Developer: bw-paper-standard. Unofficial approximation, made from Ilford's fact sheet of December 2001. "
-                 "From the sheet: the tone curves with filters 00 to 5, and the spectral sensitivities at three densities. The contrast "
-                 "is set by the enlarger's contrast filter. As in Ilford's description, emulsions are mixed that are about equally sensitive to blue light but "
-                 "not to green (Ilford has three; the model needs four for even tones). How they differ, and how strong each filter is, was fitted to the sheet's curves. Assumed: paper white, a neutral "
-                 "black, grain sizes, layer thickness, sharpness, and the paper's absolute speed (the exposure is always set for the negative, so it "
-                 "doesn't show). The grains are parameters of the model, not the paper's own crystals.",
         "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05),
         "layers": [{
             "id": "emulsion", "role": "emulsion", "label": "Mixed emulsions in one layer", "thickness_um": 6.0,
@@ -343,12 +327,7 @@ def paper_negative(vc: dict) -> dict:
     """The variable-contrast paper as a film for the camera, with grains slow enough for its usual exposure index."""
     st = json.loads(json.dumps(vc)) | {
         "id": "paper-negative-multigrade", "name": "Paper negative (Multigrade IV RC style)", "kind": "film", "process_type": "bw_negative",
-        "box_iso": PAPER_NEGATIVE_ISO,
-        "notes": "Developer: bw-paper-standard. Paper exposed in the camera instead of film. The scan is made by reflected light; a print is made "
-                 "from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but "
-                 "no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under "
-                 "Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a "
-                 "metered mid-grey lands 0.7 above white."}
+        "box_iso": PAPER_NEGATIVE_ISO}
     fm = prepare(Stock.model_validate(st), development("bw-paper-standard"))
     x = np.linspace(-6, 3, 901)
     d = mean_density(fm, x)[0]
@@ -378,7 +357,7 @@ def main() -> None:
         if refit and name not in refit:
             continue
         data, path = load(name), DATA / f"{name}.fit.json"
-        colour_kind = name in ABOUT
+        colour_kind = name in COLOUR
         if name in refit:
             path.write_text(json.dumps((fit_colour if colour_kind else fit_vc)(data), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))

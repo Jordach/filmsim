@@ -16,7 +16,7 @@ from filmsim.sim.printing import Printer, reflection_density
 
 sys.path.insert(0, str(REPO / "tools"))
 import make_paper_stocks as mp  # noqa: E402
-from preset_groups import group  # noqa: E402
+from preset_groups import labels  # noqa: E402
 
 STOP = np.log10(2.0)
 
@@ -65,7 +65,7 @@ def test_crystal_archive_borrows_only_the_tones(lib):
     st = lib.resolve("crystal-archive-style").data
     data = mp.load("crystal-archive")
     assert np.abs(mp.colour_errors(data, st)).max() < 0.07  # Endura's curves, made of its own dyes
-    assert "tone" not in mp.cs.load("crystal-archive")["charts"] and "no characteristic curves" in st["notes"]
+    assert "tone" not in mp.cs.load("crystal-archive")["charts"]
     own, endura = (mp.paper_dyes(d) for d in (data, mp.cs.load("endura-premier")))
     assert max(np.abs(own[c] - endura[c]).max() for c in "RGB") > 0.1
 
@@ -75,8 +75,8 @@ def test_paper_presets_are_what_the_tool_makes(lib):
 
     for name, pid in mp.NAMES.items():
         fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.ABOUT else mp.vc_paper(mp.load(name), fit)
-        assert made | {"group": group(pid)} == lib.resolve(pid).data | {"inherits": None}
+        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.COLOUR else mp.vc_paper(mp.load(name), fit)
+        assert made | labels(pid) == lib.resolve(pid).data | {"inherits": None}
 
 
 # ---------------------------------------------------------------- colour prints

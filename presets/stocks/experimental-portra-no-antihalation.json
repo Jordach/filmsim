@@ -6,6 +6,7 @@
   "group": "Experimental",
   "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style with nothing that stops light at the base: bright lights glow red, as in CineStill 800T, but on daylight film.",
   "inherits": "portra-400-style",
+  "developers": ["c41-standard"],
   "base": {
     "antihalation": { "type": "none", "strength": 0.0 }
   },

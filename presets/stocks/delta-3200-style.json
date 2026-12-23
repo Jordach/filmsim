@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["ilfotec-ddx-standard", "microphen-standard"],
   "box_iso": 3200,
   "base": {
     "material": "triacetate",

@@ -2,6 +2,7 @@
 
     python tools/text_sheet.py export    write the sheet again; what is in the column "new" stays
     python tools/text_sheet.py check     look for mistakes in the column "new"
+    python tools/text_sheet.py apply     put the column "new" into the app, and start a new sheet
 
 An empty "new" keeps the current text.  {words in braces} are filled in by the app and must stay as they are.
 """
@@ -17,9 +18,13 @@ import re
 import sys
 from pathlib import Path
 
+from preset_groups import TEXT as PRESET_TEXT
+from preset_groups import format_preset
+
 ROOT = Path(__file__).resolve().parents[1]
 SHEET = ROOT / "text/app-text.csv"
 COLUMNS = ["kind", "where", "current", "new", "id"]
+FILES: dict[str, list[dict]] = {}  # file in src/filmsim → its rows, filled by rows()
 KINDS = {"schema": "tooltip", "gui": "app"}
 
 
@@ -57,6 +62,7 @@ def strings(path: Path):
 
 def rows() -> list[dict]:
     out, seen = [], set()
+    FILES.clear()
 
     def add(kind: str, where: str, key: str, s: str) -> None:
         if key not in seen:
@@ -74,7 +80,9 @@ def rows() -> list[dict]:
         if rel == "schema/export.py":
             continue
         for where, s in strings(p):
-            add(kind, where if kind == "tooltip" and "." in where else f"{rel} {where}", hashlib.sha1(f"{rel}\n{s}".encode()).hexdigest()[:8], s)
+            start = len(out)
+            add(kind, where if kind == "tooltip" and "." in where else f"{rel} {where}", "t" + hashlib.sha1(f"{rel}\n{s}".encode()).hexdigest()[:8], s)
+            FILES.setdefault(rel, []).extend(out[start:])
     return out
 
 
@@ -110,6 +118,65 @@ def problems(sheet: list[dict]) -> list[str]:
     return out
 
 
+def literal(node: ast.AST, src: bytes, new: str) -> str:
+    """A string literal with the new text; what stands in braces is code, taken from the old one."""
+    quote = lambda s: json.dumps(s, ensure_ascii=False)[1:-1]  # noqa: E731
+    if isinstance(node, ast.Constant):
+        return f'"{quote(new)}"'
+    code = {}
+    for v in node.values:
+        if isinstance(v, ast.FormattedValue):
+            seg = ast.get_source_segment(src.decode(), v) or ""
+            shown = ast.unparse(ast.JoinedStr([v]))[2:-1]
+            code[shown] = seg if seg.startswith("{") and '"' not in seg else shown
+    parts = re.split("(" + "|".join(re.escape(c) for c in sorted(code, key=len, reverse=True)) + ")", new)
+    return 'f"' + "".join(code.get(p) or quote(p) for p in parts) + '"'
+
+
+def rewrite(path: Path, changes: dict[str, str]) -> None:
+    src = path.read_bytes().replace(b"\r\n", b"\n")
+    starts = [0]
+    for line in src.split(b"\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    todo, inside = [], set()
+    for n in ast.walk(ast.parse(src)):
+        s = text_of(n)
+        if s is None or id(n) in inside:
+            continue
+        inside |= {id(c) for c in ast.walk(n)}
+        if s in changes:
+            todo.append((starts[n.lineno - 1] + n.col_offset, starts[n.end_lineno - 1] + n.end_col_offset, literal(n, src, changes[s])))
+    for a, b, new in sorted(todo, reverse=True):
+        src = src[:a] + new.encode() + src[b:]
+    ast.parse(src)
+    path.write_bytes(src)
+
+
+def apply(sheet: list[dict]) -> int:
+    known = json.loads(PRESET_TEXT.read_text(encoding="utf-8"))
+    code: dict[str, dict[str, str]] = {}
+    now, n = {r["id"]: r for r in rows()}, 0
+    files = {r["id"]: f for f, r in ((f, r) for f in FILES for r in FILES[f])}
+    for r in sheet:
+        new, old = r["new"].strip(), now[r["id"]]["current"]
+        if not new:
+            continue
+        n += 1
+        if r["id"] in known:
+            known[r["id"]]["notes"] = new
+        else:  # spaces and line breaks around a text belong to the app
+            core = old.strip()
+            code.setdefault(files[r["id"]], {})[old] = old[: old.index(core)] + new + old[old.index(core) + len(core):]
+    for rel, changes in code.items():
+        rewrite(ROOT / "src/filmsim" / rel, changes)
+    PRESET_TEXT.write_text(json.dumps(known, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    for p in (ROOT / "presets").glob("*/*.json"):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        if d["id"] in known:
+            p.write_text(format_preset(d), encoding="utf-8", newline="\n")
+    return n
+
+
 def main() -> None:
     if sys.argv[1:] == ["export"]:
         old = {r["id"]: r["new"] for r in read()} if SHEET.exists() else {}
@@ -123,6 +190,13 @@ def main() -> None:
         found = problems(read())
         print("\n".join(found) or "no problems")
         sys.exit(bool(found))
+    elif sys.argv[1:] == ["apply"]:
+        sheet = read()
+        if found := problems(sheet):
+            raise SystemExit("\n".join(found))
+        print(f"{apply(sheet)} texts replaced")
+        write(rows())
+        print("now run: filmsim schema export")
     else:
         raise SystemExit(__doc__)
 

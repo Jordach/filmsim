@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "paper",
   "process_type": "bw_paper",
+  "developers": ["bw-paper-standard"],
   "box_iso": 50,
   "base": {
     "material": "rc_paper",

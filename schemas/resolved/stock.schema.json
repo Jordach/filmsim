@@ -1511,6 +1511,15 @@
       "title": "Process Type",
       "type": "string"
     },
+    "developers": {
+      "default": [],
+      "description": "Development presets for this stock, the preferred one first. Shown in the preset list",
+      "items": {
+        "type": "string"
+      },
+      "title": "Developers",
+      "type": "array"
+    },
     "box_iso": {
       "default": 400,
       "description": "Nominal speed (property of the stock, not the RAW).",

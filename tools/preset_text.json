@@ -1,0 +1,371 @@
+{
+ "acros-100-ii-style": {
+  "notes": "Developer: d76-standard (preferred; 7¼ min, published for 4 to 10) or microfine-standard (5 to 20 min). Unofficial approximation, made from Fujifilm's datasheet AF3-0258E (February 2020). From the datasheet: the tone curves, base and fog, spectral sensitivity (a spectrogram, with its 5400 K light divided out) and granularity 7 (measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "d76-standard",
+   "microfine-standard"
+  ]
+ },
+ "cinestill-800t-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation. There is no datasheet with curves for it. It is widely described as Vision3 500T without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the base and gives bright lights their red glow, whose strength is the model's estimate. In real C-41 this film gets more contrast and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "crystal-archive-style": {
+  "notes": "Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Fujifilm's bulletin AF3-198E (2012). From the bulletin: the spectrum of each dye and the relative spectral sensitivities. It has no characteristic curves, so the contrast and the blacks are Endura Premier's: this paper differs in its colours, not in its tones. The sensitivity chart doesn't say whether it is linear or logarithmic; logarithmic is assumed, as in Fujifilm's film bulletins. Also assumed: the paper's absolute speed, a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "cyanotype-paper": {
+  "notes": "Developer: cyanotype-wash. Output: print-cyanotype, with a B&W film. An illustration of the process, not a measured plate or paper: there is no datasheet. Iron salts brushed on paper (1842): light turns them into Prussian blue. The process is mostly sensitive to ultraviolet, which a camera doesn't record and the simulation leaves out below 380 nm, so its sensitivity here is only the violet and blue end. Assumed: the spectrum of the blue (an absorption band around 690 nm), its greatest density and the exact tone curve. Contrast comes from the negative (contrast under Development). The paper's texture is not simulated.",
+  "developers": [
+   "cyanotype-wash"
+  ]
+ },
+ "daguerreotype-plate": {
+  "notes": "Developer: daguerreotype-mercury. Output: scan-neutral. An illustration of the process, not a measured plate or paper: there is no datasheet. A silvered copper plate made sensitive with iodine and bromine vapour (1840s). The picture is a positive straight from the camera: pale amalgam on a mirror that reflects something dark. The original is mirror-reversed; this is not. It sees only violet and blue: skies turn white, red and green go dark. The speed (ISO 0.05) is from the literature. Assumed: the contrast, the colours, the size of the particles and the exact sensitivity. The plate is so slow that a real one needs seconds to minutes in the sun; motion and the loss of speed in long exposures are not simulated.",
+  "developers": [
+   "daguerreotype-mercury"
+  ]
+ },
+ "delta-3200-style": {
+  "notes": "Developer: ilfotec-ddx-standard (preferred; 9½ min, published for 7 to 16) or microphen-standard (7 to 16 min). Unofficial approximation, made from Harman technology's sheet of June 2025. From the sheet: the tone curves and the spectral sensitivity (a spectrogram, with its 2856 K lamp divided out; its scale is taken as log10). The exposures on the sheet are relative. Its ISO speed is 1000 (in ID-11), which is assumed for the normal time here too; the film is metered at 3200, as on the box, so shadows get little light. The sheet has no granularity and no MTF: granularity 18 is assumed (a figure often quoted for T-MAX P3200), and the sharpness is the model's own estimate. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "ilfotec-ddx-standard",
+   "microphen-standard"
+  ]
+ },
+ "ektar-100-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4046 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "endura-premier-style": {
+  "notes": "Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Kodak Alaris's datasheet E-4070 (2017). From the datasheet: characteristic curves, the spectrum of each dye and the spectral sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is assumed. Also assumed: a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "experimental-ortho-colour": {
+  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. Reds go dark, and what is left is a picture between yellow and blue, like two-colour film.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "experimental-portra-no-antihalation": {
+  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style with nothing that stops light at the base: bright lights glow red, as in CineStill 800T, but on daylight film.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "experimental-redscale-gold": {
+  "notes": "Developer: c41-standard. gold-200-style loaded back to front, as people really do: light comes through the base, and meets the red-sensitive layer first and the blue-sensitive one last, behind the yellow filter and the masking couplers. Green light and blue light arrive weakened, so whites turn yellow and orange. How much depends on the assumed filter and absorption: real redscale is often described as redder. More exposure gives a lighter yellow. The base's own colour and the back of the film are left out.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "experimental-swapped-dyes": {
+  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style, but each layer forms the dye of the next one, as in false-colour infrared film (without the infrared). Greys stay grey; colours change places. Each dye keeps its masking coupler.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "experimental-tri-x-colour": {
+  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style with the grains of tri-x-400-style in every layer, clumps and all; each layer keeps its speed at mid-grey. Layer order, sensitivities, dyes and couplers are Portra's, the grain and the shape of the tone curve are Tri-X's.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "fomapan-100-style": {
+  "notes": "Developer: microphen-standard (preferred; 6 min, published for 5 to 11) or d76-standard (5 to 11 min). Unofficial approximation, made from Foma's leaflet of 7/02. From the leaflet: speed, contrast and fog per time, MTF, and granularity 13.5 (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical axis, whose height is assumed to be 2 decades, and the 2850 K lamp it was measured with is divided out. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's. The leaflet's tone curves are the same drawing as Fomapan 400's and don't fit this film's own contrast chart. So only their shape is used, scaled to the contrast, speed and fog that the leaflet gives per time.",
+  "developers": [
+   "microphen-standard",
+   "d76-standard"
+  ]
+ },
+ "fomapan-200-style": {
+  "notes": "Developer: microphen-standard (5½ min, published for 4 to 8). Unofficial approximation, made from Foma's leaflet of 7/02. From the leaflet: the tone curves, MTF, and granularity 14 (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical axis, whose height is assumed to be 2 decades, and the 2850 K lamp it was measured with is divided out. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "microphen-standard"
+  ]
+ },
+ "fomapan-400-style": {
+  "notes": "Developer: microphen-standard (preferred; 8½ min, published for 7 to 11) or d76-standard (5 to 11 min). Unofficial approximation, made from Foma's leaflet of 7/02. From the leaflet: the tone curves, MTF, and granularity 17.5 (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical axis, whose height is assumed to be 2 decades, and the lamp (not named; 2850 K as for the other Fomapans) is divided out. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's. The curves for d76-standard are rebuilt: the shape of the preferred developer's curves, scaled to the leaflet's contrast, speed and fog for it.",
+  "developers": [
+   "microphen-standard",
+   "d76-standard"
+  ]
+ },
+ "generic-bw-pan-400": {
+  "notes": "Developer: bw-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to a straight curve: the film measures about ISO 400, a local gradient of 0.63–0.69 from 1.5 stops under to 6 stops over mid-grey (average gradient 0.59 from the speed point, which includes the toe) and diffuse RMS granularity about 17 (48 µm aperture, net D 1.0). Three populations with overlapping speeds (quantum efficiency) hand over to one another, so the gradient has no sag: in the model a grain's sensitivity comes only from its size and efficiency. The emulsion is tabular (T-grain): speed follows a grain's projected area, its silver its volume, so the thin fast grains (1.14 µm across, 0.06 µm thick) are fast but add little density each. A tenth of the grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and about 40% of the granularity variance. The targets are plausible, not measured.",
+  "developers": [
+   "bw-standard"
+  ]
+ },
+ "generic-colour-neg-400": {
+  "notes": "Developer: c41-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to straight curves with the couplers on: the film measures about ISO 400, channel gradients 0.54 / 0.58 / 0.63 (R / G / B) and RMS granularity about 9 (48 µm aperture, net D 1.0). The magenta and cyan dyes also absorb some blue and green, as real dyes do, and the masking couplers are set to cancel that. The targets are plausible, not measured.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "generic-colour-reversal-100": {
+  "notes": "Developer: e6-standard. Illustrative starter values. Not calibrated to any real stock. About ISO 100, with ordinary slide contrast. No published film.",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "generic-ra4-paper": {
+  "notes": "Developer: ra4-standard. Illustrative starter values. Not calibrated to any real stock. Silver-chloride emulsions: the red and green layers have little native blue response, so no yellow filter is needed. The cyan dye density is read from curves/generic-cyan-dye.csv.",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "generic-vc-bw-paper": {
+  "notes": "Developer: bw-paper-standard. Illustrative starter values. Not calibrated to any real stock. One mixed emulsion layer, two populations: a blue-only, narrow-spread population (high contrast) and a green-sensitised, wide-spread population (low contrast). Contrast is chosen by enlarger filtration (yellow = soft, magenta = hard).",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "gold-200-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-7022 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from Portra 400's sheet; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has no MTF chart, so sharpness is the model's own estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "hp5-plus-style": {
+  "notes": "Developer: ilfotec-hc-standard (6½ min). Unofficial approximation, made from Harman technology's sheet of November 2018. From the sheet: one tone curve and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; its scale is taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 400. The sheet has no granularity and no MTF: granularity 17 is assumed, as Kodak gives for Tri-X, and the sharpness is the model's own estimate. How the first density divides into base and fog is assumed too. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the normal time follows the published curve; other times and developers are the model's.",
+  "developers": [
+   "ilfotec-hc-standard"
+  ]
+ },
+ "impossible-no-yellow-filter": {
+  "notes": "Developer: c41-standard. Green and red layers also record blue light.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "kodachrome-200-style": {
+  "notes": "Developer: k14-standard. Unofficial approximation, made from Kodak's datasheet E-55 (2009). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (16, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what development itself releases. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "k14-standard"
+  ]
+ },
+ "kodachrome-25-style": {
+  "notes": "Developer: k14-standard. Unofficial approximation, made from Kodak's datasheet E-55 (2009). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (9, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what development itself releases. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "k14-standard"
+  ]
+ },
+ "kodachrome-64-style": {
+  "notes": "Developer: k14-standard. Unofficial approximation, made from Kodak's datasheet E-55 (2009). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (10, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Which mix of the dyes looks grey is from the sheet too, for 3200 K light. This film has no couplers of its own; the edge effect stands for what development itself releases. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "k14-standard"
+  ]
+ },
+ "lomochrome-purple-style": {
+  "notes": "Developer: c41-standard. Unofficial reconstruction: Lomography publishes neither curves nor how the film works. It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged, without the yellow filter and the orange mask, and with all layers sensitive to blue. That is a guess, but it gives the colours people describe: foliage turns purple, blue sky nearly grey or white, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone curves, the other sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not measured. People expose it at ISO 100 to 400 for paler or stronger colours.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "multigrade-iv-rc-style": {
+  "notes": "Developer: bw-paper-standard. Unofficial approximation, made from Ilford's fact sheet of December 2001. From the sheet: the tone curves with filters 00 to 5, and the spectral sensitivities at three densities. The contrast is set by the enlarger's contrast filter. As in Ilford's description, emulsions are mixed that are about equally sensitive to blue light but not to green (Ilford has three; the model needs four for even tones). How they differ, and how strong each filter is, was fitted to the sheet's curves. Assumed: paper white, a neutral black, grain sizes, layer thickness, sharpness, and the paper's absolute speed (the exposure is always set for the negative, so it doesn't show). The grains are parameters of the model, not the paper's own crystals.",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "pan-f-plus-style": {
+  "notes": "Developer: ilfotec-hc-standard (4 min). Unofficial approximation, made from Harman technology's sheet of December 2018. From the sheet: one tone curve and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; its scale is taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 50. The sheet has no granularity and no MTF: granularity 8 is assumed, as Kodak gives for T-Max 100, and the sharpness is the model's own estimate. How the first density divides into base and fog is assumed too. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. With 'match published curves' on, the normal time follows the published curve; other times and developers are the model's.",
+  "developers": [
+   "ilfotec-hc-standard"
+  ]
+ },
+ "paper-negative-multigrade": {
+  "notes": "Developer: bw-paper-standard. Paper exposed in the camera instead of film. The scan is made by reflected light; a print is made from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a metered mid-grey lands 0.7 above white.",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "passthrough": {
+  "notes": "Developer: passthrough-development, though it has no effect. No film simulation. Scanned, the picture comes out as it came in, with only the settings under Input and the scan's own levels. Printed, the paper gets a perfect negative of the picture, without grain, mask or curve, so the print shows what the paper alone does."
+ },
+ "plus-x-2002-style": {
+  "notes": "Developer: hc110-standard (preferred; 5½ min, published for 5 to 16) or tmax-standard (5 to 11 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-8 (December 2002). From the datasheet: the tone curves, base and fog, MTF and granularity 10. The sheet has no spectral sensitivity chart, so the colour response is assumed: the standard panchromatic peaks and widths of generic-bw-pan-400. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "hc110-standard",
+   "tmax-standard"
+  ]
+ },
+ "portra-160-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4051 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "portra-400-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4050 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "pro-400h-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Fujifilm's datasheet AF3-176E (2005). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity is the sheet's RMS value (4), taken as a visual reading through all layers. The DIR couplers' strength comes from the edge effect in the MTF curve; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has one MTF curve, used for every layer. The fourth, cyan-sensitive layer has the sheet's sensitivity and forms a light magenta; how dense that gets, its grains, and how strongly it holds back the red-sensitive layer are assumed. The sheet's tone curves read about ISO 210 by the ISO 5800 rule; they are followed as printed. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "provia-100f-style": {
+  "notes": "Developer: e6-standard, or c41-cross-process to cross-process it. Unofficial approximation, made from Fujifilm's datasheet AF3-036E (2000). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (8, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the model only builds up by about 10 cycles/mm. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "salt-paper": {
+  "notes": "Developer: salt-print-fix. Output: print-salt, with a B&W film. An illustration of the process, not a measured plate or paper: there is no datasheet. Paper soaked in salt and silver nitrate (1830s), which darkens in the light by itself. The process is mostly sensitive to ultraviolet, which a camera doesn't record and the simulation leaves out below 380 nm, so its sensitivity here is only the violet and blue end. Assumed: the reddish brown of the very fine silver, its greatest density and the exact tone curve. Real salt prints have a very long scale and are made from contrasty negatives; this one is shorter, so that ordinary negatives print well. The paper's texture is not simulated.",
+  "developers": [
+   "salt-print-fix"
+  ]
+ },
+ "superia-xtra-400-style": {
+  "notes": "Developer: c41-standard. Unofficial approximation, made from Fujifilm's datasheet AF3-0217E (2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity is the sheet's RMS value (4), taken as a visual reading through all layers. The DIR couplers' strength comes from the edge effect in the MTF curve; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has one MTF curve, used for every layer. The sheet's tone curves read about ISO 610 by the ISO 5800 rule; they are followed as printed. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "tintype-plate": {
+  "notes": "Developer: collodion-iron. Output: scan-neutral. An illustration of the process, not a measured plate or paper: there is no datasheet. Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only violet and blue, to about 530 nm: skies turn white, red and green go dark. The speed (ISO 1) is what the literature gives. Assumed: the contrast, the colours, the size of the grains. Pour marks and plate flaws are not simulated. With the scan's invert set to always it is the negative on glass, and can be printed, for example on salt-paper.",
+  "developers": [
+   "collodion-iron"
+  ]
+ },
+ "tmax-100-style": {
+  "notes": "Developer: d76-standard (preferred; 6½ min, published for 6 to 10) or tmax-standard (6 to 12 min at 20 °C). Unofficial approximation, made from Kodak's datasheet F-4016 (2016). From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 8. The times for d76-standard are unreadable in the file and were deduced from the sheet's contrast index chart as 6, 7½ and 10 min. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "d76-standard",
+   "tmax-standard"
+  ]
+ },
+ "tmax-400-style": {
+  "notes": "Developer: d76-standard (preferred; 7½ min, published for 6 to 11) or tmax-standard (5 to 9 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-4043 (2016). From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 10. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "d76-standard",
+   "tmax-standard"
+  ]
+ },
+ "tri-x-400-style": {
+  "notes": "Developer: d76-standard (preferred; 7¾ min, published for 6 to 12) or tmax-standard (6 to 11 min). Unofficial approximation, made from Kodak's datasheet F-4017 (2016). From the datasheet: the tone curves, base and fog, spectral sensitivity (380 nm and up), MTF, and granularity 17 (which Kodak measured in HC-110). Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "d76-standard",
+   "tmax-standard"
+  ]
+ },
+ "tri-x-pan-1999-style": {
+  "notes": "Developer: d76-standard (preferred; 9 min, published for 7 to 11) or tmax-standard (5 to 11 min at 24 °C). The version before today's Tri-X 400. Unofficial approximation, made from Kodak's datasheet F-9 (June 1999). From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 17. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "developers": [
+   "d76-standard",
+   "tmax-standard"
+  ]
+ },
+ "velvia-100-style": {
+  "notes": "Developer: e6-standard, or c41-cross-process to cross-process it. Unofficial approximation, made from Fujifilm's datasheet for RVP100. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (8, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "velvia-50-style": {
+  "notes": "Developer: e6-standard, or c41-cross-process to cross-process it. Unofficial approximation, made from Fujifilm's datasheet AF3-0221E2 (2007). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (9, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "vision3-250d-style": {
+  "notes": "Developer: ecn2-standard. A motion picture film. Unofficial approximation, made from Kodak's datasheet H-1-5207 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "ecn2-standard"
+  ]
+ },
+ "vision3-500t-style": {
+  "notes": "Developer: ecn2-standard. A motion picture film. Unofficial approximation, made from Kodak's datasheet H-1-5219 (2022). It is balanced for 3200 K lamps: a picture in daylight turns blue, as it does without the orange 85 filter. Red +0.75 and blue −0.95 under Input do about what that filter does (found for a Fujifilm RAW; it depends a little on the camera). For a picture taken by lamplight, white balance 'none' keeps the lamp's colour, which the film then makes neutral. From the datasheet: characteristic curves, each dye's spectrum and the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The remjet backing is modelled as a very strong antihalation layer. Also assumed: the yellow filter, how much light each layer absorbs, layer and base thickness, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "developers": [
+   "ecn2-standard"
+  ]
+ },
+ "bw-paper-standard": {
+  "notes": "Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always developed fully; its contrast comes from the filters."
+ },
+ "c41-cross-process": {
+  "notes": "Slide film in the chemistry for colour negatives. The film becomes a negative without an orange mask, as steep as the slide would have been: about three times a normal negative. A scan with set_up_for on auto shows that contrast, and the colours that drift between shadows and highlights; meter carefully, there are few stops of room. The process is c41-standard, which gives the same picture. Where it comes from: the film's own E-6 curves, turned around. Assumed: C-41 develops as far as E-6's first developer, and forms the film's own dyes. No measurements of cross-processed film were found."
+ },
+ "collodion-iron": {
+  "notes": "Iron sulphate developer, poured on while the plate is still wet and stopped after some 15 seconds. For tintype-plate. No measured values."
+ },
+ "cyanotype-wash": {
+  "notes": "Washing in water takes out what light hasn't changed, and the blue deepens as it dries. For cyanotype-paper."
+ },
+ "d76-standard": {
+  "notes": "Kodak D-76, undiluted, 20 °C, for the film's normal time. tri-x-400-style is fitted to Kodak's D-76 curves with this preset. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. For tri-x-400-style, time 1 stands for 7¾ min in a large tank, so 6, 8, 10 and 12 min are 0.774, 1.032, 1.29 and 1.548. The exhaustion and solvent values are assumptions for a mildly solvent developer, not measurements; they are the same as in bw-standard."
+ },
+ "daguerreotype-mercury": {
+  "notes": "Heated mercury settles on the exposed parts of the plate as a whitish amalgam. For daguerreotype-plate. No measured values."
+ },
+ "e6-standard": {
+  "notes": "Process E-6 (also CR-56 and equivalents), for colour slides: first developer 6 min at 38 °C (time 1), reversal bath, colour developer, bleach, fixer. Time acts on the first developer only; the colour developer always runs to completion. To push one stop set push to 1 and time to 1.33 (8 min), for two stops 2 and 1.92 (11½ min). The exhaustion values are assumptions, the same as in c41-standard."
+ },
+ "ecn2-standard": {
+  "notes": "Kodak's process for motion picture negative film: 3 min of colour developer at 41 °C. Kodak: one stop of push gives less than a third of a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard."
+ },
+ "hc110-standard": {
+  "notes": "Kodak HC-110, dilution B, large tank, 20 °C, for the film's normal time: 5½ min for plus-x-2002-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "ilfotec-ddx-standard": {
+  "notes": "Ilford ILFOTEC DD-X, 1+4, 20 °C, for the film's normal time: 9½ min for delta-3200-style at EI 3200 (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "ilfotec-hc-standard": {
+  "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style, 4 for pan-f-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "k14-standard": {
+  "notes": "Process K-14, for Kodachrome: a B&W first developer, then a colour developer for each layer in turn, which brings that layer's dye coupler with it. The picture forms as in E-6: the first developer takes the exposed grains, and everything left becomes dye. So the model is the one of e6-standard. Time acts on the first developer only. Kodak recommended pushing for Kodachrome 200 only (to EI 500 and 800). The exhaustion values are assumptions, the same as in e6-standard."
+ },
+ "microfine-standard": {
+  "notes": "Fujifilm Microfine, small tank, 20 °C, for the film's normal time: 10 min for acros-100-ii-style (time 1). Microfine is a fine-grain developer; how much finer it makes the grain is not known, so it is not modelled. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "microphen-standard": {
+  "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for fomapan-200-style, 8½ for fomapan-400-style and 9 for delta-3200-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "passthrough-development": {
+  "notes": "The one to pair with the passthrough film, which isn't developed at all. With a real film it is development without any effect of its own: no exhaustion, no solvent action, and no DIR couplers, so no edge effects and less colour separation."
+ },
+ "ra4-reversal": {
+  "notes": "For printing slides straight onto RA-4 paper, as some do at home: a B&W developer first, then light to fog what is left, then the usual RA-4 colour developer. The paper then gives a positive of what it sees. No sheet covers this: the curves are the paper's own, turned around, and the first developer is taken to develop as far as RA-4 does. Such prints are very contrasty, because a slide is steep and so is the paper."
+ },
+ "ra4-standard": {
+  "notes": "Colour paper: 45 s at 35 °C, always the same. The filters and the exposure do the rest."
+ },
+ "salt-print-fix": {
+  "notes": "The picture appears during the exposure itself; it is only fixed and washed. For salt-paper."
+ },
+ "tmax-standard": {
+  "notes": "Kodak T-MAX developer, 1:4, small tank, for the film's normal time. The temperature is the one of each film's curves: 20 °C for tri-x-400-style and tmax-100-style, 24 °C for tmax-400-style, tri-x-pan-1999-style and plus-x-2002-style. Time 1 is the normal time of the film (6, 7½, 5½, 5½ and 5 min). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard."
+ },
+ "print-bw-multigrade": {
+  "notes": "On Multigrade IV RC style paper. The contrast filter sets the contrast: 00 is the softest, 5 the hardest."
+ },
+ "print-cyanotype": {
+  "notes": "Contact print in sunlight on cyanotype-paper. The exposure is set for the negative."
+ },
+ "print-ra4-neutral": {
+  "notes": "On Endura Premier style paper, with the filters that make a mid-grey neutral for the film."
+ },
+ "print-ra4-reversal": {
+  "notes": "A slide printed straight onto Endura Premier style paper, which is processed as a positive. Very contrasty. With a negative it gives a negative print. Use print-ra4-neutral for a softer print, made from a scan of the slide."
+ },
+ "print-salt": {
+  "notes": "Contact print in sunlight on salt-paper. The exposure is set for the negative."
+ },
+ "session-bw-example": {
+  "notes": "Renders with the Phase 2 B&W simulation. Open a RAW or TIFF in the Input tab; without one, the built-in test chart is used."
+ }
+}

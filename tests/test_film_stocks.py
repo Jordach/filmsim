@@ -16,7 +16,7 @@ from filmsim.sim.pipeline import mean_density, prepare
 
 sys.path.insert(0, str(REPO / "tools"))
 import make_film_stocks as stocks  # noqa: E402
-from preset_groups import group  # noqa: E402
+from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
@@ -99,5 +99,4 @@ def test_sensitivity_is_converted_to_photons():
 def test_preset_file_is_up_to_date(name):
     film = stocks.FILMS[name]
     fit = json.loads((REPO / f"tools/film_data/{name}.fit.json").read_text(encoding="utf-8"))
-    assert "TODO" not in film.notes
-    assert builtin(f"stocks/{film.id}.json") == json.loads(json.dumps(stocks.stock(film, DATA[name], fit) | {"group": group(film.id)}))
+    assert builtin(f"stocks/{film.id}.json") == json.loads(json.dumps(stocks.stock(film, DATA[name], fit) | labels(film.id)))

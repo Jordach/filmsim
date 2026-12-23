@@ -6,5 +6,6 @@
   "group": "Experimental",
   "notes": "Developer: c41-standard. gold-200-style loaded back to front, as people really do: light comes through the base, and meets the red-sensitive layer first and the blue-sensitive one last, behind the yellow filter and the masking couplers. Green light and blue light arrive weakened, so whites turn yellow and orange. How much depends on the assumed filter and absorption: real redscale is often described as redder. More exposure gives a lighter yellow. The base's own colour and the back of the film are left out.",
   "inherits": "gold-200-style",
+  "developers": ["c41-standard"],
   "optics": { "through_base": true }
 }

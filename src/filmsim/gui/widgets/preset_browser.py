@@ -59,23 +59,14 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
 
 
 def developers(lib, preset_id: str) -> list[str]:
-    """The developers that a stock's notes name first ("Developer: d76-standard or tmax-standard. …"), the preferred one first.
-
-    A stock whose notes don't say takes its parent's."""
+    """Names of a stock's developers, the preferred one first.  A stock that doesn't say takes its parent's."""
     seen = set()
     while preset_id not in seen and (e := lib.get(preset_id)) is not None:
         seen.add(preset_id)
-        if m := re.match(r"Developer: (.*?)(?:\. |\.?$)", str(e.data.get("notes") or ""), re.M):
-            out = []
-            for pid in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)+", m[1]):
-                d = lib.get(pid)
-                if d is None or d.type != "development":
-                    continue
-                dev = lib.resolve(pid).data
-                label = (dev.get("developer") or {}).get("name") or dev.get("process") or pid
-                if label != "none" and label not in out:
-                    out.append(label)
-            return out
+        ids = e.data.get("developers")
+        if isinstance(ids, list):
+            found = [lib.resolve(p).data for p in ids if (d := lib.get(p)) is not None and d.type == "development"]
+            return list(dict.fromkeys((d.get("developer") or {}).get("name") or d.get("process") or d["id"] for d in found))
         preset_id = e.inherits or ""
     return []
 
@@ -191,7 +182,7 @@ class PresetBrowser(QWidget):
                 if named and not (devs and e.builtin):  # a built-in stock's name only repeats its id
                     text += f"  —  {e.name}"
                 if devs:
-                    text += f"  —  {', also '.join([devs[0], ', '.join(devs[1:])]) if devs[1:] else devs[0]}"
+                    text += f"  —  {' / '.join(devs)}"
                 if e.inherits:
                     text += f"   ⟵ {e.inherits}"
                 it = QListWidgetItem(text)

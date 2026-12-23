@@ -885,12 +885,12 @@ def test_stocks_are_listed_with_their_developers(win, ids):
     b.select("stock", "tri-x-400-style")
     b.derive()
     rows = {pid: t for t, pid in _rows(b.lists["stock"]) + _rows(b.lists["paper"]) if pid}
-    assert rows["tri-x-400-style"].endswith("tri-x-400-style  —  D-76, also T-MAX")  # the name would only repeat the id
-    assert rows["velvia-50-style"].endswith("—  E-6, also C-41")
-    assert rows["endura-premier-style"].endswith("—  RA-4, also RA-4 reversal")
+    assert rows["tri-x-400-style"].endswith("tri-x-400-style  —  D-76 / T-MAX")  # the name would only repeat the id
+    assert rows["velvia-50-style"].endswith("—  E-6")
+    assert rows["endura-premier-style"].endswith("—  RA-4")
     assert "—  C-41   ⟵ vision3" in rows["cinestill-800t-style"]
     assert "no film" in rows["passthrough"]  # it has no developer
-    assert "—  D-76, also T-MAX   ⟵" in rows["my-tri-x"]  # its parent's
+    assert "—  D-76 / T-MAX   ⟵" in rows["my-tri-x"]  # its parent's
 
 
 def _pick_paper(win, pid):
