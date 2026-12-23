@@ -129,7 +129,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   it follows the exposure offset, and photosites clipped in the camera (magenta).
 - **Halation and MTF** have a checkbox each (Stock → *Stock & base*, and above
   the layer order in Stock → *Layers*). A stock preset stores both, and applying a stock sets them.
-  `generic-bw-pan-400-halation` is an example with both on.
+  For a strong glow, also set the antihalation layer to *none* under *Stock & base*.
 - **Preview:** film renders through the simulation, scanned or printed (neutral badge: grain mode, film µm per
   pixel, and for prints the paper and filters). Anything else shows the red **PLACEHOLDER RENDER** badge and the
   reason. Try the `session-bw-example` session. Monte Carlo grain

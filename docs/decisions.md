@@ -929,7 +929,7 @@ Started 2026-12-22. Later decisions and open questions are D1–D10 under "Start
   those below a layer again. Emulsions absorb as well: the existing 30% that
   reaches the base is shared out by thickness. The red layer gets the most and
   the blue layer, above the yellow filter, almost none. A single B&W layer is
-  unchanged. New preset: `generic-colour-neg-400-halation`. The green layer still gets
+  unchanged. (Its preset, `generic-colour-neg-400-halation`, and the B&W one were removed on 2026-12-23: the switches do the same. They also had no antihalation layer, which is a setting under *Stock & base*.) The green layer still gets
   65% of red's share, so the glow is amber. Real film's is often redder,
   which would need stronger emulsion absorption than the 30% constant gives (see D3).
 - **Not modelled (TODO):** how much light upper emulsion layers take from lower

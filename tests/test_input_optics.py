@@ -8,6 +8,7 @@ import struct
 import numpy as np
 import pytest
 
+from conftest import glowing
 from filmsim.io.colourspace import SPACES, decode, encode, from_srgb, icc_profile
 from filmsim.io.export import save_image
 from filmsim.io.raf import lens_distortion
@@ -234,7 +235,7 @@ def test_j0_matches_its_integral():
 
 
 def test_halation_ring_and_uniform_exposure(lib):
-    st = lib.resolve("generic-bw-pan-400-halation").model.model_copy(update={"optics": Optics(halation=True)})
+    st = glowing(lib, "generic-bw-pan-400").model_copy(update={"optics": Optics(halation=True)})
     px = 5.0
     a = np.ones((400, 400), np.float32)
     assert np.allclose(optics.spread([[a * 3]], st, px)[0][0], 3.0, rtol=1e-4)

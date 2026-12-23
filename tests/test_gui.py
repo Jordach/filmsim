@@ -22,7 +22,7 @@ from filmsim.gui.widgets import preset_browser as pb_mod
 from filmsim.gui.widgets.form import FieldEditor
 from filmsim.gui.widgets.preset_browser import ask_id as _real_ask_id
 from filmsim.presets import paths
-from filmsim.presets.library import Library, load_file
+from filmsim.presets.library import Library, PresetEntry, load_file
 from filmsim.presets.paths import Ident
 from filmsim.settings import spectral_grid
 
@@ -548,7 +548,9 @@ def test_halation_and_mtf_switches_follow_the_stock_preset(win):
     assert overrides(win, "stock")["optics"] == {"halation": True, "mtf": True}
     field(win, "stock", ("box_iso",)).editor.spin.setValue(200)
     # applying a preset sets the switches and drops the edits made on the previous one
-    win.use_preset("stock", "generic-bw-pan-400-halation")
+    glow = win.library.resolve("generic-bw-pan-400").data | {"id": "glow", "optics": {"halation": True, "mtf": True}}
+    win.library.add(PresetEntry("glow", "stock", glow))
+    win.use_preset("stock", "glow")
     assert overrides(win, "stock") == {}
     assert doc.sres.resolved.stock.optics.halation and doc.sres.resolved.stock.optics.mtf
     win.use_preset("stock", "generic-bw-pan-400")

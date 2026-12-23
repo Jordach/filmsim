@@ -7,6 +7,7 @@ import math
 import numpy as np
 import pytest
 
+from conftest import glowing
 from filmsim import spectral
 from filmsim.presets.library import Library
 from filmsim.presets.search_paths import default_roots
@@ -238,7 +239,7 @@ def test_dye_spectrum_and_cloud_radius_change_the_render(lib):
 
 
 def test_colour_halation_favours_the_bottom_layer(lib):
-    st = lib.resolve("generic-colour-neg-400-halation").model
+    st = glowing(lib, "generic-colour-neg-400")
     fm = _film(lib, st)
     rho = {m.id: m.pops[0].halation_ratio for m in fm.layers}
     assert rho["red"] == pytest.approx(1.0, abs=0.02)
@@ -362,7 +363,7 @@ def test_layers_absorb_what_they_record(lib):
 
 
 def test_halation_follows_the_layers_absorption(lib):
-    st = _accurate(lib.resolve("generic-colour-neg-400-halation").model)
+    st = _accurate(glowing(lib, "generic-colour-neg-400"))
 
     def ratios(**absorb):
         layers = [lay.model_copy(update={"absorptance": absorb[lay.id]}) if lay.id in absorb else lay for lay in st.layers]

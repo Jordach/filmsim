@@ -46,3 +46,11 @@ def make_lib():
 
 def child(pid: str, parent: str, t: str = "stock", **body) -> dict:
     return {"schema_version": 1, "type": t, "id": pid, "name": pid, "notes": "", "inherits": parent, **body}
+
+
+def glowing(lib, stock_id):
+    """The stock without its antihalation layer, and with halation and MTF switched on."""
+    st = lib.resolve(stock_id).model.model_copy(deep=True)
+    st.base.antihalation.type = "none"
+    st.optics.halation = st.optics.mtf = True
+    return st
