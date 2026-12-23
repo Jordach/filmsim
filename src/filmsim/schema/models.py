@@ -630,7 +630,7 @@ class Render(Base):
         desc="Preview size relative to the full-resolution RAW (1 = every sensor pixel). Above 0.5 the RAW is "
              "decoded at full size (demosaiced, slower); at 0.5 and below it is decoded at half size.",
     )
-    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).")
+    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Analytic: noise with the exact mean and variance of the grain, fast. Monte Carlo: every grain is drawn, slow without a graphics card. Previews and exports both use it.")
     seed: int = F(1234, ge=0, desc="Grain seed: same seed, same grain.")
 
 

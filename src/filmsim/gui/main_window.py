@@ -163,7 +163,8 @@ class MainWindow(QMainWindow):
         self.act_new = f.addAction("New session preset", self.new_session)
         self.act_open = f.addAction("Open session preset…", self.open_session)
         self.act_export = f.addAction("Export full size…", self.export_image, QKeySequence("Ctrl+E"))
-        self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG or PNG.")
+        self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG, PNG or TIFF.")
+        self.render_panel.export_btn.setDefaultAction(self.act_export)
         f.addAction("Batch…", self.open_batch, QKeySequence("Ctrl+B"))
         f.addSeparator()
         self.act_save = f.addAction("Save", self.save, QKeySequence.StandardKey.Save)
@@ -216,6 +217,7 @@ class MainWindow(QMainWindow):
         if done and dlg.export_changed:
             self._last_export_dir = ""
             self.batch.use_export_defaults(dlg.before[1])
+            self.render_panel.refresh()
         if done and dlg.performance_changed:
             self.renderer.schedule()  # the picture stays the same, but a slow render may now be a quick one
         dlg.deleteLater()
@@ -376,7 +378,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Export", err)
             return
         self._last_export_dir = str(Path(path).parent)
-        grain = self.doc.sres.resolved.session.render.grain if self.doc.sres.resolved else ""
+        grain = self.render_panel.export_grain()
         slow = " Monte Carlo grain takes " + ("a few minutes." if gpu.available() else "hours at full size without the GPU (see Edit › Preferences).") if grain == "monte_carlo" else ""
         dlg = QProgressDialog(f"Rendering {Path(path).name} at full size…{slow}", "Cancel", 0, 0, self)
         dlg.setWindowTitle("Export")
@@ -738,8 +740,6 @@ class MainWindow(QMainWindow):
             if r == QMessageBox.StandardButton.Cancel or (r == QMessageBox.StandardButton.Save and not self.save()):
                 ev.ignore()
                 return
-        if self.renderer.token is not None:
-            self.renderer.token.cancel()
+        self.renderer.stop()
         self.batch.stop()
-        self.renderer.wait(3000)
         ev.accept()

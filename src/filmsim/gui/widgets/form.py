@@ -41,6 +41,9 @@ NO_PREVIEW_TIP = "No preview effect yet: neither the simulation nor the placehol
 INHERITED_STYLE = "color: #8c8c8c;"
 BIG = 1e9
 
+# where the name in the files would mislead; they keep it
+CHOICE_LABELS = {"analytic_preview": "Analytic", "monte_carlo": "Monte Carlo"}
+
 
 class PreciseSpinBox(QDoubleSpinBox):
     """A double spin box that never rounds values away.
@@ -277,7 +280,7 @@ class FieldEditor(QWidget):
         if get_origin(ann) is Literal:
             w = QComboBox()
             for v in get_args(ann):
-                w.addItem(str(v), v)
+                w.addItem(CHOICE_LABELS.get(v, str(v)), v)
             w.currentIndexChanged.connect(lambda i: self._commit(w.itemData(i), merge=False))
             return w
         if get_origin(ann) is tuple:

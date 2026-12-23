@@ -968,3 +968,15 @@ def test_print_source_is_on_the_output_tab(win):
     assert combo.isVisible() and _output(win)["print"].get("source", "auto") == "auto"
     win.doc.target("output").set(("print", "source"), "scan")
     assert win.doc.sres.resolved.output.print.source == "scan"
+
+
+def test_closing_right_after_an_edit_starts_no_render(win, qtbot):
+    """A render that began after the window closed kept the program running, out of sight."""
+    qtbot.waitUntil(lambda: win.renderer.renders > 0, timeout=60000)
+    win.doc.set_session_value(("render", "seed"), 5, "Seed", merge=False)
+    gen = win.renderer.gen
+    assert win.renderer.timer.isActive()
+    win.close()
+    win.doc.set_session_value(("render", "seed"), 6, "Seed", merge=False)
+    qtbot.wait(300)
+    assert win.renderer.gen == gen and not win.renderer.timer.isActive() and win.renderer.pool.activeThreadCount() == 0

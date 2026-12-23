@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
-from .. import parallel
+from .. import parallel, settings
 from ..batch import render_file
 from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
 from ..render.interface import Cancelled, CancelToken, LinearImage
@@ -142,10 +142,11 @@ class ExportJob(QRunnable):
         super().__init__()
         self.rs, self.image_key, self.roots = rs, image_key, roots
         self.out_path, self.token, self.signals = out_path, token, signals
+        self.grain = settings.export().grain
 
     def run(self) -> None:
         try:
-            (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, cancel=self.token)
+            (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, cancel=self.token, grain=self.grain)
             note = f" Placeholder render ({why}): not a simulation." if why else ""
             self.signals.done.emit(str(self.out_path), f"Exported {Path(self.out_path).name} ({w}×{h}).{note}")
         except Cancelled:
@@ -179,6 +180,7 @@ class RenderController(QObject):
         self.signals.picked.connect(self._picked)
         self.renders = 0  # completed renders (tests)
         self._fresh = False
+        self._stopped = False
         self._began = 0.0
         self.last_key: tuple | None = None
         self.export_pool = QThreadPool(self)  # separate, so previews keep working
@@ -188,6 +190,8 @@ class RenderController(QObject):
         self.export_signals.done.connect(self._export_done)
 
     def schedule(self) -> None:
+        if self._stopped:
+            return
         self.state.emit("busy", "Preview: updating…")
         self.timer.start()
 
@@ -271,6 +275,16 @@ class RenderController(QObject):
         else:
             self.state.emit("done", f"Preview: up to date ({time.monotonic() - self._began:.1f} s)")
         self.rendered.emit(out, msg)
+
+    def stop(self, ms: int = 3000) -> None:
+        """The window closes: end what runs, and start nothing more.  The program can't quit before its threads do."""
+        self._stopped = True
+        self.timer.stop()
+        for t in (self.token, self.export_token):
+            if t is not None:
+                t.cancel()
+        self.pool.waitForDone(ms)
+        self.export_pool.waitForDone(ms)
 
     def wait(self, ms: int = 5000) -> bool:
         return self.pool.waitForDone(ms)

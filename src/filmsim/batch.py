@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import parallel
@@ -144,8 +144,8 @@ def image_session(image: Path, lib: Library) -> ResolvedSession | None:
 
 
 def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, roots, scale: float = 1.0,
-                cancel: CancelToken | None = None) -> tuple[tuple[int, int], str]:
-    """Render ``image`` (None: the test chart) and save it.
+                cancel: CancelToken | None = None, grain: str = "image") -> tuple[tuple[int, int], str]:
+    """Render ``image`` (None: the test chart) and save it.  ``grain``: "image" (as in ``rs``) or a grain mode.
 
     Returns the size (height, width), and why the result is only a placeholder, if it is.
     """
@@ -153,6 +153,8 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
 
     cancel = cancel or CancelToken()
     parallel.limit_here()
+    if grain != "image":
+        rs = replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
     src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
     img = src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
     del src
@@ -173,8 +175,8 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
 
 
 def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jpg", scale: float = 1.0, overwrite: bool = False,
-           progress: Progress | None = None, cancel: CancelToken | None = None) -> Report:
-    """Render every image with its own settings into ``folder``, as ``<image>_<stock><ext>``."""
+           progress: Progress | None = None, cancel: CancelToken | None = None, grain: str = "image") -> Report:
+    """Render every image with its own settings into ``folder``, as ``<image>_<stock><ext>``.  ``grain``: see ``render_file``."""
     folder = Path(folder)
     if ext.lower() not in EXPORT_FORMATS:
         raise ValueError(f"unsupported export format {ext!r}")
@@ -198,7 +200,7 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
             return Item(image, FAILED, "the export would replace the image itself")
         if out.exists() and not overwrite:
             return Item(image, SKIPPED, f"{out.name} already exists")
-        _, why = render_file(rs, image, out, lib.curve_roots, scale, cancel)
+        _, why = render_file(rs, image, out, lib.curve_roots, scale, cancel, grain)
         return Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else ""))
 
     return _run(images, one, progress, cancel)

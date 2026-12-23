@@ -245,3 +245,68 @@ def test_a_folder_that_does_not_exist_is_refused(dialog, monkeypatch, tmp_path):
     d.buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).click()
     d.accept()
     assert d.result()
+
+
+# ---------------------------------------------------------------- grain of exports
+
+
+@pytest.fixture
+def modes(monkeypatch):
+    """The grain mode of every full-size render, without the wait."""
+    from filmsim.render.interface import DisplayImage
+
+    seen = []
+
+    class Quick:
+        def render(self, rs, img, *a, **k):
+            seen.append(rs.session.render.grain)
+            return DisplayImage(data=np.zeros((4, 4, 3), np.float32), before=None, clipped=None, before_clipped=None, placeholder=False, note="")
+
+    monkeypatch.setattr(physical, "select_renderer", lambda rs, roots: (Quick(), ""))
+    return seen
+
+
+def test_render_tab_exports_and_names_the_grain(win, qtbot, modes, monkeypatch, tmp_path):
+    p = win.render_panel
+    win.inspector.setCurrentIndex(main_window.TAB_RENDER)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a: (str(tmp_path / "x.png"), "")))
+
+    def export():
+        with qtbot.waitSignal(win.renderer.exported, timeout=60000) as sig:
+            p.export_btn.click()
+            assert not p.export_btn.isEnabled()  # one at a time, like the menu entry
+        assert sig.args[0]
+        return modes[-1]
+
+    assert p.export_note.text() == "Exports with Analytic grain." and export() == "analytic_preview"
+    win.doc.set_session_value(("render", "grain"), "monte_carlo", "Grain", merge=False)
+    assert p.export_note.text() == "Exports with Monte Carlo grain." and export() == "monte_carlo"
+    change(monkeypatch, win, lambda d: d.export.grain.setCurrentIndex(d.export.grain.findData("analytic_preview")))
+    assert "Analytic grain for every image" in p.export_note.text() and export() == "analytic_preview"
+    assert win.doc.sres.resolved.session.render.grain == "monte_carlo"  # the image keeps its own
+    assert "Analytic for all" in win.batch.grain_note.text()
+
+
+def test_batch_uses_the_preferred_grain(win, qtbot, modes, tmp_path):
+    from filmsim import batch
+
+    src = tmp_path / "a.tif"
+    save_image(src, np.full((20, 30, 3), 0.5, np.float32))
+    batch.apply_preset(win.library, [src], "session-bw-example")
+    for grain, want in (("monte_carlo", "monte_carlo"), ("image", "analytic_preview")):
+        settings.save_preferences(Export(folder=str(tmp_path / "out"), grain=grain))
+        win.batch.folder.setText(str(tmp_path / "out"))
+        win.batch.replace_files.setChecked(True)
+        win.batch.add([str(src)])
+        win.batch.export()
+        qtbot.waitUntil(lambda: win.batch.token is None, timeout=60000)
+        assert "1 done" in win.batch.status.text() and modes[-1] == want
+
+
+def test_grain_names_in_the_window_and_in_the_files(win, monkeypatch):
+    from PySide6.QtWidgets import QComboBox
+
+    combo = next(c for c in win.render_panel.findChildren(QComboBox) if c.findData("monte_carlo") >= 0)
+    assert [combo.itemText(i) for i in range(combo.count())] == ["Analytic", "Monte Carlo"]
+    combo.setCurrentIndex(1)
+    assert win.doc.sres.resolved.session.render.grain == "monte_carlo"

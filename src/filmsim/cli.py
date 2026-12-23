@@ -198,7 +198,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
             lib, pid, _ = _lib_and_id(args.preset)
             rep = batch.apply_preset(lib, images, pid, args.overwrite, show)
         else:
-            rep = batch.export(Library(default_roots()), images, args.out, f".{args.format}", args.scale, args.overwrite, show)
+            rep = batch.export(Library(default_roots()), images, args.out, f".{args.format}", args.scale, args.overwrite, show, grain=args.grain or "image")
     except (OSError, ValueError) as e:
         print(e, file=sys.stderr)
         return 1
@@ -334,6 +334,7 @@ def main(argv: list[str] | None = None) -> int:
     be.add_argument("-o", "--out", required=True, help="output folder")
     be.add_argument("--format", choices=["jpg", "png", "tif"], default="jpg")
     be.add_argument("--scale", type=_scale, default=1.0, help="relative to the full-resolution RAW (default: 1)")
+    be.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="for all images, instead of each one's own setting")
     be.add_argument("--overwrite", action="store_true", help="replace existing output files")
     b.set_defaults(fn=cmd_batch)
     c = sub.add_parser("calibrate", help="simulate a step wedge: curve, speed, gradient, granularity")

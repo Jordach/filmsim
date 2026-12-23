@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from .. import parallel, settings
 from ..sim import gpu
+from .widgets.form import CHOICE_LABELS
 
 
 class _Signals(QObject):
@@ -111,6 +112,12 @@ class ExportPage(QWidget):
         row.addWidget(browse)
         form.addRow("Folder", row)
         form.addRow(_note("What the export and batch windows start with. You can still choose something else each time."))
+        self.grain = QComboBox()
+        for g in settings.GRAIN_CHOICES:
+            self.grain.addItem("As set for each image" if g == "image" else f"Always {CHOICE_LABELS[g]}", g)
+        form.addRow("Grain", self.grain)
+        form.addRow(_note("Always Monte Carlo lets you work with fast analytic previews and still export every grain. "
+                          "That takes minutes per picture with a graphics card, and hours without."))
         self.quality = QSpinBox()
         self.quality.setRange(*settings.JPEG_QUALITY)
         form.addRow("JPEG quality", self.quality)
@@ -131,10 +138,12 @@ class ExportPage(QWidget):
         self.format.setCurrentIndex(self.format.findData(x.format))
         self.folder.setText(x.folder)
         self.quality.setValue(x.jpeg_quality)
+        self.grain.setCurrentIndex(self.grain.findData(x.grain))
         self.compression.setValue(x.png_compression)
 
     def values(self) -> settings.Export:
-        return settings.Export(self.format.currentData(), self.folder.text().strip(), self.quality.value(), self.compression.value())
+        return settings.Export(self.format.currentData(), self.folder.text().strip(), self.quality.value(), self.compression.value(),
+                               self.grain.currentData())
 
 
 class PreferencesDialog(QDialog):

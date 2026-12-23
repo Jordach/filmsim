@@ -34,6 +34,7 @@ from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
 from .panels.input import IMAGE_FILTER
+from .widgets.form import CHOICE_LABELS
 
 FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
 PATH = Qt.ItemDataRole.UserRole
@@ -49,10 +50,11 @@ class _ExportJob(QRunnable):
         super().__init__()
         self.args = (lib, images, folder, ext)
         self.overwrite, self.token, self.signals = overwrite, token, signals
+        self.grain = settings.export().grain
 
     def run(self) -> None:
         try:
-            rep = batch.export(*self.args, overwrite=self.overwrite, progress=self.signals.progress.emit, cancel=self.token)
+            rep = batch.export(*self.args, overwrite=self.overwrite, progress=self.signals.progress.emit, cancel=self.token, grain=self.grain)
             self.signals.done.emit(rep, "")
         except Exception as e:  # noqa: BLE001 - report in the UI
             traceback.print_exc()
@@ -127,6 +129,10 @@ class BatchWindow(QDialog):
         self.export_btn.clicked.connect(self.export)
         row.addWidget(self.export_btn)
         v.addLayout(row)
+        self.grain_note = QLabel()
+        self.grain_note.setStyleSheet("color: #888;")
+        v.addWidget(self.grain_note)
+        self._show_grain()
         lay.addWidget(self.export_box)
 
         row = QHBoxLayout()
@@ -157,6 +163,12 @@ class BatchWindow(QDialog):
             self.format.setCurrentIndex(self.format.findData(f".{x.format}"))
         if before is None or self.folder.text().strip() == before.folder:
             self.folder.setText(x.folder)
+        if before is not None:
+            self._show_grain()
+
+    def _show_grain(self) -> None:
+        g = settings.export().grain
+        self.grain_note.setText("Grain: as set for each image" if g == "image" else f"Grain: {CHOICE_LABELS[g]} for all, as set in the preferences")
 
     # ------------------------------------------------------------ the list
 

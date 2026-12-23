@@ -64,9 +64,11 @@ class Export:
     folder: str = ""  # likewise; empty: beside the image
     jpeg_quality: int = 95
     png_compression: int = 6
+    grain: str = "image"  # exports from the windows: as set for each image, or one of the grain modes for all
 
 
 EXPORT_CHOICES = ("jpg", "png", "tif")
+GRAIN_CHOICES = ("image", "analytic_preview", "monte_carlo")
 JPEG_QUALITY = (1, 100)
 PNG_COMPRESSION = (0, 9)
 
@@ -84,7 +86,8 @@ def _preferences(_path: Path) -> tuple[Performance, Export]:
     return (
         Performance(_whole(p.get("threads"), (0, 1 << 16), 0), p["gpu"] if isinstance(p.get("gpu"), bool) else True),
         Export(x["format"] if x.get("format") in EXPORT_CHOICES else d.format, x["folder"] if isinstance(x.get("folder"), str) else d.folder,
-               _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression)),
+               _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression),
+               x["grain"] if x.get("grain") in GRAIN_CHOICES else d.grain),
     )
 
 

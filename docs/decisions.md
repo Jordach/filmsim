@@ -109,6 +109,10 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Export* (user, 2026-12-23): format and folder that the export and batch windows start with, JPEG quality (95) and PNG compression (6), as before. The last two also count for the
     command line; its format is still given by the file name or `--format`. The colour space stays in the output preset, since it belongs to the picture. Measured on a grainy 40 MP picture: JPEG 90, 95 and 100
     take 15, 26 and 67 MB; PNG 0, 6 and 9 take 120, 65 and 61 MB in 0.8, 2.5 and 8.6 s.
+  - *Grain for exports* (user, 2026-12-23): as set for each image (default), always analytic or always Monte Carlo, for the export and batch windows. The command line has `--grain` instead, also for
+    `batch export`. The Render tab has the export button and says which grain it will use. The app shows `analytic_preview` as "Analytic", since exports use it too; files keep the old name.
+- **Cancelling and quitting** (fixed 2026-12-23). A preview could still start just after the window closed, and Monte Carlo on the CPU looked for a cancel only between large steps (up to a
+  minute with the test chart), so the program could go on running out of sight and a changed setting had to wait. Closing now stops everything, and the grain loop itself watches for a cancel.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.

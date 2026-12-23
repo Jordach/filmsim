@@ -452,7 +452,7 @@
         },
         "grain": {
           "default": "analytic_preview",
-          "description": "Grain renderer: analytic preview (exact mean and variance, fast) or Monte Carlo (every grain; slow on CPU).",
+          "description": "Analytic: noise with the exact mean and variance of the grain, fast. Monte Carlo: every grain is drawn, slow without a graphics card. Previews and exports both use it.",
           "enum": [
             "analytic_preview",
             "monte_carlo"
