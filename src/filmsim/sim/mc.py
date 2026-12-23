@@ -23,21 +23,24 @@ Per tile of output pixels:
    which ``render_clumps`` shares, so clumps sit at the same place in every
    mode.
 
-CPU-parallel (``prange`` over tiles).  The kernel is written as plain loops so
-that it can move to numba.cuda or Warp later (Phase 5).
+CPU-parallel (``prange`` over tiles).  ``gpu.py`` draws the same grains on an
+NVIDIA GPU where there is one.
 """
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable
 
 import numpy as np
 from numba import njit, prange
 
+from . import gpu
 from .grain import SIZE_TAIL_SIGMAS, develop_probability, lognormal_mu
 from .rng import key, normal, poisson, uniform
 
+LOG = logging.getLogger(__name__)
 MAX_SUBSAMPLES_PER_PX = 16384
 INV_LN10 = 1.0 / math.log(10.0)
 
@@ -129,13 +132,14 @@ def _render_tiles(
     phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
     clumped, lp, crad, ccell, mu_off, tpow, cloud,
-    tile_lo, tile_hi, out,
+    todo, out,
 ):
     P = phi.shape[0]
     H, W = cover.shape
     ntx = (W + tile_px - 1) // tile_px
     sub = px_um / ss
-    for t in prange(tile_lo, tile_hi):
+    for nth in prange(todo.shape[0]):
+        t = todo[nth]
         ty = t // ntx
         tx = t - ty * ntx
         py0 = ty * tile_px
@@ -239,10 +243,15 @@ def render_layer(
     layer_index: int,
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
+    typical: float | None = None,
+    window: tuple[slice, slice] | None = None,
 ) -> tuple[np.ndarray, dict]:
     """Monte Carlo transmittance of a silver layer, or mean dye amount of a dye layer.  Returns (field, info).
 
     ``cover``: from ``pipeline.covering``, so the first developer's activity for reversal.
+    ``typical``: covering factor that the cells and sub-samples are laid out for.  It must not depend on the
+    picture, or two parts of a frame would get different grains (None: the median of ``cover``).
+    ``window``: rows and columns that are needed; the rest may be left empty.
     """
     dye = layer_model.is_dye
     pops = layer_model.pops
@@ -273,21 +282,37 @@ def render_layer(
     kdev = np.array([p.k for p in pops], np.float64)
     fog = np.array([p.fog for p in pops], np.float64)
     cmax = float(cover.max()) if cover.size else 0.0
-    cmed = float(np.median(cover)) if cover.size else 0.0
+    if layer_model.reversal:
+        typical = layer_model.covering
+    ctyp = max(typical if typical is not None else float(np.median(cover)) if cover.size else 0.0, 1e-6)
     thick = np.array([p.thickness for p in pops], np.float64)  # 0 = cubic
     thick_max = np.where(thick > 0, thick, dcap)
     rmax = float((0.5 * dcap * np.sqrt(max(cmax, 1e-6) * thick_max)).max())
-    rmin = float(min(0.5 * p.mean_d * math.sqrt(max(cmed, 1e-6) * (p.thickness or p.mean_d)) for p in pops))
+    rtyp = float((0.5 * dcap * np.sqrt(ctyp * thick_max)).max())
+    rmin = float(min(0.5 * p.mean_d * math.sqrt(ctyp * (p.thickness or p.mean_d)) for p in pops))
     if dye:  # clouds are drawn at their own radius, finely enough to keep each one's dye amount
         rmax = math.hypot(rmax, layer_model.cloud_radius)
+        rtyp = math.hypot(rtyp, layer_model.cloud_radius)
         rmin = math.hypot(rmin, layer_model.cloud_radius) * CLOUD_SUB
     ss, tile, sub = plan(px_um, rmin, w, h, quality)
     under = sub > 1.5 * rmin
-    cell = max(1.0, 2.0 * rmax)
-    ntiles = ((h + tile - 1) // tile) * ((w + tile - 1) // tile)
+    cell = max(1.0, 2.0 * rtyp)
     ntx = (w + tile - 1) // tile
+    rows, cols = window or (slice(0, h), slice(0, w))
+    todo = np.array([ty * ntx + tx for ty in range(rows.start // tile, (rows.stop + tile - 1) // tile)
+                     for tx in range(cols.start // tile, (cols.stop + tile - 1) // tile)], np.int64)
+    info = {"subsamples": ss, "sub_um": sub, "tile_px": tile, "cell_um": cell, "under_resolved": under}
+    if gpu.available():
+        try:
+            gpu.render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, bool(layer_model.reversal), float(px_um),
+                             (float(origin_um[0]), float(origin_um[1])), int(seed), int(layer_index), int(ss), float(cell), float(rmax), float(rtyp),
+                             (lp, crad, ccell, mu_off) if clumped else None, tpow, float(layer_model.cloud_radius) if dye else -1.0,
+                             (rows, cols), out, check)
+            return out, info | {"gpu": True}
+        except gpu.device_errors() as e:  # out of memory, or the card was taken away: carry on without it
+            LOG.warning("GPU failed, using the CPU: %s", e)
     step = max(1, ntx * 2)  # two tile rows per call, so cancellation stays responsive
-    for lo in range(0, ntiles, step):
+    for lo in range(0, len(todo), step):
         if check is not None:
             check()
         _render_tiles(
@@ -296,9 +321,9 @@ def render_layer(
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,
             float(layer_model.cloud_radius) if dye else -1.0,
-            lo, min(ntiles, lo + step), out,
+            todo[lo : lo + step], out,
         )
-    return out, {"subsamples": ss, "sub_um": sub, "tile_px": tile, "cell_um": cell, "under_resolved": under}
+    return out, info
 
 
 # ------------------------------------------------------- explicit clumps (analytic)

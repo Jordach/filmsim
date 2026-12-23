@@ -25,7 +25,7 @@ from .interface import CancelToken, LinearImage, Rect
 class FilmInput:
     lin: np.ndarray  # linear, without the exposure offset
     clipped: np.ndarray
-    before: np.ndarray  # display sRGB
+    before: np.ndarray | None  # display sRGB
     before_clipped: np.ndarray
     notes: list[str] = field(default_factory=list)
 
@@ -34,10 +34,12 @@ def _crop(a: np.ndarray, roi: Rect | None) -> np.ndarray:
     return a if roi is None else a[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
 
 
-def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken) -> FilmInput:
+def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken, with_before: bool = True) -> FilmInput:
     k = image.resize_factor(scale)
-    plain = image.data if image.reference is None else image.reference
-    before = linear_to_srgb(resize(_crop(plain, roi), k) * 2.0**inp.exposure_offset_ev)
+    before = None
+    if with_before:
+        plain = image.data if image.reference is None else image.reference
+        before = linear_to_srgb(resize(_crop(plain, roi), k) * 2.0**inp.exposure_offset_ev)
     before_clipped = resize(_crop(image.clipped, roi), k)
     cancel.check()
     lin, clip, note = lens.correct(image.data, image.clipped, inp.lens, image.lens_profile)

@@ -24,7 +24,7 @@ class RenderPanel(QWidget):
         note = QLabel("Same seed → same grain pattern, so a change shows that parameter's effect "
                       "rather than reshuffled grain. Monte Carlo grains are fixed on the film, so they stay put "
                       "at any scale; analytic-preview noise is fixed per preview pixel. Monte Carlo renders every "
-                      "grain on the CPU (minutes for a full frame) and needs preview scale ≥ 0.25 to resolve fine grain. Preview scale is relative to the full RAW; above 0.5 the RAW is decoded at full size (demosaiced, slower).")
+                      "grain (a few minutes for a full frame on an NVIDIA GPU, hours on the CPU) and needs preview scale ≥ 0.25 to resolve fine grain. Preview scale is relative to the full RAW; above 0.5 the RAW is decoded at full size (demosaiced, slower).")
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
         lay.addWidget(note)

@@ -156,7 +156,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     del src
     cancel.check()
     renderer, why = select_renderer(rs, roots)
-    res = renderer.render(rs, img, None, scale, cancel)
+    res = renderer.render(rs, img, None, scale, cancel, with_before=False)
     cancel.check()
     out = Path(out)
     tmp = out.with_name(f".{out.stem}.part{out.suffix}")  # a failure leaves no half-written picture

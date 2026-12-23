@@ -93,4 +93,5 @@ class Renderer(Protocol):
         roi: Rect | None,
         scale: float,
         cancel: CancelToken,
+        with_before: bool = True,
     ) -> DisplayImage: ...

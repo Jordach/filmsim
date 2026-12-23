@@ -9,6 +9,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ["FILMSIM_GPU"] = "0"  # the same tests everywhere; test_gpu.py switches it on
 
 
 @pytest.fixture(autouse=True)

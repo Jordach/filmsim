@@ -41,6 +41,7 @@ questions.
 ```sh
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pip install -e ".[gpu]"   # optional, NVIDIA cards: Monte Carlo grain in minutes instead of hours
 ```
 
 PySide6 is capped below 6.10 because Anaconda's bundled MSVC runtime is too

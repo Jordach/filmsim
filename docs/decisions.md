@@ -17,10 +17,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it. Vision3 250D (daylight) since 2026-12-23.
 - **Vintage processes and experimental stocks** (2026-12-23): daguerreotype, tintype, cyanotype, salt print; five experiments.
 - **Preset groups, passthrough and Kodachrome 25, 64 and 200** (2026-12-23), see below.
-- **Next** (order agreed with the user, 2026-12-23): tiled full-size rendering, then Monte Carlo on the GPU, then cross-processing.
-  Measured on a 40 MP RAF with Portra 400: analytic grain 21 s and 7.0 GB (30 s and 7.5 GB with halation and MTF); Monte Carlo about 2¾ hours, estimated
-  from a 256 px patch. A tile with a 64 px margin equals the full render exactly, or to 0.0003 with halation and MTF (one tile, scan output). Small film formats
-  need wider margins, and `auto_balance` averages the whole frame, so it has to be measured before tiling. Later, both tiled rendering and Monte Carlo grain could run on the GPU (user, 2026-12-23). Its batch export was brought forward and is done (D9).
+- **Phase 5 is complete** (2026-12-23): batch export (D9), tiled full-size rendering, Monte Carlo grain on the GPU; see below. Plugin or host
+  integration was optional and nobody has asked for it.
+- **Next is Phase 6** (user, 2026-12-23): cross-processing, then the smaller gaps, both listed under To do.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -52,8 +51,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- Phase 5, see above.
-- **Left over from Phase 4** (listed 2026-12-23). The phase itself is complete: slides, colour and B&W prints. None of these blocks Phase 5.
+- **Phase 6** (moved here by the user, 2026-12-23; left over from Phase 4): cross-processing first, then the rest.
   1. *Cross-processing is wrong.* Slide film with `c41-standard` renders, but comes out flat (average gradient 0.3 to 0.8 for Velvia 50, Velvia 100 and
      Provia; gradients of 0.5 to 0.6 are those of a normal negative). Real cross-processed slide film is known for high contrast. Likely cause, not
      tested: the slides' coupler strengths (about 1.7 to 2.1) were fitted to act on E-6's first developer, and are far too strong as ordinary
@@ -62,16 +60,34 @@ the file is the history, by phase. Where they disagree, this section wins.
   2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
   3. *Slides on paper* print as positives from a scan (`print.source`, see below). A direct print needs reversal paper (Ilfochrome or RA-4 reversal), and its sheet.
   4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive's sheet (TMS 2012-04, added by the user) has dyes and
-     relative sensitivities as images, but **no tone curve**. A fibre paper would need a sheet.
+     layer sensitivities as images. The sensitivities are the reciprocal of the exposure (J/cm²) for Status A 1.0 above D-min, so they place **one point** of
+     each layer's curve, its speed. The contrast isn't given: it could be borrowed from Endura if labelled as assumed. A fibre paper would need a sheet.
   5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
   6. *Kodachrome*: done, see below.
   7. *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
      Kodak's ECN-2 Modules 7 and 7A (added by the user) confirm the process (3 min at 41.1 °C) and the layer order, but have no curves.
-     Module 8, "Effects of Mechanical and Chemical Variations in Process ECN-2", might. 7A covers newer Vision3 without remjet, with an antihalation undercoat.
+     Module 8 (added by the user) charts densities against developer time (2:20 to 3:40) and temperature (102 to 110 °F),
+     but only for Vision3 200T (5213) and two intermediate films, and calls itself "qualitative, not quantitative". 40 s more gives about +0.25 D in the high,
+     +0.18 in the middle and +0.07 in the low densities. Good for checking how pushing behaves; it says nothing about C-41. 7A covers newer Vision3 without remjet, with an antihalation undercoat.
 - Films that need sheets or models we don't have: see the table of planned stocks.
 
 ### Settled or built since
 
+- **Tiled full-size rendering** (built 2026-12-23, `render/tiles.py`). Frames above 6 MP are developed, scanned and printed in tiles of 1536 px that overlap as far as
+  each step looks. Identical to one piece (tests: scans, prints, slides, auto balance, both kinds of grain). 40 MP, Portra 400, peak memory: 7.0 → 1.8 GB; with halation and MTF
+  7.5 → 3.4 GB. The time is unchanged (20 and 30 s).
+  - *Exposure and light spread stay whole:* halation has a faint tail far beyond any overlap, and cutting it off could show as seams in deep shadows.
+  - *Auto balance* measures the whole frame first.
+  - *Monte Carlo's layout* (cell size, sub-samples) used to follow the brightest and the median part of the region rendered, so a crop could get other grains than the frame. It now follows
+    mid-grey. The same seed therefore gives another, equally valid, arrangement than before.
+- **Monte Carlo on the GPU** (built 2026-12-23, `sim/gpu.py`, `sim/gpu_kernels.py`; optional extra `gpu`, numba-cuda). 40 MP, Portra 400, RTX 3090: 2 min 24 s, against about 2¾ hours
+  estimated for the CPU.
+  - *Why numba-cuda:* the kernels call the CPU's own random number functions, so they draw the same grains. Sizes and discs are in single precision, which moves a few grains that are on the edge of
+    developing: mean difference about 0.00001 to 0.00005 of the picture's range, at most 0.02 in a pixel. Repeats are bit for bit the same.
+  - *Used whenever it is there*, and named in the preview's badge. Not stored with the image, since it isn't part of the look. `FILMSIM_GPU=0` switches it off. If the card fails, the CPU takes over.
+  - *Launches are short,* because Windows resets a card that is busy for 2 s. Each thread gets at most 64 grains, and only the ends of each row of a disc are written; without those two it was hardly faster than the CPU.
+  - numba-cuda 0.30 needs `np.row_stack`, which NumPy 2.5 dropped; `gpu.py` lends it the name while loading.
+  - *Analytic grain stays on the CPU:* 20 to 30 s at full size.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.

@@ -186,6 +186,12 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
     return [m.local * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]
 
 
+def typical_covering(fm: FilmModel) -> list[float]:
+    """Per layer, ``covering`` for an even mid-grey: the scale that Monte Carlo is laid out for."""
+    h = np.array([8.0 / fm.stock.box_iso])
+    return [float(np.ravel(c)[0]) if np.size(c) else 0.0 for c in covering(fm, [neutral_phi(m, h) for m in fm.layers], 1.0, uniform=True)]
+
+
 def analytic_layer(
     m: LayerModel, phis: list[np.ndarray], cover: np.ndarray, px_um: float,
     origin_px: tuple[int, int], seed: int, stream: int,
@@ -259,10 +265,11 @@ def transmittance(
     mode: str = "analytic_preview",
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
+    window: tuple[slice, slice] | None = None,
 ) -> tuple[np.ndarray, dict]:
     """Total film transmittance: H×W for silver-only film, H×W×3 (scanner RGB) with dyes."""
     t, amounts, info = develop_layers(fm, phis, px_um, origin_px, seed, mode, check, quality,
-                                      start=1.0 if fm.is_colour else 10.0 ** -fm.base_density)
+                                      start=1.0 if fm.is_colour else 10.0 ** -fm.base_density, window=window)
     if fm.is_colour:
         t = t[..., None] * _dye_channels(fm, amounts, px_um)
     return t, info
@@ -279,13 +286,18 @@ def develop_layers(
     quality: float = 1.0,
     start: float = 1.0,
     stream: int = 0,
+    window: tuple[slice, slice] | None = None,
 ) -> tuple[np.ndarray, list[np.ndarray], dict]:
-    """(silver transmittance × ``start``, dye amount per dye layer, info), without base and filters."""
+    """(silver transmittance × ``start``, dye amount per dye layer, info), without base and filters.
+
+    ``window``: rows and columns that are needed.  Monte Carlo grain, the slow part, may leave the rest empty.
+    """
     covers = covering(fm, phis, px_um)
     h, w = phis[0][0].shape if phis and phis[0] else (0, 0)
     t = np.full((h, w), start, np.float32)
     info: dict = {}
     amounts = []
+    typical = typical_covering(fm) if mode == "monte_carlo" else []
     for li, (m, ph, cv) in enumerate(zip(fm.layers, phis, covers, strict=True)):
         if check is not None:
             check()
@@ -295,7 +307,7 @@ def develop_layers(
             continue
         if mode == "monte_carlo":
             origin_um = (origin_px[0] * px_um, origin_px[1] * px_um)
-            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, stream + li, check, quality)
+            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, stream + li, check, quality, typical[li], window)
         elif m.is_dye:
             tl = analytic_dye(m, ph, cv, px_um, origin_px, seed, stream + li)
         else:

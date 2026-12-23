@@ -57,11 +57,12 @@ class PlaceholderRenderer:
         roi: Rect | None,
         scale: float,
         cancel: CancelToken,
+        with_before: bool = True,
     ) -> DisplayImage:
         s = session.session
         stock, dev, out = session.stock, session.development, session.output
         # 1. the input stage (shared with the simulation, and real)
-        film_in = film_input(s.input, image, roi, scale, cancel)
+        film_in = film_input(s.input, image, roi, scale, cancel, with_before)
         lin, clip, before = film_in.lin, film_in.clipped, film_in.before
         ev = 2.0 ** s.input.exposure_offset_ev
 

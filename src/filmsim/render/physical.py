@@ -41,6 +41,7 @@ from ..sim.scan import finish, scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
+from .tiles import develop_margin, scan_margin, spread_margin, tiles
 
 ENGINE_LABEL = "SIMULATION"
 
@@ -75,6 +76,26 @@ def film_pixel_um(rs: ResolvedSession, full_hw: tuple[int, int]) -> float:
     return max(fmt.width_mm, fmt.height_mm) * 1000.0 / max(full_hw)
 
 
+def _cut(phis, part) -> list[list[np.ndarray]]:
+    """That part of every population's exposure; populations that share one still do."""
+    done: dict[int, np.ndarray] = {}
+    return [[done.setdefault(id(p), p[part]) for p in layer] for layer in phis]
+
+
+def _by_tile(hw: tuple[int, int], margin: int, cancel: CancelToken, one) -> np.ndarray:
+    """``one(rows and columns, (x, y) of their corner)`` → that part of the picture, put together."""
+    out = None
+    for tile in tiles(*hw, margin):
+        part = one(tile.outer, tile.origin)
+        if tile.only:
+            return part
+        if out is None:
+            out = np.empty((*hw, part.shape[2]), np.float32)
+        out[tile.inner] = part[tile.keep]
+        cancel.check()
+    return out
+
+
 class PhysicalRenderer:
     def __init__(self, curve_roots=()):
         self.curve_roots = list(curve_roots)
@@ -87,6 +108,7 @@ class PhysicalRenderer:
         scale: float,
         cancel: CancelToken,
         quality: float = 1.0,
+        with_before: bool = True,
     ) -> DisplayImage:
         s = rs.session
         stock, dev, sc = rs.stock, rs.development, rs.output.scan
@@ -97,7 +119,7 @@ class PhysicalRenderer:
         px_um = film_pixel_um(rs, image.full_hw) / scale
         ox, oy = (round(roi.x * scale), round(roi.y * scale)) if roi is not None else (0, 0)
         ev = s.input.exposure_offset_ev
-        film_in = film_input(s.input, image, roi, scale, cancel)
+        film_in = film_input(s.input, image, roi, scale, cancel, with_before)
         lin, clip, before = film_in.lin, film_in.clipped, film_in.before
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
@@ -127,13 +149,12 @@ class PhysicalRenderer:
         if roi is not None and (lit.optics.halation or stock.optics.mtf):
             notes.append("light from outside the region is not included")
         cancel.check()
+        del lin, ret  # large, and no longer needed
+        film_in.lin = None
 
         mode = s.render.grain
-        amounts: list = []
-        if printing and not via_scan:
-            t, amounts, info = develop_layers(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
-        else:
-            t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
+        t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=printing and not via_scan)
+        del phis
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
             notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
         cancel.check()
@@ -145,13 +166,14 @@ class PhysicalRenderer:
         usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
         fm_normal = fm if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
         if via_scan:
-            img, n = self._scan(Scan(), fm, fm_normal, t, scale)
+            img, n = self._scan(Scan(), fm, fm_normal, t, scale, cancel)
+            del t
             notes.extend([*n, "printed from a scan of the film"])
             img, n = self._print_picture(rs, srgb_to_linear(img), px_um, (ox, oy), image.full_hw, scale, cancel)
         elif printing:
             img, n = self._print(rs, fm, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
         else:
-            img, n = self._scan(sc, fm, fm_normal, t, scale)
+            img, n = self._scan(sc, fm, fm_normal, t, scale, cancel)
         notes.extend(n)
         if stock.process_type.endswith("_reversal") and not dev.reversal:
             notes.append("reversal stock developed as a negative")
@@ -159,6 +181,8 @@ class PhysicalRenderer:
             notes.append("negative stock reversal-processed")
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"
+        if any(i.get("gpu") for i in info.values()):
+            grain += " (GPU)"
         fmt = s.film.format
         head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
                 f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")
@@ -171,6 +195,32 @@ class PhysicalRenderer:
             note="; ".join([head, *notes]),
         )
 
+    def _develop(self, fm, phis, px_um, origin, seed, mode, cancel, quality, layers) -> tuple[np.ndarray, list, dict]:
+        """(transmittance, dye amount per dye layer, info), tile by tile.  ``layers``: leave the dyes out of the transmittance."""
+        h, w = phis[0][0].shape
+        t: np.ndarray | None = None
+        amounts: list[np.ndarray] = []
+        info: dict = {}
+        for tile in tiles(h, w, develop_margin(fm, px_um)):
+            part = _cut(phis, tile.outer)
+            at = (origin[0] + tile.origin[0], origin[1] + tile.origin[1])
+            if layers:
+                pt, pa, pi = develop_layers(fm, part, px_um, at, seed, mode, cancel.check, quality, window=tile.keep)
+            else:
+                pt, pi = transmittance(fm, part, px_um, at, seed, mode, cancel.check, quality, tile.keep)
+                pa = []
+            if tile.only:
+                return pt, pa, pi
+            if t is None:
+                t = np.empty((h, w, *pt.shape[2:]), np.float32)
+                amounts = [np.empty((h, w), np.float32) for _ in pa]
+            for whole, piece in zip([t, *amounts], [pt, *pa], strict=True):
+                whole[tile.inner] = piece[tile.keep]
+            for k, v in pi.items():
+                info[k] = info.get(k, {}) | v | {"under_resolved": v.get("under_resolved") or info.get(k, {}).get("under_resolved")}
+            cancel.check()
+        return t, amounts, info
+
     def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel) -> DisplayImage:
         """No film and no developer: the picture itself, or a print from a perfect negative of it."""
         lin = film_in.lin * np.float32(2.0**rs.session.input.exposure_offset_ev)
@@ -178,7 +228,7 @@ class PhysicalRenderer:
             img, notes = self._print_picture(rs, lin, px_um, origin, full_hw, scale, cancel)
             head = f"{ENGINE_LABEL} · paper only, no film"
         else:
-            img, notes = finish(lin, rs.output.scan, scale), []
+            img, notes = _by_tile(lin.shape[:2], scan_margin(rs.output.scan, scale), cancel, lambda c, _: finish(lin[c], rs.output.scan, scale)), []
             head = "NO SIMULATION · passthrough: the picture as it came in"
         return DisplayImage(data=img, before=film_in.before, clipped=film_in.clipped, before_clipped=film_in.before_clipped, placeholder=False,
                             note="; ".join([head, *film_in.notes, *notes]))
@@ -187,9 +237,10 @@ class PhysicalRenderer:
         """Print from a perfect negative of a picture (linear sRGB)."""
         film = PerfectNegative(rs.stock)
         colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
-        return self._print(rs, film, film, np.float32(1.0), film.amounts(lin, colour), px_um, origin, full_hw, scale, cancel)
+        return self._print(rs, film, film, None, lin, px_um, origin, full_hw, scale, cancel, lambda part: film.amounts(part, colour))
 
-    def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
+    def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel, dyes=None) -> tuple[np.ndarray, list[str]]:
+        """``dyes``: makes the dye amounts from a part of ``amounts``, which is then a picture."""
         pr = rs.output.print
         real_film = not isinstance(fm, PerfectNegative)
         push = rs.development.push_pull_stops if real_film else 0.0
@@ -210,7 +261,14 @@ class PhysicalRenderer:
             def blur(phis):
                 return spread(phis, only_mtf, paper_px, cancel.check)
 
-        lin = p.print(fm, silver, amounts, px_um, paper_px, origin, rs.session.render.seed, cancel.check, blur)
+        def one(cut, at):
+            part = dyes(amounts[cut]) if dyes is not None else [a[cut] for a in amounts]
+            s = np.float32(1.0) if silver is None else silver[cut]
+            lin = p.print(fm, s, part, px_um, paper_px, (origin[0] + at[0], origin[1] + at[1]), rs.session.render.seed, cancel.check, blur)
+            return linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32))
+
+        margin = develop_margin(paper, paper_px) + (spread_margin(paper_stock, paper_px) if blur is not None else 0)
+        img = _by_tile((amounts if dyes is not None else silver).shape[:2], margin, cancel, one)
         notes = [p.describe(), *p.notes, *(f"paper {n}" for n in paper.notes)]
         if paper_stock.optics.halation:
             notes.append("halation in paper is not simulated")
@@ -218,19 +276,32 @@ class PhysicalRenderer:
             notes.append("a positive on negative paper, or the other way round, gives a negative print")
         if plate:
             notes.append("the plate is printed as if it were glass; a metal plate can't be")
-        return linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32)), notes
+        return img, notes
 
-    def _scan(self, sc, fm, fm_normal, t, scale) -> tuple[np.ndarray, list[str]]:
+    def _scan(self, sc, fm, fm_normal, t, scale, cancel) -> tuple[np.ndarray, list[str]]:
         dev, normal, notes = fm.development, fm_normal.development, []
         ref = reference_curve(fm_normal)
         profile, view, n = None, None, ""
+        def every_tile(**how):
+            said, mean = [""], None
+            parts = list(tiles(*t.shape[:2], 0))
+            if sc.auto_balance and len(parts) > 1:  # the whole frame's average, not each tile's
+                size = np.array([(p.inner[0].stop - p.inner[0].start) * (p.inner[1].stop - p.inner[1].start) for p in parts], float)
+                mean = size @ np.stack([scan(t[p.inner], ref, sc, scale, measure=True, **how)[0] for p in parts]) / size.sum()
+
+            def one(cut, _):
+                img, said[0] = scan(t[cut], ref, sc, scale, mean_light=mean, **how)
+                return img
+
+            return _by_tile(t.shape[:2], scan_margin(sc, scale), cancel, one), said[0]
+
         held = None
         if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
             held = metered_grey_density(fm, dev.push_pull_stops)
         if sc.film_profile and sc.invert != "always" and not dev.reversal:
             plate = positive.plate(fm_normal, ref.d_clear, ref.d_mid, held)
             if plate is not None:
-                img, n = scan(t, ref, sc, scale, negative_hint=False, view=plate)
+                img, n = every_tile(negative_hint=False, view=plate)
                 return img, ["plate seen by reflected light", *([n] if n else [])]
         if sc.film_profile and not dev.reversal:
             profile, n = scan_profile(fm_normal)
@@ -238,7 +309,7 @@ class PhysicalRenderer:
             view, n = positive.view(fm_normal, ref.d_clear)
         if n:
             notes.append(n)
-        img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile, view=view)
+        img, n = every_tile(negative_hint=not dev.reversal, held=held, profile=profile, view=view)
         if n:
             notes.append(n)
         return img, notes

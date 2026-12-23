@@ -30,6 +30,7 @@ from ..presets.issues import Issue
 from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
 from ..presets.templates import new_preset
+from ..sim import gpu
 from .batch_window import BatchWindow
 from .document import Document
 from .panels.common import scrolled
@@ -359,7 +360,7 @@ class MainWindow(QMainWindow):
             return
         self._last_export_dir = str(Path(path).parent)
         grain = self.doc.sres.resolved.session.render.grain if self.doc.sres.resolved else ""
-        slow = " Monte Carlo grain at full size can take several minutes." if grain == "monte_carlo" else ""
+        slow = " Monte Carlo grain takes " + ("a few minutes." if gpu.available() else "hours at full size without an NVIDIA GPU.") if grain == "monte_carlo" else ""
         dlg = QProgressDialog(f"Rendering {Path(path).name} at full size…{slow}", "Cancel", 0, 0, self)
         dlg.setWindowTitle("Export")
         dlg.setWindowModality(Qt.WindowModality.WindowModal)

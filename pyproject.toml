@@ -24,6 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+gpu = ["numba-cuda[cu13]>=0.30"]  # NVIDIA only: Monte Carlo grain on the graphics card
 dev = ["ruff>=0.5", "pytest>=8", "pytest-qt>=4.4"]
 
 [project.scripts]

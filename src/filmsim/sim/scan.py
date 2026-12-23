@@ -101,10 +101,13 @@ def scan(
     t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
     negative_hint: bool | None = None, held: np.ndarray | None = None,
     profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None,
+    mean_light: np.ndarray | None = None, measure: bool = False,
 ) -> tuple[np.ndarray, str]:
     """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
 
     ``held``: density per channel of the grey to hold at mid-grey, if any.
+    ``mean_light``: per channel, what ``auto_balance`` evens out, if ``t`` is only a part of the frame (None:
+    that of ``t``).  ``measure`` returns that instead of the picture: the mean log10 light of ``t``.
     ``view``: density above clear film → linear light, for a positive.
     """
     if t.ndim == 2:
@@ -131,7 +134,9 @@ def scan(
             shift = shift + _hold_shift(m @ ((held - ref.d_mid) / g * np.ones(3)))
             lg = lg - shift
         if sc.auto_balance:
-            mean = lg.reshape(-1, 3).mean(axis=0)
+            mean = lg.reshape(-1, 3).mean(axis=0, dtype=np.float64) if mean_light is None else mean_light
+            if measure:
+                return mean, note
             balance = mean - mean.mean()
             lg = lg - balance
             shift = shift + balance
@@ -148,8 +153,10 @@ def scan(
             lin = lin * 10.0 ** -_hold_shift(ref.d_mid - held)
         if sc.auto_balance:
             lg = np.log10(np.maximum(lin, 1e-6))
-            mean = lg.reshape(-1, 3).mean(axis=0)
-            lin = lin * 10.0 ** -(mean - mean.mean())[None, None, :]
+            mean = lg.reshape(-1, 3).mean(axis=0, dtype=np.float64) if mean_light is None else mean_light
+            if measure:
+                return mean, note
+            lin = lin * (10.0 ** -(mean - mean.mean())).astype(lin.dtype)
     return finish(lin, sc, scale), note
 
 
