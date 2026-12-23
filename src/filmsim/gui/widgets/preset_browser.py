@@ -38,7 +38,7 @@ from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
 from ..document import Document
 
 PAPER = "paper"  # a tab of its own: stocks that are printed on, not exposed in a camera
-TABS = (("stock", "Film"), (PAPER, "Paper"), ("development", "Development"), ("output", "Output"), ("session", "Sessions"))
+TABS = (("stock", "Film"), ("development", "Development"), ("output", "Output"), (PAPER, "Paper"), ("session", "Sessions"))
 
 
 def ask_id(parent, title: str, default: str, lib) -> str | None:

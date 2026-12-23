@@ -895,30 +895,57 @@ def test_choosing_a_paper_starts_a_print_and_keeps_the_film(win, paper):
     _pick_paper(win, paper)
     assert _output(win)["print"]["paper_stock"] == paper and doc.sres.ok
     assert _output(win)["print"]["paper_development"] != ("ra4-standard" if paper != "generic-ra4-paper" else "bw-paper-standard")
-    assert doc.sres.session.data["film"]["stock"] == film and win.stock_panel.kind == "paper_stock"
+    assert doc.sres.session.data["film"]["stock"] == film and win.inspector.currentIndex() == TAB_OUTPUT
     assert doc.undo_stack.count() == n + 1
     doc.undo_stack.undo()
-    ev(win, TAB_STOCK)
-    win.stock_panel.refresh()
-    assert _output(win)["mode"] == "scan" and win.stock_panel.film_rb.isChecked()
+    assert _output(win)["mode"] == "scan"
 
 
 @pytest.mark.parametrize("film,paper", [("portra-400-style", "endura-premier-style"), ("hp5-plus-style", "multigrade-iv-rc-style"),
                                         ("passthrough", "endura-premier-style")])
-def test_the_paper_button_works_from_a_scan(win, film, paper):
-    sp = win.stock_panel
+def test_print_starts_on_paper_that_suits_the_film(win, film, paper):
     win.use_preset("stock", film)
+    ev(win, TAB_OUTPUT)
+    win.output_panel.print_rb.click()
+    assert _output(win)["mode"] == "print" and _output(win)["print"]["paper_stock"] == paper and win.doc.sres.ok
+
+
+def test_the_stock_tab_is_the_films_and_papers_open_from_the_output_tab(win):
+    from PySide6.QtWidgets import QPushButton
+
+    sp = win.stock_panel
+    edit = next(b for b in win.output_panel.findChildren(QPushButton) if b.text().startswith("Edit paper"))
+
+    def open_paper():
+        ev(win, TAB_OUTPUT)
+        edit.click()
+        assert win.inspector.currentIndex() == TAB_STOCK and sp.kind == "paper_stock"
+        assert sp.paper_bar.isVisible() and not sp.film_ref.isVisible()
+        assert "Endura" in sp.paper_title.text() and sp.stack.ids() == ["red", "green", "blue"]
+
+    def is_film():
+        return sp.kind == "stock" and sp.film_ref.isVisible() and not sp.paper_bar.isVisible()
+
     ev(win, TAB_STOCK)
-    assert sp.paper_rb.isEnabled() and not sp.paper_ref.isVisible()
-    sp.paper_rb.click()
-    assert _output(win)["mode"] == "print" and _output(win)["print"]["paper_stock"] == paper
-    assert sp.paper_rb.isChecked() and sp.paper_ref.isVisible() and not sp.film_ref.isVisible()
-    assert sp.paper_ref.combo.currentData() == paper
-    assert sp.stack.ids()  # the paper's layers are shown
-    _pick(sp.paper_ref.combo, "generic-ra4-paper")
-    assert _output(win)["print"]["paper_stock"] == "generic-ra4-paper"
-    sp.film_rb.click()
-    assert sp.film_ref.isVisible() and _output(win)["mode"] == "print"
+    assert is_film()
+    n = win.doc.undo_stack.count()
+    win.use_preset("output", "print-ra4-neutral")
+    open_paper()
+    sp.back_btn.click()
+    assert is_film() and _output(win)["mode"] == "print"
+    open_paper()
+    ev(win, TAB_DEV)  # leaving the tab ends the edit too
+    ev(win, TAB_STOCK)
+    assert is_film()
+    open_paper()
+    while win.doc.undo_stack.count() and win.doc.undo_stack.index() > n:
+        win.doc.undo_stack.undo()
+    assert _output(win)["mode"] == "scan" and is_film()
+
+
+def test_preset_tabs_follow_the_inspector(win):
+    tabs = win.browser.tabs
+    assert [tabs.tabText(i) for i in range(tabs.count())] == ["Film", "Development", "Output", "Paper", "Sessions"]
 
 
 def test_passthrough_opens_in_every_panel(win):

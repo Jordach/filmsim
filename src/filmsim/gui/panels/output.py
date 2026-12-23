@@ -82,12 +82,15 @@ class OutputPanel(QWidget):
         t = self.doc.target("output")
         if t is None or t.get(("mode",)) == mode:
             return
+        stock = self.doc.sres.parts.get("stock")
+        bw = self.doc.library.get("print-bw-multigrade") if stock is not None and str(stock.data.get("process_type")).startswith("bw") else None
+        default_print = bw.data["print"] if bw is not None else DEFAULT_PRINT
         cur_scan, cur_print = t.get(("scan",)), t.get(("print",))
 
         def fn(local, parent, resolved):
             local["mode"] = mode
             if mode == "print":
-                local["print"] = copy.deepcopy(cur_print) if isinstance(cur_print, dict) else copy.deepcopy(DEFAULT_PRINT)
+                local["print"] = copy.deepcopy(cur_print) if isinstance(cur_print, dict) else copy.deepcopy(default_print)
                 local["scan"] = None
             else:
                 local["scan"] = copy.deepcopy(cur_scan) if isinstance(cur_scan, dict) else copy.deepcopy(DEFAULT_SCAN)

@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCheckBox,
     QComboBox,
     QGroupBox,
@@ -13,7 +12,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QPushButton,
-    QRadioButton,
     QSplitter,
     QTabWidget,
     QToolButton,
@@ -444,33 +442,27 @@ class BaseEditor(QWidget):
 
 
 class StockPanel(QWidget):
-    def __init__(self, doc: Document, start_print=None):
+    """The film.  Its layer editor also opens the print's paper, from the Output tab, until ``show_film``."""
+
+    def __init__(self, doc: Document):
         super().__init__()
         self.doc = doc
-        self.start_print = start_print  # turns the output into a print
         self.kind = "stock"
         self._image_hw: tuple[int, int] | None = None
         lay = QVBoxLayout(self)
-        # which stock
-        top = QHBoxLayout()
-        self.which = QButtonGroup(self)
-        self.film_rb = QRadioButton("Film stock")
-        self.paper_rb = QRadioButton("Paper stock (print)")
-        self.paper_rb.setToolTip("The paper of the print. If the output is a scan, this changes it to a print.")
-        self.film_rb.setChecked(True)
-        self.which.addButton(self.film_rb)
-        self.which.addButton(self.paper_rb)
-        self.film_rb.toggled.connect(self._which_changed)
-        top.addWidget(self.film_rb)
-        top.addWidget(self.paper_rb)
-        top.addStretch(1)
-        lay.addLayout(top)
         self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
                                  accept=lambda e: not is_paper(doc.library, e.id))
         lay.addWidget(self.film_ref)
-        self.paper_ref = RefCombo(doc, "output", ("print", "paper_stock"), "stock", "Paper stock",
-                                  accept=lambda e: is_paper(doc.library, e.id))
-        lay.addWidget(self.paper_ref)
+        self.paper_bar = QWidget()
+        top = QHBoxLayout(self.paper_bar)
+        top.setContentsMargins(0, 0, 0, 0)
+        self.paper_title = QLabel()
+        self.paper_title.setStyleSheet("font-weight: bold;")
+        self.back_btn = QPushButton("Back to film")
+        self.back_btn.clicked.connect(self.show_film)
+        top.addWidget(self.paper_title, 1)
+        top.addWidget(self.back_btn)
+        lay.addWidget(self.paper_bar)
         self.paper_note = QLabel()
         self.paper_note.setWordWrap(True)
         self.paper_note.setStyleSheet("color: #888;")
@@ -584,21 +576,20 @@ class StockPanel(QWidget):
         self.tabs.setCurrentIndex(idx)
         self.layer_editor.key = None
 
-    def _which_changed(self) -> None:
-        if self.paper_rb.isChecked() and not self._is_print() and self.start_print is not None:
-            self.start_print()
-        self.kind = "stock" if self.film_rb.isChecked() else "paper_stock"
-        self.refresh()
-
     def _is_print(self) -> bool:
         out = self.doc.sres.parts.get("output")
         return out is not None and out.data.get("mode") == "print"
 
     def show_film(self) -> None:
-        self.film_rb.setChecked(True)
+        self._show("stock")
 
     def show_paper(self) -> None:
-        self.paper_rb.setChecked(True)
+        self._show("paper_stock")
+
+    def _show(self, kind: str) -> None:
+        if self.kind != kind:
+            self.kind = kind
+            self.refresh()
 
     @property
     def target(self):
@@ -659,18 +650,17 @@ class StockPanel(QWidget):
     # ------------------------------------------------------------ refresh
 
     def refresh(self) -> None:
+        if self.kind == "paper_stock" and not self._is_print():  # e.g. after Undo
+            self.kind = "stock"
         self._rebuild_for_kind()
         self.film_ref.setVisible(self.kind == "stock")
-        self.paper_ref.setVisible(self.kind == "paper_stock")
-        if self.kind == "paper_stock" and not self._is_print():  # e.g. after Undo
-            self.film_rb.setChecked(True)
-            return
+        self.paper_bar.setVisible(self.kind == "paper_stock")
         t = self.target
         mode_txt = ""
         if t is not None:
             mode_txt = t.note
             if self.kind == "paper_stock":
-                mode_txt = f"Paper stock of the print output. {mode_txt}"
+                self.paper_title.setText(f"Editing paper: {t.get(('name',)) or t.get(('id',))}")
         if t is not None and t.get(("process_type",)) == "passthrough":
             mode_txt = f"No film: a scan shows the picture as it came in, a print shows only what the paper does. The development isn't used. {mode_txt}"
         self.paper_note.setText(mode_txt)
@@ -683,7 +673,6 @@ class StockPanel(QWidget):
         self.stack.set_layers(layers, self.doc.library.curve_roots)
         self.layer_editor.sync(self.stack.current)
         refresh_tree(self.film_ref)
-        refresh_tree(self.paper_ref)
         self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()

@@ -76,7 +76,10 @@ the file is the history, by phase. Where they disagree, this section wins.
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.
 - **Papers have their own tab** in the preset browser (user: papers among the film stocks were confusing). Choosing one sets the print's paper, never the film.
-  From a scan, choosing a paper or the *Paper stock* button on the Stock tab changes the output to a print, in one undo step (user, 2026-12-23: the button was greyed out).
+  From a scan, that changes the output to a print, in one undo step. The tabs follow the inspector's order: Film, Development, Output, Paper, Sessions (user).
+- **The Stock tab is the film's** (user, 2026-12-23: with passthrough there is no need for a paper mode there). Papers are chosen on the Output tab only, where *Print* starts on
+  Multigrade for B&W film and on Endura for the rest. *Edit paper stock* there still opens the paper in the Stock tab's layer editor, with a heading and *Back to film*;
+  leaving the tab also goes back. The user may want that editor moved to the Output tab later; left alone for now.
 - **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
   - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
   - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour
