@@ -153,3 +153,13 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   block. Click an issue to jump to its field.
 - **Undo/redo** covers every edit to preset or session contents. File
   operations (new, derive, rename, delete, import) are not undoable.
+
+## Rewriting the app's text
+
+`text/app-text.csv` lists the text in the app: preset notes, tooltips and messages. Write the new text in the column *new*; leave it empty to keep the
+current text. Words in `{braces}` are filled in by the app and must stay as they are. Save it as CSV UTF-8.
+
+```sh
+.venv\Scripts\python tools\text_sheet.py check    # look for mistakes
+.venv\Scripts\python tools\text_sheet.py export   # update the sheet; the column "new" is kept
+```
