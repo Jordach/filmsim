@@ -52,6 +52,18 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Preset lists in groups** (user, 2026-12-23): the user's own first, then generic, then experimental, then real film stocks by manufacturer, and so on.
   Not built. The lists are sorted by id now. A group could follow from the id (`generic-`, `experimental-`), but a manufacturer needs a new field in the preset.
 - Phase 5, see above.
+- **Left over from Phase 4** (listed 2026-12-23). The phase itself is complete: slides, colour and B&W prints. None of these blocks Phase 5.
+  1. *Cross-processing is wrong.* Slide film with `c41-standard` renders, but comes out flat (average gradient 0.3 to 0.8 for Velvia 50, Velvia 100 and
+     Provia; gradients of 0.5 to 0.6 are those of a normal negative). Real cross-processed slide film is known for high contrast. Likely cause, not
+     tested: the slides' coupler strengths (about 1.7 to 2.1) were fitted to act on E-6's first developer, and are far too strong as ordinary
+     inhibition. The scan also evens out each channel's contrast and cast, which would hide the look; it needs a scanner set up for ordinary C-41 film.
+     Then add a cross-processing preset.
+  2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
+  3. *Slides on paper:* there is no reversal paper (Ilfochrome or RA-4 reversal), so a print from a slide comes out negative. Needs a sheet.
+  4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive and a fibre paper would need sheets.
+  5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
+  6. *Kodachrome 64* needs its sheet and a K-14 process, with the couplers in the developers.
+  7. *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
 - Films that need sheets or models we don't have: see the table of planned stocks.
 
 ### Settled or built since
@@ -329,7 +341,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
-| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
+| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F. Astia and E100 need sheets. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
 **Experiments** (made: redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
@@ -342,7 +354,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 - Portra without antihalation, for a CineStill-like glow on daylight film.
 - Swapped dyes: each layer forms another layer's colour.
 - Orthochromatic colour film: no red-sensitive layer.
-- Cross-processing: slide film in C-41, as a development preset (after Phase 4).
+- Cross-processing: slide film in C-41, as a development preset. Needs a fix first, see the to-do list.
 
 **Rules for making them**
 
@@ -371,12 +383,12 @@ one and the same 1999 sheet.
 - *Vector charts, readable exactly with `tools/trace_datasheet.py` (add an entry per sheet):* Portra 160
   and 400, Ektar 100, Gold 200, Royal Gold 400, T-Max 100 and 400, Plus-X, the 1999 Tri-X, Fomapan
   100–400, and the chart pages of Pro 400H, Superia X-TRA 400 and Velvia 100, and Provia 100F's sensitivities.
-  Traced and checked by eye: the B&W ones, Portra 160 and 400, Ektar 100, Gold 200, Superia and Pro 400H. Velvia 100 and
-  Royal Gold 400 are only judged from the PDFs' contents.
+  Traced and checked: the B&W ones, Portra 160 and 400, Ektar 100, Gold 200, Superia, Pro 400H and Velvia 100. Royal Gold 400 is only
+  judged from the PDF's contents.
 - *Bitmap charts, traced by snapping hand-set points to the ink (same tool, `images`), and checked by eye:* all of Velvia 50, and
   Provia 100F's tone, dye and MTF charts. This section used to call them vector charts.
-- *Mostly pictures, to be traced by hand or from pixels:* Pan F+, Delta 3200, SFX, XP2, Neopan 400,
-  Acros II, 2443 (Aerochrome), Vision3 250D. HP5+ and 500T are traced.
+- *Mostly pictures, to be traced by hand or from pixels:* SFX, XP2, Neopan 400, 2443 (Aerochrome).
+  Traced: HP5+, 500T, 250D, Pan F+, Delta 3200 and Acros II.
 - *Papers* (not in the folder; downloaded 2026-12-22): Kodak Alaris E-4070 (Endura Premier) and Ilford's Multigrade IV RC fact sheet, both vector.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
