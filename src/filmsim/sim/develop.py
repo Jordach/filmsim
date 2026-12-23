@@ -49,6 +49,16 @@ How each development control acts on the grain model
   - ``contrast_scale`` still scales the dye or silver per grain.  Solvent action
     only costs speed, because the first developer's silver is bleached away.
 
+* **Slide film developed as a negative** (cross-processing, ``by_rate``): the C-41
+  developer meets the same exposed grains as E-6's first developer, and the couplers
+  slow it down in the same way, so the grains it develops are those that the first
+  developer would have: ``1 − U^a``, with the same a.  What is dye on the slide is
+  missing on the negative, and the other way round, which makes the negative as steep as
+  the slide.  Assumed: normal C-41 develops as far as a normal first developer, and
+  gives the film's own dyes.  (The strengths of a slide film's couplers are fitted to
+  act on that rate.  Acting on the dye per grain, as in a negative film, they were so
+  strong that density fell again in the highlights.)
+
 TODO(physics): calibrate these exponents against datasheet time/gamma
 families.  ``contrast_scale`` acts on covering power, not on the spread of
 thresholds: the user's choice, because the latter equals the input's contrast.
@@ -77,22 +87,30 @@ class LayerDevelopment:
     covering_scale: float  # × covering factor
     fog_scale: float  # × fog_probability
     reversal: bool
-    activity: float = 1.0  # of the first developer (reversal only)
+    activity: float = 1.0  # of the first developer (``by_rate`` only)
+    by_rate: bool = False  # time and inhibition act on the rate of development: reversal, and slide film as a negative
 
 
-def layer_development(dev: Development, layer_id: str) -> LayerDevelopment:
+def cross_processed(stock, dev: Development) -> bool:
+    """Is this slide film developed as a colour negative?"""
+    return stock.process_type == "colour_reversal" and not dev.reversal
+
+
+def layer_development(dev: Development, layer_id: str, cross: bool = False) -> LayerDevelopment:
+    """``cross``: slide film developed as a negative (``cross_processed``)."""
     lo = dev.layer_overrides.get(layer_id)
     t = dev.time_scale * (lo.time_scale if lo is not None and lo.time_scale is not None else 1.0)
     contrast = dev.contrast_scale * (lo.contrast_scale if lo is not None and lo.contrast_scale is not None else 1.0)
     fog = dev.fog_scale * (lo.fog_scale if lo is not None and lo.fog_scale is not None else 1.0)
     s = dev.developer.solvent_action
-    if dev.reversal:
+    if dev.reversal or cross:
         return LayerDevelopment(
             threshold_scale=t**-TIME_THRESHOLD_EXP * (1.0 + SOLVENT_THRESHOLD * s),
             covering_scale=contrast,
             fog_scale=fog,  # the activity already speeds it up
-            reversal=True,
+            reversal=dev.reversal,
             activity=t**REVERSAL_TIME_EXP,
+            by_rate=True,
         )
     return LayerDevelopment(
         threshold_scale=t**-TIME_THRESHOLD_EXP * (1.0 + SOLVENT_THRESHOLD * s),

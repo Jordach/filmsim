@@ -116,7 +116,7 @@ def _blocks(threads: int) -> int:
     return (threads + THREADS - 1) // THREADS
 
 
-def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, reversal, px_um, origin_um, seed, layer, ss,
+def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate, px_um, origin_um, seed, layer, ss,
                  cell_um, rmax_um, rtyp_um, clump, tpow, cloud, window, out, check=None) -> None:
     """As ``mc._render_tiles``, for the rows and columns in ``window``.  ``clump``: (λp, R, cell, grains per clump) or None."""
     global _buf
@@ -161,7 +161,7 @@ def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, reversa
             bh, bw = th * ss, tw * ss
             fx0, fy0 = origin_um[0] + x * px_um, origin_um[1] + y * px_um
             fx1, fy1 = fx0 + tw * px_um, fy0 + th * px_um
-            tail = (*fields, pops, table, f(TABLE_LN[0]), f(per), bool(reversal), f(cloud), f(px_um), y, x, f(sub), bh, bw)
+            tail = (*fields, pops, table, f(TABLE_LN[0]), f(per), int(rate), f(cloud), f(px_um), y, x, f(sub), bh, bw)
             with _lock:
                 try:
                     if _buf is None or _buf.shape[0] < bh * bw:

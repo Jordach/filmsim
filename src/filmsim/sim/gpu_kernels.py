@@ -55,7 +55,7 @@ def _develops(table, p, lam, lo, per_unit):
 
 
 @cuda.jit(device=True)
-def _grain(buf, k, base, gx, gy, p, phi, cover, act, pops, table, tab_lo, tab_per, reversal, cloud, px, by, bx, sub, bh, bw):
+def _grain(buf, k, base, gx, gy, p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
     """Develop one grain at gx, gy (µm from the block's corner) and add its disc to the sub-samples."""
     i = base // 2 + 1
     u1, u2 = F(uniform(k, 2 * i)), F(uniform(k, 2 * i + 1))
@@ -66,8 +66,8 @@ def _grain(buf, k, base, gx, gy, p, phi, cover, act, pops, table, tab_lo, tab_pe
     fog = pops[p, 4]
     pd = fog + (ONE - fog) * _develops(table, p, pops[p, 3] * QUARTER_PI * d * d * _bilinear(phi, p, iy, ix), tab_lo, tab_per)
     u = F(uniform(k, base + 4))
-    if reversal:
-        if u < ONE - max(ONE - pd, ZERO) ** _bilinear(act, 0, iy, ix):
+    if rate:  # 1: keep what the first developer leaves (reversal), 2: what it develops
+        if (u < ONE - max(ONE - pd, ZERO) ** _bilinear(act, 0, iy, ix)) == (rate == 1):
             return
     elif u >= pd:
         return
@@ -106,7 +106,7 @@ def count(out, lam_cell, cx_lo, cy_lo, ncx, seed, stream):
 
 @cuda.jit(cache=True)
 def scattered(buf, first, last, counts, slots, p, cx_lo, cy_lo, ncx, cell, fx0, fy0, seed, stream,
-              phi, cover, act, pops, table, tab_lo, tab_per, reversal, cloud, px, by, bx, sub, bh, bw):
+              phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
     """Grains at random places: one thread for every GRAINS of a cell."""
     t = first + cuda.grid(1)
     if t >= last:
@@ -120,12 +120,12 @@ def scattered(buf, first, last, counts, slots, p, cx_lo, cy_lo, ncx, cell, fx0, 
     for i in range(part * GRAINS, min((part + 1) * GRAINS, counts[n])):
         base = 8 * (i + 1)
         _grain(buf, k, base, x0 + F(uniform(k, base)) * side, y0 + F(uniform(k, base + 1)) * side,
-               p, phi, cover, act, pops, table, tab_lo, tab_per, reversal, cloud, px, by, bx, sub, bh, bw)
+               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw)
 
 
 @cuda.jit(cache=True)
 def clumped(buf, first, last, counts, slots, p, mu, parts, cx_lo, cy_lo, ncx, cell, radius, reach, fx0, fy0, fx1, fy1, seed, layer,
-            phi, cover, act, pops, table, tab_lo, tab_per, reversal, cloud, px, by, bx, sub, bh, bw):
+            phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
     """Grains of one population in clumps: ``parts`` threads per clump."""
     t = first + cuda.grid(1)
     if t >= last:
@@ -149,7 +149,7 @@ def clumped(buf, first, last, counts, slots, p, mu, parts, cx_lo, cy_lo, ncx, ce
         rr = F(radius) * math.sqrt(F(uniform(kk, base)))
         ang = TWO_PI * F(uniform(kk, base + 1))
         _grain(buf, kk, base, x0 + rr * math.cos(ang), y0 + rr * math.sin(ang),
-               p, phi, cover, act, pops, table, tab_lo, tab_per, reversal, cloud, px, by, bx, sub, bh, bw)
+               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw)
 
 
 @cuda.jit(cache=True)

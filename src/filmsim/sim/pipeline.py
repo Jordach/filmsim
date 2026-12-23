@@ -166,7 +166,7 @@ def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[lis
 def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform: bool = False) -> list[np.ndarray]:
     """Per layer, the field ``LayerModel.coverage`` takes: covering factor × local inhibition × published tone (if any).
 
-    In reversal processing the inhibition acts on the first developer instead, so the field is its activity,
+    In reversal processing, and for slide film developed as a negative, the inhibition acts on the first developer instead, so the field is its activity,
     which is 1 (at normal time) where every layer is fully developed.
 
     The inhibitor released by a layer follows the fraction of its grains
@@ -189,7 +189,7 @@ def covering(fm: FilmModel, phis: list[list[np.ndarray]], px_um: float, uniform:
             spread[key] = d
         d = spread[key]
         inhib[i_to] = inhib[i_to] + src.strength * d
-    if any(m.reversal for m in fm.layers):
+    if any(m.by_rate for m in fm.layers):
         return [np.asarray(m.activity * np.exp(first_developer_inhibition(fm.inhibition, m.id) - i), np.float32)
                 for m, i in zip(fm.layers, inhib, strict=True)]
     return [m.local * inhibition_factor(i) * m.tone_factor(b) for m, b, i in zip(fm.layers, base, inhib, strict=True)]

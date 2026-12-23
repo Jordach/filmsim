@@ -14,7 +14,8 @@ Model
   anyway: ``P = f + (1 − f)·P_dev``.  In reversal processing the second
   development forms the image from the grains that were *not* developed by the
   first developer: ``P_rev = (1 − P)^a``, with a the first developer's
-  activity (time and local inhibition, see develop.py).
+  activity (time and local inhibition, see develop.py).  Slide film developed as
+  a negative keeps those that it did develop: ``1 − (1 − P)^a``.
 * A developed grain is an **opaque** disc of area ``c·a``.  ``c`` is the
   covering factor (developed silver vs. crystal projection).  ``c`` is set so
   that full development reaches the dye's ``max_density`` (see develop.py),
@@ -200,7 +201,9 @@ class PopulationModel:
         lam = self.qe * self.area * np.asarray(phi, np.float64)[..., None]
         p = develop_probability_v(np.float64(self.k), lam)
         p = self.fog + (1.0 - self.fog) * p
-        return (1.0 - p) ** activity if reversal else p
+        if reversal:
+            return (1.0 - p) ** activity
+        return p if activity == 1.0 else 1.0 - (1.0 - p) ** activity
 
     def moments(self, phi: np.ndarray, reversal: bool = False, activity: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
         """(n·E[s·P], n·E[s²·P]) at photon densities ``phi`` (s = silver per grain)."""
@@ -282,18 +285,23 @@ def _left_lookup(phi, act, lo, per_unit, alo, aper, m1, m2, o1, o2):
 
 @dataclass
 class ReversalLUT:
-    """As ``MomentLUT``, for the grains the first developer leaves, over log10 φ and its activity."""
+    """As ``MomentLUT``, for the grains the first developer leaves, over log10 φ and its activity.
+
+    ``developed``: for those it develops instead (slide film developed as a negative).
+    """
 
     m1: np.ndarray
     m2: np.ndarray
 
     @classmethod
-    def build(cls, pop: PopulationModel) -> ReversalLUT:
+    def build(cls, pop: PopulationModel, developed: bool = False) -> ReversalLUT:
         lp = np.linspace(*LUT_LOG_PHI, LUT_SIZE)
         left = np.log(np.maximum(1.0 - pop.p_develop(10.0**lp), 1e-300))
         ws = pop.per_um2 * pop.silver * pop.w
         m1, m2 = (np.empty((LUT_SIZE, LUT_ACTIVITY_SIZE)) for _ in range(2))
         _left_table(left, ws, ws * pop.silver, np.linspace(*LUT_LN_ACTIVITY, LUT_ACTIVITY_SIZE), m1, m2)
+        if developed:
+            m1, m2 = np.maximum(ws.sum() - m1, 0.0), np.maximum((ws * pop.silver).sum() - m2, 0.0)
         return cls(m1, m2)
 
     def __call__(self, phi: np.ndarray, activity: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:

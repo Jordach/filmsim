@@ -43,7 +43,7 @@ from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, St
 from ..settings import SpectralGrid, spectral_grid
 from . import colour, upsample
 from .clump import ClumpModel
-from .develop import LayerDevelopment, SelfInhibition, layer_development
+from .develop import LayerDevelopment, SelfInhibition, cross_processed, layer_development
 from .dye import DyeSpectra, cloud_aperture
 from .grain import (
     LN10,
@@ -106,19 +106,20 @@ class LayerModel:
     cloud_q: np.ndarray = field(default_factory=lambda: np.zeros(0))
     cloud_amount: np.ndarray = field(default_factory=lambda: np.zeros(0))
     match: Match | None = None  # published curve this layer follows
-    activity: float = 1.0  # of the first developer (reversal), before local inhibition
+    activity: float = 1.0  # of the first developer (``by_rate``), before local inhibition
+    by_rate: bool = False  # inhibition acts on the rate of development: reversal, and slide film as a negative
 
     @property
     def local(self) -> float:
-        """What local inhibition acts on: the covering factor, or in reversal the first developer's activity."""
-        return self.activity if self.reversal else self.covering
+        """What local inhibition acts on: the covering factor, or with ``by_rate`` the first developer's activity."""
+        return self.activity if self.by_rate else self.covering
 
     @property
     def is_dye(self) -> bool:
         return self.spectra is not None
 
     def build_luts(self) -> None:
-        self.luts = [ReversalLUT.build(p) if self.reversal else MomentLUT.build(p) for p in self.pops]
+        self.luts = [ReversalLUT.build(p, not self.reversal) if self.by_rate else MomentLUT.build(p) for p in self.pops]
         if self.is_dye:
             self._build_cloud_amount()
         else:
@@ -238,9 +239,9 @@ class LayerModel:
 
     def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
         """Share of the layer's silver developed (0..1), before inhibition.  Reversal: by the first developer."""
-        if self.reversal:
-            left = sum(lut(phi, self.activity)[0] for lut, phi in zip(self.luts, phis, strict=True))
-            return 1.0 - left / max(self.capacity, 1e-12)
+        if self.by_rate:
+            image = sum(lut(phi, self.activity)[0] for lut, phi in zip(self.luts, phis, strict=True)) / max(self.capacity, 1e-12)
+            return 1.0 - image if self.reversal else image
         lam, _ = self.coverage(phis, 1.0)
         return lam / max(self.capacity, 1e-12)
 
@@ -251,14 +252,14 @@ class LayerModel:
         return np.interp(fraction, self.match.fraction, self.match.factor).astype(np.float32)
 
     def coverage(self, phis: Sequence[np.ndarray], local: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
-        """(Λ, Λ2) for per-population photon densities and a field of the covering factor (reversal: of the activity)."""
+        """(Λ, Λ2) for per-population photon densities and a field of the covering factor (``by_rate``: of the activity)."""
         lam = 0.0
         lam2 = 0.0
         for lut, phi in zip(self.luts, phis, strict=True):
-            m1, m2 = lut(phi, local) if self.reversal else lut(phi)
+            m1, m2 = lut(phi, local) if self.by_rate else lut(phi)
             lam = lam + m1
             lam2 = lam2 + m2
-        c = np.asarray(self.covering if self.reversal else local, np.float32)
+        c = np.asarray(self.covering if self.by_rate else local, np.float32)
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
 
 
@@ -492,7 +493,7 @@ def build_layers(
     ``self_inhibition`` maps layer id → same-layer inhibition
     (exhaustion + same-layer DIR).  ``max_density`` is the D-max of the
     *developed* film, so the covering factor is raised by exp(inhibition) to
-    cancel the inhibition a uniform, fully developed area gets.  In reversal it
+    cancel the inhibition a uniform, fully developed area gets.  In reversal (and for slide film developed as a negative) it
     is the D-max of film that no light and no first developer has touched.
     ``published``: curves the (single) emulsion layer follows, from ``published.find``.
     """
@@ -504,7 +505,7 @@ def build_layers(
         if not isinstance(lay, EmulsionLayer):
             continue
         above = all_above[lay.id]
-        ld = layer_development(dev, lay.id)
+        ld = layer_development(dev, lay.id, cross_processed(stock, dev))
         pops_src = (fitted or {}).get(lay.id)
         # c0 from standard development; the development's covering scale on top
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
@@ -512,7 +513,7 @@ def build_layers(
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
         inhibition = (self_inhibition or {}).get(lay.id) or SelfInhibition()
-        if not dev.reversal:
+        if not ld.by_rate:
             c0 *= math.exp(inhibition(1.0))
         matched = None
         if published is not None:
@@ -538,6 +539,7 @@ def build_layers(
             spectra=spectra,
             match=matched,
             activity=ld.activity,
+            by_rate=ld.by_rate,
         )
         if spectra is not None:
             m.cloud_radius = lay.dye.cloud_radius_um
