@@ -4,7 +4,7 @@
   "id": "cyanotype-paper",
   "name": "Cyanotype paper",
   "group": "Vintage",
-  "notes": "Developer: cyanotype-wash. Output: print-cyanotype, with a B&W film. An illustration of the process, not a measured plate or paper: there is no datasheet. Iron salts brushed on paper (1842): light turns them into Prussian blue. The process is mostly sensitive to ultraviolet, which a camera doesn't record and the simulation leaves out below 380 nm, so its sensitivity here is only the violet and blue end. Assumed: the spectrum of the blue (an absorption band around 690 nm), its greatest density and the exact tone curve. Contrast comes from the negative (contrast under Development). The paper's texture is not simulated.",
+  "notes": "Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",
   "inherits": null,
   "kind": "paper",
   "process_type": "bw_paper",

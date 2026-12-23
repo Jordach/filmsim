@@ -4,7 +4,7 @@
   "id": "print-ra4-reversal",
   "name": "RA-4 reversal print, for slides",
   "group": "Prints",
-  "notes": "A slide printed straight onto Endura Premier style paper, which is processed as a positive. Very contrasty. With a negative it gives a negative print. Use print-ra4-neutral for a softer print, made from a scan of the slide.",
+  "notes": "Slide printed directly on Endura Premier: high contrast. For less contrast use print-ra4-neutral",
   "inherits": null,
   "mode": "print",
   "scan": null,

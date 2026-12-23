@@ -165,7 +165,7 @@ class PhysicalRenderer:
         t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=printing and not via_scan)
         del phis
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
-            notes.append("Monte Carlo under-resolved at this scale (grain finer than sub-samples): raise preview scale")
+            notes.append("grain is too fine for this preview scale, raise it")
         cancel.check()
 
         # scanned as normally developed film: a reference with this development's own
@@ -290,9 +290,9 @@ class PhysicalRenderer:
         if paper_stock.optics.halation:
             notes.append("halation in paper is not simulated")
         if positive_film != rs.paper_development.reversal:
-            notes.append("a positive on negative paper, or the other way round, gives a negative print")
+            notes.append("this combination gives a negative print")
         if plate:
-            notes.append("the plate is printed as if it were glass; a metal plate can't be")
+            notes.append("a metal plate can't be printed; shown as if it was a glass plate")
         return img, notes
 
     def _scan(self, sc, fm, fm_normal, t, scale, cancel) -> tuple[np.ndarray, list[str]]:

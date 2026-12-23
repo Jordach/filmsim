@@ -4,7 +4,7 @@
   "id": "multigrade-iv-rc-style",
   "name": "Multigrade IV RC style paper",
   "group": "Ilford",
-  "notes": "Developer: bw-paper-standard. Unofficial approximation, made from Ilford's fact sheet of December 2001. From the sheet: the tone curves with filters 00 to 5, and the spectral sensitivities at three densities. The contrast is set by the enlarger's contrast filter. As in Ilford's description, emulsions are mixed that are about equally sensitive to blue light but not to green (Ilford has three; the model needs four for even tones). How they differ, and how strong each filter is, was fitted to the sheet's curves. Assumed: paper white, a neutral black, grain sizes, layer thickness, sharpness, and the paper's absolute speed (the exposure is always set for the negative, so it doesn't show). The grains are parameters of the model, not the paper's own crystals.",
+  "notes": "B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",
   "inherits": null,
   "kind": "paper",
   "process_type": "bw_paper",

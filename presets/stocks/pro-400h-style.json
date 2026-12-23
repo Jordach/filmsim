@@ -4,7 +4,7 @@
   "id": "pro-400h-style",
   "name": "Pro 400H style",
   "group": "Fujifilm",
-  "notes": "Developer: c41-standard. Unofficial approximation, made from Fujifilm's datasheet AF3-176E (2005). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity is the sheet's RMS value (4), taken as a visual reading through all layers. The DIR couplers' strength comes from the edge effect in the MTF curve; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has one MTF curve, used for every layer. The fourth, cyan-sensitive layer has the sheet's sensitivity and forms a light magenta; how dense that gets, its grains, and how strongly it holds back the red-sensitive layer are assumed. The sheet's tone curves read about ISO 210 by the ISO 5800 rule; they are followed as printed. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

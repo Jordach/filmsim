@@ -63,6 +63,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Plain text** (user, 2026-12-23): text in the app is short and plain, mostly without a closing full stop, in the user's own wording. Rewrite it through `text/app-text.csv` and
+  `tools/text_sheet.py`. Preset notes are in `tools/preset_text.json`; what was measured and assumed is in `docs/preset-sources.md`, no longer in the notes. Stocks have a field
+  `developers`, which the preset list shows.
 - **Phase 6** (built 2026-12-23).
   - *Slide film in C-41* (`by_rate` in `sim/develop.py`). The cause suspected before was right: the slides' couplers were fitted to slow down E-6's first developer, and as inhibition
     of the dye per grain they were so strong that density even fell again in the highlights. Now C-41 develops the grains that the first developer would have, so the negative is the

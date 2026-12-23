@@ -4,7 +4,7 @@
   "id": "passthrough",
   "name": "Passthrough: no film",
   "group": "No simulation",
-  "notes": "Developer: passthrough-development, though it has no effect. No film simulation. Scanned, the picture comes out as it came in, with only the settings under Input and the scan's own levels. Printed, the paper gets a perfect negative of the picture, without grain, mask or curve, so the print shows what the paper alone does.",
+  "notes": "Special passthrough that does no development or film simulation",
   "inherits": null,
   "kind": "film",
   "process_type": "passthrough",

@@ -4,7 +4,7 @@
   "id": "experimental-swapped-dyes",
   "name": "Swapped dyes (experiment)",
   "group": "Experimental",
-  "notes": "Developer: c41-standard. An experiment, not a film that exists. portra-400-style, but each layer forms the dye of the next one, as in false-colour infrared film (without the infrared). Greys stay grey; colours change places. Each dye keeps its masking coupler.",
+  "notes": "C-41, Portra 400 with the dyes swapped between layers",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

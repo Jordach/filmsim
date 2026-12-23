@@ -116,7 +116,7 @@ class MainWindow(QMainWindow):
         self.resizeDocks([bdock, dock], [300, 600], Qt.Orientation.Horizontal)
         self._build_actions()
         self.preview_label = QLabel()
-        self.preview_label.setToolTip("Whether the preview shows the current settings. A typed value counts after Enter or Tab.")
+        self.preview_label.setToolTip("Shows if the preview is up to date. Press Enter or Tab after typing a value")
         self.statusBar().addPermanentWidget(self.preview_label)
         btn = QToolButton()
         btn.setDefaultAction(self.act_refresh)
@@ -158,17 +158,17 @@ class MainWindow(QMainWindow):
         f = m.addMenu("&File")
         f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+I"))
         self.act_close_image = f.addAction("Close image", self.close_image)
-        self.act_close_image.setToolTip("Go back to the image's session preset, to edit the preset itself.")
+        self.act_close_image.setToolTip("Close the image and edit its session preset")
         f.addSeparator()
         self.act_new = f.addAction("New session preset", self.new_session)
-        self.act_open = f.addAction("Open session preset…", self.open_session)
-        self.act_export = f.addAction("Export full size…", self.export_image, QKeySequence("Ctrl+E"))
-        self.act_export.setToolTip("Render the current settings at full RAW resolution and save as JPEG, PNG or TIFF.")
+        self.act_open = f.addAction("Open session preset", self.open_session)
+        self.act_export = f.addAction("Export at full size", self.export_image, QKeySequence("Ctrl+E"))
+        self.act_export.setToolTip("Save and render the current settings at full resolution")
         self.render_panel.export_btn.setDefaultAction(self.act_export)
         f.addAction("Batch…", self.open_batch, QKeySequence("Ctrl+B"))
         f.addSeparator()
         self.act_save = f.addAction("Save", self.save, QKeySequence.StandardKey.Save)
-        f.addAction("Save as session preset…", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
+        f.addAction("Save as session preset", self.save_session_as, QKeySequence("Ctrl+Shift+S"))
         f.addSeparator()
         f.addAction("Quit", self.close, QKeySequence.StandardKey.Quit)
         e = m.addMenu("&Edit")
@@ -183,9 +183,9 @@ class MainWindow(QMainWindow):
         self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
         self.act_refresh = m.addMenu("&View").addAction("Refresh preview")
         self.act_refresh.setShortcut(QKeySequence("F5"))
-        self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5).")
+        self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5)")
         p = m.addMenu("&Presets")
-        p.addAction("Save overrides as new preset…", self.save_overrides_as_preset)
+        p.addAction("Save overrides as new preset", self.save_overrides_as_preset)
         p.addAction("Reload presets from disk", self.reload_presets)
         p.addAction("Open my presets folder", self.open_user_presets)
 
@@ -198,15 +198,14 @@ class MainWindow(QMainWindow):
         tb.addWidget(QLabel(" Edits to stock / development / output go to: "))
         self.mode_combo = QComboBox()
         self.mode_combo.addItems(["This image / session", "The preset file"])
-        self.mode_combo.setToolTip("This image / session (default) leaves the presets untouched; "
-                                   "'Save overrides as new preset…' turns them into a child preset.")
+        self.mode_combo.setToolTip("Save the changes as a new preset with 'Save overrides as new preset'")
         self.mode_combo.currentIndexChanged.connect(lambda i: self.doc.set_edit_mode("override" if i == 0 else "preset"))
         tb.addWidget(self.mode_combo)
-        sov = QAction("Save overrides as preset…", self)
+        sov = QAction("Save overrides as preset", self)
         sov.triggered.connect(self.save_overrides_as_preset)
         tb.addAction(sov)
-        ses = QAction("Save as session preset…", self)
-        ses.setToolTip("Make a session preset from everything set for this image, to use on other images.")
+        ses = QAction("Save as session preset", self)
+        ses.setToolTip("Make a session preset from everything set for this image, to use on other images")
         ses.triggered.connect(self.save_session_as)
         tb.addAction(ses)
         self.addToolBar(tb)
@@ -274,7 +273,7 @@ class MainWindow(QMainWindow):
             if new.type is None:  # never overwrite edits we can't read
                 QMessageBox.warning(self, "Open image", f"Cannot read the edits in {path}:\n"
                                     + "\n".join(i.message for i in new.load_issues)
-                                    + "\n\nThe image was not opened. Fix, move or delete that file first.")
+                                    + "\n\nThe image was not opened; fix, move or delete that file first")
                 return False
             if new.inherits or not new.data.get("presets"):  # hand-written: make it complete
                 new.data = sidecar.freeze(new.data, self.library)
@@ -293,7 +292,7 @@ class MainWindow(QMainWindow):
                 cur.data = jsonio.loads(cur.saved_text)
             self.doc.notify()
         elif pending:  # never a question: nothing is lost
-            self.statusBar().showMessage(f"Loaded {path.name}. Your unsaved edits are still in session {cur.id!r}.", 8000)
+            self.statusBar().showMessage(f"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}", 8000)
         return True
 
     def _start_preset(self) -> str:
@@ -335,8 +334,7 @@ class MainWindow(QMainWindow):
     def _leave_image(self) -> bool:
         if self.save_sidecar() or self.doc.session_entry.data == self._untouched:
             return True  # nothing is lost with an unedited image in a read-only folder
-        r = QMessageBox.question(self, "Edits not saved", f"{self.doc.session_entry.path} could not be written. "
-                                 "Leave the image and lose its latest edits?")
+        r = QMessageBox.question(self, "Edits not saved", f"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?")
         return r == QMessageBox.StandardButton.Yes
 
     def _switch_session(self, session_id: str) -> None:
@@ -379,8 +377,8 @@ class MainWindow(QMainWindow):
             return
         self._last_export_dir = str(Path(path).parent)
         grain = self.render_panel.export_grain()
-        slow = " Monte Carlo grain takes " + ("a few minutes." if gpu.available() else "hours at full size without the GPU (see Edit › Preferences).") if grain == "monte_carlo" else ""
-        dlg = QProgressDialog(f"Rendering {Path(path).name} at full size…{slow}", "Cancel", 0, 0, self)
+        slow = ", Monte Carlo grain takes " + ("a few minutes" if gpu.available() else "hours at full size without the GPU (see Edit > Preferences)") if grain == "monte_carlo" else ""
+        dlg = QProgressDialog(f"Rendering {Path(path).name} at full size{slow}", "Cancel", 0, 0, self)
         dlg.setWindowTitle("Export")
         dlg.setWindowModality(Qt.WindowModality.WindowModal)
         dlg.setMinimumDuration(300)
@@ -478,19 +476,18 @@ class MainWindow(QMainWindow):
                 t.set(("print", "paper_stock"), paper, text=f"Print on {paper}", merge=False)
         finally:
             self.doc.undo_stack.endMacro()
-        self.doc.message.emit(f"The output is now a print ({output}). Undo, or Scan under Output, goes back.")
+        self.doc.message.emit(f"The output is now a print ({output}), can be undone")
 
     def show_paper_stock(self) -> None:
         self.inspector.setCurrentIndex(TAB_STOCK)
         self.stock_panel.show_paper()
 
     def _confirm_discard(self) -> bool:
-        r = QMessageBox.question(self, "Unsaved session", "The current session has unsaved changes. Switch anyway?")
+        r = QMessageBox.question(self, "Unsaved session", "The current session has unsaved changes, switch anyway?")
         return r == QMessageBox.StandardButton.Yes
 
     def _confirm_reset(self) -> bool:
-        r = QMessageBox.question(self, "Reset session", "Reset the current session to its last saved state? "
-                                 "This includes the opened image and the chosen presets. Undo brings it back.")
+        r = QMessageBox.question(self, "Reset session", "Reset the session to its last saved state, including the image and presets? Can be undone")
         return r == QMessageBox.StandardButton.Yes
 
     def new_session(self) -> None:
@@ -503,12 +500,12 @@ class MainWindow(QMainWindow):
             return
         e = load_file(Path(fn))
         if e.type != "session":
-            QMessageBox.warning(self, "Open session", "Not a session preset.")
+            QMessageBox.warning(self, "Open session", "Not a session preset")
             return
         existing = self.library.get(e.id)
         if existing is None or existing.path is None or existing.path.resolve() != Path(fn).resolve():
             if existing is not None:
-                QMessageBox.warning(self, "Open session", f"A preset with id {e.id!r} is already loaded.")
+                QMessageBox.warning(self, "Open session", f"A preset with id {e.id!r} is already loaded")
                 return
             self.library.add(e)
             self.doc.library_changed.emit()
@@ -524,7 +521,7 @@ class MainWindow(QMainWindow):
     def reload_presets(self) -> None:
         self.save_sidecar()
         if self.doc.dirty_entries():
-            QMessageBox.warning(self, "Reload", "Save or undo your changes first.")
+            QMessageBox.warning(self, "Reload", "Save or undo your changes first")
             return
         sid = self.doc.session_id
         keep = self.library.get(sid)
@@ -566,12 +563,12 @@ class MainWindow(QMainWindow):
             return self._write_sidecar(e)
         errs = self.entry_errors(e)
         if errs:
-            QMessageBox.warning(self, "Cannot save", f"{e.id!r} has {len(errs)} error(s); fix them first.\n\n"
+            QMessageBox.warning(self, "Cannot save", f"{e.id!r} has {len(errs)} error(s); fix them first\n\n"
                                 + "\n".join(i.format() for i in errs[:8]))
             self.jump_to(self._issue_for_entry(e, errs[0]))
             return False
         if e.builtin:
-            pid = ask_id(self, f"Save built-in {e.id!r} as…", self.library.unique_id(f"{e.id}-edit"), self.library)
+            pid = ask_id(self, f"Save built-in {e.id!r} as", self.library.unique_id(f"{e.id}-edit"), self.library)
             if not pid:
                 return False
             data = copy.deepcopy(e.data)
@@ -618,7 +615,7 @@ class MainWindow(QMainWindow):
             data["id"] = pid
         new = new_entry(data)
         if [i for i in self.library.resolve(e.id).issues if i.is_error]:
-            QMessageBox.warning(self, "Save session", "Fix the session's errors first.")
+            QMessageBox.warning(self, "Save session", "Fix the session's errors first")
             return
         if not self._write_new(new):
             return
@@ -627,14 +624,14 @@ class MainWindow(QMainWindow):
         if e.image is None:
             self.doc.set_session(pid)
         else:
-            self.statusBar().showMessage(f"Saved session preset {pid}. {e.image.name} keeps its own edits.", 8000)
+            self.statusBar().showMessage(f"Saved session preset {pid}. {e.image.name} keeps its own edits", 8000)
 
     def save_overrides_as_preset(self) -> None:
         ov = {k: self.doc.effective_overrides(k) for k in ("stock", "development", "output")}
         own = self.doc.own_copies()
         kinds = [k for k in ov if ov[k] or k in own]
         if not kinds:
-            QMessageBox.information(self, "Save overrides", "The stock, development and output are unchanged presets.")
+            QMessageBox.information(self, "Save overrides", "The stock, development and output are unchanged presets")
             return
         for kind in kinds:
             res = self.doc.sres.parts.get(kind)
@@ -667,7 +664,7 @@ class MainWindow(QMainWindow):
                 paths.set_(d, path, pid)
                 d.setdefault("overrides", {})[kind] = {}
 
-            self.doc.edit(self.doc.session_entry, f"Overrides → preset {pid}", fn)
+            self.doc.edit(self.doc.session_entry, f"Overrides > preset {pid}", fn)
         self.doc.library_changed.emit()
         self.doc.notify()
 

@@ -278,7 +278,7 @@ def test_render_tab_exports_and_names_the_grain(win, qtbot, modes, monkeypatch, 
         assert sig.args[0]
         return modes[-1]
 
-    assert p.export_note.text() == "Exports with Analytic grain." and export() == "analytic_preview"
+    assert p.export_note.text() == "Exports with Analytic grain" and export() == "analytic_preview"
     win.doc.set_session_value(("render", "grain"), "monte_carlo", "Grain", merge=False)
     assert p.export_note.text() == "Exports with Monte Carlo grain." and export() == "monte_carlo"
     change(monkeypatch, win, lambda d: d.export.grain.setCurrentIndex(d.export.grain.findData("analytic_preview")))

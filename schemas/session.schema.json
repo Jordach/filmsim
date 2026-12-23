@@ -13,7 +13,7 @@
             }
           ],
           "default": null,
-          "description": "Stock preset id.",
+          "description": "Stock preset id",
           "title": "Stock"
         },
         "format": {
@@ -37,7 +37,7 @@
             }
           ],
           "default": null,
-          "description": "Development preset id.",
+          "description": "Development preset id",
           "title": "Development"
         }
       },
@@ -72,7 +72,7 @@
             }
           ],
           "default": null,
-          "description": "Frame long edge. The image's long edge is mapped onto it, so a larger frame means finer grain per pixel.",
+          "description": "Long edge of the frame, a larger frame gives finer grain",
           "soft_max": 254,
           "soft_min": 8,
           "step": 0.5,
@@ -91,7 +91,7 @@
             }
           ],
           "default": null,
-          "description": "Frame short edge.",
+          "description": "Short edge of the frame",
           "soft_max": 254,
           "soft_min": 8,
           "step": 0.5,
@@ -120,7 +120,7 @@
             }
           ],
           "default": null,
-          "description": "Clipped highlights. inpaint: colour from the surroundings, brightness from the channels that did not clip. extend: also continues the brightness slope into fully clipped areas (a guess, up to 2 stops).",
+          "description": "Clipped highlights, inpaint = colour from the surroundings, extend = also estimates brightness, up to 2 stops",
           "title": "Reconstruction"
         }
       },
@@ -140,7 +140,7 @@
             }
           ],
           "default": null,
-          "description": "RAW (or TIFF/PNG) file.",
+          "description": "RAW (or TIFF/PNG) file",
           "title": "Path"
         },
         "exposure_offset_ev": {
@@ -155,7 +155,7 @@
             }
           ],
           "default": null,
-          "description": "Exposure offset applied to the linear RAW.",
+          "description": "Exposure offset applied to the current image",
           "soft_max": 5,
           "soft_min": -5,
           "step": 0.1,
@@ -178,7 +178,7 @@
             }
           ],
           "default": null,
-          "description": "A colour filter in front of the film. none: the film sees the scene's own light. as_shot: the camera's white balance. temperature: makes light of the given temperature and tint neutral. custom: multipliers, also set by the neutral picker.",
+          "description": "Filter in front of the film, none = no filter, as_shot = the camera's white balance, temperature = temperature and tint, custom = multipliers or the neutral picker",
           "title": "White Balance"
         },
         "custom_wb": {
@@ -204,7 +204,7 @@
             }
           ],
           "default": null,
-          "description": "RGB multipliers for white_balance = custom, relative to daylight.",
+          "description": "RGB multipliers for custom white balance, relative to daylight",
           "title": "Custom Wb"
         },
         "wb_temperature_k": {
@@ -219,7 +219,7 @@
             }
           ],
           "default": null,
-          "description": "Colour temperature of the light that becomes neutral, for white_balance = temperature. 6500 = no filter; lower values cool the picture, higher ones warm it.",
+          "description": "Colour temperature that becomes neutral, 6500 = no filter; lower is cooler/blue, higher is warmer/red",
           "soft_max": 10000,
           "soft_min": 2000,
           "step": 50,
@@ -238,7 +238,7 @@
             }
           ],
           "default": null,
-          "description": "Tint of that light: positive for greenish light, which makes the picture more magenta; negative makes it greener.",
+          "description": "Positive makes the picture more magenta, negative greener",
           "soft_max": 100,
           "soft_min": -100,
           "step": 1,
@@ -256,7 +256,7 @@
             }
           ],
           "default": null,
-          "description": "More or less red light, on top of any white balance.",
+          "description": "Adds red light to the white balance",
           "soft_max": 1,
           "soft_min": -1,
           "step": 0.01,
@@ -275,7 +275,7 @@
             }
           ],
           "default": null,
-          "description": "More or less blue light, on top of any white balance.",
+          "description": "Adds blue light to the white balance",
           "soft_max": 1,
           "soft_min": -1,
           "step": 0.01,
@@ -336,7 +336,7 @@
             }
           ],
           "default": null,
-          "description": "Measured camera SSF CSV.",
+          "description": "Measured camera SSF CSV",
           "preview": false,
           "title": "Camera Spectral Sensitivity"
         },
@@ -357,7 +357,7 @@
             }
           ],
           "default": null,
-          "description": "RGB → spectrum method. 'smooth' is the smoothest spectrum that reproduces the RGB exactly; 'placeholder' is a legacy alias for it. The others are not implemented yet and fall back to 'smooth'.",
+          "description": "How RGB is converted to a spectrum",
           "preview": false,
           "title": "Spectral Upsampling"
         }
@@ -383,7 +383,7 @@
             }
           ],
           "default": null,
-          "description": "Lens distortion correction. embedded: the profile the camera stored in the file (Fujifilm RAF). manual: k1 and k2.",
+          "description": "Lens distortion correction, embedded = profile in the RAW file, manual = k1 and k2",
           "title": "Correction"
         },
         "focal_length_mm": {
@@ -398,7 +398,7 @@
             }
           ],
           "default": null,
-          "description": "Focal length for the manual k1 and k2. Set: they are lens-calibration (OpenCV) coefficients, with the radius measured in focal lengths. Blank: the radius is relative to the image corner. With a speed booster or teleconverter, use the resulting focal length.",
+          "description": "Focal length for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
           "soft_max": 400,
           "soft_min": 8,
           "step": 0.5,
@@ -417,7 +417,7 @@
             }
           ],
           "default": null,
-          "description": "Long edge of the sensor, used with the focal length. 23.5 = Fujifilm X and most APS-C, 22.3 = Canon APS-C, 36 = full frame, 43.8 = Fujifilm GFX, 17.3 = Micro Four Thirds.",
+          "description": "Long edge of the sensor: 23.5 = APS-C, 36 = full frame, 43.8 = med format/GFX, 17.3 Micro Four Thirds",
           "soft_max": 60,
           "soft_min": 4,
           "step": 0.1,
@@ -436,7 +436,7 @@
             }
           ],
           "default": null,
-          "description": "Manual distortion, main term: negative corrects barrel, positive pincushion. Measured in focal lengths or image corners, see the focal length.",
+          "description": "Main distortion term, negative values correct barrel, positive values correct pincushion",
           "soft_max": 0.12,
           "soft_min": -0.12,
           "step": 0.001,
@@ -454,7 +454,7 @@
             }
           ],
           "default": null,
-          "description": "Manual distortion, corner term.",
+          "description": "Distortion term for the corners",
           "soft_max": 0.05,
           "soft_min": -0.05,
           "step": 0.001,
@@ -470,7 +470,7 @@
             }
           ],
           "default": null,
-          "description": "Scale the corrected image to fill the frame without empty edges.",
+          "description": "Scale the corrected image to fill the frame without empty edges",
           "title": "Fill Frame"
         }
       },
@@ -492,7 +492,7 @@
             }
           ],
           "default": null,
-          "description": "0 = RAW as captured (default: no smoothing of any kind). Above 0, an edge-preserving filter removes camera noise before the film sees the scene, at some cost in fine detail.",
+          "description": "Camera noise reduction before the film, 0 = off",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -516,7 +516,7 @@
             }
           ],
           "default": null,
-          "description": "Partial stock merged over the referenced stock.",
+          "description": "Partial stock merged over the referenced stock",
           "title": "Stock"
         },
         "development": {
@@ -530,7 +530,7 @@
             }
           ],
           "default": null,
-          "description": "Partial development merged over the referenced development.",
+          "description": "Partial development merged over the referenced development",
           "title": "Development"
         },
         "output": {
@@ -544,7 +544,7 @@
             }
           ],
           "default": null,
-          "description": "Partial output merged over the referenced output.",
+          "description": "Partial output merged over the referenced output",
           "title": "Output"
         }
       },
@@ -565,7 +565,7 @@
             }
           ],
           "default": null,
-          "description": "Complete film stock preset.",
+          "description": "The complete film stock preset",
           "title": "Stock"
         },
         "development": {
@@ -579,7 +579,7 @@
             }
           ],
           "default": null,
-          "description": "Complete development preset.",
+          "description": "The complete development preset",
           "title": "Development"
         },
         "output": {
@@ -593,7 +593,7 @@
             }
           ],
           "default": null,
-          "description": "Complete output preset.",
+          "description": "The complete output preset",
           "title": "Output"
         },
         "paper_stock": {
@@ -607,7 +607,7 @@
             }
           ],
           "default": null,
-          "description": "Complete paper stock preset (print output).",
+          "description": "The complete paper printing stock preset",
           "title": "Paper Stock"
         },
         "paper_development": {
@@ -621,7 +621,7 @@
             }
           ],
           "default": null,
-          "description": "Complete paper development preset (print output).",
+          "description": "The complete paper developer preset",
           "title": "Paper Development"
         }
       },
@@ -643,7 +643,7 @@
             }
           ],
           "default": null,
-          "description": "Preview size relative to the full-resolution RAW (1 = every sensor pixel). Above 0.5 the RAW is decoded at full size (demosaiced, slower); at 0.5 and below it is decoded at half size.",
+          "description": "Preview size, 1 = full resolution, values above 0.5 can be slower; CPU dependent",
           "soft_max": 1,
           "soft_min": 0.05,
           "step": 0.025,
@@ -663,7 +663,7 @@
             }
           ],
           "default": null,
-          "description": "Analytic: noise with the exact mean and variance of the grain, fast. Monte Carlo: every grain is drawn, slow without a graphics card. Previews and exports both use it.",
+          "description": "Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used in previews and exports",
           "title": "Grain"
         },
         "seed": {
@@ -677,7 +677,7 @@
             }
           ],
           "default": null,
-          "description": "Grain seed: same seed, same grain.",
+          "description": "Grain seed",
           "title": "Seed"
         }
       },
@@ -699,7 +699,7 @@
             }
           ],
           "default": null,
-          "description": "Multiplies the light after contrast and gamma, before the film (1 = unchanged, 2 = one stop more). The exposure offset does the same before contrast.",
+          "description": "Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more",
           "soft_max": 2,
           "soft_min": 0.25,
           "step": 0.01,
@@ -717,7 +717,7 @@
             }
           ],
           "default": null,
-          "description": "Scene contrast before the film, around mid-grey (1 = unchanged).",
+          "description": "Contrast before the film, around mid-grey",
           "soft_max": 2,
           "soft_min": 0.5,
           "step": 0.01,
@@ -735,7 +735,7 @@
             }
           ],
           "default": null,
-          "description": "Scene gamma before the film: above 1 lifts shadows and mid-tones, white stays (1 = unchanged).",
+          "description": "Gamma before the film where values above 1 lift shadows and mid-tones",
           "soft_max": 2,
           "soft_min": 0.5,
           "step": 0.01,
@@ -753,7 +753,7 @@
             }
           ],
           "default": null,
-          "description": "Scene colour saturation before the film (1 = unchanged, 0 = grey). Keeps luminance.",
+          "description": "Saturation before the film",
           "soft_max": 2,
           "soft_min": 0,
           "step": 0.01,
@@ -771,7 +771,7 @@
             }
           ],
           "default": null,
-          "description": "Turns all scene colours around the colour wheel before the film: positive moves red towards yellow, green towards blue. Keeps luminance and greys.",
+          "description": "Hue shift before the film simulation",
           "soft_max": 180,
           "soft_min": -180,
           "step": 1,
@@ -822,7 +822,7 @@
         }
       ],
       "default": null,
-      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "description": "Heading in the preset list",
       "title": "Group"
     },
     "notes": {
@@ -835,7 +835,7 @@
         }
       ],
       "default": null,
-      "description": "Free-text notes (JSON has no comments).",
+      "description": "Notes",
       "title": "Notes"
     },
     "inherits": {
@@ -882,7 +882,7 @@
         }
       ],
       "default": null,
-      "description": "Output preset id.",
+      "description": "Output preset id",
       "title": "Output"
     },
     "overrides": {
@@ -917,7 +917,7 @@
         }
       ],
       "default": null,
-      "description": "Session preset an image's settings were copied from. For information only.",
+      "description": "The session preset these settings were copied from",
       "title": "Based On"
     },
     "presets": {
@@ -930,7 +930,7 @@
         }
       ],
       "default": null,
-      "description": "Copies of the presets in use, which replace the library's presets with the same id. Image sidecars hold all of them, so later preset changes don't affect the image."
+      "description": "Copies of the presets in use, later preset changes don't affect the image's changes"
     }
   },
   "required": [

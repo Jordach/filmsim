@@ -4,7 +4,7 @@
   "id": "print-salt",
   "name": "Salt print",
   "group": "Prints",
-  "notes": "Contact print in sunlight on salt-paper. The exposure is set for the negative.",
+  "notes": "Contact print on salt-paper",
   "inherits": null,
   "mode": "print",
   "scan": null,

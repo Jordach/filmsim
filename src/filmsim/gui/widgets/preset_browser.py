@@ -48,12 +48,12 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
             return None
         text = text.strip()
         if not re.match(PRESET_ID_PATTERN, text):
-            QMessageBox.warning(parent, title, "Use lowercase letters, digits and single hyphens, e.g. my-stock-400.")
+            QMessageBox.warning(parent, title, "Use lowercase letters, digits and single hyphens, e.g. my-stock-400")
             continue
         existing = lib.get(text)
         if existing is not None:
-            what = "is a built-in preset, which can't be replaced" if existing.builtin else "already exists"
-            QMessageBox.warning(parent, title, f"{text!r} {what}. Choose another id.")
+            what = "is a built-in preset, which can't be replaced/modified" if existing.builtin else "already exists"
+            QMessageBox.warning(parent, title, f"{text!r} {what}, please choose another id")
             continue
         return text
 
@@ -84,7 +84,7 @@ class PresetBrowser(QWidget):
         for name, tip, fn in (
             ("New", "New preset of this type", self.new),
             ("Duplicate", "Copy the selected preset", self.duplicate),
-            ("Derive", "Derive from: create a child that inherits the selected preset", self.derive),
+            ("Derive", "New preset based on the selected one", self.derive),
             ("Rename", "Rename (user presets only)", self.rename),
             ("Delete", "Delete (user presets only)", self.delete),
         ):
@@ -98,9 +98,9 @@ class PresetBrowser(QWidget):
         lay.addLayout(bar)
         bar2 = QHBoxLayout()
         for name, tip, fn in (
-            ("Import…", "Import a preset file into the user directory", self.import_),
+            ("Import…", "Import a preset file", self.import_),
             ("Export…", "Export the selected preset file", self.export),
-            ("Reveal", "Reveal in folder", self.reveal),
+            ("Reveal", "Reveal in file manager", self.reveal),
         ):
             b = QToolButton()
             b.setText(name)
@@ -120,7 +120,7 @@ class PresetBrowser(QWidget):
             self.tabs.addTab(lw, title)
         self.tabs.currentChanged.connect(lambda *_: self._update_buttons())
         lay.addWidget(self.tabs)
-        hint = "Double-click to use for the open image; again to reset your changes to it. 🔒 built-in (read-only) · ⚠ shadows a built-in · ● unsaved"
+        hint = "Double-click to use. Double-click again to reset. 🔒 built-in · ⚠ replaces a built-in · ● unsaved"
         self.setToolTip(hint)
         self.refresh()
 
@@ -288,7 +288,7 @@ class PresetBrowser(QWidget):
         refs = [x.id for x in self.lib.entries.values() if x.inherits == old_id and x.image is None]
         self._retarget_session(old_id, pid)
         if refs:
-            QMessageBox.information(self, "Rename", f"These presets still inherit {old_id!r}: {', '.join(refs)}. Update them by hand.")
+            QMessageBox.information(self, "Rename", f"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand")
         self.doc.library_changed.emit()
         self.doc.notify()
 
@@ -317,10 +317,10 @@ class PresetBrowser(QWidget):
         e = self.current_entry()
         if e is None or e.builtin:
             return
-        if QMessageBox.question(self, "Delete preset", f"Delete {e.id!r} ({e.path})? This cannot be undone.") != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, "Delete preset", f"Delete {e.id!r} ({e.path})? This cannot be undone") != QMessageBox.StandardButton.Yes:
             return
         if e.id in (self.doc.session_id, self.doc.session_entry.inherits):
-            QMessageBox.warning(self, "Delete preset", "Cannot delete the session preset in use.")
+            QMessageBox.warning(self, "Delete preset", "Cannot delete the session preset already in use")
             return
         if e.path is not None and e.path.exists():
             e.path.unlink()
@@ -351,7 +351,7 @@ class PresetBrowser(QWidget):
         if not fn:
             return
         if self.lib.factory_root(Path(fn)) is not None:
-            QMessageBox.warning(self, "Export preset", "The built-in preset folder is read-only. Choose another folder.")
+            QMessageBox.warning(self, "Export preset", "The built-in preset folder is read-only, choose another folder")
             return
         try:
             write_atomic(Path(fn), jsonio.format_preset(e.data))

@@ -37,7 +37,7 @@ from ...presets.paths import IdPath
 from ...schema.fields import FieldMeta, meta_from_fieldinfo
 from ..document import Document
 
-NO_PREVIEW_TIP = "No preview effect yet: neither the simulation nor the placeholder renderer uses this value."
+NO_PREVIEW_TIP = "Not used by the preview"
 INHERITED_STYLE = "color: #8c8c8c;"
 BIG = 1e9
 

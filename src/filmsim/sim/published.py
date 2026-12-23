@@ -55,22 +55,22 @@ def find(stock: Stock, dev: Development) -> tuple[PublishedDevelopment | None, s
     """(data, "") for this film and developer, (the film's first data, a note that it stands in), or (None, why)."""
     film = stock.name or stock.id
     if not stock.published_development:
-        return None, f"{film} has no published development curves."
+        return None, f"{film} has no published development curves"
     emulsions = [lay for lay in stock.layers if lay.role == "emulsion"]
     if stock.process_type != "bw_negative" or len(emulsions) != 1 or emulsions[0].dye.forms != "silver":
-        return None, "Published curves work only for B&W negatives with one emulsion layer."
+        return None, "Published curves work only for B&W negatives with one emulsion layer"
     if dev.reversal:
-        return None, "The published curves are for a negative, not for reversal processing."
+        return None, "The published curves are for a negative, not for reversal processing"
     has = ", ".join(p.developer for p in stock.published_development)
     usable = [p for p in stock.published_development if p.curves]
     if not usable:
-        return None, f"The data for {has} has no curves."
+        return None, f"The data for {has} has no curves"
     name = dev.developer.name.strip()
     for p in usable:
         if _norm(p.developer) == _norm(name):
             return p, ""
     why = f"No published curves for {film} in {name}" if name else "This development doesn't name its developer"
-    return usable[0], f"{why}, so the film's {usable[0].developer} curves stand in. It has curves for {has}."
+    return usable[0], f"{why}, so the film's {usable[0].developer} curves stand in. It has curves for {has}"
 
 
 def _times(pub: PublishedDevelopment) -> list[float]:

@@ -4,7 +4,7 @@
   "id": "hc110-standard",
   "name": "HC-110 (B), normal time",
   "group": "B&W film",
-  "notes": "Kodak HC-110, dilution B, large tank, 20 °C, for the film's normal time: 5½ min for plus-x-2002-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "notes": "Kodak HC-110 dilution B, 20 °C",
   "inherits": null,
   "process": "HC-110",
   "match_published": true,

@@ -4,7 +4,7 @@
   "id": "daguerreotype-plate",
   "name": "Daguerreotype plate",
   "group": "Vintage",
-  "notes": "Developer: daguerreotype-mercury. Output: scan-neutral. An illustration of the process, not a measured plate or paper: there is no datasheet. A silvered copper plate made sensitive with iodine and bromine vapour (1840s). The picture is a positive straight from the camera: pale amalgam on a mirror that reflects something dark. The original is mirror-reversed; this is not. It sees only violet and blue: skies turn white, red and green go dark. The speed (ISO 0.05) is from the literature. Assumed: the contrast, the colours, the size of the particles and the exact sensitivity. The plate is so slow that a real one needs seconds to minutes in the sun; motion and the loss of speed in long exposures are not simulated.",
+  "notes": "Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "k14-standard",
   "name": "K-14 standard",
   "group": "Colour film",
-  "notes": "Process K-14, for Kodachrome: a B&W first developer, then a colour developer for each layer in turn, which brings that layer's dye coupler with it. The picture forms as in E-6: the first developer takes the exposed grains, and everything left becomes dye. So the model is the one of e6-standard. Time acts on the first developer only. Kodak recommended pushing for Kodachrome 200 only (to EI 500 and 800). The exhaustion values are assumptions, the same as in e6-standard.",
+  "notes": "Kodachrome",
   "inherits": null,
   "process": "K-14",
   "push_pull_stops": 0,

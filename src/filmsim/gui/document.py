@@ -179,7 +179,7 @@ class Document(QObject):
         self.edit(s, text, lambda d: d.get("presets", {}).pop(kind, None))
         self.revert_preset(preset_id)
         self.undo_stack.endMacro()
-        self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
+        self.message.emit(f"Reset {preset_id}, can be undone")
 
     def set_session_value(self, path: IdPath, value: Any, text: str | None = None, merge: bool = True) -> None:
         entry = self.session_entry
@@ -216,7 +216,7 @@ class Document(QObject):
         if not same:
             self.edit(session, text or f"Use {preset_id}", fn)
             if dropped:
-                self.message.emit(f"Loaded {preset_id}. Edits to the previous {kind} preset were dropped; Undo brings them back.")
+                self.message.emit(f"Loaded {preset_id}, edits to the previous {kind} preset were dropped; can be undone")
             return
         entry = self.library.get(preset_id)
         if not dropped and not stale and (entry is None or not entry.dirty):
@@ -225,7 +225,7 @@ class Document(QObject):
         self.edit(session, f"Reset {preset_id}", fn)
         self.revert_preset(preset_id)
         self.undo_stack.endMacro()
-        self.message.emit(f"Reset {preset_id}. Undo brings the edits back.")
+        self.message.emit(f"Reset {preset_id}, can be undone")
 
     def apply_session(self, preset_id: str) -> None:
         """Copy a session preset's settings into the open image, dropping the image's own edits.
@@ -252,8 +252,7 @@ class Document(QObject):
             self.revert_preset(preset_id)
         self.edit(entry, text, fn)
         self.undo_stack.endMacro()
-        self.message.emit(f"{'Reset' if same else 'Applied'} {preset_id}{' on' if same else ' to'} {entry.image.name}. "
-                          "Undo brings the image's previous edits back.")
+        self.message.emit(f"{'Reset' if same else 'Applied'} {preset_id}{' on' if same else ' to'} {entry.image.name}, can be undone")
 
     def effective_overrides(self, kind: str) -> dict:
         """Overrides applied to ``kind``, including those inherited from a session preset."""
@@ -272,7 +271,7 @@ class Document(QObject):
 
         if not self.edit(entry, f"Reset {preset_id}", fn):
             return False
-        self.message.emit(f"Reset {preset_id} to its saved values. Undo brings the edits back.")
+        self.message.emit(f"Reset {preset_id} to its saved values, can be undone")
         return True
 
     def target(self, kind: str) -> EditTarget | None:
@@ -349,11 +348,11 @@ class EditTarget:
         """Where edits go, for the panel."""
         pid = self.preset_id
         if self.mode == "preset":
-            return f"Edits change preset '{pid}' itself" + (" (built-in: save it under a new id)." if self.builtin else ".")
-        text = f"Edits stay with this image or session, on top of '{pid}'."
+            return f"Edits change preset '{pid}' itself" + (" (built-in: save it under a new id)" if self.builtin else "")
+        text = f"Edits stay with this image or session, on top of '{pid}'"
         if self.kind in self.doc.sres.copies and self.mode == "override" and not self.doc.copy_is_current(self.kind):
-            text += (" The preset has changed since this copy was made; choose it again to update."
-                     if self.doc.library.get(pid) is not None else " The preset no longer exists; this copy still works.")
+            text += (". The preset has changed since this copy was made; apply it again to update to newer values"
+                     if self.doc.library.get(pid) is not None else ". The preset no longer exists; current settings remain unchanged")
         return text
 
     def local_of(self, owner_data: dict, create: bool = True) -> dict:

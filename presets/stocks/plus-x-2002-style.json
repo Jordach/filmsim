@@ -4,7 +4,7 @@
   "id": "plus-x-2002-style",
   "name": "Plus-X Pan 2002 style (35 mm)",
   "group": "Kodak",
-  "notes": "Developer: hc110-standard (preferred; 5½ min, published for 5 to 16) or tmax-standard (5 to 11 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-8 (December 2002). From the datasheet: the tone curves, base and fog, MTF and granularity 10. The sheet has no spectral sensitivity chart, so the colour response is assumed: the standard panchromatic peaks and widths of generic-bw-pan-400. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.",
+  "notes": "HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain size and colour sensitivity are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

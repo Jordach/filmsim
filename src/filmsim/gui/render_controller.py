@@ -57,7 +57,7 @@ class ImageCache:
             while len(self.sources) >= self.MAX_SOURCES:
                 self.sources.pop(next(iter(self.sources)))
             if path is None:
-                self.sources[k] = chart_source(), "No image: showing the built-in test chart."
+                self.sources[k] = chart_source(), "No image: showing the built-in test chart"
             else:
                 self.sources[k] = open_source(path, half), ""
         return self.sources[k]
@@ -71,7 +71,7 @@ class ImageCache:
                 self.image = src.develop(wb, highlights)
                 self.key = key
         except ImageLoadError as e:
-            msg = f"{e}. Showing the test chart."
+            msg = f"{e}, showing the test chart"
             self.sources[(path, half)] = chart_source(), msg
             self.image, self.key = self.sources[(path, half)][0].develop(wb, highlights), key
         if not msg:
@@ -147,7 +147,7 @@ class ExportJob(QRunnable):
     def run(self) -> None:
         try:
             (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, cancel=self.token, grain=self.grain)
-            note = f" Placeholder render ({why}): not a simulation." if why else ""
+            note = f" Placeholder render ({why}): not a simulation" if why else ""
             self.signals.done.emit(str(self.out_path), f"Exported {Path(self.out_path).name} ({w}×{h}).{note}")
         except Cancelled:
             self.signals.done.emit("", "Export cancelled.")
@@ -231,7 +231,7 @@ class RenderController(QObject):
         errs = [i for i in sres.issues if i.is_error]
         rs = sres.resolved
         if errs or rs is None:
-            self.blocked.emit(f"Rendering blocked: {len(errs)} error(s). See the validation panel.")
+            self.blocked.emit(f"Rendering blocked: {len(errs)} error(s), see the validation panel")
             self.state.emit("blocked", "Preview: out of date, the settings have errors")
             return
         self.token = CancelToken()
@@ -245,11 +245,11 @@ class RenderController(QObject):
     def export(self, out_path: str) -> str | None:
         """Start a full-size export of the current settings; an error message if blocked."""
         if self.export_token is not None:
-            return "An export is already running."
+            return "An export is already running"
         sres = self.doc.sres
         errs = [i for i in sres.issues if i.is_error]
         if errs or sres.resolved is None:
-            return f"Export blocked: {len(errs)} error(s). See the validation panel."
+            return f"Export blocked: {len(errs)} error(s), see the validation panel"
         rs = copy.deepcopy(sres.resolved)
         self.export_token = CancelToken()
         self.export_pool.start(ExportJob(rs, self._image_key(rs), self.doc.library.curve_roots,

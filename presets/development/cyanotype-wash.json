@@ -4,7 +4,7 @@
   "id": "cyanotype-wash",
   "name": "Cyanotype, water wash",
   "group": "Vintage",
-  "notes": "Washing in water takes out what light hasn't changed, and the blue deepens as it dries. For cyanotype-paper.",
+  "notes": "Washed in water, for cyanotype-paper",
   "inherits": null,
   "process": "Water",
   "push_pull_stops": 0,

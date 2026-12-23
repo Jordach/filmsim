@@ -35,7 +35,7 @@ class InputPanel(QWidget):
         lay = QVBoxLayout(self)
         lay.addWidget(ModelForm(doc, "session", Session, (), include=("name", "notes"), labels={"name": "name", "notes": "notes"}))
         row = QHBoxLayout()
-        b = QPushButton("Open RAW / TIFF / PNG…")
+        b = QPushButton("Open image / RAW")
         b.clicked.connect(self.open_image)
         row.addWidget(b)
         row.addStretch(1)
@@ -114,7 +114,7 @@ class LensEditor(QGroupBox):
         self.info.setWordWrap(True)
         row.addWidget(self.info, 1)
         self.use_btn = QPushButton()
-        self.use_btn.setToolTip("Set the focal length to the one recorded in the file.")
+        self.use_btn.setToolTip("Set the focal length to the one in metadata")
         self.use_btn.clicked.connect(self._use)
         row.addWidget(self.use_btn)
         lay.addLayout(row)
@@ -124,7 +124,7 @@ class LensEditor(QGroupBox):
     def set_file_lens(self, focal: float | None, name: str) -> None:
         self.focal = focal
         known = focal is not None
-        self.info.setText(f"File: {name or 'unnamed lens'}, {focal:g} mm" if known else "The file records no focal length.")
+        self.info.setText(f"File: {name or 'unnamed lens'}, {focal:g} mm" if known else "No focal length in metadata")
         self.use_btn.setText(f"Use {focal:g} mm" if known else "")
         self.use_btn.setVisible(known)
         ed = self.form.editors["focal_length_mm"]
@@ -151,11 +151,11 @@ class WhiteBalanceEditor(QGroupBox):
         row = QHBoxLayout()
         self.pick_btn = QPushButton("Pick neutral…")
         self.pick_btn.setCheckable(True)
-        self.pick_btn.setToolTip("Then click something in the picture that should be grey. Esc or right-click cancels.")
+        self.pick_btn.setToolTip("Click something in the picture that should be grey, pressing Escape or right clicking to cancel")
         self.pick_btn.toggled.connect(self.pick_requested)
         row.addWidget(self.pick_btn)
         self.sources = QComboBox()
-        self.sources.setToolTip("Set the temperature and tint of a typical light source, which becomes neutral.")
+        self.sources.setToolTip("Set the temperature and tint of a light source")
         self.sources.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.sources.setMinimumContentsLength(12)
         self.sources.addItem("Light source…")
@@ -180,7 +180,7 @@ class WhiteBalanceEditor(QGroupBox):
         lay.addWidget(self.info)
         row = QHBoxLayout()
         self.to_temp = QPushButton("Edit as temperature")
-        self.to_temp.setToolTip("Switch to the temperature and tint that match the filter in use, to fine-tune them.")
+        self.to_temp.setToolTip("Convert the filter to temperature and tint")
         self.to_temp.clicked.connect(self._as_temperature)
         row.addWidget(self.to_temp)
         row.addStretch(1)
@@ -206,12 +206,12 @@ class WhiteBalanceEditor(QGroupBox):
         """Show the filter the last render used (``LinearImage``)."""
         self.gains = img.wb_gains if img is not None else (1.0, 1.0, 1.0)
         self.light = None
-        text = "No filter: the film sees the scene's own light."
+        text = "No filter"
         if any(abs(g - 1) > 1e-6 for g in self.gains) and img.wb_from_xyz is not None:
             k, tint = light_of(self.gains, img.wb_from_xyz)
             self.light = (min(max(round(k / 10) * 10.0, MIN_K), MAX_K), min(max(round(tint, 1), -150.0), 150.0))
             r, _, b = self.gains
-            text = f"Filter: red ×{r:.2f}, blue ×{b:.2f}. Makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral."
+            text = f"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral"
         self.info.setText(text)
         self.to_temp.setVisible(self.mode.editor.currentData() != "temperature" and self.light is not None)
 

@@ -25,7 +25,7 @@ from ..document import Document
 class CouplerDialog(QDialog):
     def __init__(self, parent, frm: str, to: str, strength: float, spread: float, exists: bool, runs_out_at: float | None = None):
         super().__init__(parent)
-        self.setWindowTitle(f"DIR coupler {frm} → {to}")
+        self.setWindowTitle(f"DIR coupler {frm} > {to}")
         self.removed = False
         lay = QFormLayout(self)
         self.strength = QDoubleSpinBox()
@@ -45,8 +45,7 @@ class CouplerDialog(QDialog):
         self.runs_out.setDecimals(3)
         self.runs_out.setSpecialValueText("never")  # shown at 0
         self.runs_out.setValue(runs_out_at or 0.0)
-        self.runs_out.setToolTip("Share of the releasing layer's grains developed at which the coupler is mostly used up. "
-                                 "The inhibition then levels off, which leaves the highlights their contrast.")
+        self.runs_out.setToolTip("Share of developed grains at which the coupler is mostly used up")
         lay.addRow("runs out at", self.runs_out)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         if exists:
@@ -68,10 +67,7 @@ class CouplerMatrix(QWidget):
         self.doc, self.kind = doc, kind
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        info = QLabel("Rows: layer whose development releases inhibitor. Columns: inhibited layer. "
-                      "Diagonal = same-layer inhibition (edge effects). Click a cell to edit. "
-                      "A coupler that runs out stops adding inhibition in the highlights. "
-                      "In the placeholder preview, strength drives a saturation/acutance boost.")
+        info = QLabel("Rows: layer that releases the inhibitor, Columns: layer that is inhibited; click a cell to edit")
         info.setWordWrap(True)
         info.setStyleSheet("color: #888;")
         lay.addWidget(info)
@@ -133,8 +129,8 @@ class CouplerMatrix(QWidget):
         if not dlg.exec():
             return
         if dlg.removed:
-            t.apply(f"Remove coupler {a}→{b}", lambda loc, par, res: stock_ops.remove_coupler(loc, par, a, b))
+            t.apply(f"Remove coupler {a} > {b}", lambda loc, par, res: stock_ops.remove_coupler(loc, par, a, b))
         else:
             s, sp = dlg.strength.value(), dlg.spread.value()
             out = dlg.runs_out.value() or None
-            t.apply(f"Set coupler {a}→{b}", lambda loc, par, res: stock_ops.set_coupler(loc, par, a, b, s, sp, out))
+            t.apply(f"Set coupler {a} > {b}", lambda loc, par, res: stock_ops.set_coupler(loc, par, a, b, s, sp, out))

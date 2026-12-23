@@ -115,7 +115,7 @@ class SpectralCurveEditor(QWidget):
         bl.addLayout(br)
         self.pages.addWidget(bands)
         # sampled
-        s = QLabel("Sampled on the app grid. Drag on the plot to draw values.")
+        s = QLabel("Sampled on the app grid, click and drag on the plot to draw values")
         s.setWordWrap(True)
         s.setStyleSheet("color: #888;")
         self.pages.addWidget(s)
@@ -236,7 +236,7 @@ class SpectralCurveEditor(QWidget):
     def _model_changed(self, model: str) -> None:
         if self._updating or self.target is None:
             return
-        self.target.set(self.path, default_curve(model, self.curve_data(), self.roots), text=f"Curve model → {model}", merge=False)
+        self.target.set(self.path, default_curve(model, self.curve_data(), self.roots), text=f"Curve model > {model}", merge=False)
 
     def _draw(self, start, cur, finished) -> None:
         c = self.curve_data()

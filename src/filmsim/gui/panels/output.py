@@ -96,14 +96,14 @@ class OutputPanel(QWidget):
                 local["scan"] = copy.deepcopy(cur_scan) if isinstance(cur_scan, dict) else copy.deepcopy(DEFAULT_SCAN)
                 local["print"] = None
 
-        t.apply(f"Output mode → {mode}", fn)
+        t.apply(f"Output mode > {mode}", fn)
 
     def refresh(self) -> None:
         t = self.doc.target("output")
         for w in (self.scan_box, self.print_box, self.scan_rb, self.print_rb):
             w.setEnabled(t is not None)
         if t is None:
-            self.note.setText("No valid output preset.")
+            self.note.setText("No valid output preset")
             refresh_tree(self.ref)
             return
         self.note.setText(t.note)

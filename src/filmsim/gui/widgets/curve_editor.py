@@ -118,7 +118,7 @@ class PointsEditor(QWidget):
         self.scatter = pg.ScatterPlotItem(size=9, brush=pg.mkBrush("#3a7bd5"), pen=pg.mkPen("w"))
         self.plot.addItem(self.scatter)
         lay.addWidget(self.plot)
-        hint = QLabel("drag points · double-click to add · right-click to delete")
+        hint = QLabel("drag points | double-click to add | right click to delete")
         hint.setStyleSheet("color: #888; font-size: 9pt;")
         row = QHBoxLayout()
         row.addWidget(hint)

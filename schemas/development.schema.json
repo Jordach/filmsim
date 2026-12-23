@@ -13,7 +13,7 @@
             }
           ],
           "default": null,
-          "description": "Developer with its dilution, e.g. D-76 or D-76 1:1. Finds the stock's published curves.",
+          "description": "Developer and dilution, e.g. D-76 or D-76 1:1, used to find the published curves",
           "title": "Name"
         },
         "exhaustion": {
@@ -28,7 +28,7 @@
             }
           ],
           "default": null,
-          "description": "Local developer exhaustion (adjacency effects).",
+          "description": "Local developer exhaustion, creates adjacency effects",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -45,7 +45,7 @@
             }
           ],
           "default": null,
-          "description": "Spread of exhaustion.",
+          "description": "Spread of exhaustion",
           "soft_max": 200,
           "soft_min": 0,
           "step": 1,
@@ -64,7 +64,7 @@
             }
           ],
           "default": null,
-          "description": "Silver-halide solvent action (finer grain).",
+          "description": "Silver-halide solvent action, creates finer grain",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -89,7 +89,7 @@
             }
           ],
           "default": null,
-          "description": "Per-layer contrast multiplier: more silver or dye per developed grain.",
+          "description": "Per-layer contrast multiplier, bias towards more silver or dye per developed grain",
           "soft_max": 2,
           "soft_min": 0.5,
           "step": 0.01,
@@ -107,7 +107,7 @@
             }
           ],
           "default": null,
-          "description": "Per-layer fog multiplier.",
+          "description": "Per-layer fog multiplier",
           "soft_max": 4,
           "soft_min": 0,
           "step": 0.05,
@@ -125,7 +125,7 @@
             }
           ],
           "default": null,
-          "description": "Per-layer development time multiplier.",
+          "description": "Per-layer development time multiplier",
           "soft_max": 2,
           "soft_min": 0.5,
           "step": 0.01,
@@ -175,7 +175,7 @@
         }
       ],
       "default": null,
-      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "description": "Heading in the preset list",
       "title": "Group"
     },
     "notes": {
@@ -188,7 +188,7 @@
         }
       ],
       "default": null,
-      "description": "Free-text notes (JSON has no comments).",
+      "description": "Notes",
       "title": "Notes"
     },
     "inherits": {
@@ -213,7 +213,7 @@
         }
       ],
       "default": null,
-      "description": "Free process label (C-41, E-6, ECN-2, RA-4, B&W…).",
+      "description": "Free process label, C-41, E-6, ECN-2, RA-4, B&W",
       "title": "Process"
     },
     "match_published": {
@@ -226,7 +226,7 @@
         }
       ],
       "default": null,
-      "description": "Time follows the curves published for this film and developer, instead of the general model. Contrast and fog scale work on top. Solvent action then has no effect of its own, because the measured curves contain it. Without curves for this developer, the film's curves for another one stand in; a film without any uses the general model.",
+      "description": "Development time follows the published curves for this film and developer, if there are any",
       "title": "Match Published"
     },
     "push_pull_stops": {
@@ -241,7 +241,7 @@
         }
       ],
       "default": null,
-      "description": "Push (+) or pull (−) processing.",
+      "description": "Push (+) or pull (−) processing",
       "soft_max": 3,
       "soft_min": -3,
       "step": 0.5,
@@ -260,7 +260,7 @@
         }
       ],
       "default": null,
-      "description": "Development time multiplier.",
+      "description": "Development time multiplier",
       "soft_max": 2,
       "soft_min": 0.5,
       "step": 0.01,
@@ -278,7 +278,7 @@
         }
       ],
       "default": null,
-      "description": "Overall contrast multiplier. Each developed grain leaves more silver or dye, so grain gets coarser too. For contrast without extra grain, use the input's contrast.",
+      "description": "Contrast, higher values can also make the grain coarser",
       "soft_max": 2,
       "soft_min": 0.5,
       "step": 0.01,
@@ -314,7 +314,7 @@
         }
       ],
       "default": null,
-      "description": "Multiplier on all DIR coupler strengths.",
+      "description": "Multiplier on all DIR coupler strengths",
       "soft_max": 3,
       "soft_min": 0,
       "step": 0.05,
@@ -341,7 +341,7 @@
         }
       ],
       "default": null,
-      "description": "Reversal processing (first developer + colour developer).",
+      "description": "Reversal processing (first developer + colour developer)",
       "title": "Reversal"
     },
     "layer_overrides": {
@@ -357,7 +357,7 @@
         }
       ],
       "default": null,
-      "description": "Per-layer overrides keyed by stock layer id.",
+      "description": "Per-layer overrides keyed by stock layer id",
       "title": "Layer Overrides"
     }
   },

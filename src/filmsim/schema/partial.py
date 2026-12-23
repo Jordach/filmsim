@@ -110,7 +110,7 @@ def identity_entry_model(item: Any, key: str) -> type[BaseModel]:
         if (f.alias or fname) in keys:
             ann = _strip_none(f.annotation)
             fields[fname] = _copy_field(f, ann, required=True)
-    fields["remove"] = (bool | None, Field(None, description="Delete this entry from the inherited array."))
+    fields["remove"] = (bool | None, Field(None, description="Delete this entry from the inherited array"))
     for fname, f in base.model_fields.items():
         if fname not in fields:
             fields[fname] = (f.annotation, f)
@@ -176,7 +176,7 @@ def partial_preset_model(type_name: str) -> type[BaseModel]:
     if type_name == "stock":
         extra["layer_order"] = (
             list[str] | None,
-            Field(None, description="Child stocks only: reorder the resolved layers (each id exactly once)."),
+            Field(None, description="Child stocks only, reorder the resolved layers (each id exactly once)"),
         )
     fields = {n: (f.annotation, f) for n, f in base.model_fields.items()}
     fields.update(extra)

@@ -4,7 +4,7 @@
   "id": "generic-ra4-paper",
   "name": "Generic RA-4 colour paper",
   "group": "Generic",
-  "notes": "Developer: ra4-standard. Illustrative starter values. Not calibrated to any real stock. Silver-chloride emulsions: the red and green layers have little native blue response, so no yellow filter is needed. The cyan dye density is read from curves/generic-cyan-dye.csv.",
+  "notes": "RA-4, not based on a real paper",
   "inherits": null,
   "kind": "paper",
   "process_type": "colour_paper",

@@ -4,7 +4,7 @@
   "id": "tmax-standard",
   "name": "T-MAX developer, normal time",
   "group": "B&W film",
-  "notes": "Kodak T-MAX developer, 1:4, small tank, for the film's normal time. The temperature is the one of each film's curves: 20 °C for tri-x-400-style and tmax-100-style, 24 °C for tmax-400-style, tri-x-pan-1999-style and plus-x-2002-style. Time 1 is the normal time of the film (6, 7½, 5½, 5½ and 5 min). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "notes": "Kodak T-MAX developer 1:4, 20 or 24 °C depending on the film",
   "inherits": null,
   "process": "T-MAX",
   "match_published": true,

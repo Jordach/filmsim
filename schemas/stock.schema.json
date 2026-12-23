@@ -4,7 +4,7 @@
       "additionalProperties": false,
       "properties": {
         "peak_nm": {
-          "description": "Band centre wavelength, within the spectral grid (380–780 nm).",
+          "description": "Band centre wavelength, within the spectral grid (380–780 nm)",
           "maximum": 780,
           "minimum": 380,
           "soft_max": 780,
@@ -27,7 +27,7 @@
         },
         "gain": {
           "default": 1.0,
-          "description": "Peak height of this band.",
+          "description": "Peak height of this band",
           "maximum": 10,
           "minimum": 0,
           "soft_max": 2,
@@ -48,7 +48,7 @@
       "additionalProperties": false,
       "properties": {
         "minutes": {
-          "description": "Development time of this curve.",
+          "description": "Development time of this curve",
           "exclusiveMinimum": 0,
           "maximum": 1000,
           "title": "Minutes",
@@ -56,7 +56,7 @@
           "unit": "min"
         },
         "points": {
-          "description": "Characteristic curve as [log10 H in lux·s, density above the base (fog included)] pairs, increasing in log H.",
+          "description": "Characteristic curve as [log10 H in lux·s, density above the base] pairs, increasing in log H",
           "items": {
             "maxItems": 2,
             "minItems": 2,
@@ -114,7 +114,7 @@
             }
           ],
           "default": null,
-          "description": "Fraction of back-reflected light absorbed.",
+          "description": "Fraction of back-reflected light absorbed preventing halations",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -159,7 +159,7 @@
             }
           ],
           "default": null,
-          "description": "Sum of Gaussian bands.",
+          "description": "Sum of Gaussian bands",
           "title": "Bands"
         },
         "start_nm": {
@@ -172,7 +172,7 @@
             }
           ],
           "default": null,
-          "description": "Wavelength of the first sample.",
+          "description": "Wavelength of the first sample",
           "title": "Start Nm",
           "unit": "nm"
         },
@@ -204,7 +204,7 @@
             }
           ],
           "default": null,
-          "description": "Linear values on the spectral grid.",
+          "description": "Linear values on the spectral grid",
           "title": "Values"
         },
         "path": {
@@ -217,7 +217,7 @@
             }
           ],
           "default": null,
-          "description": "CSV path, relative to the preset search root (e.g. curves/x.csv).",
+          "description": "CSV path, relative to the preset search root (e.g. curves/x.csv)",
           "title": "Path"
         },
         "column": {
@@ -230,7 +230,7 @@
             }
           ],
           "default": null,
-          "description": "CSV column holding the values; first column is wavelength_nm.",
+          "description": "CSV column holding the values; first column is wavelength_nm",
           "title": "Column"
         },
         "cut_nm": {
@@ -245,7 +245,7 @@
             }
           ],
           "default": null,
-          "description": "50% transmittance wavelength, within the spectral grid (380–780 nm).",
+          "description": "50% transmittance wavelength, within the spectral grid (380–780 nm)",
           "soft_max": 780,
           "soft_min": 380,
           "step": 1,
@@ -264,7 +264,7 @@
             }
           ],
           "default": null,
-          "description": "10–90% transition width.",
+          "description": "10–90% transition width",
           "soft_max": 80,
           "soft_min": 2,
           "step": 1,
@@ -285,7 +285,7 @@
             }
           ],
           "default": null,
-          "description": "Which side of the edge passes light.",
+          "description": "Which side of the edge passes light",
           "title": "Pass"
         },
         "value": {
@@ -300,7 +300,7 @@
             }
           ],
           "default": null,
-          "description": "Flat spectral value.",
+          "description": "Flat spectral value",
           "soft_max": 2,
           "soft_min": 0,
           "step": 0.01,
@@ -325,7 +325,7 @@
             }
           ],
           "default": null,
-          "description": "Radius of a clump. Clumps are hard-edged discs, fixed on the film.",
+          "description": "Radius of a hard edged clump",
           "soft_max": 20,
           "soft_min": 1,
           "step": 0.1,
@@ -344,7 +344,7 @@
             }
           ],
           "default": null,
-          "description": "Mean number of clumped grains per clump (all populations). Fewer, fuller clumps look coarser.",
+          "description": "Average number of grains per clump",
           "soft_max": 5000,
           "soft_min": 10,
           "step": 10,
@@ -362,7 +362,7 @@
             }
           ],
           "default": null,
-          "description": "Fraction of the grains that sit in clumps; the rest are spread at random.",
+          "description": "Fraction of the grains that sit in clumps; the rest are spread at random",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -388,7 +388,7 @@
             }
           ],
           "default": null,
-          "description": "DIR coupler edges (from → to).",
+          "description": "DIR coupler edges",
           "title": "Dir"
         }
       },
@@ -426,7 +426,7 @@
             }
           ],
           "default": null,
-          "description": "Reflectance at the back of the base, for light below the critical angle. Steeper light is reflected totally.",
+          "description": "Reflectance at the back of the base",
           "soft_max": 0.2,
           "soft_min": 0,
           "step": 0.005,
@@ -444,7 +444,7 @@
             }
           ],
           "default": null,
-          "description": "Reflected light as a fraction of the direct exposure.",
+          "description": "Reflected light as a fraction of the direct exposure",
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.005,
@@ -462,7 +462,7 @@
             }
           ],
           "default": null,
-          "description": "Halation spread (Gaussian sigma).",
+          "description": "Halation spread",
           "soft_max": 1000,
           "soft_min": 0,
           "step": 5,
@@ -515,7 +515,7 @@
             }
           ],
           "default": null,
-          "description": "[cycles/mm, response] pairs, increasing in frequency.",
+          "description": "[cycles/mm, response] pairs, increasing in frequency",
           "title": "Points"
         }
       },
@@ -526,12 +526,12 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "description": "Layer whose development releases the inhibitor.",
+          "description": "Layer whose development releases the inhibitor",
           "title": "From",
           "type": "string"
         },
         "to": {
-          "description": "Layer whose development is inhibited (may equal from).",
+          "description": "Layer whose development is inhibited",
           "title": "To",
           "type": "string"
         },
@@ -545,7 +545,7 @@
             }
           ],
           "default": null,
-          "description": "Delete this entry from the inherited array.",
+          "description": "Delete this entry from the inherited array",
           "title": "Remove"
         },
         "strength": {
@@ -578,7 +578,7 @@
             }
           ],
           "default": null,
-          "description": "Diffusion distance of the inhibitor.",
+          "description": "Diffusion distance of the inhibitor",
           "soft_max": 50,
           "soft_min": 0,
           "step": 0.5,
@@ -597,7 +597,7 @@
             }
           ],
           "default": null,
-          "description": "Share of the releasing layer's grains developed at which the coupler is mostly (63%) used up: the inhibition then levels off, which leaves the highlights their contrast. Empty: it never runs out.",
+          "description": "Share of developed grains at which the coupler is mostly used up, blank = never",
           "soft_max": 1,
           "soft_min": 0.05,
           "step": 0.01,
@@ -631,7 +631,7 @@
             }
           ],
           "default": null,
-          "description": "What this layer forms on development.",
+          "description": "What this layer forms on development",
           "title": "Forms"
         },
         "spectral_density": {
@@ -644,7 +644,7 @@
             }
           ],
           "default": null,
-          "description": "Spectral density of the formed dye per unit amount: peak near 1, plus weaker bands for unwanted absorption. Not used by silver layers."
+          "description": "Spectral density of the dye, peak near 1, not used by silver layers"
         },
         "max_density": {
           "anyOf": [
@@ -677,7 +677,7 @@
             }
           ],
           "default": null,
-          "description": "Light one developed grain lets through (0 = opaque disc); developed silver is porous and filamentary. Max density is kept, so the silver spreads over 1/(1 − τ) times the area: each grain adds the same density, and granularity drops only where grains overlap (dense areas). Silver layers only.",
+          "description": "Light that passes through one developed grain: 0 = opaque; applies to silver layers only",
           "soft_max": 0.9,
           "soft_min": 0,
           "step": 0.01,
@@ -695,7 +695,7 @@
             }
           ],
           "default": null,
-          "description": "Radius of the dye cloud around a developed grain. Larger clouds soften both the image and its grain, at the size of the cloud. Not used by silver layers.",
+          "description": "Radius of the dye cloud around a grain, larger values are softer, does not apply to silver layers",
           "soft_max": 15,
           "soft_min": 0,
           "step": 0.1,
@@ -712,7 +712,7 @@
             }
           ],
           "default": null,
-          "description": "Coloured masking coupler (orange mask)."
+          "description": "Coloured masking coupler (orange mask)"
         }
       },
       "title": "PartialDye",
@@ -761,7 +761,7 @@
             }
           ],
           "default": null,
-          "description": "Slide film: Status A densities (red, green, blue) above clear film of a patch that looks grey; only their proportions count. Empty: equal densities look grey.",
+          "description": "Slide film: Status A densities above clear film; only their proportions count, empty = equal densities look grey",
           "title": "Neutral"
         },
         "r": {
@@ -787,7 +787,7 @@
             }
           ],
           "default": null,
-          "description": "Red output from the scanned red, green and blue exposures (log). Should add up to 1, to keep greys grey.",
+          "description": "Red output (log)",
           "title": "R"
         },
         "g": {
@@ -813,7 +813,7 @@
             }
           ],
           "default": null,
-          "description": "Green output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "description": "Green output (log)",
           "title": "G"
         },
         "b": {
@@ -839,7 +839,7 @@
             }
           ],
           "default": null,
-          "description": "Blue output from the scanned red, green and blue exposures (log). Should add up to 1.",
+          "description": "Blue output (log)",
           "title": "B"
         },
         "image": {
@@ -865,7 +865,7 @@
             }
           ],
           "default": null,
-          "description": "Colour of an area fully covered by silver, as linear R, G and B (1 = white).",
+          "description": "Colour of an area fully covered by silver, as linear R, G and B",
           "title": "Image"
         },
         "backing": {
@@ -891,7 +891,7 @@
             }
           ],
           "default": null,
-          "description": "Colour of the bare plate, as linear R, G and B: the shadows of the picture.",
+          "description": "Colour of the bare plate, as linear R, G and B",
           "title": "Backing"
         }
       },
@@ -940,7 +940,7 @@
             }
           ],
           "default": null,
-          "description": "Target characteristic curve as [log10 H, density] pairs, increasing in log H.",
+          "description": "Target characteristic curve as [log10 H, density] pairs, increasing in log H",
           "title": "Points"
         }
       },
@@ -951,7 +951,7 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "description": "Layer id, unique within the stock.",
+          "description": "Layer id, must be unique within the film stock",
           "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
@@ -966,7 +966,7 @@
             }
           ],
           "default": null,
-          "description": "Delete this entry from the inherited array.",
+          "description": "Delete this entry from the inherited array",
           "title": "Remove"
         },
         "role": {
@@ -1011,7 +1011,7 @@
             }
           ],
           "default": null,
-          "description": "Layer thickness. With the derived MTF on, deeper and thicker layers are softer.",
+          "description": "Layer thickness, deeper and thicker layers are softer when MTF is derived",
           "soft_max": 25,
           "soft_min": 0,
           "step": 0.1,
@@ -1041,7 +1041,7 @@
             }
           ],
           "default": null,
-          "description": "Share of the light this layer absorbs at the wavelength it is most sensitive to; elsewhere it follows the sensitivity. That light doesn't reach the layers below or the base. The layer's own speed doesn't change. Used only with the accurate light path.",
+          "description": "Share of light absorbed by this layer, used with the accurate light path",
           "soft_max": 0.9,
           "soft_min": 0,
           "step": 0.01,
@@ -1112,7 +1112,7 @@
             }
           ],
           "default": null,
-          "description": "Filter dye is bleached/washed out in processing. If it stays, its density adds to the film base, which automatic mask removal cancels in the scan.",
+          "description": "The filter dye is washed out in processing",
           "title": "Removed In Processing"
         }
       },
@@ -1150,7 +1150,7 @@
             }
           ],
           "default": null,
-          "description": "Base thickness. Sets the radius of derived halation.",
+          "description": "Base thickness, sets the size of the halation",
           "soft_max": 300,
           "soft_min": 0,
           "step": 1,
@@ -1169,7 +1169,7 @@
             }
           ],
           "default": null,
-          "description": "Optical density of the clear base.",
+          "description": "Optical density of the film's clear base",
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.01,
@@ -1219,7 +1219,7 @@
             }
           ],
           "default": null,
-          "description": "Crystal habit. Speed follows a grain's projected area, its silver (density) follows its volume: tabular grains are thin, so they are fast but add little density each (finer grain).",
+          "description": "Tabular grains are less dense, but are faster, with finer grain",
           "title": "Shape"
         },
         "aspect_ratio": {
@@ -1234,7 +1234,7 @@
             }
           ],
           "default": null,
-          "description": "Diameter / thickness of tabular grains (default 8).",
+          "description": "Diameter / thickness of tabular grains (default 8)",
           "soft_max": 20,
           "soft_min": 1,
           "step": 0.5,
@@ -1252,7 +1252,7 @@
             }
           ],
           "default": null,
-          "description": "Probability that an unexposed grain develops.",
+          "description": "Probability that an unexposed grain develops",
           "soft_max": 0.05,
           "soft_min": 0,
           "step": 0.001,
@@ -1271,7 +1271,7 @@
             }
           ],
           "default": null,
-          "description": "Grain size populations (e.g. fast/slow).",
+          "description": "Grain size populations (e.g. fast/slow)",
           "title": "Populations"
         },
         "clumping": {
@@ -1284,7 +1284,7 @@
             }
           ],
           "default": null,
-          "description": "Optional grain clumping (texture at the clump scale)."
+          "description": "Optional grain clumping (texturing at the clump scale)"
         }
       },
       "title": "PartialGrain",
@@ -1303,7 +1303,7 @@
             }
           ],
           "default": null,
-          "description": "Spectral density of the unreacted coupler."
+          "description": "Spectral density of the unreacted coupler"
         },
         "density": {
           "anyOf": [
@@ -1317,7 +1317,7 @@
             }
           ],
           "default": null,
-          "description": "Peak density of the mask.",
+          "description": "Peak density of the mask",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -1340,7 +1340,7 @@
             }
           ],
           "default": null,
-          "description": "Halation: light reflected from the back of the base glows around bright areas.",
+          "description": "Light reflected from the back of the base glows around bright areas",
           "title": "Halation"
         },
         "mtf": {
@@ -1353,7 +1353,7 @@
             }
           ],
           "default": null,
-          "description": "Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.",
+          "description": "Light scatter in the emulsion softens the image",
           "title": "Mtf"
         },
         "light_path": {
@@ -1366,7 +1366,7 @@
             }
           ],
           "default": null,
-          "description": "Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.",
+          "description": "Each layer absorbs received light, each layer below receives less, off = only filters absorb light",
           "title": "Light Path"
         },
         "through_base": {
@@ -1379,7 +1379,7 @@
             }
           ],
           "default": null,
-          "description": "Redscale: the film is loaded back to front, so light enters through the base and meets the lowest layer first. It also passes the masking couplers on its way. Scanner and enlarger stay set up for the film used the right way round, so the colours show. Works properly only with the accurate light path. Halation is left out.",
+          "description": "Film is exposed from the reverse side, but requires the accurate light path",
           "title": "Through Base"
         }
       },
@@ -1390,7 +1390,7 @@
       "additionalProperties": false,
       "properties": {
         "id": {
-          "description": "Population id, unique within the layer.",
+          "description": "Population id, unique within the layer",
           "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
@@ -1405,7 +1405,7 @@
             }
           ],
           "default": null,
-          "description": "Delete this entry from the inherited array.",
+          "description": "Delete this entry from the inherited array",
           "title": "Remove"
         },
         "mean_diameter_um": {
@@ -1420,7 +1420,7 @@
             }
           ],
           "default": null,
-          "description": "Mean projected grain diameter (log-normal distribution).",
+          "description": "Mean projected grain diameter (log-normal distribution)",
           "soft_max": 3,
           "soft_min": 0.05,
           "step": 0.01,
@@ -1439,7 +1439,7 @@
             }
           ],
           "default": null,
-          "description": "Log-normal spread of diameters. Narrow → high contrast, wide → long latitude.",
+          "description": "Log-normal spread of diameters. Narrow = high contrast, wide = long latitude",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -1457,7 +1457,7 @@
             }
           ],
           "default": null,
-          "description": "Grain density per µm² of film area.",
+          "description": "Grain density per µm² of film area",
           "soft_max": 100,
           "soft_min": 0.1,
           "step": 0.1,
@@ -1476,7 +1476,7 @@
             }
           ],
           "default": null,
-          "description": "Fraction of incident photons that produce a latent-image hit.",
+          "description": "Fraction of incident photons that produce a latent-image hit",
           "soft_max": 0.5,
           "soft_min": 0,
           "step": 0.001,
@@ -1494,7 +1494,7 @@
             }
           ],
           "default": null,
-          "description": "Photon hits needed for a grain to become developable.",
+          "description": "Photon hits needed for a grain to become developable",
           "soft_max": 12,
           "soft_min": 1,
           "step": 1,
@@ -1512,7 +1512,7 @@
             }
           ],
           "default": null,
-          "description": "This population's diameter / thickness, overriding the layer's shape: 1 = cubic, above 1 = tabular. Blank = the layer's shape.",
+          "description": "Grain diameter / thickness for this population: 1 = cubic, above 1 = tabular, blank = the layer's shape",
           "soft_max": 20,
           "soft_min": 1,
           "step": 0.5,
@@ -1528,7 +1528,7 @@
             }
           ],
           "default": null,
-          "description": "Optional per-population spectral sensitivity (null = use the layer's). Expresses mixed emulsions such as variable-contrast paper."
+          "description": "Spectral sensitivity of this population. Blank = use the layer's pre-existing sensitivity"
         }
       },
       "required": [
@@ -1552,7 +1552,7 @@
             }
           ],
           "default": null,
-          "description": "Scale of the intrinsic silver-halide blue/UV response.",
+          "description": "Scale of the intrinsic silver-halide blue/UV response",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -1579,24 +1579,24 @@
       "description": "Characteristic curves measured for this film in one developer, at one or more times.",
       "properties": {
         "developer": {
-          "description": "Developer with its dilution, e.g. D-76 or D-76 1:1. Matched to the development's developer name.",
+          "description": "Developer and dilution, e.g. D-76 or D-76 1:1, this must match the name in the development preset",
           "title": "Developer",
           "type": "string"
         },
         "conditions": {
           "default": "",
-          "description": "Temperature, tank and so on.",
+          "description": "Temperature, tank and so on",
           "title": "Conditions",
           "type": "string"
         },
         "source": {
           "default": "",
-          "description": "Where the curves come from.",
+          "description": "Where the curves come from",
           "title": "Source",
           "type": "string"
         },
         "normal_minutes": {
-          "description": "The development time that time scale 1 stands for.",
+          "description": "The development time that time = 1 stands for",
           "exclusiveMinimum": 0,
           "maximum": 1000,
           "title": "Normal Minutes",
@@ -1605,7 +1605,7 @@
         },
         "curves": {
           "default": [],
-          "description": "One curve per development time.",
+          "description": "One curve per development time",
           "items": {
             "$ref": "#/$defs/DevelopmentCurve"
           },
@@ -1660,7 +1660,7 @@
         }
       ],
       "default": null,
-      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "description": "Heading in the preset list",
       "title": "Group"
     },
     "notes": {
@@ -1673,7 +1673,7 @@
         }
       ],
       "default": null,
-      "description": "Free-text notes (JSON has no comments).",
+      "description": "Notes",
       "title": "Notes"
     },
     "inherits": {
@@ -1702,7 +1702,7 @@
         }
       ],
       "default": null,
-      "description": "Film or print paper.",
+      "description": "Film or print paper",
       "title": "Kind"
     },
     "process_type": {
@@ -1724,7 +1724,7 @@
         }
       ],
       "default": null,
-      "description": "Process family (decides auto inversion). passthrough: no film at all. A scan is the picture as it came in, and a print is made from a perfect negative of it.",
+      "description": "Type of film or paper, passthrough = no film simulation",
       "title": "Process Type"
     },
     "developers": {
@@ -1755,7 +1755,7 @@
         }
       ],
       "default": null,
-      "description": "Nominal speed (property of the stock, not the RAW).",
+      "description": "Nominal speed in box ISO",
       "soft_max": 3200,
       "soft_min": 6,
       "step": 1,
@@ -1775,7 +1775,7 @@
         }
       ],
       "default": null,
-      "description": "The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.",
+      "description": "Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",
       "title": "Balance"
     },
     "base": {
@@ -1813,7 +1813,7 @@
         }
       ],
       "default": null,
-      "description": "Layer stack; index 0 is the top (light enters first).",
+      "description": "The layer stack index, where zero is the topmost layer where light enters the film stock first",
       "title": "Layers"
     },
     "layer_order": {
@@ -1829,7 +1829,7 @@
         }
       ],
       "default": null,
-      "description": "Child stocks only: reorder the resolved layers (each id exactly once).",
+      "description": "Child stocks only, reorder the resolved layers (each id exactly once)",
       "title": "Layer Order"
     },
     "couplers": {
@@ -1853,7 +1853,7 @@
         }
       ],
       "default": null,
-      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. plate: the film is a dark plate, and its silver is seen as the light parts of a positive. None: the scanner's channels are shown as they are."
+      "description": "Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile"
     },
     "published_development": {
       "anyOf": [
@@ -1868,7 +1868,7 @@
         }
       ],
       "default": null,
-      "description": "Measured development curves, used by developments with match_published on.",
+      "description": "Development curves from the datasheet, used when match_published is on",
       "title": "Published Development"
     }
   },

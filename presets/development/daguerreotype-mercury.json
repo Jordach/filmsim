@@ -4,7 +4,7 @@
   "id": "daguerreotype-mercury",
   "name": "Daguerreotype, mercury vapour",
   "group": "Vintage",
-  "notes": "Heated mercury settles on the exposed parts of the plate as a whitish amalgam. For daguerreotype-plate. No measured values.",
+  "notes": "Mercury vapour, for daguerreotype-plate",
   "inherits": null,
   "process": "Mercury vapour",
   "push_pull_stops": 0,

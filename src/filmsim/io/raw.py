@@ -135,10 +135,10 @@ class Source:
         box = np.s_[max(cy - r, 0) : cy + r + 1, max(cx - r, 0) : cx + r + 1]
         ok = ~self.clipped[box]
         if ok.mean() < 0.5:
-            raise PickError("That spot is clipped in the camera, so its colour is lost. Pick a darker one.")
+            raise PickError("That spot is overexposed, please pick a darker one")
         rgb = a[box][ok].astype(float).mean(axis=0)
         if rgb.min() < 1e-4:
-            raise PickError("That spot is too dark to measure its colour. Pick a brighter one.")
+            raise PickError("That spot is too dark, please pick a brighter one")
         return neutral_gains(rgb)
 
     def develop(self, wb: WhiteBalance = WhiteBalance(), highlights: str = "none", with_reference: bool = True) -> LinearImage:

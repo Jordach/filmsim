@@ -4,7 +4,7 @@
   "id": "generic-bw-pan-400",
   "name": "Generic B&W panchromatic 400",
   "group": "Generic",
-  "notes": "Developer: bw-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to a straight curve: the film measures about ISO 400, a local gradient of 0.63–0.69 from 1.5 stops under to 6 stops over mid-grey (average gradient 0.59 from the speed point, which includes the toe) and diffuse RMS granularity about 17 (48 µm aperture, net D 1.0). Three populations with overlapping speeds (quantum efficiency) hand over to one another, so the gradient has no sag: in the model a grain's sensitivity comes only from its size and efficiency. The emulsion is tabular (T-grain): speed follows a grain's projected area, its silver its volume, so the thin fast grains (1.14 µm across, 0.06 µm thick) are fast but add little density each. A tenth of the grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and about 40% of the granularity variance. The targets are plausible, not measured.",
+  "notes": "B&W, not based on a real film",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

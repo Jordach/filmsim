@@ -4,7 +4,7 @@
   "id": "print-cyanotype",
   "name": "Cyanotype print",
   "group": "Prints",
-  "notes": "Contact print in sunlight on cyanotype-paper. The exposure is set for the negative.",
+  "notes": "Contact print on cyanotype-paper",
   "inherits": null,
   "mode": "print",
   "scan": null,

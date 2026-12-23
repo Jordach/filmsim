@@ -4,7 +4,7 @@
   "id": "print-ra4-neutral",
   "name": "RA-4 print, neutral",
   "group": "Prints",
-  "notes": "On Endura Premier style paper, with the filters that make a mid-grey neutral for the film.",
+  "notes": "Print on Endura Premier with neutral filters",
   "inherits": null,
   "mode": "print",
   "scan": null,

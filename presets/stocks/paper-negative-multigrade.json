@@ -4,7 +4,7 @@
   "id": "paper-negative-multigrade",
   "name": "Paper negative (Multigrade IV RC style)",
   "group": "Ilford",
-  "notes": "Developer: bw-paper-standard. Paper exposed in the camera instead of film. The scan is made by reflected light; a print is made from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a metered mid-grey lands 0.7 above white.",
+  "notes": "B&W paper, Multigrade IV RC used as film at ISO 6; not sensitive to red, high contrast; prints are made from a scan",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

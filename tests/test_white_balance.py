@@ -99,7 +99,7 @@ def test_neutral_picker(tmp_path):
     assert g == pytest.approx((2.0, 1.0, 0.2 / 0.35), rel=1e-4)
     spot = s.develop(WhiteBalance("custom", g)).data[100, 150]
     assert np.allclose(spot, spot[1], rtol=1e-3)
-    with pytest.raises(PickError, match="clipped"):
+    with pytest.raises(PickError, match="overexposed"):
         s.neutral_at(0.05, 0.05)
     s._camera[:] = 0
     with pytest.raises(PickError, match="dark"):

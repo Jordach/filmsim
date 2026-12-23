@@ -242,7 +242,7 @@ class Printer:
         if len(dyes) >= 3 and e.balance == "auto":  # a paper of one colour can't print a neutral grey
             pack = self._neutral_pack(densities(normal, np.array([mid])), normal)
             if pack is None:
-                self.notes.append("no filters make a grey neutral with this film and paper")
+                self.notes.append("no filters give a neutral grey with this film and paper")
             else:
                 cc = cc + pack
         if e.contrast_filter != "none":

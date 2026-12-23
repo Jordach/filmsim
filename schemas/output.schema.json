@@ -15,7 +15,7 @@
             }
           ],
           "default": null,
-          "description": "Cyan filter. More of it makes a print from a negative redder.",
+          "description": "Cyan filter, more makes a print from a negative redder",
           "soft_max": 50,
           "soft_min": -50,
           "step": 1,
@@ -34,7 +34,7 @@
             }
           ],
           "default": null,
-          "description": "Magenta filter. More of it makes a print from a negative greener.",
+          "description": "Magenta filter, more makes a print from a negative greener",
           "soft_max": 50,
           "soft_min": -50,
           "step": 1,
@@ -53,7 +53,7 @@
             }
           ],
           "default": null,
-          "description": "Yellow filter. More of it makes a print from a negative bluer.",
+          "description": "Yellow filter, more makes a print from a negative bluer",
           "soft_max": 50,
           "soft_min": -50,
           "step": 1,
@@ -203,7 +203,7 @@
             }
           ],
           "default": null,
-          "description": "Colour paper. auto: the filters that print a mid-grey neutral on this film and paper, plus your filtration. manual: your filtration as it is.",
+          "description": "Affects colour papers only, auto = neutral filters plus any additional ones, manual = filters must be added manually",
           "title": "Balance"
         },
         "filtration_cc": {
@@ -237,7 +237,7 @@
             }
           ],
           "default": null,
-          "description": "Contrast filter for variable-contrast B&W paper: 00 is the softest, 5 the hardest. No effect on colour paper.",
+          "description": "Contrast filter for B&W paper, 00 is the softest, 5 the hardest",
           "title": "Contrast Filter"
         },
         "exposure_stops": {
@@ -252,7 +252,7 @@
             }
           ],
           "default": null,
-          "description": "Print exposure, from the one that prints a mid-grey as mid-grey. More light makes a print from a negative darker.",
+          "description": "Print exposure, higher values make a print from a negative darker",
           "soft_max": 3,
           "soft_min": -3,
           "step": 0.1,
@@ -271,7 +271,7 @@
             }
           ],
           "default": null,
-          "description": "0 = condenser enlarger, 1 = diffuser. A condenser prints silver negatives with more contrast and grain. No effect on colour negatives.",
+          "description": "A condenser gives silver negatives more contrast and grain, 0 = condenser, 1 = diffuser",
           "soft_max": 1,
           "soft_min": 0,
           "step": 0.01,
@@ -289,7 +289,7 @@
             }
           ],
           "default": null,
-          "description": "Long edge of the print. It sets the scale of the paper's own chemistry and grain.",
+          "description": "Long edge of the print",
           "soft_max": 1000,
           "soft_min": 100,
           "step": 1,
@@ -342,7 +342,7 @@
             }
           ],
           "default": null,
-          "description": "Scanned film-base RGB to neutralise.",
+          "description": "Scanned film-base RGB to neutralise",
           "title": "Base Rgb"
         }
       },
@@ -362,7 +362,7 @@
             }
           ],
           "default": null,
-          "description": "Stock id of kind 'paper'.",
+          "description": "Stock id of 'paper'",
           "title": "Paper Stock"
         },
         "paper_development": {
@@ -375,7 +375,7 @@
             }
           ],
           "default": null,
-          "description": "Development id for the paper.",
+          "description": "Development id for the paper",
           "title": "Paper Development"
         },
         "source": {
@@ -393,7 +393,7 @@
             }
           ],
           "default": null,
-          "description": "What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide on ordinary paper. A paper negative always goes through a scan. No effect on passthrough film.",
+          "description": "film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper, otherwise film, paper negatives always use a scan",
           "title": "Source"
         },
         "enlarger": {
@@ -435,7 +435,7 @@
             }
           ],
           "default": null,
-          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
+          "description": "Colour space of exported files, as the preview is always sRGB",
           "title": "Output Colourspace"
         }
       },
@@ -460,7 +460,7 @@
             }
           ],
           "default": null,
-          "description": "auto inverts negatives but not reversal stocks.",
+          "description": "Auto inverts negatives but not reversal stocks",
           "title": "Invert"
         },
         "mask_removal": {
@@ -484,7 +484,7 @@
             }
           ],
           "default": null,
-          "description": "Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.",
+          "description": "Removes a colour cast by equalising the channels",
           "title": "Auto Balance"
         },
         "hold_mid_grey": {
@@ -497,7 +497,7 @@
             }
           ],
           "default": null,
-          "description": "Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.",
+          "description": "The mid-grey point is not adjusted when the developer changes",
           "title": "Hold Mid Grey"
         },
         "film_profile": {
@@ -510,7 +510,7 @@
             }
           ],
           "default": null,
-          "description": "Use the stock's own colour profile, if it has one: when inverting a negative, and to show a slide as the eye sees it on a light box. No effect on B&W.",
+          "description": "Use the film's colour profile, if it has one",
           "title": "Film Profile"
         },
         "set_up_for": {
@@ -528,7 +528,7 @@
             }
           ],
           "default": null,
-          "description": "The contrast that the scanner expects of a negative. film: this film's own, so every film comes out with normal contrast. c41: that of an ordinary C-41 colour film, so a steeper film looks steeper and its colours drift between shadows and highlights. Either way a metered mid-grey is neutral in normal development. auto: c41 for slide film developed as a negative (cross-processing), otherwise film. No effect on slides and B&W.",
+          "description": "Contrast the scanner expects, film = this film's, c41 = an ordinary C-41 film's, auto = c41 for cross-processed slide film, otherwise film",
           "title": "Set Up For"
         },
         "channels": {
@@ -589,7 +589,7 @@
             }
           ],
           "default": null,
-          "description": "Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.",
+          "description": "Colour space of exported files, as the preview is always sRGB",
           "title": "Output Colourspace"
         }
       },
@@ -661,7 +661,7 @@
             }
           ],
           "default": null,
-          "description": "Print viewing light. The eye is adapted to it, so only what the dyes make of it changes.",
+          "description": "Light in which the print is viewed",
           "title": "Illuminant"
         },
         "flare": {
@@ -676,7 +676,7 @@
             }
           ],
           "default": null,
-          "description": "Room light reflected by the print's surface, as a share of paper white. It lifts the blacks. A screen already adds its own, so 0 is the default; a real print has about 0.01.",
+          "description": "Room light reflected by the print, as a share of paper white, lifts black values. 0 is default, a real print has about 0.01",
           "soft_max": 0.1,
           "soft_min": 0,
           "step": 0.001,
@@ -726,7 +726,7 @@
         }
       ],
       "default": null,
-      "description": "Heading in the preset lists: the maker of a real film, or whatever you like. It doesn't change the picture.",
+      "description": "Heading in the preset list",
       "title": "Group"
     },
     "notes": {
@@ -739,7 +739,7 @@
         }
       ],
       "default": null,
-      "description": "Free-text notes (JSON has no comments).",
+      "description": "Notes",
       "title": "Notes"
     },
     "inherits": {
@@ -768,7 +768,7 @@
         }
       ],
       "default": null,
-      "description": "Scan the film, or print it on paper.",
+      "description": "Simulate scanning the film, or printing it on paper",
       "title": "Mode"
     },
     "scan": {

@@ -53,7 +53,7 @@ class DevelopmentPanel(QWidget):
                 w.setParent(None)
                 w.deleteLater()
         if not ids:
-            self.ov_lay.addWidget(QLabel("No valid stock selected."))
+            self.ov_lay.addWidget(QLabel("No valid stock selected"))
         for lid in ids + extra:
             box = QGroupBox(lid if lid in ids else f"{lid} (not in stock!)")
             bl = QVBoxLayout(box)
@@ -71,11 +71,11 @@ class DevelopmentPanel(QWidget):
         pub, why = published.find(stock, dev)
         self.match.setEnabled(pub is not None)
         if pub is None:
-            self.match_note.setText(why + " Any developer still works, by the general model.")
+            self.match_note.setText(why + ". Any developer still works, by the general model")
             return
-        text = " ".join(s for s in (why, published.describe(stock, dev, pub)) if s)
+        text = ". ".join(s for s in (why, published.describe(stock, dev, pub)) if s)
         where = ", ".join(s for s in (pub.source, pub.conditions) if s)
-        self.match_note.setText(text + (f". {where}." if where else "."))
+        self.match_note.setText(text + (f". {where}" if where else ""))
 
     def refresh(self) -> None:
         t = self.doc.target("development")

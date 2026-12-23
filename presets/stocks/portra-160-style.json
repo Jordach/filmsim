@@ -4,7 +4,7 @@
   "id": "portra-160-style",
   "name": "Portra 160 style",
   "group": "Kodak",
-  "notes": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4051 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

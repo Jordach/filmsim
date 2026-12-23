@@ -22,10 +22,7 @@ class RenderPanel(QWidget):
         b = QPushButton("New seed")
         b.clicked.connect(lambda: doc.set_session_value(("render", "seed"), random.randint(0, 2**31 - 1), "New seed", merge=False))
         lay.addWidget(b)
-        note = QLabel("Same seed → same grain pattern, so a change shows that parameter's effect "
-                      "rather than reshuffled grain. Monte Carlo grains are fixed on the film, so they stay put "
-                      "at any scale; analytic noise is fixed per preview pixel. Monte Carlo renders every "
-                      "grain (a few minutes for a full frame on an NVIDIA GPU, hours on the CPU) and needs preview scale ≥ 0.25 to resolve fine grain. Preview scale is relative to the full RAW; above 0.5 the RAW is decoded at full size (demosaiced, slower).")
+        note = QLabel("Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. It needs a preview scale of 0.25 or more")
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
         lay.addWidget(note)
@@ -47,5 +44,5 @@ class RenderPanel(QWidget):
     def refresh(self) -> None:
         refresh_tree(self)
         g = self.export_grain()
-        why = "" if settings.export().grain == "image" else " for every image, as set in Edit › Preferences"
-        self.export_note.setText(f"Exports with {CHOICE_LABELS[g]} grain{why}." if g else "")
+        why = "" if settings.export().grain == "image" else " for every image, as set in Edit > Preferences"
+        self.export_note.setText(f"Exports with {CHOICE_LABELS[g]} grain{why}" if g else "")

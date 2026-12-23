@@ -61,29 +61,28 @@ class PerformancePage(QWidget):
         self.threads = QSpinBox()
         self.threads.setRange(0, n)
         self.threads.setSpecialValueText(f"Automatic (all {n})")
-        self.threads.setToolTip("1 switches threading off.")
+        self.threads.setToolTip("1 switches threading/multiple CPU cores off")
         form.addRow("CPU threads", self.threads)
-        form.addRow(_note("Fewer threads leave more of the computer for other programs while filmsim renders. "
-                          "Reading a RAW file may still use more for a moment."))
+        form.addRow(_note("More threads will typically decrease export times, fewer threads save battery"))
         self.gpu = QCheckBox("Use the graphics card for Monte Carlo grain")
         form.addRow("GPU", self.gpu)
-        self.gpu_status = _note("Looking for a card…")
+        self.gpu_status = _note("Looking for a GPU")
         self.gpu_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         form.addRow("", self.gpu_status)
-        form.addRow(_note("Analytic grain always uses the CPU. The picture looks the same with any of these settings."))
+        form.addRow(_note("Analytic grain always uses the CPU, these settings don't change the picture settings"))
 
         self._forced = gpu.forced()
         if self._forced is not None:
             self.gpu.setEnabled(False)
-            self.gpu.setToolTip("Decided by the environment variable FILMSIM_GPU.")
+            self.gpu.setToolTip("Decided by the environment variable FILMSIM_GPU")
         self.signals = _Signals()
         self.signals.found.connect(self._found)
         QThreadPool.globalInstance().start(_LookForGpu(self.signals))
 
     def _found(self, ok: bool, text: str) -> None:
         if self._forced is not None:
-            text += f"\nSwitched {'on' if self._forced else 'off'} by the environment variable FILMSIM_GPU."
-        self.gpu_status.setText(text if ok else f"{text}\nMonte Carlo grain uses the CPU.")
+            text += f"\nSwitched {'on' if self._forced else 'off'} by the environment variable FILMSIM_GPU"
+        self.gpu_status.setText(text if ok else f"{text}\nMonte Carlo grain uses the CPU")
 
     def show_values(self, p: settings.Performance) -> None:
         self.threads.setValue(min(p.threads, self.threads.maximum()))
@@ -111,23 +110,21 @@ class ExportPage(QWidget):
         row.addWidget(self.folder, 1)
         row.addWidget(browse)
         form.addRow("Folder", row)
-        form.addRow(_note("What the export and batch windows start with. You can still choose something else each time."))
+        form.addRow(_note("Defaults for the export and batch windows"))
         self.grain = QComboBox()
         for g in settings.GRAIN_CHOICES:
             self.grain.addItem("As set for each image" if g == "image" else f"Always {CHOICE_LABELS[g]}", g)
         form.addRow("Grain", self.grain)
-        form.addRow(_note("Always Monte Carlo lets you work with fast analytic previews and still export every grain. "
-                          "That takes minutes per picture with a graphics card, and hours without."))
+        form.addRow(_note("Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours"))
         self.quality = QSpinBox()
         self.quality.setRange(*settings.JPEG_QUALITY)
         form.addRow("JPEG quality", self.quality)
-        form.addRow(_note("Grain needs a high quality. A grainy 40 megapixel picture takes about 15 MB at 90, 26 MB at 95 and 67 MB at 100. "
-                          "Colour is always kept at full resolution."))
+        form.addRow(_note("Higher quality takes more storage space, but preserves grain quality and colours"))
         self.compression = QSpinBox()
         self.compression.setRange(*settings.PNG_COMPRESSION)
         form.addRow("PNG compression", self.compression)
-        form.addRow(_note("PNG never loses anything. 0 is the biggest and fastest; 9 makes files slightly smaller than 6, and takes over three times as long."))
-        form.addRow(_note("The colour space of the files is set for each picture, on the Output tab."))
+        form.addRow(_note("PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space"))
+        form.addRow(_note("The colour space is set on the Output tab"))
 
     def _browse(self) -> None:
         d = QFileDialog.getExistingDirectory(self, "Export folder", self.folder.text())

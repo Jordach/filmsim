@@ -104,7 +104,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   beside it. An image without one copies the session preset in use into a new
   sidecar, and edits save themselves. A sidecar holds every setting, with copies of
   the stock, development and output presets, so changing or deleting a preset never
-  changes your images. *Save as session preset…* makes
+  changes your images. *Save as session preset* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
 - **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
@@ -128,8 +128,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.
-  Each stock shows its developers, the preferred one first. They come from the start of its notes (`Developer: d76-standard or tmax-standard.`),
-  so your own stocks can have them too.
+  Each stock shows its developers, the preferred one first. Your own stocks can have them too: add
+  `"developers": ["d76-standard", "tmax-standard"]` to the preset file.
 - **Inspector (right):** Input · Stock · Development · Output · Render.
   - Inherited values are dimmed and italic. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.
@@ -146,7 +146,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   (Render tab) is slow on the CPU and needs a preview scale of about 0.5 or
   more to resolve fine grain.
 - **Toolbar → "Edits … go to":** *This image / session* (default) leaves preset
-  files untouched. Use *Presets → Save overrides as new preset…* to turn the
+  files untouched. Use *Presets → Save overrides as new preset* to turn the
   overrides into a child preset. *The preset file* edits the preset itself;
   saving a built-in asks for a new id.
 - **Validation (bottom):** errors block saving and rendering, warnings never
@@ -161,5 +161,6 @@ current text. Words in `{braces}` are filled in by the app and must stay as they
 
 ```sh
 .venv\Scripts\python tools\text_sheet.py check    # look for mistakes
+.venv\Scripts\python tools\text_sheet.py apply    # put it into the app, and start a new sheet
 .venv\Scripts\python tools\text_sheet.py export   # update the sheet; the column "new" is kept
 ```

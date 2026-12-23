@@ -32,12 +32,10 @@ class SpectralOverview(QWidget):
         self.plot.setXRange(g.start_nm, g.end_nm, padding=0)
         lay.addWidget(self.plot)
         self.log_scale = QCheckBox("logarithmic scale, as in datasheets")
-        self.log_scale.setToolTip("Datasheets print log10 of the sensitivity per unit of energy: 1 on their axis is a factor of 10. "
-                                  "Here it is per photon, which lifts blue a little against red (by the ratio of the wavelengths).")
+        self.log_scale.setToolTip("Log10 of the sensitivity per photon, datasheets use sensitivity per energy, where blue is slightly lower")
         self.log_scale.toggled.connect(self._set_log)
         lay.addWidget(self.log_scale)
-        note = QLabel("solid: layer sensitivity · dashed: effective (× filters above, and × emulsions above with the accurate light path) · dotted: filter transmittance. "
-                      "Sensitivities normalised to the largest peak.")
+        note = QLabel("Solid: layer sensitivity · dashed: with the layers above · dotted: filter transmittance")
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
         lay.addWidget(note)

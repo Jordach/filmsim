@@ -104,7 +104,7 @@ class ModeSwitch(QWidget):
         t = self.doc.target(self.kind)
         if t is None or mode == self.mode():
             return
-        t.set(self.path, self.options[mode](), text=f"{self.path[-1]} → {mode}", merge=False)
+        t.set(self.path, self.options[mode](), text=f"{self.path[-1]} > {mode}", merge=False)
 
 
 ModeSwitch.__name__ = "ModeSwitch"
@@ -148,7 +148,7 @@ class LayerEditor(QWidget):
         bl = QVBoxLayout(body)
         bl.setContentsMargins(0, 0, 0, 0)
         if lid is None or role is None:
-            bl.addWidget(QLabel("Select a layer."))
+            bl.addWidget(QLabel("Select a layer:"))
         else:
             lp: IdPath = ("layers", Ident(lid))
             k = self.kind
@@ -164,7 +164,7 @@ class LayerEditor(QWidget):
                 gl = QVBoxLayout(grain)
                 gl.setContentsMargins(0, 0, 0, 0)
                 gl.addWidget(ModelForm(self.doc, k, Grain, (*lp, "grain"), include=("shape", "aspect_ratio", "fog_probability")))
-                gl.addWidget(section_label("Grain populations (drive tone, speed and grain in the B&W simulation)"))
+                gl.addWidget(section_label("Grain populations"))
                 self.pops = PopulationTable(self.doc, k, lp)
                 gl.addWidget(self.pops)
                 self.pop_sens = PopulationSensitivity(self.doc, k, lp)
@@ -192,7 +192,7 @@ class LayerEditor(QWidget):
                 bl.addWidget(SpectralCurveEditor(self.doc, k, (*lp, "transmittance"), "Transmittance", y_label="T"))
             else:
                 bl.addWidget(_group("Interlayer", ModelForm(self.doc, k, InterlayerLayer, lp, include=("label", "thickness_um"))))
-                bl.addWidget(QLabel("Spacer: makes the layers below it deeper, so softer with the derived MTF."))
+                bl.addWidget(QLabel("Spacer: makes the layers below softer when MTF is derived"))
         bl.addStretch(1)
         self.body = body
         self.lay.addWidget(body)
@@ -277,9 +277,8 @@ class ClumpingEditor(QWidget):
         path = (*lp, "grain", "clumping")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 4, 0, 0)
-        self.cb = QCheckBox("Grain clumping (texture at 5–20 µm, larger than single grains)")
-        self.cb.setToolTip("Gathers part of the grains into hard-edged clumps at fixed film positions. "
-                           "Clumped grains overlap more, so the covering factor is re-solved to keep max density.")
+        self.cb = QCheckBox("Grain clumping")
+        self.cb.setToolTip("Gathers some of the grains into clumps. Maximum density stays the same")
         self.cb.toggled.connect(self._toggle)
         lay.addWidget(self.cb)
         self.form = QWidget()
@@ -314,7 +313,7 @@ class DyeEditor(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(ModelForm(doc, kind, Dye, dp, include=("forms", "max_density", "grain_transmittance", "cloud_radius_um")))
         lay.addWidget(SpectralCurveEditor(doc, kind, (*dp, "spectral_density"), "Dye spectral density", y_label="D"))
-        self.mask_cb = QCheckBox("Masking coupler (orange mask; removed by the scan unless mask removal is manual)")
+        self.mask_cb = QCheckBox("Masking coupler (orange mask)")
         self.mask_cb.toggled.connect(self._toggle)
         lay.addWidget(self.mask_cb)
         self.mask = QWidget()
@@ -662,9 +661,9 @@ class StockPanel(QWidget):
             if self.kind == "paper_stock":
                 self.paper_title.setText(f"Editing paper: {t.get(('name',)) or t.get(('id',))}")
         if t is not None and t.get(("process_type",)) == "passthrough":
-            mode_txt = f"No film: a scan shows the picture as it came in, a print shows only what the paper does. The development isn't used. {mode_txt}"
+            mode_txt = f"No film simulation. {mode_txt}"
         self.paper_note.setText(mode_txt)
-        self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors below.")
+        self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors below")
         self.tabs.setEnabled(t is not None)
         if t is None:
             return

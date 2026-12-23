@@ -4,7 +4,7 @@
   "id": "microfine-standard",
   "name": "Microfine, normal time",
   "group": "B&W film",
-  "notes": "Fujifilm Microfine, small tank, 20 °C, for the film's normal time: 10 min for acros-100-ii-style (time 1). Microfine is a fine-grain developer; how much finer it makes the grain is not known, so it is not modelled. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "notes": "Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",
   "inherits": null,
   "process": "Microfine",
   "match_published": true,

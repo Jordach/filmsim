@@ -53,7 +53,7 @@ class PreviewCanvas(QWidget):
         self.clip: QImage | None = None
         self.clip_before: QImage | None = None
         self.clip_shares = (0.0, 0.0, 0.0)  # of the rendered picture: too bright, too dark, sensor
-        self.message = "No image yet."
+        self.message = "No image yet"
         self.note = ""
         self.placeholder = True
         self.fit = True
@@ -258,11 +258,9 @@ class PreviewPane(QWidget):
         tb("Fit", "Fit to window").clicked.connect(lambda: self.canvas.set_zoom(None))
         tb("100%", "One preview pixel per screen pixel").clicked.connect(lambda: self.canvas.set_zoom(1.0))
         tb("200%", "Zoom 2×").clicked.connect(lambda: self.canvas.set_zoom(2.0))
-        self.split_btn = tb("Before/after", "Split view: drag the divider. Before = the image with only the exposure offset.", True)
+        self.split_btn = tb("Before/after", "Drag the divider. Before: Image before film simulation with the exposure offset applied", True)
         self.split_btn.toggled.connect(self._split)
-        self.clip_btn = tb("Clipped", "Mark clipping in the picture shown, after the exposure offset:\n"
-                           "red = full white, blue = full black,\n"
-                           "magenta = clipped in the camera (exposure cannot bring it back)", True)
+        self.clip_btn = tb("Clipped", "Mark clipped areas in the picture:\nred = full white, blue = full black,\nmagenta = clipped in the camera", True)
         self.clip_btn.toggled.connect(self._clip)
         self.zoom_label = QLabel("fit")
         bar.addWidget(self.zoom_label)

@@ -4,7 +4,7 @@
   "id": "velvia-50-style",
   "name": "Velvia 50 style",
   "group": "Fujifilm",
-  "notes": "Developer: e6-standard, or c41-cross-process to cross-process it. Unofficial approximation, made from Fujifilm's datasheet AF3-0221E2 (2007). From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (9, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

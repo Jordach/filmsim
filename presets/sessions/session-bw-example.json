@@ -4,7 +4,7 @@
   "id": "session-bw-example",
   "name": "B&W example session",
   "group": "Generic",
-  "notes": "Renders with the Phase 2 B&W simulation. Open a RAW or TIFF in the Input tab; without one, the built-in test chart is used.",
+  "notes": "B&W example",
   "inherits": null,
   "input": {
     "path": null,

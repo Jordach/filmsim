@@ -73,10 +73,10 @@ class BatchWindow(QDialog):
         self.add_btn = QPushButton("Add images…")
         self.add_btn.clicked.connect(self._ask_images)
         self.folder_btn = QPushButton("Add folder…")
-        self.folder_btn.setToolTip("Adds the RAW files in a folder, without its subfolders.")
+        self.folder_btn.setToolTip("Adds the RAW files in a folder, does not search subfolders")
         self.folder_btn.clicked.connect(self._ask_folder)
         self.remove_btn = QPushButton("Remove selected")
-        self.remove_btn.setToolTip("Take the selected images off this list. The files stay.")
+        self.remove_btn.setToolTip("Remove the selected images from the list, does not delete from disk")
         self.remove_btn.clicked.connect(self._remove)
         for b in (self.add_btn, self.folder_btn, self.remove_btn):
             row.addWidget(b)
@@ -89,7 +89,7 @@ class BatchWindow(QDialog):
         self.list.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         self.list.header().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         self.list.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.list.setToolTip("Double-click to open an image in the main window and adjust its own settings.")
+        self.list.setToolTip("Double-click to open an image in the main window and adjust its own settings")
         self.list.itemDoubleClicked.connect(lambda it, _c: self.main.open_image(str(it.data(0, PATH))) and self.refresh())
         lay.addWidget(self.list, 1)
 
@@ -98,8 +98,7 @@ class BatchWindow(QDialog):
         self.preset = QComboBox()
         row.addWidget(self.preset, 1)
         self.replace_settings = QCheckBox("Also replace existing settings")
-        self.replace_settings.setToolTip("Off: images that already have a .rdv file keep it.\n"
-                                         "On: their own adjustments are lost.")
+        self.replace_settings.setToolTip("Off = images that already have a .rdv file keep it.\nOn = their own adjustments are lost")
         row.addWidget(self.replace_settings)
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.clicked.connect(self.apply)
@@ -110,7 +109,7 @@ class BatchWindow(QDialog):
         v = QVBoxLayout(self.export_box)
         row = QHBoxLayout()
         self.folder = QLineEdit()
-        self.folder.setPlaceholderText("Folder for the exported pictures")
+        self.folder.setPlaceholderText("The target folder for the exported pictures")
         row.addWidget(self.folder, 1)
         b = QPushButton("Browse…")
         b.clicked.connect(self._ask_target)
@@ -168,7 +167,7 @@ class BatchWindow(QDialog):
 
     def _show_grain(self) -> None:
         g = settings.export().grain
-        self.grain_note.setText("Grain: as set for each image" if g == "image" else f"Grain: {CHOICE_LABELS[g]} for all, as set in the preferences")
+        self.grain_note.setText("Grain as set for each image" if g == "image" else f"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences")
 
     # ------------------------------------------------------------ the list
 
@@ -184,7 +183,7 @@ class BatchWindow(QDialog):
                 it.setData(0, PATH, p)
                 it.setToolTip(0, str(p))
                 self.list.addTopLevelItem(it)
-        self.status.setText("" if found else "No RAW files in that folder. Add other images with “Add images…”.")
+        self.status.setText("" if found else "No RAW files in that folder, add other images with “Add images…”")
         self.refresh()
 
     def refresh(self) -> None:
@@ -230,7 +229,7 @@ class BatchWindow(QDialog):
             self.add(files)
 
     def _ask_folder(self) -> None:
-        d = QFileDialog.getExistingDirectory(self, "Add the RAW files in a folder")
+        d = QFileDialog.getExistingDirectory(self, "Add the RAW files from a folder")
         if d:
             self.add([d])
 
@@ -262,7 +261,7 @@ class BatchWindow(QDialog):
         rep.items += items
         for item in rep.items:
             self._show(item)
-        self.status.setText(f"Settings: {rep.summary()}. Double-click an image to adjust it.")
+        self.status.setText(f"Settings: {rep.summary()}; double-click an image to adjust it")
         self.refresh()
 
     def export(self) -> None:
@@ -280,7 +279,7 @@ class BatchWindow(QDialog):
         self.bar.setValue(0)
         for w in (self.bar, self.cancel_btn):
             w.setVisible(True)
-        self.status.setText(f"Exporting {len(images)} images…")
+        self.status.setText(f"Exporting {len(images)} images")
         self._set_enabled()
         lib = self.main.library
         frozen = lib.view([replace(e) for e in lib.entries.values()])  # edits meanwhile must not reach the worker
@@ -311,5 +310,5 @@ class BatchWindow(QDialog):
         """Ask before the application closes during an export."""
         if self.token is None:
             return True
-        r = QMessageBox.question(self, "Batch export", "A batch export is still running. Stop it and close?")
+        r = QMessageBox.question(self, "Batch export", "A batch export is still running, stop exporting and close now?")
         return r == QMessageBox.StandardButton.Yes
