@@ -103,9 +103,12 @@ the file is the history, by phase. Where they disagree, this section wins.
     per pixel and wavelength. That was over half the work. Film scans and paper share it. At most 0.000007 of the picture's range off.
   - *The input is kept* (lens, denoise, tone; up to 12 MP) while only film, development or output change.
   - *Not on the GPU:* it wasn't needed for this, and this way it works on every computer. Monte Carlo keeps its larger tiles, one by one, since each already uses every core or the card.
-- **Preferences** (user, 2026-12-23; *Edit › Preferences…*, `gui/preferences.py`). For what belongs to the computer and never changes a picture; kept in `config.json` in the user's data
-  folder, never in presets or sidecars. One page so far, *Performance*: number of CPU threads (default all; 1 is no threading) and the GPU for Monte Carlo grain, with the card's name or
+- **Preferences** (user, 2026-12-23; *Edit › Preferences…*, `gui/preferences.py`). For what belongs to the computer and isn't part of a picture's look; kept in `config.json` in the user's data
+  folder, never in presets or sidecars. *Performance*: number of CPU threads (default all; 1 is no threading) and the GPU for Monte Carlo grain, with the card's name or
   why it can't be used. They count at once, also for exports, batches and the command line. `FILMSIM_GPU` goes before the preference. LibRaw's own threads can't be limited.
+  - *Export* (user, 2026-12-23): format and folder that the export and batch windows start with, JPEG quality (95) and PNG compression (6), as before. The last two also count for the
+    command line; its format is still given by the file name or `--format`. The colour space stays in the output preset, since it belongs to the picture. Measured on a grainy 40 MP picture: JPEG 90, 95 and 100
+    take 15, 26 and 67 MB; PNG 0, 6 and 9 take 120, 65 and 61 MB in 0.8, 2.5 and 8.6 s.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.

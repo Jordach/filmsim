@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from .. import batch
+from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
@@ -118,6 +118,7 @@ class BatchWindow(QDialog):
         self.format = QComboBox()
         for name, ext in FORMATS:
             self.format.addItem(name, ext)
+        self.use_export_defaults()
         row.addWidget(self.format)
         self.replace_files = QCheckBox("Replace existing pictures")
         row.addWidget(self.replace_files)
@@ -148,6 +149,14 @@ class BatchWindow(QDialog):
         self.signals.progress.connect(self._progress)
         self.signals.done.connect(self._done)
         self.refresh()
+
+    def use_export_defaults(self, before: settings.Export | None = None) -> None:
+        """Start from the preferences.  ``before``: they changed, so leave what was chosen here instead of those."""
+        x = settings.export()
+        if before is None or self.format.currentData() == f".{before.format}":
+            self.format.setCurrentIndex(self.format.findData(f".{x.format}"))
+        if before is None or self.folder.text().strip() == before.folder:
+            self.folder.setText(x.folder)
 
     # ------------------------------------------------------------ the list
 

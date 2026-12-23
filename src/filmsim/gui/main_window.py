@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import settings
 from ..presets import jsonio, sidecar
 from ..presets.groups import inherited
 from ..presets.issues import Issue
@@ -47,6 +48,7 @@ from .widgets.validation_panel import ValidationPanel
 
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
 AUTOSAVE_MS = 800
+EXPORT_FILTERS = {"jpg": "JPEG (*.jpg *.jpeg)", "png": "PNG (*.png)", "tif": "TIFF 16-bit (*.tif *.tiff)"}
 KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT,
             "paper_development": TAB_DEV}
 
@@ -210,7 +212,11 @@ class MainWindow(QMainWindow):
 
     def open_preferences(self) -> None:
         dlg = PreferencesDialog(self)
-        if dlg.exec() and dlg.changed:
+        done = dlg.exec()
+        if done and dlg.export_changed:
+            self._last_export_dir = ""
+            self.batch.use_export_defaults(dlg.before[1])
+        if done and dlg.performance_changed:
             self.renderer.schedule()  # the picture stays the same, but a slow render may now be a quick one
         dlg.deleteLater()
 
@@ -346,24 +352,25 @@ class MainWindow(QMainWindow):
         s = self.doc.sres.session.data
         src = (s.get("input") or {}).get("path")
         stock = (s.get("film") or {}).get("stock") or "render"
+        x = settings.export()
+        chosen = self._last_export_dir or (x.folder if Path(x.folder).is_dir() and x.folder else "")
         if src:
             p = Path(src)
             if not p.is_absolute() and self.doc.session_entry.path is not None:
                 p = self.doc.session_entry.path.parent / p
-            folder = self._last_export_dir or str(p.parent)
-            return str(Path(folder) / f"{p.stem}_{stock}.jpg")
-        return str(Path(self._last_export_dir or Path.home()) / f"test-chart_{stock}.jpg")
+            return str(Path(chosen or p.parent) / f"{p.stem}_{stock}.{x.format}")
+        return str(Path(chosen or Path.home()) / f"test-chart_{stock}.{x.format}")
 
     def export_image(self, path: str | None = None) -> None:
         """Ask for a file, then render at full size in the background and save it."""
         if path is None:
             path, flt = QFileDialog.getSaveFileName(
                 self, "Export full size", self._default_export_path(),
-                "JPEG (*.jpg *.jpeg);;PNG (*.png);;TIFF 16-bit (*.tif *.tiff)")
+                ";;".join(EXPORT_FILTERS.values()), EXPORT_FILTERS[settings.export().format])
             if not path:
                 return
             if not Path(path).suffix:
-                path += ".png" if flt.startswith("PNG") else ".tif" if flt.startswith("TIFF") else ".jpg"
+                path += "." + next((ext for ext, f in EXPORT_FILTERS.items() if f == flt), settings.export().format)
         err = self.renderer.export(path)
         if err:
             QMessageBox.warning(self, "Export", err)

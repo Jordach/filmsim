@@ -1,4 +1,4 @@
-"""App-level settings: spectral grid, data overrides, preset search paths, use of the processor and graphics card.
+"""App-level settings: spectral grid, data overrides, preset search paths, use of the processor and graphics card, export.
 
 They belong to the computer and are kept in ``config.json`` in the user's data folder.
 """
@@ -58,31 +58,59 @@ class Performance:
     gpu: bool = True  # Monte Carlo grain on the graphics card, if it can
 
 
+@dataclass(frozen=True)
+class Export:
+    format: str = "jpg"  # what the export windows start with: one of EXPORT_CHOICES
+    folder: str = ""  # likewise; empty: beside the image
+    jpeg_quality: int = 95
+    png_compression: int = 6
+
+
+EXPORT_CHOICES = ("jpg", "png", "tif")
+JPEG_QUALITY = (1, 100)
+PNG_COMPRESSION = (0, 9)
+
+
+def _whole(v, span: tuple[int, int], default: int) -> int:
+    return v if type(v) is int and span[0] <= v <= span[1] else default
+
+
 @cache
-def _performance(_path: Path) -> Performance:
-    p = _config().get("performance")
-    p = p if isinstance(p, dict) else {}
-    threads, gpu = p.get("threads"), p.get("gpu")
-    return Performance(threads if type(threads) is int and threads > 0 else 0, gpu if isinstance(gpu, bool) else True)
+def _preferences(_path: Path) -> tuple[Performance, Export]:
+    """What doesn't make sense in the file counts as its default."""
+    data = _config()
+    p, x = (v if isinstance(v, dict) else {} for v in (data.get("performance"), data.get("export")))
+    d = Export()
+    return (
+        Performance(_whole(p.get("threads"), (0, 1 << 16), 0), p["gpu"] if isinstance(p.get("gpu"), bool) else True),
+        Export(x["format"] if x.get("format") in EXPORT_CHOICES else d.format, x["folder"] if isinstance(x.get("folder"), str) else d.folder,
+               _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression)),
+    )
 
 
 def performance() -> Performance:
     """Read once: a change to the file by hand counts after a restart."""
-    return _performance(_config_path())
+    return _preferences(_config_path())[0]
 
 
-def save_performance(p: Performance) -> None:
+def export() -> Export:
+    """As ``performance``."""
+    return _preferences(_config_path())[1]
+
+
+def save_preferences(*parts: Performance | Export) -> None:
     """Keeps whatever else is in the file.  ValueError if the file can't be understood: it isn't overwritten then."""
     path = _config_path()
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
         raise ValueError(f"{path} doesn't hold settings")
-    data["performance"] = asdict(p)
+    for p in parts:
+        data["performance" if isinstance(p, Performance) else "export"] = asdict(p)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
-    _performance.cache_clear()
+    _preferences.cache_clear()
 
 
 @cache
