@@ -8,3 +8,4 @@ dist/
 
 # makers' datasheets: copyrighted, for reference on this machine only
 /datasheets/
+/.claude/worktrees 
