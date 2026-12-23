@@ -72,6 +72,7 @@ class Film:
 
 FILMS = {
     "velvia-50": Film("velvia-50-style", "Velvia 50 style", 50, "AF3-0221E2 (2007)"),
+    "velvia-100": Film("velvia-100-style", "Velvia 100 style", 100, "for RVP100"),
     "provia-100f": Film("provia-100f-style", "Provia 100F style", 100, "AF3-036E (2000)"),
 }
 
@@ -113,9 +114,9 @@ def development() -> Development:
 
 def notes(name: str) -> str:
     film, data = FILMS[name], cs.load(name)
-    extra = ("The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the "
-             "model only builds up by about 10 cycles/mm. " if name == "provia-100f" else
-             "On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. ")
+    extra = {"provia-100f": ("The sheet's MTF curve starts at 116% and stays there up to 10 cycles/mm; that is taken as the edge effect, which in the "
+             "model only builds up by about 10 cycles/mm. "),
+             "velvia-50": ("On the sheet green and blue can't be told apart below a density of about 1.5, so they are the same there. ")}.get(name, "")
     return (
         f"An approximation of {data['film']}, made from Fujifilm's datasheet {film.sheet}; not made or endorsed by Fujifilm. "
         "Develop with e6-standard. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, "

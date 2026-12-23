@@ -718,7 +718,7 @@
       "title": "PartialDye",
       "type": "object"
     },
-    "PartialDyesProfileOrMatrixProfile": {
+    "PartialDyesProfileOrMatrixProfileOrPlateProfile": {
       "additionalProperties": false,
       "properties": {
         "mode": {
@@ -726,7 +726,8 @@
             {
               "enum": [
                 "dyes",
-                "matrix"
+                "matrix",
+                "plate"
               ],
               "type": "string"
             },
@@ -814,9 +815,61 @@
           "default": null,
           "description": "Blue output from the scanned red, green and blue exposures (log). Should add up to 1.",
           "title": "B"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colour of an area fully covered by silver, as linear R, G and B (1 = white).",
+          "title": "Image"
+        },
+        "backing": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colour of the bare plate, as linear R, G and B: the shadows of the picture.",
+          "title": "Backing"
         }
       },
-      "title": "PartialDyesProfileOrMatrixProfile",
+      "title": "PartialDyesProfileOrMatrixProfileOrPlateProfile",
       "type": "object"
     },
     "PartialEmergentResponseOrTargetResponse": {
@@ -1289,6 +1342,19 @@
           "default": null,
           "description": "Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.",
           "title": "Light Path"
+        },
+        "through_base": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Redscale: the film is loaded back to front, so light enters through the base and meets the lowest layer first. It also passes the masking couplers on its way. Scanner and enlarger stay set up for the film used the right way round, so the colours show. Works properly only with the accurate light path. Halation is left out.",
+          "title": "Through Base"
         }
       },
       "title": "PartialOptics",
@@ -1625,7 +1691,7 @@
       "anyOf": [
         {
           "maximum": 100000,
-          "minimum": 0.1,
+          "minimum": 0.001,
           "type": "number"
         },
         {
@@ -1724,14 +1790,14 @@
     "scan_profile": {
       "anyOf": [
         {
-          "$ref": "#/$defs/PartialDyesProfileOrMatrixProfile"
+          "$ref": "#/$defs/PartialDyesProfileOrMatrixProfileOrPlateProfile"
         },
         {
           "type": "null"
         }
       ],
       "default": null,
-      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are."
+      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. plate: the film is a dark plate, and its silver is seen as the light parts of a positive. None: the scanner's channels are shown as they are."
     },
     "published_development": {
       "anyOf": [

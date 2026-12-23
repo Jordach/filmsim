@@ -1,6 +1,6 @@
 # Decisions log
 
-## Start here (state on 2026-12-22)
+## Start here (state on 2026-12-23)
 
 This section is the current picture: update it when something here changes. The rest of
 the file is the history, by phase. Where they disagree, this section wins.
@@ -9,14 +9,15 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Phases 1–3 are done** against the brief and merged: presets and GUI, B&W film, colour
   negative. D7 (published development curves), D9 (batch) and D10 (white balance) are built. The colour
-  pass (D8 with D1–D3) is built. Made from datasheets: nine B&W stocks with five developers, and
+  pass (D8 with D1–D3) is built. Made from datasheets: twelve B&W stocks with seven developers, and
   six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H).
-- **Phase 4 is built** (2026-12-22): colour reversal (`e6-standard`, Velvia 50, Provia 100F), then printing: RA-4 paper
+- **Phase 4 is built** (2026-12-22): colour reversal (`e6-standard`, Velvia 50 and 100, Provia 100F), then printing: RA-4 paper
   (Endura Premier) and variable-contrast B&W paper (Multigrade IV RC), both from datasheets. Only paper used as film still goes to
   the placeholder renderer.
-- **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it.
+- **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it. Vision3 250D (daylight) since 2026-12-23.
+- **Vintage processes and experimental stocks** (2026-12-23): daguerreotype, tintype, cyanotype, salt print; five experiments.
 - **Next** is Phase 5: tiled
-  full-size rendering and speed. Its batch export was brought forward and is done (D9).
+  full-size rendering and speed. Later, both tiled rendering and Monte Carlo grain could run on the GPU (user, 2026-12-23). Its batch export was brought forward and is done (D9).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -46,7 +47,46 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Factory presets are read-only.**
 - When physics is unclear, leave a TODO and ask. Never show placeholder output as simulation.
 
+### To do
+
+- **Preset lists in groups** (user, 2026-12-23): the user's own first, then generic, then experimental, then real film stocks by manufacturer, and so on.
+  Not built. The lists are sorted by id now. A group could follow from the id (`generic-`, `experimental-`), but a manufacturer needs a new field in the preset.
+- Phase 5, see above.
+- Films that need sheets or models we don't have: see the table of planned stocks.
+
 ### Settled or built since
+
+- **Print colours of the negatives stay as they are** (user, 2026-12-23). Prints from the colour negatives lean orange in foliage and yellows; the
+  default neutral scan shows them normally, so nothing is changed. Don't bring it up again.
+- **Five more films from datasheets** (2026-12-23):
+
+  | Stock | Curve error (matching off / on) | ISO, sheet's curve / filmsim | Granularity, target / fit |
+  |---|---|---|---|
+  | `velvia-100-style` | 0.033 D | box 100 / 94 | 8 / 8.0 |
+  | `vision3-250d-style` | 0.013 D | box 250 / 511 by the ISO 5800 rule | 5.4, 6.3, 13.3 (R, G, B) / the same |
+  | `acros-100-ii-style` | 0.012 / 0.005 D | 141 / 140 (D-76) | 7 / 7.0 |
+  | `delta-3200-style` | 0.018 / 0.002 D | 1000 (assumed) / 991 | 18 (assumed) / 17.6 |
+  | `pan-f-plus-style` | 0.013 / 0.001 D | 50 (assumed) / 50 | 8 (assumed) / 8.1 |
+
+  - Ilford's sheets have only relative exposures, no granularity and no MTF. Delta 3200's ISO of 1000 is the sheet's figure for ID-11, used here for DD-X.
+    It is metered at 3200, like the box. A granularity of 18 is often quoted for T-MAX P3200, but was not found in a Kodak document.
+  - Velvia 100's sheet gives its granularity at a gross density of 1.0; taken as net. 250D's blue layer has an edge effect of 0.07 on the sheet and
+    0.125 here: that much comes from the developer's exhaustion alone, with the coupler at its smallest.
+  - New developers `ilfotec-ddx-standard` and `microfine-standard`, with the same assumed chemistry as the others.
+- **Vintage processes** (user's wish; built 2026-12-23, `tools/make_vintage_stocks.py`). Illustrations, not measured: no sheets exist.
+  - *Plates* (`daguerreotype-plate`, `tintype-plate`): a new scan profile `plate`. Pale silver covers part of a dark plate, so the picture is a positive seen by
+    reflected light: backing + (image − backing) × (1 − T). Scan `invert: always` shows the plate as a negative on glass.
+  - *Papers* (`cyanotype-paper`, `salt-paper`) with the outputs `print-cyanotype` and `print-salt`: printed from any film, best B&W. A paper that forms
+    fewer than three dyes gets no automatic filters.
+  - *From the literature:* collodion about ISO 0.5–1 and blind beyond about 530 nm (a paper from the University of the West of England lists the halides);
+    daguerreotype exposure index about 0.05 (an RIT thesis); cyanotype density up to about 1.5 (Mike Ware). *Assumed:* contrast, colours, grain sizes.
+  - Not simulated: ultraviolet below 380 nm, mirror reversal, long-exposure failure, paper texture, pour marks.
+  - Film formats gained sixth, quarter, half and whole plate.
+- **Experimental stocks** (built 2026-12-23, `tools/make_experimental_stocks.py`): `experimental-redscale-gold`, `-portra-no-antihalation`, `-tri-x-colour`,
+  `-swapped-dyes`, `-ortho-colour`. Run the tool again after refitting Portra 400, Gold 200 or Tri-X.
+  - *Redscale* is a switch for any colour film: `optics.through_base`. The layers are met in reverse, with the masking couplers in the way, and the scanner stays set up for
+    normally loaded film, so the cast shows. It comes out yellow-orange; real redscale is often described as redder. The filter density (0.4) and the absorptances are assumed.
+  - *Tri-X grain* makes the green layer's granularity only 20% higher than Portra's, because dye clouds stand in for the silver.
 
 - **D8 and D1–D3: the colour pass** (built 2026-12-22). Colour character belongs to the film stock.
   Every new field defaults to the old behaviour, and old stocks render bit for bit as before.
@@ -116,7 +156,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Flare* is 0 by default, because the screen adds its own.
   - **Finding: foliage and yellows lean orange in prints from the colour negatives**, most with Kodak's. The yellow dye also absorbs some
     green (true for the measured dyes of Vision3 too). Real film makes up for it with inhibition between layers, which no sheet gives and which is an estimate here
-    (see D1 above). In a scan the film profile hides it. `dir_scale` 3 helps only a little. Open question below.
+    (see D1 above). In a scan the film profile hides it. `dir_scale` 3 helps only a little. **Decided: leave it** (user, 2026-12-23).
 - **HP5 Plus** (built 2026-12-22): one curve in ILFOTEC HC (error 0.011 D, or 0.001 D with published curves on), placed at ISO 400 because the sheet's
   exposures are relative. No granularity (17 assumed, as Tri-X) and no MTF on the sheet.
 - **Vision3 500T and CineStill 800T** (built 2026-12-22). The new stock field `balance: tungsten` makes 3200 K light the neutral one for the
@@ -285,14 +325,14 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 | Group | Stocks | Needs first |
 |---|---|---|
-| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, Fomapan, T-Max 100 and 400, Plus-X |
+| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
-| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: 500T and CineStill 800T. 250D (a daylight film) has its sheet here. |
+| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Phase 4's reversal process and an E-6 development preset. Kodachrome needs its own K-14 preset: the couplers are in the developers. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
-**Experiments**
+**Experiments** (made: redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
 
 - The existing `impossible-no-yellow-filter`.
 - **Tri-X in colour:** Tri-X's grain in the colour layers of Portra or Gold. (Assumption: the
@@ -315,9 +355,6 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 - Tungsten films set `balance: tungsten` in the stock (built 2026-12-22).
 
 ### Still open: questions for the user
-
-**Colour separation of the negatives, seen in prints** (2026-12-22): should the couplers between layers be made stronger until foliage and yellows
-print true? It would rest on a colour target rather than a datasheet, and would change how scans of those stocks look.
 
 The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
 `reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its

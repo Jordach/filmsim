@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "tintype-plate",
+  "name": "Tintype, wet collodion",
+  "notes": "An illustration of the process, not a measured plate or paper: there is no datasheet. Iodised collodion on a black-lacquered iron plate (from the 1850s); on glass with a dark backing it is an ambrotype. Develop with collodion-iron, output scan-neutral. The silver is a creamy grey and the lacquer is the black, so the picture is a positive with subdued whites. It sees only violet and blue, to about 530 nm: skies turn white, red and green go dark. The speed (ISO 1) is what the literature gives. Assumed: the contrast, the colours, the size of the grains. Pour marks and plate flaws are not simulated. With the scan's invert set to always it is the negative on glass, and can be printed, for example on salt-paper.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "box_iso": 1.0,
+  "base": {
+    "material": "metal plate",
+    "thickness_um": 200,
+    "base_density": 0.0,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.0 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Light-sensitive layer",
+      "thickness_um": 1.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 425, "fwhm_nm": 110, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.003,
+        "populations": [
+          {
+            "id": "grains",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.4,
+            "per_um2": 12.0,
+            "quantum_efficiency": 9.084e-05,
+            "hits_to_develop": 3
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.3,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "scan_profile": {
+    "mode": "plate",
+    "image": [0.72, 0.66, 0.56],
+    "backing": [0.009, 0.008, 0.007]
+  }
+}

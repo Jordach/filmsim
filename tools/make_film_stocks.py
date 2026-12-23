@@ -113,8 +113,7 @@ def foma(data: dict) -> dict:
             shift = math.log10(0.8 / at(chart, "speed", t)) - speed_point(x, k * net)[0]
             charts[tone]["curves"][str(t)] = [[float(a + shift), float(b)] for a, b in zip(x, at(chart, "fog", t) + k * net, strict=True)]
     nm, height = curve(ch["spectrogram"]["curves"]["35 mm"])
-    lamp = nm**-5.0 / np.expm1(1.4388e7 / (nm * LAMP_K))  # Planck, energy per nm
-    log_s = SPECTROGRAM_DECADES * height - np.log10(lamp / lamp.max())
+    log_s = SPECTROGRAM_DECADES * height - lamp(nm, LAMP_K)
     charts["log_sensitivity"] = {"curves": {"0.3 above fog": [[float(a), float(b)] for a, b in zip(nm, log_s, strict=True)]}}
     charts["mtf"] = ch["mtf"]
     if "time_microphen" in ch and "fog" in ch["time_microphen"]["curves"]:
@@ -123,26 +122,44 @@ def foma(data: dict) -> dict:
     return data | {"charts": charts, "developments": [v | {"chart": names[v["developer"]]} for v in data["developments"]]}
 
 
-HP5_RMS = 17.0  # the sheet has no granularity: assumed to be that of Tri-X 400, a cubic film of the same speed
+def lamp(nm: np.ndarray, kelvin: float) -> np.ndarray:
+    """log10 energy per nm of a blackbody (Planck), at most 0."""
+    e = nm**-5.0 / np.expm1(1.4388e7 / (nm * kelvin))
+    return np.log10(e / e.max())
 
 
-def ilford(data: dict) -> dict:
-    """Ilford's relative charts → absolute ones; the film is taken to have its box speed where the sheet uses it."""
-    ch, first = data["charts"], data["developments"][0]
-    x, d = curve(ch["tone_ilfotec_hc"]["curves"][str(first["minutes"])])
-    d = np.maximum.accumulate(d)
-    shift = math.log10(0.8 / 400) - speed_point(x, d)[0]
-    nm, height = curve(ch["spectrogram"]["curves"]["35 mm"])
-    lamp = nm**-5.0 / np.expm1(1.4388e7 / (nm * LAMP_K))
-    charts = {"tone_ilfotec_hc": {"curves": {str(first["minutes"]): [[float(a + shift), float(b)] for a, b in zip(x, d, strict=True)]}},
-              "log_sensitivity": {"curves": {"0.3 above fog": [[float(a), float(b)] for a, b in zip(nm, height - np.log10(lamp / lamp.max()), strict=True)]}}}
-    return data | {"charts": charts, "granularity": {"rms_x1000": HP5_RMS}}
+def unlit(chart: dict, kelvin: float) -> dict:
+    """A spectrogram with log10 scale → log sensitivity: the light it was made with is divided out."""
+    ((_, points),) = chart["curves"].items()
+    nm, height = curve(points)
+    return {"curves": {"0.3 above fog": [[float(a), float(b)] for a, b in zip(nm, height - lamp(nm, kelvin), strict=True)]}}
+
+
+# (ISO speed at the first developer's normal time, RMS granularity × 1000), neither of which these sheets give for that chart
+ILFORD = {
+    "hp5-plus": (400, 17.0),  # as Kodak gives for Tri-X 400, a cubic film of the same speed
+    "pan-f-plus": (50, 8.0),  # as Kodak gives for T-Max 100
+    "delta-3200": (1000, 18.0),  # a guess: often quoted for T-MAX P3200, not confirmed. The sheet's ISO speed is for ID-11
+}
+
+
+def ilford(name: str, data: dict) -> dict:
+    """Ilford's relative charts → absolute ones; one shift for all developers puts the first at the film's ISO speed."""
+    ch, first, (iso, rms) = data["charts"], data["developments"][0], ILFORD[name]
+    shift = math.log10(0.8 / iso) - speed_point(*at_time(ch[first["chart"]]["curves"], first["minutes"]))[0]
+    charts = {"log_sensitivity": unlit(ch["spectrogram"], LAMP_K)}
+    for v in data["developments"]:
+        charts[v["chart"]] = {"curves": {t: [[a + shift, b] for a, b in zip(curve(pts)[0].tolist(), np.maximum.accumulate(curve(pts)[1]).tolist(), strict=True)]
+                                         for t, pts in ch[v["chart"]]["curves"].items()}}
+    return data | {"charts": charts, "granularity": {"rms_x1000": rms}}
 
 
 def load(name: str) -> dict:
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
-    if name == "hp5-plus":
-        return ilford(data)
+    if name in ILFORD:
+        return ilford(name, data)
+    if name == "acros-100-ii":
+        return data | {"charts": data["charts"] | {"log_sensitivity": unlit(data["charts"]["spectrogram"], 5400.0)}}
     return foma(data) if name.startswith("fomapan") else data
 
 
@@ -241,6 +258,34 @@ FILMS = {
         "divides into base and fog is assumed too. " + ASSUMED + "With 'match published curves' on, ILFOTEC HC at 6½ min follows Ilford's curve; other "
         "times and developers are the model's.",
         geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    "pan-f-plus": Film("pan-f-plus-style", "Pan F Plus style", 50,
+        "An approximation of Ilford Pan F Plus, made from Harman technology's sheet of December 2018; not made or endorsed by Harman technology. "
+        "From the sheet: one tone curve (ILFOTEC HC 1+31, 4 min, 20 °C) and the spectral sensitivity (a spectrogram, with its 2850 K lamp divided out; "
+        "its scale is taken as log10). The exposures on the sheet are relative, so the film is placed at its box speed of ISO 50. The sheet has no "
+        "granularity and no MTF: granularity 8 is assumed, as Kodak gives for T-Max 100, and the sharpness is the model's own estimate. How the first "
+        "density divides into base and fog is assumed too. " + ASSUMED + "With 'match published curves' on, ILFOTEC HC at 4 min follows Ilford's "
+        "curve; other times and developers are the model's.",
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
+               "max_density": 3.0}),
+    "delta-3200": Film("delta-3200-style", "Delta 3200 style (35 mm)", 3200,
+        "An approximation of 35 mm Ilford Delta 3200 Professional, made from Harman technology's sheet of June 2025; not made or endorsed by Harman technology. "
+        "From the sheet: the tone curves and the spectral sensitivity (a spectrogram, with its 2856 K lamp divided out; its scale is taken as log10). "
+        "The exposures on the sheet are relative. Its ISO speed is 1000 (in ID-11), which is assumed for the normal time here too; the film is metered "
+        "at 3200, as on the box, so shadows get little light. The sheet has no granularity and no MTF: granularity 18 is assumed (a figure often "
+        "quoted for T-MAX P3200), and the sharpness is the model's own estimate. The grains are fitted to ILFOTEC DD-X at 9½ min. " + ASSUMED
+        + MATCHED.replace("Kodak's", "Ilford's").format("ILFOTEC DD-X and Microphen for 7 to 16 min"),
+        geometry=((1.5, 12.0), (0.6, 3.0), (0.45, 1.0)),
+        start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [15.0, 35.0, 40.0], "quantum_efficiency": [0.03, 0.01, 0.0006],
+               "max_density": 2.8}),
+    "acros-100-ii": Film("acros-100-ii-style", "Neopan Acros 100 II style", 100,
+        "An approximation of Neopan 100 Acros II, made from Fujifilm's datasheet AF3-0258E (February 2020); not made or endorsed by Fujifilm. "
+        "From the datasheet: the tone curves, base and fog, spectral sensitivity (a spectrogram, with its 5400 K light divided out) and granularity 7 "
+        "(measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. The grains are fitted to D-76 at 7¼ min. "
+        + ASSUMED + MATCHED.replace("Kodak's", "Fujifilm's").format("D-76 for 4 to 10 min, Microfine for 5 to 20 min"),
+        geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0005],
+               "max_density": 3.2}),
     "tmax-400": Film("tmax-400-style", "T-Max 400 style", 400,
         "An approximation of T-Max 400, made from Kodak's datasheet F-4043 (2016); not made or endorsed by Kodak. "
         "From the datasheet: the tone curves, base and fog, spectral sensitivity, MTF and granularity 10. The grains are fitted to D-76 at 7½ min. "

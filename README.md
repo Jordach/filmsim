@@ -57,8 +57,9 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
 .venv\Scripts\filmsim calibrate portra-400-style   # colour negatives: Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H
-.venv\Scripts\filmsim calibrate velvia-50-style   # slides, in e6-standard: Velvia 50, Provia 100F
+.venv\Scripts\filmsim calibrate velvia-50-style   # slides, in e6-standard: Velvia 50 and 100, Provia 100F
 .venv\Scripts\filmsim calibrate vision3-500t-style   # tungsten film, in ecn2-standard
+.venv\Scripts\filmsim calibrate tintype-plate -d collodion-iron   # vintage: also daguerreotype-plate; papers through print-cyanotype and print-salt
 .venv\Scripts\python -m pytest               # tests (GUI tests run offscreen)
 .venv\Scripts\ruff check src tests tools
 ```
@@ -78,7 +79,7 @@ src/filmsim/
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)
 schemas/     exported JSON Schema (checked in; a test fails if stale)
-tools/       make_builtin_presets.py makes the generic presets; make_*_stocks.py those that follow a datasheet,
+tools/       make_builtin_presets.py makes the generic presets; make_*_stocks.py those that follow a datasheet, the vintage processes and the experiments,
              from curves that trace_datasheet.py reads out of its PDF (tools/film_data/)
 ```
 

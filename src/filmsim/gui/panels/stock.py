@@ -37,6 +37,7 @@ from ...schema.models import (
     MaskingCoupler,
     MatrixProfile,
     Optics,
+    PlateProfile,
     Sensitivity,
     Stock,
 )
@@ -411,6 +412,7 @@ class BaseEditor(QWidget):
             "explicit": lambda: {"mode": "explicit", "strength": 0.05, "spread_um": 200},
         })
         lay.addWidget(FieldEditor(doc, kind, ("optics", "light_path"), Optics, "light_path", "accurate light path"))
+        lay.addWidget(FieldEditor(doc, kind, ("optics", "through_base"), Optics, "through_base", "exposed through the base (redscale)"))
         lay.addWidget(FieldEditor(doc, kind, ("optics", "halation"), Optics, "halation", "halation on"))
         lay.addWidget(self.switch)
         self.derived = ModelForm(doc, kind, DerivedHalation, ("base", "halation"), exclude=("mode",))
@@ -421,11 +423,14 @@ class BaseEditor(QWidget):
             "none": lambda: None,
             "dyes": lambda: {"mode": "dyes"},
             "matrix": lambda: MatrixProfile().model_dump(mode="json"),
+            "plate": lambda: PlateProfile().model_dump(mode="json"),
         })
         self.profile.setToolTip(Stock.model_fields["scan_profile"].description or "")
         lay.addWidget(self.profile)
         self.matrix = ModelForm(doc, kind, MatrixProfile, ("scan_profile",), exclude=("mode",))
         lay.addWidget(self.matrix)
+        self.plate = ModelForm(doc, kind, PlateProfile, ("scan_profile",), exclude=("mode",))
+        lay.addWidget(self.plate)
 
     def refresh(self) -> None:
         self.switch.refresh()
@@ -434,6 +439,7 @@ class BaseEditor(QWidget):
         self.explicit.setVisible(m == "explicit")
         self.profile.refresh()
         self.matrix.setVisible(self.profile.mode() == "matrix")
+        self.plate.setVisible(self.profile.mode() == "plate")
 
 
 class StockPanel(QWidget):

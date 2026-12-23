@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "cyanotype-paper",
+  "name": "Cyanotype paper",
+  "notes": "An illustration of the process, not a measured plate or paper: there is no datasheet. Iron salts brushed on paper (1842): light turns them into Prussian blue. Use print-cyanotype with a B&W film. The process is mostly sensitive to ultraviolet, which a camera doesn't record and the simulation leaves out below 380 nm, so its sensitivity here is only the violet and blue end. Assumed: the spectrum of the blue (an absorption band around 690 nm), its greatest density and the exact tone curve. Contrast comes from the negative (contrast under Development). The paper's texture is not simulated.",
+  "inherits": null,
+  "kind": "paper",
+  "process_type": "bw_paper",
+  "box_iso": 0.01,
+  "base": {
+    "material": "paper",
+    "thickness_um": 200,
+    "base_density": 0.0,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.0 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Light-sensitive layer",
+      "thickness_um": 1.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 380, "fwhm_nm": 80, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.0,
+        "populations": [
+          {
+            "id": "grains",
+            "mean_diameter_um": 0.1,
+            "log_sigma": 0.12,
+            "per_um2": 100.0,
+            "quantum_efficiency": 0.1,
+            "hits_to_develop": 3
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "custom",
+        "spectral_density": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 690, "fwhm_nm": 330, "gain": 1.0 },
+            { "peak_nm": 570, "fwhm_nm": 120, "gain": 0.2 },
+            { "peak_nm": 400, "fwhm_nm": 100, "gain": 0.25 }
+          ]
+        },
+        "max_density": 2.0,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

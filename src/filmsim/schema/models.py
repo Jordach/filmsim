@@ -291,6 +291,7 @@ class Optics(Base):
     halation: bool = F(False, desc="Halation: light reflected from the back of the base glows around bright areas.")
     mtf: bool = F(False, desc="Layer MTF: light scattered in the emulsion softens the image. Grain stays sharp.")
     light_path: bool = F(False, desc="Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.")
+    through_base: bool = F(False, desc="Redscale: the film is loaded back to front, so light enters through the base and meets the lowest layer first. It also passes the masking couplers on its way. Scanner and enlarger stay set up for the film used the right way round, so the colours show. Works properly only with the accurate light path. Halation is left out.")
 
 
 class DirCoupler(Base):
@@ -316,7 +317,15 @@ class MatrixProfile(Base):
     b: tuple[float, float, float] = F((0.0, 0.0, 1.0), desc="Blue output from the scanned red, green and blue exposures (log). Should add up to 1.")
 
 
-ScanProfile = Annotated[DyesProfile | MatrixProfile, Field(discriminator="mode")]
+class PlateProfile(Base):
+    """Silver on a dark plate, seen by reflected light (daguerreotype, tintype, ambrotype)."""
+
+    mode: Literal["plate"] = "plate"
+    image: tuple[float, float, float] = F((0.8, 0.77, 0.72), desc="Colour of an area fully covered by silver, as linear R, G and B (1 = white).")
+    backing: tuple[float, float, float] = F((0.02, 0.02, 0.02), desc="Colour of the bare plate, as linear R, G and B: the shadows of the picture.")
+
+
+ScanProfile = Annotated[DyesProfile | MatrixProfile | PlateProfile, Field(discriminator="mode")]
 
 
 class DevelopmentCurve(Base):
@@ -355,7 +364,7 @@ class Stock(Base):
     process_type: Literal[
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper"
     ] = F("colour_negative", desc="Process family (decides auto inversion).")
-    box_iso: float = F(400, ge=0.1, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
+    box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed (property of the stock, not the RAW).")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="The light in which the film's greys are neutral. tungsten: 3200 K lamps, so that daylight turns blue. Scanner and enlarger are set up for it.")
     base: FilmBase = F(default_factory=FilmBase)
     optics: Optics = F(default_factory=Optics)
@@ -363,7 +372,7 @@ class Stock(Base):
     couplers: Couplers = F(default_factory=Couplers)
     scan_profile: ScanProfile | None = F(
         None, desc="Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each "
-                   "output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are.")
+                   "output channel shows one layer. matrix: your own. plate: the film is a dark plate, and its silver is seen as the light parts of a positive. None: the scanner's channels are shown as they are.")
     published_development: list[PublishedDevelopment] = F(
         [], desc="Measured development curves, used by developments with match_published on.")
 
@@ -571,6 +580,10 @@ FILM_FORMATS: dict[str, tuple[float, float]] = {
     "120 6×9": (84, 56),
     "4×5 sheet": (121, 97),
     "8×10 sheet": (244, 194),
+    "Sixth plate": (83, 70),
+    "Quarter plate": (108, 83),
+    "Half plate": (140, 114),
+    "Whole plate": (216, 165),
 }
 
 

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "type": "output",
+  "id": "print-cyanotype",
+  "name": "Cyanotype print",
+  "notes": "Contact print in sunlight on cyanotype-paper. The exposure is set for the negative.",
+  "inherits": null,
+  "mode": "print",
+  "scan": null,
+  "print": {
+    "paper_stock": "cyanotype-paper",
+    "paper_development": "cyanotype-wash",
+    "enlarger": {
+      "illuminant": "D65",
+      "balance": "manual",
+      "filtration_cc": { "c": 0, "m": 0, "y": 0 },
+      "contrast_filter": "none",
+      "exposure_stops": 0.0,
+      "diffusion": 1.0,
+      "print_long_edge_mm": 254
+    },
+    "viewing": { "illuminant": "D50", "flare": 0.0 },
+    "output_colourspace": "sRGB"
+  }
+}

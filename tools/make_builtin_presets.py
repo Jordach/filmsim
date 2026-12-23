@@ -247,12 +247,21 @@ presets["development/microphen-standard"] = dev("microphen-standard", "Microphen
                                                 developer="Microphen") | {
     "match_published": True,
     "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for "
-             "fomapan-200-style and 8½ for fomapan-400-style (time 1). " + ASSUMED}
+             "fomapan-200-style, 8½ for fomapan-400-style and 9 for delta-3200-style (time 1). " + ASSUMED}
 presets["development/ilfotec-hc-standard"] = dev("ilfotec-hc-standard", "ILFOTEC HC, normal time", "ILFOTEC HC", 0.35, 60, 0.15,
                                                  developer="ILFOTEC HC") | {
     "match_published": True,
-    "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style (time 1). Ilford prints a curve for that time "
-             "only, so other times follow the general model. " + ASSUMED}
+    "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style, 4 for pan-f-plus-style (time 1). Ilford prints a curve for that "
+             "time only, so other times follow the general model. " + ASSUMED}
+presets["development/ilfotec-ddx-standard"] = dev("ilfotec-ddx-standard", "ILFOTEC DD-X, normal time", "ILFOTEC DD-X", 0.35, 60, 0.15,
+                                                  developer="ILFOTEC DD-X") | {
+    "match_published": True,
+    "notes": "Ilford ILFOTEC DD-X, 1+4, 20 °C, for the film's normal time: 9½ min for delta-3200-style at EI 3200 (time 1). " + ASSUMED}
+presets["development/microfine-standard"] = dev("microfine-standard", "Microfine, normal time", "Microfine", 0.35, 60, 0.15,
+                                                developer="Microfine") | {
+    "match_published": True,
+    "notes": "Fujifilm Microfine, small tank, 20 °C, for the film's normal time: 10 min for acros-100-ii-style (time 1). Microfine is a fine-grain "
+             "developer; how much finer it makes the grain is not known, so it is not modelled. " + ASSUMED}
 presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "ECN-2", 0.2, 40) | {
     "notes": "Kodak's process for motion picture negative film: 3 min of colour developer at 41 °C. Kodak: one stop of push gives less than a third of "
              "a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard."}

@@ -22,6 +22,15 @@ cyan (by about 0.06 D in red), because the dyes leave a gap near 500 nm.  That
 is within what dye charts and the approximate observer can tell, so the maker is
 taken at their word: equal Status A densities above clear film are shown as
 grey.  Where the film's own curves for grey differ, that cast stays.
+
+**Plates** (``Plate``).  Daguerreotypes, tintypes and ambrotypes are negatives that look
+like positives: the silver is pale and lies on something dark.  What the eye
+sees is the share of the plate that silver covers, which is 1 − T of the silver:
+
+    seen = backing + (image − backing) · (1 − T)
+
+It is seen by reflected light, so nothing is inverted and D-min isn't white but the
+darkest tone.  On a polished plate this holds for a viewer who sees something dark mirrored in it.
 """
 
 from __future__ import annotations
@@ -88,6 +97,28 @@ class LogMatrix:
 
     def __call__(self, d: np.ndarray) -> np.ndarray:
         return 10.0 ** -(d @ self.matrix.T.astype(d.dtype))
+
+
+class Plate:
+    """Silver density above the clearest part of the plate → linear light."""
+
+    def __init__(self, image, backing, fog_density: float = 0.0, gain: float = 1.0):
+        self.image, self.backing, self.fog, self.gain = np.array(image, np.float32), np.array(backing, np.float32), np.float32(fog_density), gain
+
+    def __call__(self, d: np.ndarray) -> np.ndarray:
+        covered = 1.0 - 10.0 ** -np.maximum(d + self.fog, 0.0)
+        return (self.gain * (self.backing + (self.image - self.backing) * covered)).astype(np.float32)
+
+
+def plate(fm: FilmModel, d_clear: np.ndarray, d_grey: np.ndarray, held: np.ndarray | None) -> Plate | None:
+    """The plate's look, if the stock is one.  ``held``: density of the grey that should look like ``d_grey``."""
+    p = fm.stock.scan_profile
+    if p is None or p.mode != "plate" or fm.is_colour:
+        return None
+    look = Plate(p.image, p.backing, float(d_clear[0]) - fm.base_density)
+    if held is not None:
+        look.gain = float((look(d_grey - d_clear) @ LUMA) / (look(held - d_clear) @ LUMA))
+    return look
 
 
 def film_spectrum(fm: FilmModel, amounts: np.ndarray) -> np.ndarray:

@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "velvia-100-style",
+  "name": "Velvia 100 style",
+  "notes": "An approximation of Fujichrome Velvia 100 Professional [RVP100], made from Fujifilm's datasheet for RVP100; not made or endorsed by Fujifilm. Develop with e6-standard. From the datasheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (8, taken as a visual reading through all layers). The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own. The grains are parameters of the model, not the film's own crystals.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "colour_reversal",
+  "box_iso": 100,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 127,
+    "base_density": 0.127,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "light_path": true },
+  "layers": [
+    {
+      "id": "blue",
+      "role": "emulsion",
+      "label": "Blue-sensitive, forms yellow dye",
+      "thickness_um": 4.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.001489, 0.003825, 0.009829, 0.02526, 0.06492, 0.1936, 0.4291, 0.6268, 0.714, 0.7691, 0.785, 0.826, 0.9254, 1.0, 0.9191, 0.7652, 0.6182, 0.5751, 0.5411, 0.4416, 0.3191, 0.2251, 0.1749, 0.1469, 0.1194, 0.07917, 0.04744, 0.02857, 0.01711, 0.01028, 0.006173, 0.003708, 0.002228, 0.001338, 0.0008043, 0.0004833, 0.0002905, 0.0001746, 0.0001049, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "absorptance": 0.4,
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.72,
+            "log_sigma": 0.2513,
+            "per_um2": 0.8372,
+            "quantum_efficiency": 0.1255,
+            "hits_to_develop": 4,
+            "aspect_ratio": 10.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.36,
+            "log_sigma": 0.1566,
+            "per_um2": 3.134,
+            "quantum_efficiency": 0.2359,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.21,
+            "log_sigma": 0.3651,
+            "per_um2": 4.757,
+            "quantum_efficiency": 0.2511,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "yellow",
+        "spectral_density": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.6308, 0.6308, 0.6308, 0.6308, 0.6308, 0.6782, 0.7288, 0.7801, 0.8303, 0.8778, 0.9208, 0.9572, 0.9843, 0.9962, 0.9867, 0.9555, 0.9052, 0.8385, 0.7576, 0.6651, 0.5649, 0.4628, 0.3714, 0.3005, 0.2353, 0.1799, 0.1371, 0.1054, 0.0802, 0.0602, 0.0445, 0.0322, 0.0226, 0.0154, 0.01, 0.0063, 0.004, 0.0029, 0.0028, 0.0027, 0.0027, 0.0025, 0.0024, 0.0023, 0.0022, 0.002, 0.0019, 0.0017, 0.0016, 0.0015, 0.0013, 0.0012, 0.0011, 0.0009, 0.0008, 0.0007, 0.0005, 0.0004, 0.0003, 0.0002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        },
+        "max_density": 3.57,
+        "cloud_radius_um": 1.8,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [1.0, 1.0],
+          [2.0, 1.0],
+          [3.0, 1.0],
+          [5.0, 0.925],
+          [7.0, 0.847],
+          [10.0, 0.766],
+          [15.0, 0.661],
+          [20.0, 0.574],
+          [25.0, 0.508],
+          [30.0, 0.456],
+          [40.0, 0.381],
+          [50.0, 0.328],
+          [60.0, 0.286],
+          [70.0, 0.256],
+          [80.0, 0.233],
+          [98.0, 0.206]
+        ]
+      }
+    },
+    {
+      "id": "yellow_filter",
+      "role": "filter",
+      "label": "Yellow filter",
+      "thickness_um": 1.0,
+      "transmittance": {
+        "model": "sampled",
+        "start_nm": 380,
+        "step_nm": 5,
+        "values": [0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3981, 0.3982, 0.3983, 0.3986, 0.3992, 0.4006, 0.4037, 0.4109, 0.4269, 0.4608, 0.5262, 0.631, 0.7565, 0.8639, 0.9325, 0.9688, 0.986, 0.9939, 0.9973, 0.9988, 0.9995, 0.9998, 0.9999, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+      },
+      "removed_in_processing": true
+    },
+    {
+      "id": "green",
+      "role": "emulsion",
+      "label": "Green-sensitive, forms magenta dye",
+      "thickness_um": 5.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 9.194e-05, 0.0001568, 0.0002538, 0.000404, 0.0006294, 0.0009953, 0.001633, 0.002647, 0.003877, 0.005453, 0.007753, 0.01167, 0.01757, 0.02539, 0.03564, 0.04892, 0.06497, 0.08252, 0.1038, 0.1333, 0.1725, 0.2073, 0.2645, 0.3555, 0.459, 0.5418, 0.6154, 0.6902, 0.7418, 0.7019, 0.5881, 0.5297, 0.5184, 0.5096, 0.4455, 0.3425, 0.1651, 0.06064, 0.01962, 0.006766, 0.002333, 0.0008045, 0.0002774, 9.568e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "absorptance": 0.5,
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.66,
+            "log_sigma": 0.15,
+            "per_um2": 1.434,
+            "quantum_efficiency": 0.1522,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.4274,
+            "per_um2": 4.979,
+            "quantum_efficiency": 0.1507,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.198,
+            "log_sigma": 0.3931,
+            "per_um2": 5.608,
+            "quantum_efficiency": 1.0,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "magenta",
+        "spectral_density": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.035, 0.035, 0.035, 0.035, 0.035, 0.031, 0.0277, 0.0255, 0.0243, 0.0245, 0.0262, 0.0296, 0.0349, 0.042, 0.0511, 0.0621, 0.078, 0.0993, 0.1257, 0.1573, 0.1945, 0.2378, 0.2884, 0.3492, 0.4195, 0.4937, 0.5685, 0.6412, 0.7101, 0.7738, 0.832, 0.8837, 0.9282, 0.9655, 0.9924, 0.9951, 0.9703, 0.9192, 0.8434, 0.7471, 0.6405, 0.5337, 0.4343, 0.3468, 0.2731, 0.213, 0.1666, 0.1333, 0.1074, 0.0864, 0.0689, 0.0542, 0.0416, 0.0311, 0.0222, 0.015, 0.0092, 0.0049, 0.0022, 0.0014, 0.0016, 0.0016, 0.0015, 0.0013, 0.001, 0.0007, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004, 0.0004]
+        },
+        "max_density": 4.145,
+        "cloud_radius_um": 2.1,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [1.0, 1.0],
+          [2.0, 1.0],
+          [3.0, 1.0],
+          [5.0, 0.927],
+          [7.0, 0.848],
+          [10.0, 0.767],
+          [15.0, 0.662],
+          [20.0, 0.576],
+          [25.0, 0.51],
+          [30.0, 0.458],
+          [40.0, 0.385],
+          [50.0, 0.333],
+          [60.0, 0.293],
+          [70.0, 0.263],
+          [80.0, 0.242],
+          [98.0, 0.219]
+        ]
+      }
+    },
+    {
+      "id": "red",
+      "role": "emulsion",
+      "label": "Red-sensitive, forms cyan dye",
+      "thickness_um": 5.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8.711e-05, 0.0001198, 0.0001563, 0.0002007, 0.000252, 0.0003214, 0.0004254, 0.0005562, 0.0006573, 0.0007461, 0.0008566, 0.001042, 0.00127, 0.001488, 0.001696, 0.001894, 0.002045, 0.002126, 0.002218, 0.002433, 0.002856, 0.003495, 0.004461, 0.005948, 0.008125, 0.011, 0.01486, 0.02027, 0.02703, 0.032, 0.03278, 0.03552, 0.0402, 0.05216, 0.06909, 0.08977, 0.1081, 0.131, 0.1551, 0.187, 0.227, 0.276, 0.3352, 0.4062, 0.4894, 0.582, 0.6543, 0.6628, 0.5406, 0.3859, 0.2696, 0.1918, 0.1393, 0.09573, 0.05467, 0.02561, 0.01325, 0.006851, 0.003544, 0.001833, 0.0009485, 0.0004907, 0.0002539, 0.0001314, 6.798e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "absorptance": 0.4,
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.69,
+            "log_sigma": 0.1697,
+            "per_um2": 1.778,
+            "quantum_efficiency": 0.1675,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.2945,
+            "per_um2": 4.595,
+            "quantum_efficiency": 0.2439,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.198,
+            "log_sigma": 0.5644,
+            "per_um2": 2.633,
+            "quantum_efficiency": 0.33,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "cyan",
+        "spectral_density": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.0789, 0.0789, 0.0789, 0.0789, 0.0789, 0.0726, 0.0666, 0.0608, 0.0551, 0.0496, 0.0442, 0.0391, 0.0341, 0.0294, 0.0252, 0.0218, 0.0201, 0.0197, 0.02, 0.0208, 0.022, 0.0237, 0.0257, 0.0282, 0.0311, 0.0345, 0.0385, 0.0431, 0.0486, 0.0551, 0.0632, 0.0736, 0.088, 0.1062, 0.1264, 0.149, 0.1743, 0.2028, 0.2353, 0.2728, 0.3168, 0.3688, 0.4259, 0.4851, 0.5443, 0.6023, 0.6577, 0.71, 0.7586, 0.803, 0.8432, 0.8787, 0.9101, 0.9393, 0.9649, 0.9849, 0.9967, 0.9896, 0.9616, 0.9226, 0.8661, 0.7995, 0.7241, 0.6387, 0.5419, 0.4291, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917, 0.2917]
+        },
+        "max_density": 3.791,
+        "cloud_radius_um": 2.4,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [1.0, 1.0],
+          [2.0, 1.0],
+          [3.0, 1.0],
+          [5.0, 0.926],
+          [7.0, 0.848],
+          [10.0, 0.767],
+          [15.0, 0.664],
+          [20.0, 0.578],
+          [25.0, 0.512],
+          [30.0, 0.461],
+          [40.0, 0.389],
+          [50.0, 0.338],
+          [60.0, 0.3],
+          [70.0, 0.273],
+          [80.0, 0.253],
+          [98.0, 0.235]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": [
+      { "from": "green", "to": "blue", "strength": 0.9888, "spread_um": 30.0 },
+      { "from": "blue", "to": "blue", "strength": 0.6592, "spread_um": 30.0 },
+      { "from": "red", "to": "green", "strength": 0.5735, "spread_um": 30.0 },
+      { "from": "blue", "to": "green", "strength": 0.4097, "spread_um": 30.0 },
+      { "from": "green", "to": "green", "strength": 0.6554, "spread_um": 30.0 },
+      { "from": "green", "to": "red", "strength": 1.1783, "spread_um": 30.0 },
+      { "from": "red", "to": "red", "strength": 0.505, "spread_um": 30.0 }
+    ]
+  },
+  "scan_profile": { "mode": "dyes" }
+}

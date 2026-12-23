@@ -412,10 +412,23 @@ def stack_transmittances(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]
 
 
 def light_above(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) -> dict[str, np.ndarray]:
-    """Per emulsion layer: the share of the light that gets down to it."""
+    """Per emulsion layer: the share of the light that gets to it.
+
+    With ``through_base`` the light comes from the other side, and passes the
+    coloured masking couplers too.  (The right way round, all they could take is
+    blue light that the layers below don't record; sensitivities from a datasheet contain that.)
+    """
     t = stack_transmittances(stock, grid, roots)
     above, out = np.ones(grid.count), {}
-    for lay in stock.layers:
+    layers = stock.layers
+    if stock.optics.through_base:
+        layers = layers[::-1]
+        for lay in layers:
+            if isinstance(lay, EmulsionLayer) and lay.dye.masking_coupler is not None:
+                c = lay.dye.masking_coupler
+                mask = 10.0 ** (-c.density * np.maximum(spectral.evaluate(c.spectral_density.model_dump(by_alias=True), grid, roots), 0.0))
+                t[lay.id] = t.get(lay.id, 1.0) * mask
+    for lay in layers:
         if isinstance(lay, EmulsionLayer):
             out[lay.id] = above
         if lay.id in t:

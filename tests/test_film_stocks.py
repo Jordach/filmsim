@@ -19,6 +19,7 @@ import make_film_stocks as stocks  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
+TRACED_FROM_PIXELS = {"pan-f-plus", "delta-3200", "acros-100-ii"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -56,7 +57,7 @@ def test_stock_matches_its_datasheet(name):
     assert not res.issues
     first = DATA[name]["developments"][0]
     x, want = stocks.at_time(*curves(name, first["developer"]))
-    limit = 0.016 if name == "plus-x-2002" else 0.012 if name in KODAK else 0.045
+    limit = 0.016 if name == "plus-x-2002" else 0.018 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
     assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < limit
     cal = calibrate(res.model, stocks.development())
     assert cal.iso == pytest.approx(0.8 / 10 ** stocks.speed_point(x, want)[0], rel=0.08)
@@ -68,7 +69,7 @@ def test_developer_presets_follow_the_sheet(name, developer):
     lib = Library()
     stock = lib.resolve(stocks.FILMS[name].id).model
     dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "Microphen": "microphen-standard",
-                       "ILFOTEC HC": "ilfotec-hc-standard"}[developer]).model
+                       "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard"}[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
     assert pub.normal_minutes == curves(name, developer)[1]

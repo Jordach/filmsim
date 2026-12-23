@@ -3,7 +3,7 @@
   "type": "development",
   "id": "microphen-standard",
   "name": "Microphen, normal time",
-  "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for fomapan-200-style and 8½ for fomapan-400-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "notes": "Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for fomapan-200-style, 8½ for fomapan-400-style and 9 for delta-3200-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
   "inherits": null,
   "process": "Microphen",
   "match_published": true,

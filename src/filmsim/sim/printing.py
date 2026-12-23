@@ -264,7 +264,8 @@ class Printer:
         e = self.enlarger
         cc = np.array([e.filtration_cc.c, e.filtration_cc.m, e.filtration_cc.y], float)
         mid = math.log10(8.0 / film.stock.box_iso)
-        if self.paper.is_colour and e.balance == "auto":
+        dyes = {m.dye for m in self.paper.layers if m.is_dye}
+        if len(dyes) >= 3 and e.balance == "auto":  # a paper of one colour can't print a neutral grey
             pack = self._neutral_pack(mean_density(normal, np.array([mid]))[1], normal)
             if pack is None:
                 self.notes.append("no filters make a grey neutral with this film and paper")

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "daguerreotype-plate",
+  "name": "Daguerreotype plate",
+  "notes": "An illustration of the process, not a measured plate or paper: there is no datasheet. A silvered copper plate made sensitive with iodine and bromine vapour (1840s). Develop with daguerreotype-mercury, output scan-neutral. The picture is a positive straight from the camera: pale amalgam on a mirror that reflects something dark. The original is mirror-reversed; this is not. It sees only violet and blue: skies turn white, red and green go dark. The speed (ISO 0.05) is from the literature. Assumed: the contrast, the colours, the size of the particles and the exact sensitivity. The plate is so slow that a real one needs seconds to minutes in the sun; motion and the loss of speed in long exposures are not simulated.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "box_iso": 0.05,
+  "base": {
+    "material": "metal plate",
+    "thickness_um": 200,
+    "base_density": 0.0,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.0 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Light-sensitive layer",
+      "thickness_um": 1.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "bands",
+          "bands": [
+            { "peak_nm": 425, "fwhm_nm": 90, "gain": 1.0 }
+          ]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.002,
+        "populations": [
+          {
+            "id": "grains",
+            "mean_diameter_um": 0.3,
+            "log_sigma": 0.35,
+            "per_um2": 25.0,
+            "quantum_efficiency": 4.646e-06,
+            "hits_to_develop": 2
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.5,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "scan_profile": {
+    "mode": "plate",
+    "image": [0.95, 0.91, 0.84],
+    "backing": [0.005, 0.005, 0.006]
+  }
+}

@@ -98,9 +98,13 @@ class PhysicalRenderer:
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(dev))
         phis = exposure(fm, lin, h_white)
-        ret = returning_exposure(fm, lin, h_white, phis) if stock.optics.halation else None
-        phis = spread(phis, stock, px_um, cancel.check, ret)
-        if stock.optics.halation:
+        lit = stock
+        if stock.optics.through_base:
+            lit = stock.model_copy(update={"optics": stock.optics.model_copy(update={"halation": False})})
+            notes.append("exposed through the base" + (", without halation" if stock.optics.halation else ""))
+        ret = returning_exposure(fm, lin, h_white, phis) if lit.optics.halation else None
+        phis = spread(phis, lit, px_um, cancel.check, ret)
+        if lit.optics.halation:
             h = halation_strength(stock)
             if fm.is_colour or stock.optics.light_path:
                 notes.append("halation " + ", ".join(f"{m.id} {h * m.pops[0].halation_ratio:.1%}" for m in fm.layers if m.pops))
@@ -108,7 +112,7 @@ class PhysicalRenderer:
                 notes.append(f"halation {h:.1%}")
         if stock.optics.mtf:
             notes.append("layer MTF")
-        if roi is not None and (stock.optics.halation or stock.optics.mtf):
+        if roi is not None and (lit.optics.halation or stock.optics.mtf):
             notes.append("light from outside the region is not included")
         cancel.check()
 
@@ -125,7 +129,9 @@ class PhysicalRenderer:
         # scanned as normally developed film: a reference with this development's own
         # time, contrast, fog and per-layer changes would cancel them
         normal = normal_development(dev)
-        fm_normal = fm if normal == dev else prepare(stock, normal, self.curve_roots)
+        # and as film that was loaded the right way round
+        usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
+        fm_normal = fm if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
         if printing:
             img, n = self._print(rs, fm, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
         else:
@@ -152,6 +158,8 @@ class PhysicalRenderer:
     def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
         pr = rs.output.print
         paper_stock = rs.paper_stock
+        profile = rs.stock.scan_profile
+        plate = profile is not None and profile.mode == "plate"
         paper = prepare(paper_stock, rs.paper_development, self.curve_roots)
         cancel.check()
         p = Printer(paper, pr.enlarger, pr.viewing)
@@ -171,21 +179,28 @@ class PhysicalRenderer:
             notes.append("halation in paper is not simulated")
         if rs.development.reversal != rs.paper_development.reversal:
             notes.append("a positive on negative paper, or the other way round, gives a negative print")
+        if plate:
+            notes.append("the plate is printed as if it were glass; a metal plate can't be")
         return linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32)), notes
 
     def _scan(self, sc, fm, fm_normal, t, scale) -> tuple[np.ndarray, list[str]]:
         dev, normal, notes = fm.development, fm_normal.development, []
         ref = reference_curve(fm_normal)
         profile, view, n = None, None, ""
+        held = None
+        if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
+            held = metered_grey_density(fm, dev.push_pull_stops)
+        if sc.film_profile and sc.invert != "always" and not dev.reversal:
+            plate = positive.plate(fm_normal, ref.d_clear, ref.d_mid, held)
+            if plate is not None:
+                img, n = scan(t, ref, sc, scale, negative_hint=False, view=plate)
+                return img, ["plate seen by reflected light", *([n] if n else [])]
         if sc.film_profile and not dev.reversal:
             profile, n = scan_profile(fm_normal)
         elif sc.film_profile and sc.invert != "always":
             view, n = positive.view(fm_normal, ref.d_clear)
         if n:
             notes.append(n)
-        held = None
-        if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):
-            held = metered_grey_density(fm, dev.push_pull_stops)
         img, n = scan(t, ref, sc, scale, negative_hint=not dev.reversal, held=held, profile=profile, view=view)
         if n:
             notes.append(n)

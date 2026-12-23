@@ -3,7 +3,7 @@
   "type": "development",
   "id": "ilfotec-hc-standard",
   "name": "ILFOTEC HC, normal time",
-  "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
+  "notes": "Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style, 4 for pan-f-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.",
   "inherits": null,
   "process": "ILFOTEC HC",
   "match_published": true,

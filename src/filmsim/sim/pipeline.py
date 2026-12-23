@@ -360,6 +360,8 @@ def scan_profile(fm: FilmModel) -> tuple[np.ndarray | None, str]:
         return None, ""
     if p.mode == "matrix":
         return np.array([p.r, p.g, p.b], float), ""
+    if p.mode == "plate":
+        return None, "a plate can't be seen by reflected light when its image is made of dyes"
     forms = list(dict.fromkeys(m.dye for m in fm.layers if m.is_dye))
     if len(forms) != 3:
         return None, "no scan profile: it needs three dyes"

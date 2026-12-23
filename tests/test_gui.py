@@ -753,12 +753,16 @@ def test_clipping_overlay_marks_each_picture(qtbot):
 def test_factory_presets_cannot_be_overwritten(win, ids, no_dialogs, monkeypatch, tmp_path):
     import shutil
 
-    from PySide6.QtWidgets import QFileDialog, QInputDialog
+    from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog
 
     from filmsim.presets.library import new_entry
     from filmsim.presets.search_paths import SearchRoot
 
     # a copy stands in for the factory folder, so a failure can't damage the real one
+    # (the reload below drops the open session, so the first render must not come in after it)
+    win.renderer.timer.stop()
+    win.renderer.wait()
+    QApplication.processEvents()
     fac = tmp_path / "factory"
     shutil.copytree(win.library.roots[0].path, fac)
     lib = win.library

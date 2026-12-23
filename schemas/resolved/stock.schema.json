@@ -1041,9 +1041,75 @@
           "description": "Accurate light path: each emulsion absorbs the light it records, so the layers below get less of it, and halation takes its strength and colour from what is left at the base. In the scan, light passes between dye clouds as well as through them. Off: only filters absorb, and 30% of the light reaches the base.",
           "title": "Light Path",
           "type": "boolean"
+        },
+        "through_base": {
+          "default": false,
+          "description": "Redscale: the film is loaded back to front, so light enters through the base and meets the lowest layer first. It also passes the masking couplers on its way. Scanner and enlarger stay set up for the film used the right way round, so the colours show. Works properly only with the accurate light path. Halation is left out.",
+          "title": "Through Base",
+          "type": "boolean"
         }
       },
       "title": "Optics",
+      "type": "object"
+    },
+    "PlateProfile": {
+      "additionalProperties": false,
+      "description": "Silver on a dark plate, seen by reflected light (daguerreotype, tintype, ambrotype).",
+      "properties": {
+        "mode": {
+          "const": "plate",
+          "default": "plate",
+          "title": "Mode",
+          "type": "string"
+        },
+        "image": {
+          "default": [
+            0.8,
+            0.77,
+            0.72
+          ],
+          "description": "Colour of an area fully covered by silver, as linear R, G and B (1 = white).",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Image",
+          "type": "array"
+        },
+        "backing": {
+          "default": [
+            0.02,
+            0.02,
+            0.02
+          ],
+          "description": "Colour of the bare plate, as linear R, G and B: the shadows of the picture.",
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Backing",
+          "type": "array"
+        }
+      },
+      "title": "PlateProfile",
       "type": "object"
     },
     "Population": {
@@ -1416,7 +1482,7 @@
       "default": 400,
       "description": "Nominal speed (property of the stock, not the RAW).",
       "maximum": 100000,
-      "minimum": 0.1,
+      "minimum": 0.001,
       "soft_max": 3200,
       "soft_min": 6,
       "step": 1,
@@ -1475,7 +1541,8 @@
           "discriminator": {
             "mapping": {
               "dyes": "#/$defs/DyesProfile",
-              "matrix": "#/$defs/MatrixProfile"
+              "matrix": "#/$defs/MatrixProfile",
+              "plate": "#/$defs/PlateProfile"
             },
             "propertyName": "mode"
           },
@@ -1485,6 +1552,9 @@
             },
             {
               "$ref": "#/$defs/MatrixProfile"
+            },
+            {
+              "$ref": "#/$defs/PlateProfile"
             }
           ]
         },
@@ -1493,7 +1563,7 @@
         }
       ],
       "default": null,
-      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. None: the scanner's channels are shown as they are.",
+      "description": "Colour profile a scanner uses for this film. dyes: worked out from the stock's own dyes and mask, so that each output channel shows one layer. matrix: your own. plate: the film is a dark plate, and its silver is seen as the light parts of a positive. None: the scanner's channels are shown as they are.",
       "title": "Scan Profile"
     },
     "published_development": {
