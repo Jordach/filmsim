@@ -18,7 +18,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Preset groups, passthrough and Kodachrome 25, 64 and 200** (2026-12-23), see below.
 - **Phase 5 is complete** (2026-12-23): batch export (D9), tiled full-size rendering, Monte Carlo grain on the GPU; see below. Plugin or host
   integration was optional and nobody has asked for it.
-- **Phase 6 is built** (2026-12-23): cross-processing, slides printed straight onto paper, paper negatives, Crystal Archive; see below. What is left waits for data (To do).
+- **Phase 6 is built** (2026-12-23): cross-processing, slides printed straight onto paper, paper negatives, Crystal Archive, three more upsampling methods, the masked Kodachrome; see below.
+  Closed by the user: what is left waits for data and goes to the correctness phase (To do).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -50,7 +51,17 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Left from Phase 6**, each waiting for data that we don't have:
+- **Phase 7, UI and UX polish** (next). Includes moving the paper layer editor from the Stock tab to the Output tab (user, 2026-12-23).
+- **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
+  the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
+- **Films whose sheets were found on 2026-12-23**, not traced yet; the user should add the PDFs to `datasheets/`:
+  - *Portra 800*: Kodak E-4040 (2016), vector charts of everything Portra 400's sheet has, and curves for push 1 and 2.
+    [Freestyle](https://www.freestylephoto.com/static/pdf/product_pdf/kodak/e4040_Kodak_Portra_800.pdf)
+  - *Astia 100F*: Fujifilm AF3-149E, with tone, sensitivity, dye and MTF charts, and RMS granularity 7. The PDF holds many small images, so probably traced from pixels, as Velvia 50.
+    [Copy](https://juneleung.github.io/filmdoc/fuji/astia_100f_datasheet.pdf)
+  - *FP4 Plus*: Harman's sheet of November 2018, by its text with a tone curve (ILFOTEC HC, 8 min) and a spectrogram, as Pan F+'s. Not opened: the site refuses scripts.
+    [Harman](https://www.ilfordphoto.com/amfile/file/download/file/1919/product/687). `ILFORD-FP4-TYPE517.pdf` in the folder is a shop's leaflet for old cine stock and has only developing times.
+- **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
     softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.) The Callier factor (1.2) is assumed.
   - *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
@@ -63,6 +74,17 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Upsampling methods `smits`, `jakob_hanika` and `camera_ssf`** (built 2026-12-23, `sim/upsample.py`). `smooth` stays the default. No field is marked "no preview" any more.
+  - *The same for all:* greys are flat, so metering and neutral tones don't change, and exposure is proportional to the light, so exposure never shifts a colour. All are flat beyond 400 and 700 nm.
+  - *Smits:* the seven spectra are solved for our light and observer, not taken from the paper's table, which is for other primaries.
+  - *Jakob and Hanika:* fitted with the brightest channel at ½ and scaled, because their spectra depend on brightness. A table over the colours, within 0.0003 of a direct fit; about 1 s when first used.
+  - *Seen on a RAF with a leaf against the light:* foliage is clearly greener with `jakob_hanika` than with `smooth`, which leans to yellow. Which one is right is for the correctness phase.
+  - *Camera SSF:* a CSV with wavelength, red, green, blue, per unit of energy, in any scale. The curves are copied into the sidecar (`camera_ssf_curves`), so the image stands alone. RAWs only; otherwise
+    `smooth` is used and the render and the checks say so. No camera data is bundled, and none was found for the user's Fujifilm cameras. It was tested with made-up curves only.
+    Colours outside sRGB are clipped at decoding, before this step, which limits what it can gain.
+- **Masked Kodachrome** (`experimental-masked-kodachrome`, 2026-12-23): Kodachrome 64 with masks that cancel all unwanted absorption of its own magenta and cyan dyes, and Portra 400's DIR couplers on top of its own
+  inhibition. Speed is kept at mid-grey. In C-41 the masks do their job; in K-14 the scan takes clear film for white, so the orange is taken out of the highlights and everything darker turns blue.
+- **Paper negative** stays among the films (user, 2026-12-23); its note says that it is loaded like a 135 or 120 roll.
 - **Plain text** (user, 2026-12-23): text in the app is short and plain, mostly without a closing full stop, in the user's own wording. Rewrite it through `text/app-text.csv` and
   `tools/text_sheet.py`. Preset notes are in `tools/preset_text.json`; what was measured and assumed is in `docs/preset-sources.md`, no longer in the notes. Stocks have a field
   `developers`, which the preset list shows.
@@ -128,7 +150,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   From a scan, that changes the output to a print, in one undo step. The tabs follow the inspector's order: Film, Development, Output, Paper, Sessions (user).
 - **The Stock tab is the film's** (user, 2026-12-23: with passthrough there is no need for a paper mode there). Papers are chosen on the Output tab only, where *Print* starts on
   Multigrade for B&W film and on Endura for the rest. *Edit paper stock* there still opens the paper in the Stock tab's layer editor, with a heading and *Back to film*;
-  leaving the tab also goes back. The user may want that editor moved to the Output tab later; left alone for now.
+  leaving the tab also goes back. That editor moves to the Output tab in Phase 7 (user).
 - **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
   - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
   - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour
@@ -437,10 +459,10 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction without data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
-| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Kodachrome 25, 64 and 200. Astia and E100 need sheets. |
+| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Kodachrome 25, 64 and 200. Astia's sheet was found (To do); E100 needs one. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
-**Experiments** (made: redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
+**Experiments** (all made: masked Kodachrome, redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
 
 - The existing `impossible-no-yellow-filter`.
 - **Tri-X in colour:** Tri-X's grain in the colour layers of Portra or Gold. (Assumption: the
@@ -495,8 +517,7 @@ one and the same 1999 sheet.
 - Halation and MTF constants (30% and 1.5) are plausible, not measured.
 - Daylight is a 6504 K blackbody rather than real D65, and the native blue sensitivity is
   an approximate curve. Both wait for data with a suitable licence.
-- Camera spectral sensitivity files and the `smits`, `jakob_hanika` and `camera_ssf`
-  upsampling methods do nothing yet, and are marked "no preview".
+- `camera_ssf` has not been tried with a real camera's measurements.
 - Sidecars don't freeze a CSV curve chosen as an edit on the image itself, or the
   simulation: fixing the engine can change how old settings render.
 - Paper edits made on an image can be kept only with "Save as session preset…".
@@ -576,8 +597,7 @@ under "Start here".
   reproduces the RGB exactly through the CIE 1931 observer, times the
   illuminant. It is linear, so exposure per population is `rgb · w`, which is
   exact and cheap. Saturated colours get small negative lobes, and exposure is
-  clamped at 0. `smits`, `jakob_hanika` and `camera_ssf` fall back to it with a
-  note.
+  clamped at 0. (`smits`, `jakob_hanika` and `camera_ssf` were built later, see above.)
 - **Spectral tails (added after review).** Below 400 nm and above 700 nm the
   observer is nearly blind, so the colour data doesn't constrain the
   spectrum there. Minimum curvature alone kept ramping: pure red peaked at

@@ -161,6 +161,7 @@ class PopulationModel:
     hal_tail_red: float = 0.0
     balanced_weight: float | None = None  # effective photons/µm² per lux·s of the light the film is balanced for; None: the scene illuminant
     sens: np.ndarray | None = None  # spectral sensitivity behind the layers above (for light that isn't a scene, as in printing)
+    hal_sens: np.ndarray | None = None  # the same for light coming back from the base
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
     silver: np.ndarray = field(init=False)

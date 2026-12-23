@@ -55,7 +55,7 @@ class InputPanel(QWidget):
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",),
-                                exclude=("path", "exposure_offset_ev", *WB_FIELDS, "camera_spectral_sensitivity", "lens", *after_lens)))
+                                exclude=("path", "exposure_offset_ev", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", *after_lens)))
         self.lens = LensEditor(doc)
         lay.addWidget(self.lens)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=after_lens))
@@ -86,7 +86,11 @@ class InputPanel(QWidget):
     def _pick_ssf(self) -> None:
         fn, _ = QFileDialog.getOpenFileName(self, "Camera spectral sensitivity", "", "CSV (*.csv);;All files (*)")
         if fn:
-            self.doc.set_session_value(("input", "camera_spectral_sensitivity"), fn, "Set camera SSF", merge=False)
+            def set_file(d: dict) -> None:
+                paths.set_(d, ("input", "camera_spectral_sensitivity"), fn)
+                paths.set_(d, ("input", "camera_ssf_curves"), None)  # read again, even if it is the same file
+
+            self.doc.edit(self.doc.session_entry, "Set camera SSF", set_file)
 
     def set_status(self, text: str) -> None:
         self.status.setText(text)

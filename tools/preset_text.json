@@ -184,7 +184,7 @@
   ]
  },
  "paper-negative-multigrade": {
-  "notes": "B&W paper, Multigrade IV RC used as film at ISO 6; not sensitive to red, high contrast; prints are made from a scan",
+  "notes": "B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",
   "developers": [
    "bw-paper-standard"
   ]
@@ -367,5 +367,12 @@
  },
  "session-bw-example": {
   "notes": "B&W example"
+ },
+ "experimental-masked-kodachrome": {
+  "notes": "C-41 or K-14, Kodachrome 64 with an orange mask for its own dyes and Portra 400's DIR couplers; high contrast in C-41, blue cast in K-14",
+  "developers": [
+   "c41-cross-process",
+   "k14-standard"
+  ]
  }
 }

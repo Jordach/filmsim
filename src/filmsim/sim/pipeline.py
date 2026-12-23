@@ -29,7 +29,7 @@ from .develop import (
     inhibition_sources,
 )
 from .dye import channel_transmittance, cloud_kernels, convolve
-from .emulsion import LayerModel, build_layers, light_above, neutral_phi
+from .emulsion import LayerModel, build_layers, exposure_weights, light_above, neutral_phi
 from .fit import fit_layer
 from .grain import LN10
 from .rng import normal_field
@@ -113,13 +113,15 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     return fm
 
 
-def exposure(fm: FilmModel, lin: np.ndarray, h_white: float) -> list[list[np.ndarray]]:
-    """Per layer, per population: effective photons/µm² (H×W float32)."""
+def exposure(fm: FilmModel, lin: np.ndarray, h_white: float, up: upsample.Linear | upsample.Faces | None = None) -> list[list[np.ndarray]]:
+    """Per layer, per population: effective photons/µm² (H×W float32).  ``up``: how RGB becomes a spectrum, None is ``smooth``."""
+    if up is not None:
+        return _expose_by(up, fm, lin, h_white, lambda p: p.sens)
     return _expose(fm, lin, h_white, lambda p: (p.weights, p.tail_blue, p.tail_red))
 
 
 def returning_exposure(
-    fm: FilmModel, lin: np.ndarray, h_white: float, direct: list[list[np.ndarray]],
+    fm: FilmModel, lin: np.ndarray, h_white: float, direct: list[list[np.ndarray]], up: upsample.Linear | upsample.Faces | None = None,
 ) -> list[list[tuple[np.ndarray, float]]]:
     """As ``exposure``, for light coming back from the base (halation), with its ratio ρ for grey.
 
@@ -129,15 +131,43 @@ def returning_exposure(
         return p.hal_weights, p.hal_tail_blue, p.hal_tail_red
 
     same = [[np.array_equal(p.hal_weights, p.weights) for p in m.pops] for m in fm.layers]
-    ret = None if all(all(x) for x in same) else _expose(fm, lin, h_white, hal)
+    ret = None
+    if not all(all(x) for x in same):
+        ret = _expose(fm, lin, h_white, hal) if up is None else _expose_by(up, fm, lin, h_white, lambda p: p.hal_sens)
     return [
         [(direct[i][j] if same[i][j] else ret[i][j], p.halation_ratio) for j, p in enumerate(m.pops)]
         for i, m in enumerate(fm.layers)
     ]
 
 
-def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights) -> list[list[np.ndarray]]:
-    tl = upsample.tails()
+def _expose_by(up: upsample.Linear | upsample.Faces, fm: FilmModel, lin: np.ndarray, h_white: float, sens) -> list[list[np.ndarray]]:
+    """``_expose`` with another upsampling.  ``sens``: population → its spectral sensitivity where it lies."""
+    grid = spectral_grid()
+    if isinstance(up, upsample.Linear):
+        return _expose(fm, lin, h_white, lambda p: exposure_weights(sens(p), grid, up.basis), upsample.tails(grid, up.basis))
+    light = colour.illuminant_photons(grid) * h_white
+    shared: dict[bytes, np.ndarray] = {}
+    todo, out = [], []
+    for m in fm.layers:
+        layer = []
+        for p in m.pops:
+            key = sens(p).tobytes()
+            if key not in shared:
+                shared[key] = np.empty(lin.shape[:-1], np.float32)
+                todo.append((shared[key], light * sens(p)))
+            layer.append(shared[key])
+        out.append(layer)
+
+    def part(s):
+        for phi, photons in todo:
+            phi[s] = up.exposure(lin[s], photons)
+
+    parallel.strips(part, lin.shape[0], lin.size)
+    return out
+
+
+def _expose(fm: FilmModel, lin: np.ndarray, h_white: float, weights, tl: upsample.Tails | None = None) -> list[list[np.ndarray]]:
+    tl = tl or upsample.tails()
     out = []
     shared: dict[bytes, np.ndarray] = {}  # populations with the same sensitivity see the same light
     todo = []

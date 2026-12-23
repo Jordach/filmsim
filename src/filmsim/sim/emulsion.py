@@ -69,16 +69,18 @@ def white_exposure(box_iso: float, exposure_offset_ev: float = 0.0, push_scale: 
     return MID_GREY_H_ISO / box_iso / MID_GREY * 2.0**exposure_offset_ev * push_scale
 
 
-def exposure_weights(sens_eff: np.ndarray, grid: SpectralGrid) -> tuple[np.ndarray, float, float]:
+def exposure_weights(sens_eff: np.ndarray, grid: SpectralGrid, basis: np.ndarray | None = None) -> tuple[np.ndarray, float, float]:
     """(w (3,), t_blue, t_red): linear sRGB → effective photons/µm² per lux·s of white.
 
     ``w`` covers the visible range, where the upsampling is linear.  The tails
     contribute ``t · r_tail`` with the clamped per-pixel tail reflectance.
+    ``basis``: another one than ``smooth``'s.
     """
-    tl = upsample.tails(grid)
+    b = upsample.basis(grid) if basis is None else basis
+    tl = upsample.tails(grid, b)
     ph = colour.illuminant_photons(grid) * sens_eff
     inner = ~(tl.blue | tl.red)
-    w = (ph[inner, None] * upsample.basis(grid)[inner]).sum(axis=0)
+    w = (ph[inner, None] * b[inner]).sum(axis=0)
     return w, float(ph[tl.blue].sum()), float(ph[tl.red].sum())
 
 
@@ -390,6 +392,7 @@ def population_models(
                 hal_tail_red=hal[2],
                 balanced_weight=None if light is None else float((light * s * filt_above).sum()),
                 sens=s * filt_above,
+                hal_sens=s * (filt_above if filt_return is None else filt_return),
             )
         )
     return out

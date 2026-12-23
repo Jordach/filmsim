@@ -7,6 +7,7 @@ preset notes,stocks: daguerreotype-plate,"Mercury based, scanned as a positive; 
 preset notes,stocks: delta-3200-style,"ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",,delta-3200-style
 preset notes,stocks: ektar-100-style,"C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",,ektar-100-style
 preset notes,stocks: endura-premier-style,"RA-4, based on datasheet Kodak Endura Premier E-4070 (2017); grain and sharpness are estimated",,endura-premier-style
+preset notes,stocks: experimental-masked-kodachrome,"C-41 or K-14, Kodachrome 64 with an orange mask for its own dyes and Portra 400's DIR couplers; high contrast in C-41, blue cast in K-14",,experimental-masked-kodachrome
 preset notes,stocks: experimental-ortho-colour,"C-41, Portra 400 without red sensitivity",,experimental-ortho-colour
 preset notes,stocks: experimental-portra-no-antihalation,"C-41, Portra 400 without the antihalation layer",,experimental-portra-no-antihalation
 preset notes,stocks: experimental-redscale-gold,"C-41, Gold 200 exposed from the reverse side",,experimental-redscale-gold
@@ -29,7 +30,7 @@ preset notes,stocks: kodachrome-64-style,"K-14, based on datasheet Kodachrome 64
 preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes, no yellow filter and no orange mask. Expose at ISO 100 to 400",,lomochrome-purple-style
 preset notes,stocks: multigrade-iv-rc-style,"B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-iv-rc-style
 preset notes,stocks: pan-f-plus-style,"ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",,pan-f-plus-style
-preset notes,stocks: paper-negative-multigrade,"B&W paper, Multigrade IV RC used as film at ISO 6; not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
+preset notes,stocks: paper-negative-multigrade,"B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
 preset notes,stocks: passthrough,Special passthrough that does no development or film simulation,,passthrough
 preset notes,stocks: plus-x-2002-style,"HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain size and colour sensitivity are estimated",,plus-x-2002-style
 preset notes,stocks: portra-160-style,"C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",,portra-160-style
@@ -198,6 +199,10 @@ tooltip,Lens.sensor_width_mm,"Long edge of the sensor: 23.5 = APS-C, 36 = full f
 tooltip,Lens.k1,"Main distortion term, negative values correct barrel, positive values correct pincushion",,t2b9742df
 tooltip,Lens.k2,Distortion term for the corners,,tf477f195
 tooltip,Lens.fill_frame,Scale the corrected image to fill the frame without empty edges,,t20743cbc
+tooltip,CameraCurves.file,The file they were read from,,t44cb5adf
+tooltip,CameraCurves.red,Sensitivity of the red channel,,t9c73916e
+tooltip,CameraCurves.green,Sensitivity of the green channel,,t2afcdb2f
+tooltip,CameraCurves.blue,Sensitivity of the blue channel,,t82ab8901
 tooltip,Tone.brightness,"Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more",,tecbb984a
 tooltip,Tone.contrast,"Contrast before the film, around mid-grey",,t1c275fde
 tooltip,Tone.gamma,Gamma before the film where values above 1 lift shadows and mid-tones,,tebabb080
@@ -211,9 +216,10 @@ tooltip,Input.wb_temperature_k,"Colour temperature that becomes neutral, 6500 = 
 tooltip,Input.wb_tint,"Positive makes the picture more magenta, negative greener",,t6e517677
 tooltip,Input.wb_red_ev,Adds red light to the white balance,,t2f0c1c33
 tooltip,Input.wb_blue_ev,Adds blue light to the white balance,,td6311278
-tooltip,Input.camera_spectral_sensitivity,Measured camera SSF CSV,,t76dc3204
-tooltip,Input.spectral_upsampling,How RGB is converted to a spectrum,,t80fa34aa
-tooltip,schema/models.py line 573,135 half frame,,te3d13a38
+tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
+tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
+tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
+tooltip,schema/models.py line 582,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Film.stock,Stock preset id,,tc0f220de
@@ -333,24 +339,24 @@ app,gui/panels/input.py line 84,"{e.image}
 All settings are in {e.path.name}",,t94c86e65
 app,gui/panels/input.py line 87,CSV (*.csv);;All files (*),,t2ccc3766
 app,gui/panels/input.py line 87,Camera spectral sensitivity,,t4f0c792f
-app,gui/panels/input.py line 89,Set camera SSF,,tfa721f38
-app,gui/panels/input.py line 117,Set the focal length to the one in metadata,,t00855863
-app,gui/panels/input.py line 127,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
-app,gui/panels/input.py line 127,No focal length in metadata,,tac73d7ce
-app,gui/panels/input.py line 128,Use {focal:g} mm,,t8aceaf79
-app,gui/panels/input.py line 137,Focal length from file,,t972296ed
-app,gui/panels/input.py line 146,white balance (filter in front of the film),,tfffcf8cf
-app,gui/panels/input.py line 154,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
-app,gui/panels/input.py line 158,Set the temperature and tint of a light source,,t540240f3
-app,gui/panels/input.py line 163,{name} ({k:g} K),,t98730695
-app,gui/panels/input.py line 170,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 182,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 183,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 214,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 231,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 233,White balance {mode},,td2735d35
-app,gui/panels/input.py line 238,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 243,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 93,Set camera SSF,,tfa721f38
+app,gui/panels/input.py line 121,Set the focal length to the one in metadata,,t00855863
+app,gui/panels/input.py line 131,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
+app,gui/panels/input.py line 131,No focal length in metadata,,tac73d7ce
+app,gui/panels/input.py line 132,Use {focal:g} mm,,t8aceaf79
+app,gui/panels/input.py line 141,Focal length from file,,t972296ed
+app,gui/panels/input.py line 150,white balance (filter in front of the film),,tfffcf8cf
+app,gui/panels/input.py line 158,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
+app,gui/panels/input.py line 162,Set the temperature and tint of a light source,,t540240f3
+app,gui/panels/input.py line 167,{name} ({k:g} K),,t98730695
+app,gui/panels/input.py line 174,multipliers R G B,,te40547e3
+app,gui/panels/input.py line 186,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 187,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 218,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 235,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 237,White balance {mode},,td2735d35
+app,gui/panels/input.py line 242,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 247,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 73,Edit paper stock in the stack editor,,t8f829b1b
 app,gui/panels/output.py line 99,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 106,No valid output preset,,t96690922
@@ -650,32 +656,33 @@ message,presets/validate.py line 342,unknown {want} preset {ref!r},,t9fb9dfbe
 message,presets/validate.py line 344,"{ref!r} is a {e.type}, not a {want}",,t30ae8db3
 message,presets/validate.py line 347,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
 message,presets/validate.py line 349,custom_wb multipliers must be above 0,,tfbd2ae74
+message,presets/validate.py line 351,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
 message,render/physical.py line 56,the paper has no emulsion layer,,tf7194a5f
 message,render/physical.py line 58,no scan settings,,t64623fdc
 message,render/physical.py line 61,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 147,", without halation",,t0d11c5a0
-message,render/physical.py line 147,exposed through the base,,t63991848
-message,render/physical.py line 153,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 159,light from outside the region is not included,,t1603905d
-message,render/physical.py line 168,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 180,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 188,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 190,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 192,Monte Carlo grain,,tda77a321
-message,render/physical.py line 196,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 246,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 249,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 291,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 293,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 295,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 305,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 327,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 150,", without halation",,t0d11c5a0
+message,render/physical.py line 150,exposed through the base,,t63991848
+message,render/physical.py line 156,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 162,light from outside the region is not included,,t1603905d
+message,render/physical.py line 171,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 183,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 191,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 193,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 195,Monte Carlo grain,,tda77a321
+message,render/physical.py line 199,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 249,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 252,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 294,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 296,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 298,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 308,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 330,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 156,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 109,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 220,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
-message,sim/emulsion.py line 281,layer has no grains,,t1b7bb2e2
-message,sim/emulsion.py line 288,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 526,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
+message,sim/emulsion.py line 290,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
+message,sim/emulsion.py line 529,"the dye has no spectral density, so it is invisible",,tceba09db
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
@@ -686,10 +693,10 @@ message,sim/lens.py line 57,the file's lens profile is empty (manual or already 
 message,sim/mc.py line 334,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 94,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 100,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 385,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 388,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 398,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 403,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 415,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 418,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 428,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 433,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 245,no filters give a neutral grey with this film and paper,,ta2628441
@@ -704,10 +711,24 @@ message,sim/published.py line 73,"{why}, so the film's {usable[0].developer} cur
 message,sim/published.py line 90,"; outside that, the general model takes over",,t42a40de8
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
 message,sim/scan.py line 143,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
-message,sim/upsample.py line 128,"spectral upsampling '{method}' not implemented yet, using 'smooth'",,tf1b6ff07
+message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
+message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58
+message,sim/upsample.py line 319,the channels can't be told apart,,t25c23d49
+message,sim/upsample.py line 327,spectra by Smits,,t20069815
+message,sim/upsample.py line 329,spectra by Jakob and Hanika,,t9813cf26
+message,sim/upsample.py line 331,no camera SSF file,,te222f94e
+message,sim/upsample.py line 331,the image is not a RAW with a colour matrix,,t2c30a1a0
+message,sim/upsample.py line 334,spectra from the camera's sensitivities,,te18e0aa4
+message,sim/upsample.py line 337,"camera_ssf can't be used ({why}), using smooth",,t6e8e4768
 message,sim/white_balance.py line 32,"Fluorescent, cool white",,t639bf486
 message,spectral.py line 44,cannot read {path}: {e},,taca0ac02
 message,spectral.py line 46,{path} is empty,,t46b8a479
 message,spectral.py line 49,"{path}: no column {column!r} (have {', '.join(header)})",,t3a7170da
 message,spectral.py line 59,{path}: bad row {r},,t81becaa5
-message,spectral.py line 115,curve file not found: {curve.get('path')},,t2448ee8c
+message,spectral.py line 129,"{path}: expected wavelength, red, green, blue",,t3c18c4cd
+message,spectral.py line 131,"{path}: expected wavelengths in nm, with red, green, blue",,td4be4035
+message,spectral.py line 134,{path}: a channel has no sensitivity,,t521bb661
+message,spectral.py line 143,camera SSF file not found: {name},,t47950815
+message,spectral.py line 155,no camera SSF file,,t37b5f42b
+message,spectral.py line 165,bad camera SSF curves,,tb718dfdc
+message,spectral.py line 173,curve file not found: {curve.get('path')},,t2448ee8c

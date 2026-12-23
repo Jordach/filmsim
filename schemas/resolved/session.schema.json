@@ -1,5 +1,62 @@
 {
   "$defs": {
+    "CameraCurves": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "The file they were read from",
+          "title": "File",
+          "type": "string"
+        },
+        "start_nm": {
+          "description": "First wavelength",
+          "title": "Start Nm",
+          "type": "number",
+          "unit": "nm"
+        },
+        "step_nm": {
+          "description": "Wavelength step",
+          "exclusiveMinimum": 0,
+          "title": "Step Nm",
+          "type": "number",
+          "unit": "nm"
+        },
+        "red": {
+          "description": "Sensitivity of the red channel",
+          "items": {
+            "type": "number"
+          },
+          "title": "Red",
+          "type": "array"
+        },
+        "green": {
+          "description": "Sensitivity of the green channel",
+          "items": {
+            "type": "number"
+          },
+          "title": "Green",
+          "type": "array"
+        },
+        "blue": {
+          "description": "Sensitivity of the blue channel",
+          "items": {
+            "type": "number"
+          },
+          "title": "Blue",
+          "type": "array"
+        }
+      },
+      "required": [
+        "file",
+        "start_nm",
+        "step_nm",
+        "red",
+        "green",
+        "blue"
+      ],
+      "title": "CameraCurves",
+      "type": "object"
+    },
     "Film": {
       "additionalProperties": false,
       "properties": {
@@ -214,13 +271,24 @@
             }
           ],
           "default": null,
-          "description": "Measured camera SSF CSV",
-          "preview": false,
+          "description": "Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",
           "title": "Camera Spectral Sensitivity"
+        },
+        "camera_ssf_curves": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CameraCurves"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The curves from the camera SSF file, kept with the image"
         },
         "spectral_upsampling": {
           "default": "smooth",
-          "description": "How RGB is converted to a spectrum",
+          "description": "How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
           "enum": [
             "smooth",
             "placeholder",
@@ -228,7 +296,6 @@
             "jakob_hanika",
             "camera_ssf"
           ],
-          "preview": false,
           "title": "Spectral Upsampling",
           "type": "string"
         }

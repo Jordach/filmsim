@@ -4,7 +4,7 @@
   "id": "paper-negative-multigrade",
   "name": "Paper negative (Multigrade IV RC style)",
   "group": "Ilford",
-  "notes": "B&W paper, Multigrade IV RC used as film at ISO 6; not sensitive to red, high contrast; prints are made from a scan",
+  "notes": "B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

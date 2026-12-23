@@ -704,7 +704,7 @@ def test_choosing_a_film_leaves_the_paper_view(win):
     win.renderer.wait()
 
 
-def test_only_later_phases_are_marked_no_preview(win):
+def test_nothing_is_marked_no_preview(win):
     from filmsim.gui.widgets.form import FieldEditor as FE
 
     win.doc.use_preset(("film", "stock"), "generic-bw-pan-400")
@@ -716,7 +716,7 @@ def test_only_later_phases_are_marked_no_preview(win):
         if fe.kind != "paper_stock" and any(c.objectName() == "noPreview" for c in fe.children() if hasattr(c, "objectName")):
             if "print" not in fe.path:
                 marked.add(fe.path[-1])
-    assert marked == {"camera_spectral_sensitivity", "spectral_upsampling"}
+    assert not marked
     win.renderer.timer.stop()
     win.renderer.wait()
 

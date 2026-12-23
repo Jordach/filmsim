@@ -19,7 +19,7 @@ import threading
 
 import numpy as np
 
-from .. import parallel
+from .. import parallel, spectral
 from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
@@ -133,19 +133,22 @@ class PhysicalRenderer:
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
             return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel)
-        if n := upsample.method_note(s.input.spectral_upsampling):
+        method = s.input.spectral_upsampling
+        ssf = spectral.camera_sensitivity(s.input.model_dump(), self.curve_roots)[0] if method == "camera_ssf" else None
+        up, n = upsample.choose(method, ssf, image.camera_to_srgb)
+        if n:
             notes.append(n)
 
         fm = prepare(stock, dev, self.curve_roots)
         notes.extend(fm.notes)
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(dev))
-        phis = exposure(fm, lin, h_white)
+        phis = exposure(fm, lin, h_white, up)
         lit = stock
         if stock.optics.through_base:
             lit = stock.model_copy(update={"optics": stock.optics.model_copy(update={"halation": False})})
             notes.append("exposed through the base" + (", without halation" if stock.optics.halation else ""))
-        ret = returning_exposure(fm, lin, h_white, phis) if lit.optics.halation else None
+        ret = returning_exposure(fm, lin, h_white, phis, up) if lit.optics.halation else None
         phis = spread(phis, lit, px_um, cancel.check, ret)
         if lit.optics.halation:
             h = halation_strength(stock)

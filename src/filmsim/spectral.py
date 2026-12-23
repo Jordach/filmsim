@@ -107,6 +107,64 @@ def evaluate(
     return np.zeros_like(wl)
 
 
+def read_camera_csv(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """(wavelengths, 3×N) from a CSV with wavelength, red, green, blue, with or without a header line."""
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as fh:
+            rows = [[c.strip() for c in r] for r in csv.reader(fh) if r and r[0].strip() and not r[0].lstrip().startswith("#")]
+    except (OSError, UnicodeDecodeError) as e:
+        raise CurveFileError(f"cannot read {path}: {e}") from e
+    pick = (1, 2, 3)
+    try:
+        float(rows[0][0])
+    except IndexError:
+        raise CurveFileError(f"{path} is empty") from None
+    except ValueError:  # a header: the channels may be in any order
+        first = [c.casefold()[:1] for c in rows.pop(0)]
+        if all(first[1:].count(c) == 1 for c in "rgb"):
+            pick = tuple(first.index(c, 1) for c in "rgb")
+    try:
+        a = np.array([[float(r[0]), *(float(r[i]) for i in pick)] for r in rows])
+    except (ValueError, IndexError) as e:
+        raise CurveFileError(f"{path}: expected wavelength, red, green, blue") from e
+    if len(a) < 2 or not np.isfinite(a).all() or a[:, 0].max() < 100:
+        raise CurveFileError(f"{path}: expected wavelengths in nm, with red, green, blue")
+    a = a[np.argsort(a[:, 0], kind="stable")]
+    if (a[:, 1:].max(axis=0) <= 0).any():
+        raise CurveFileError(f"{path}: a channel has no sensitivity")
+    return a[:, 0], np.maximum(a[:, 1:].T, 0.0)
+
+
+def embed_camera(name: str, roots: Sequence[Path]) -> dict:
+    """A camera's sensitivities on the grid, to be kept with an image."""
+    grid = spectral_grid()
+    found = find_curve_file(name, roots)
+    if found is None:
+        raise CurveFileError(f"camera SSF file not found: {name}")
+    x, y = read_camera_csv(found)
+    top = y.max()
+    return {"file": name, "start_nm": _num(grid.start_nm), "step_nm": _num(grid.step_nm)} | {
+        c: [round(float(v), 6) for v in np.interp(grid.wavelengths, x, s, left=0.0, right=0.0) / top]
+        for c, s in zip(("red", "green", "blue"), y, strict=True)}
+
+
+def camera_sensitivity(inp: dict, roots: Sequence[Path] = ()) -> tuple[np.ndarray | None, str]:
+    """(3×N on the grid, problem) for an input's camera SSF: the curves kept with the image, or else the file."""
+    name, kept = inp.get("camera_spectral_sensitivity"), inp.get("camera_ssf_curves")
+    if not name:
+        return None, "no camera SSF file"
+    try:
+        if not isinstance(kept, dict) or kept.get("file") != name:
+            kept = embed_camera(str(name), roots)
+        wl = spectral_grid().wavelengths
+        x = float(kept["start_nm"]) + float(kept["step_nm"]) * np.arange(len(kept["red"]))
+        return np.array([np.interp(wl, x, kept[c], left=0.0, right=0.0) for c in ("red", "green", "blue")]), ""
+    except CurveFileError as e:
+        return None, str(e)
+    except (KeyError, TypeError, ValueError):
+        return None, "bad camera SSF curves"
+
+
 def embed_curve(curve: dict, roots: Sequence[Path], grid: SpectralGrid | None = None) -> dict:
     """Turn a ``file`` curve into an inline ``sampled`` curve on the grid."""
     grid = grid or spectral_grid()

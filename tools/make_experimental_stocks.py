@@ -32,10 +32,10 @@ def emulsions(stock: dict) -> dict[str, dict]:
     return {lay["id"]: lay for lay in stock["layers"] if lay["role"] == "emulsion"}
 
 
-def grey_amounts(stock: dict) -> np.ndarray:
+def grey_amounts(stock: dict, process: str = "c41-standard") -> np.ndarray:
     """Dye of each layer in a metered mid-grey."""
     clear_cache()
-    fm = prepare(Stock.model_validate(stock), Development.model_validate(load("development", "c41-standard")))
+    fm = prepare(Stock.model_validate(stock), Development.model_validate(load("development", process)))
     return np.array([d[0] for d in mean_density(fm, np.array([math.log10(8.0 / stock["box_iso"])]))[1]])
 
 
@@ -115,12 +115,47 @@ def lomochrome_purple() -> dict:
     return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style"}
 
 
+def masked_kodachrome() -> dict:
+    """Kodachrome 64 with what only colour negative film has: coloured masking couplers and DIR couplers.
+
+    The masks cancel all of the unwanted absorption of the film's own magenta dye (blue light) and cyan dye (green
+    light), as Portra's do.  The DIR couplers are Portra 400's, on top of the film's own inhibition.
+    """
+    s, portra = load("stocks", "kodachrome-64-style"), load("stocks", "portra-400-style")
+    e = emulsions(s)
+    want = grey_amounts(s, "k14-standard")
+    wl = np.arange(380, 781, 5)
+
+    def below(nm: float) -> np.ndarray:
+        return 1.0 / (1.0 + np.exp((wl - nm) / 6.0))
+
+    for lid, where in (("green", below(500)), ("red", (1.0 - below(500)) * below(590))):
+        dye = e[lid]["dye"]
+        unwanted = np.array(dye["spectral_density"]["values"]) * where
+        dye["masking_coupler"] = {
+            "spectral_density": {"model": "sampled", "start_nm": 380, "step_nm": 5,
+                                 "values": [float(f"{v:.4g}") if v > 1e-5 else 0.0 for v in unwanted / unwanted.max()]},
+            "density": round(float(unwanted.max()) * dye["max_density"], 4)}
+    add = {(d["from"], d["to"]): d["strength"] for d in portra["couplers"]["dir"]}
+    for d in s["couplers"]["dir"]:
+        d["strength"] = round(d["strength"] + add[d["from"], d["to"]], 4)
+    base = {i: [p["quantum_efficiency"] for p in lay["grain"]["populations"]] for i, lay in e.items()}
+    speed = np.ones(len(e))
+    for _ in range(40):  # less of a positive's dye is more speed
+        for k, (i, lay) in zip(speed, e.items(), strict=True):
+            for p, q in zip(lay["grain"]["populations"], base[i], strict=True):
+                p["quantum_efficiency"] = float(f"{min(q * k, 1.0):.4g}")
+        speed *= (grey_amounts(s, "k14-standard") / want) ** 0.5
+    print("masked Kodachrome: grey", grey_amounts(s, "k14-standard").round(3), "wanted", want.round(3), "speed", speed.round(3))
+    return s | {"id": "experimental-masked-kodachrome", "name": "Kodachrome with an orange mask (experiment)"}
+
+
 def presets() -> list[dict]:
     child = {"schema_version": 1, "type": "stock"}
     return [
         child | {"id": "experimental-redscale-gold", "name": "Redscale Gold 200 (experiment)", "inherits": "gold-200-style", "optics": {"through_base": True}},
         child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
-        tri_x_colour(), swapped(), ortho(), lomochrome_purple(),
+        tri_x_colour(), swapped(), ortho(), masked_kodachrome(), lomochrome_purple(),
     ]
 
 

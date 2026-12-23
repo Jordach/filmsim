@@ -1,5 +1,102 @@
 {
   "$defs": {
+    "PartialCameraCurves": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The file they were read from",
+          "title": "File"
+        },
+        "start_nm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First wavelength",
+          "title": "Start Nm",
+          "unit": "nm"
+        },
+        "step_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wavelength step",
+          "title": "Step Nm",
+          "unit": "nm"
+        },
+        "red": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sensitivity of the red channel",
+          "title": "Red"
+        },
+        "green": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sensitivity of the green channel",
+          "title": "Green"
+        },
+        "blue": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sensitivity of the blue channel",
+          "title": "Blue"
+        }
+      },
+      "title": "PartialCameraCurves",
+      "type": "object"
+    },
     "PartialFilm": {
       "additionalProperties": false,
       "properties": {
@@ -336,9 +433,20 @@
             }
           ],
           "default": null,
-          "description": "Measured camera SSF CSV",
-          "preview": false,
+          "description": "Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",
           "title": "Camera Spectral Sensitivity"
+        },
+        "camera_ssf_curves": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialCameraCurves"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The curves from the camera SSF file, kept with the image"
         },
         "spectral_upsampling": {
           "anyOf": [
@@ -357,8 +465,7 @@
             }
           ],
           "default": null,
-          "description": "How RGB is converted to a spectrum",
-          "preview": false,
+          "description": "How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
           "title": "Spectral Upsampling"
         }
       },

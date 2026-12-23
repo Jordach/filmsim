@@ -202,3 +202,18 @@ def test_the_stock_panel_shows_the_plate_and_redscale_settings(qtbot):
     ed.refresh()
     assert ed.profile.mode() == "plate" and ed.plate.isVisible() and not ed.matrix.isVisible()
     assert doc.lookup("stock", ("optics", "through_base")) is not None
+
+
+def test_masked_kodachrome_has_a_mask_and_stays_as_fast():
+    from filmsim.sim.pipeline import layers_density, mean_density, prepare
+
+    lib = Library()
+    own, masked = (lib.resolve(s).model for s in ("kodachrome-64-style", "experimental-masked-kodachrome"))
+    k14, c41 = (lib.resolve(d).model for d in ("k14-standard", "c41-cross-process"))
+    fm = prepare(masked, c41)
+    r, g, b = layers_density(fm, mean_density(fm, np.array([-9.0]))[1])[0]
+    assert b > g > r + 0.1  # orange
+    mid = np.array([np.log10(8.0 / 64)])
+    assert np.allclose(np.ravel(mean_density(prepare(own, k14), mid)[1]), np.ravel(mean_density(prepare(masked, k14), mid)[1]), rtol=0.02)
+    seen, _ = render("experimental-masked-kodachrome", "c41-cross-process", rgb=[(0.18, 0.18, 0.18), (0.4, 0.04, 0.04)])
+    assert np.ptp(seen[0]) < 0.03 and seen[1].argmax() == 0

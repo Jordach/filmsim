@@ -536,6 +536,15 @@ class Lens(Base):
     fill_frame: bool = F(True, desc="Scale the corrected image to fill the frame without empty edges")
 
 
+class CameraCurves(Base):
+    file: str = F(..., desc="The file they were read from")
+    start_nm: float = F(..., unit="nm", desc="First wavelength")
+    step_nm: float = F(..., unit="nm", gt=0, desc="Wavelength step")
+    red: list[float] = F(..., desc="Sensitivity of the red channel")
+    green: list[float] = F(..., desc="Sensitivity of the green channel")
+    blue: list[float] = F(..., desc="Sensitivity of the blue channel")
+
+
 class Tone(Base):
     brightness: float = F(1.0, ge=0, le=8, soft=(0.25, 2), step=0.01, desc="Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more")
     contrast: float = F(1.0, ge=0.1, le=4, soft=(0.5, 2), step=0.01, desc="Contrast before the film, around mid-grey")
@@ -559,11 +568,11 @@ class Input(Base):
     highlights: Highlights = F(default_factory=Highlights)
     lens: Lens = F(default_factory=Lens)
     tone: Tone = F(default_factory=Tone)
-    camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV", preview=False)
+    camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue")
+    camera_ssf_curves: CameraCurves | None = F(None, desc="The curves from the camera SSF file, kept with the image")
     spectral_upsampling: Literal["smooth", "placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
         "smooth",
-        desc="How RGB is converted to a spectrum",
-        preview=False,
+        desc="How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
     )
 
 

@@ -112,7 +112,8 @@ def _resolve(lib: Library, data: dict) -> SessionResolution:
 
 
 def sync(data: dict, lib: Library) -> None:
-    """Copy in every preset the sidecar refers to and has no copy of yet."""
+    """Copy in every preset the sidecar refers to and has no copy of yet, and the camera's curves."""
+    _keep_camera(data.get("input"), lib)
     presets = data.get("presets")
     if not isinstance(presets, dict):
         presets = data["presets"] = {}
@@ -125,6 +126,24 @@ def sync(data: dict, lib: Library) -> None:
         if kind in PARTS:
             sync(data, lib)  # the output decides which paper is used
             return
+
+
+def _keep_camera(inp: Any, lib: Library) -> None:
+    from .. import spectral
+
+    if not isinstance(inp, dict):
+        return
+    name, kept = inp.get("camera_spectral_sensitivity"), inp.get("camera_ssf_curves")
+    if isinstance(kept, dict) and kept.get("file") == name:
+        return
+    curves = None
+    if name:
+        try:
+            curves = spectral.embed_camera(str(name), lib.curve_roots)
+        except spectral.CurveFileError:
+            pass  # validation reports it
+    if curves is not None or kept is not None:
+        inp["camera_ssf_curves"] = curves
 
 
 def freeze(data: dict, lib: Library) -> dict:

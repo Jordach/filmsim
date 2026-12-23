@@ -36,6 +36,10 @@ Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E
 
 Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Kodak Alaris's datasheet E-4070 (2017). From the datasheet: characteristic curves, the spectrum of each dye and the spectral sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is assumed. Also assumed: a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.
 
+### experimental-masked-kodachrome
+
+Developer: c41-cross-process or k14-standard. An experiment, not a film that exists. kodachrome-64-style with what only colour negative film has. Masking couplers: yellow in the green-sensitive layer and reddish in the red-sensitive one, exactly as strong as the unwanted blue and green absorption of the film's own magenta and cyan dyes. DIR couplers: portra-400-style's strengths, added to the film's own inhibition. Each layer keeps its speed at mid-grey in K-14. Assumed: where each mask's absorption ends (500 and 590 nm), and that Portra's couplers act as strongly here.
+
 ### experimental-ortho-colour
 
 Developer: c41-standard. An experiment, not a film that exists. portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. Reds go dark, and what is left is a picture between yellow and blue, like two-colour film.
@@ -126,7 +130,7 @@ Developer: ilfotec-hc-standard (4 min). Unofficial approximation, made from Harm
 
 ### paper-negative-multigrade
 
-Developer: bw-paper-standard. Paper exposed in the camera instead of film. The scan is made by reflected light; a print is made from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a metered mid-grey lands 0.7 above white.
+Developer: bw-paper-standard. Paper cut to size and loaded like a 135 or 120 roll, exposed in the camera instead of film. The scan is made by reflected light; a print is made from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a metered mid-grey lands 0.7 above white.
 
 ### passthrough
 
