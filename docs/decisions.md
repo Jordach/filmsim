@@ -76,6 +76,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.
 - **Papers have their own tab** in the preset browser (user: papers among the film stocks were confusing). Choosing one sets the print's paper, never the film.
+  From a scan, choosing a paper or the *Paper stock* button on the Stock tab changes the output to a print, in one undo step (user, 2026-12-23: the button was greyed out).
 - **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
   - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
   - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour

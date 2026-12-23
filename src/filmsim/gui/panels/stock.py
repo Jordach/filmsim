@@ -444,9 +444,10 @@ class BaseEditor(QWidget):
 
 
 class StockPanel(QWidget):
-    def __init__(self, doc: Document, open_output_tab=None):
+    def __init__(self, doc: Document, start_print=None):
         super().__init__()
         self.doc = doc
+        self.start_print = start_print  # turns the output into a print
         self.kind = "stock"
         self._image_hw: tuple[int, int] | None = None
         lay = QVBoxLayout(self)
@@ -455,6 +456,7 @@ class StockPanel(QWidget):
         self.which = QButtonGroup(self)
         self.film_rb = QRadioButton("Film stock")
         self.paper_rb = QRadioButton("Paper stock (print)")
+        self.paper_rb.setToolTip("The paper of the print. If the output is a scan, this changes it to a print.")
         self.film_rb.setChecked(True)
         self.which.addButton(self.film_rb)
         self.which.addButton(self.paper_rb)
@@ -466,6 +468,9 @@ class StockPanel(QWidget):
         self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
                                  accept=lambda e: not is_paper(doc.library, e.id))
         lay.addWidget(self.film_ref)
+        self.paper_ref = RefCombo(doc, "output", ("print", "paper_stock"), "stock", "Paper stock",
+                                  accept=lambda e: is_paper(doc.library, e.id))
+        lay.addWidget(self.paper_ref)
         self.paper_note = QLabel()
         self.paper_note.setWordWrap(True)
         self.paper_note.setStyleSheet("color: #888;")
@@ -580,8 +585,14 @@ class StockPanel(QWidget):
         self.layer_editor.key = None
 
     def _which_changed(self) -> None:
+        if self.paper_rb.isChecked() and not self._is_print() and self.start_print is not None:
+            self.start_print()
         self.kind = "stock" if self.film_rb.isChecked() else "paper_stock"
         self.refresh()
+
+    def _is_print(self) -> bool:
+        out = self.doc.sres.parts.get("output")
+        return out is not None and out.data.get("mode") == "print"
 
     def show_film(self) -> None:
         self.film_rb.setChecked(True)
@@ -650,10 +661,8 @@ class StockPanel(QWidget):
     def refresh(self) -> None:
         self._rebuild_for_kind()
         self.film_ref.setVisible(self.kind == "stock")
-        out = self.doc.sres.parts.get("output")
-        is_print = out is not None and out.data.get("mode") == "print"
-        self.paper_rb.setEnabled(is_print)
-        if not is_print and self.kind == "paper_stock":
+        self.paper_ref.setVisible(self.kind == "paper_stock")
+        if self.kind == "paper_stock" and not self._is_print():  # e.g. after Undo
             self.film_rb.setChecked(True)
             return
         t = self.target
@@ -674,6 +683,7 @@ class StockPanel(QWidget):
         self.stack.set_layers(layers, self.doc.library.curve_roots)
         self.layer_editor.sync(self.stack.current)
         refresh_tree(self.film_ref)
+        refresh_tree(self.paper_ref)
         self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()

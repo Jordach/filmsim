@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..presets import jsonio, sidecar
+from ..presets.groups import inherited
 from ..presets.issues import Issue
 from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
@@ -79,7 +80,7 @@ class MainWindow(QMainWindow):
         # inspector
         self.inspector = QTabWidget()
         self.input_panel = InputPanel(self.doc, open_image=self.open_image)
-        self.stock_panel = StockPanel(self.doc)
+        self.stock_panel = StockPanel(self.doc, start_print=self.start_print)
         self.dev_panel = DevelopmentPanel(self.doc)
         self.output_panel = OutputPanel(self.doc, show_paper=self.show_paper_stock)
         self.render_panel = RenderPanel(self.doc)
@@ -429,13 +430,32 @@ class MainWindow(QMainWindow):
     def _use_paper(self, preset_id: str) -> None:
         """A paper belongs to a print, never to the camera."""
         t = self.doc.target("output")
-        self.inspector.setCurrentIndex(TAB_OUTPUT)
         if t is None or t.get(("mode",)) != "print":
-            self.doc.message.emit(f"{preset_id} is a paper. Choose Print as the output first.")
+            self.start_print(preset_id)
         elif t.get(("print", "paper_stock")) != preset_id:
             t.set(("print", "paper_stock"), preset_id, text=f"Print on {preset_id}", merge=False)
         else:
             self.doc.renew_copy("paper_stock", preset_id)
+        self.show_paper_stock()
+
+    def start_print(self, paper: str | None = None) -> None:
+        """Change the output from a scan to a print, on ``paper`` or on one that suits the film.  One undo step."""
+        prints = {e.data["print"].get("paper_stock"): e.id for e in self.library.by_type("output")
+                  if e.builtin and e.data.get("mode") == "print" and isinstance(e.data.get("print"), dict)}
+        output = prints.get(paper)
+        if output is None:  # a paper without an output preset of its own
+            stock = self.doc.sres.parts.get("stock")
+            process = inherited(self.library, paper, "process_type") if paper else stock.data.get("process_type") if stock is not None else ""
+            output = "print-bw-multigrade" if str(process).startswith("bw") else "print-ra4-neutral"
+        self.doc.undo_stack.beginMacro(f"Print on {paper}" if paper else "Print")
+        try:
+            self.doc.use_preset(("output",), output)
+            t = self.doc.target("output")
+            if paper and t is not None and t.get(("print", "paper_stock")) != paper:
+                t.set(("print", "paper_stock"), paper, text=f"Print on {paper}", merge=False)
+        finally:
+            self.doc.undo_stack.endMacro()
+        self.doc.message.emit(f"The output is now a print ({output}). Undo, or Scan under Output, goes back.")
 
     def show_paper_stock(self) -> None:
         self.inspector.setCurrentIndex(TAB_STOCK)

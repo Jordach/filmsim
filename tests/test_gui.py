@@ -877,23 +877,48 @@ def test_lists_are_grouped_and_papers_have_their_own_tab(win, ids):
     assert not combo.model().flags(combo.model().index(0, 0))  # a heading can't be chosen
 
 
-def test_choosing_a_paper_never_changes_the_film(win):
-    b, doc = win.browser, win.doc
-    said = []
-    doc.message.connect(said.append)
+def _pick_paper(win, pid):
+    win.browser.select("stock", pid)
+    lw = win.browser.lists[win.browser.current_tab()]
+    lw.itemDoubleClicked.emit(lw.currentItem())
 
-    def pick(pid):
-        b.select("stock", pid)
-        lw = b.lists[b.current_tab()]
-        lw.itemDoubleClicked.emit(lw.currentItem())
 
-    film = doc.sres.session.data["film"]["stock"]
-    pick("multigrade-iv-rc-style")
-    assert doc.sres.session.data["film"]["stock"] == film and "paper" in said[-1]  # the output is a scan
-    win.use_preset("output", "print-ra4-neutral")
-    pick("multigrade-iv-rc-style")
-    assert doc.sres.parts["output"].data["print"]["paper_stock"] == "multigrade-iv-rc-style"
-    assert doc.sres.session.data["film"]["stock"] == film
+def _output(win):
+    return win.doc.sres.parts["output"].data
+
+
+@pytest.mark.parametrize("paper", ["multigrade-iv-rc-style", "cyanotype-paper", "generic-vc-bw-paper", "generic-ra4-paper"])
+def test_choosing_a_paper_starts_a_print_and_keeps_the_film(win, paper):
+    doc = win.doc
+    film, n = doc.sres.session.data["film"]["stock"], doc.undo_stack.count()
+    assert _output(win)["mode"] == "scan"
+    _pick_paper(win, paper)
+    assert _output(win)["print"]["paper_stock"] == paper and doc.sres.ok
+    assert _output(win)["print"]["paper_development"] != ("ra4-standard" if paper != "generic-ra4-paper" else "bw-paper-standard")
+    assert doc.sres.session.data["film"]["stock"] == film and win.stock_panel.kind == "paper_stock"
+    assert doc.undo_stack.count() == n + 1
+    doc.undo_stack.undo()
+    ev(win, TAB_STOCK)
+    win.stock_panel.refresh()
+    assert _output(win)["mode"] == "scan" and win.stock_panel.film_rb.isChecked()
+
+
+@pytest.mark.parametrize("film,paper", [("portra-400-style", "endura-premier-style"), ("hp5-plus-style", "multigrade-iv-rc-style"),
+                                        ("passthrough", "endura-premier-style")])
+def test_the_paper_button_works_from_a_scan(win, film, paper):
+    sp = win.stock_panel
+    win.use_preset("stock", film)
+    ev(win, TAB_STOCK)
+    assert sp.paper_rb.isEnabled() and not sp.paper_ref.isVisible()
+    sp.paper_rb.click()
+    assert _output(win)["mode"] == "print" and _output(win)["print"]["paper_stock"] == paper
+    assert sp.paper_rb.isChecked() and sp.paper_ref.isVisible() and not sp.film_ref.isVisible()
+    assert sp.paper_ref.combo.currentData() == paper
+    assert sp.stack.ids()  # the paper's layers are shown
+    _pick(sp.paper_ref.combo, "generic-ra4-paper")
+    assert _output(win)["print"]["paper_stock"] == "generic-ra4-paper"
+    sp.film_rb.click()
+    assert sp.film_ref.isVisible() and _output(win)["mode"] == "print"
 
 
 def test_passthrough_opens_in_every_panel(win):
