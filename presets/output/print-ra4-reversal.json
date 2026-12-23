@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "type": "output",
+  "id": "print-ra4-reversal",
+  "name": "RA-4 reversal print, for slides",
+  "group": "Prints",
+  "notes": "A slide printed straight onto Endura Premier style paper, which is processed as a positive. Very contrasty. With a negative it gives a negative print. Use print-ra4-neutral for a softer print, made from a scan of the slide.",
+  "inherits": null,
+  "mode": "print",
+  "scan": null,
+  "print": {
+    "paper_stock": "endura-premier-style",
+    "paper_development": "ra4-reversal",
+    "enlarger": {
+      "illuminant": "tungsten_3200K",
+      "balance": "auto",
+      "filtration_cc": { "c": 0, "m": 0, "y": 0 },
+      "contrast_filter": "none",
+      "exposure_stops": 0.0,
+      "diffusion": 0.0,
+      "print_long_edge_mm": 254
+    },
+    "viewing": { "illuminant": "D50", "flare": 0.0 },
+    "output_colourspace": "sRGB"
+  }
+}

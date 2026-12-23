@@ -259,7 +259,7 @@ def test_metered_mid_grey_scans_to_mid_grey(lib):
     assert float(out.data.mean()) == pytest.approx(srgb_mid, abs=0.03)
 
 
-def test_prints_are_simulated_and_paper_as_film_is_not(lib):
+def test_prints_and_paper_as_film_are_simulated_but_nothing_is_not(lib):
     from filmsim.presets.session import resolve_session
     from filmsim.render.physical import PhysicalRenderer, select_renderer
     from filmsim.render.placeholder import PlaceholderRenderer
@@ -275,8 +275,10 @@ def test_prints_are_simulated_and_paper_as_film_is_not(lib):
     rs.paper_development = lib.resolve("ra4-standard").model
     assert isinstance(select_renderer(rs, lib.curve_roots)[0], PhysicalRenderer)
     rs.stock = rs.paper_stock
+    assert isinstance(select_renderer(rs, lib.curve_roots)[0], PhysicalRenderer)
+    rs.stock = rs.stock.model_copy(update={"layers": []})
     renderer, why = select_renderer(rs, lib.curve_roots)
-    assert isinstance(renderer, PlaceholderRenderer) and "paper" in why
+    assert isinstance(renderer, PlaceholderRenderer) and "emulsion" in why
 
 
 def test_denoise_reduces_noise():

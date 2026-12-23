@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "paper-negative-multigrade",
+  "name": "Paper negative (Multigrade IV RC style)",
+  "group": "Ilford",
+  "notes": "Multigrade IV RC style paper exposed in the camera instead of film. Develop with bw-paper-standard. The scan is made by reflected light; a print is made from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a metered mid-grey lands 0.7 above white.",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "box_iso": 6.0,
+  "base": {
+    "material": "rc_paper",
+    "thickness_um": 220,
+    "base_density": 0.05,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.85 }
+  },
+  "optics": { "halation": false },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Mixed emulsions in one layer",
+      "thickness_um": 6.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.971, 0.9715, 0.9722, 0.9731, 0.9785, 0.9905, 1.004, 1.011, 0.9612, 0.8066, 0.6223, 0.4577, 0.3658, 0.3173, 0.2922, 0.2832, 0.2562, 0.2429, 0.2426, 0.2552, 0.2813, 0.3225, 0.3808, 0.4593, 0.5624, 0.6671, 0.9113, 1.014, 0.9836, 0.8317, 0.5684, 0.2894, 0.1163, 0.04122, 0.01534, 0.006974, 0.004128, 0.002571, 0.001688, 0.001163, 0.0008347, 0.000542, 0.0004306, 0.000342, 0.0002717, 0.0002158, 0.0001714, 0.0001362, 0.0001082, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.0,
+        "populations": [
+          {
+            "id": "green_1",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.04368,
+            "per_um2": 5.338,
+            "quantum_efficiency": 0.01457,
+            "hits_to_develop": 12,
+            "sensitivity": {
+              "native_blue": 0.0,
+              "sensitised": {
+                "model": "sampled",
+                "start_nm": 380,
+                "step_nm": 5,
+                "values": [0.9755, 0.9772, 0.9793, 0.9821, 0.9898, 1.005, 1.022, 1.033, 0.9896, 0.8423, 0.6673, 0.5143, 0.437, 0.407, 0.4051, 0.4253, 0.4351, 0.4682, 0.5261, 0.6121, 0.7307, 0.8882, 1.093, 1.356, 1.691, 2.029, 2.797, 3.123, 3.035, 2.568, 1.753, 0.8884, 0.3524, 0.1209, 0.04196, 0.01713, 0.009219, 0.005123, 0.002967, 0.001804, 0.001156, 0.000542, 0.0004306, 0.000342, 0.0002717, 0.0002158, 0.0001714, 0.0001362, 0.0001082, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+              }
+            }
+          },
+          {
+            "id": "green_2",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.03775,
+            "per_um2": 6.657,
+            "quantum_efficiency": 0.01457,
+            "hits_to_develop": 12,
+            "sensitivity": {
+              "native_blue": 0.0,
+              "sensitised": {
+                "model": "sampled",
+                "start_nm": 380,
+                "step_nm": 5,
+                "values": [1.074, 1.074, 1.075, 1.076, 1.082, 1.095, 1.11, 1.117, 1.062, 0.891, 0.6869, 0.5044, 0.4023, 0.3481, 0.3196, 0.3087, 0.2777, 0.2615, 0.2593, 0.2709, 0.2969, 0.3387, 0.3985, 0.4796, 0.5861, 0.6946, 0.948, 1.054, 1.023, 0.8647, 0.5911, 0.3011, 0.1211, 0.04306, 0.01612, 0.007391, 0.004404, 0.002763, 0.001826, 0.001266, 0.000913, 0.0005995, 0.0004762, 0.0003783, 0.0003005, 0.0002387, 0.0001896, 0.0001506, 0.0001196, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+              }
+            }
+          },
+          {
+            "id": "green_3",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.03,
+            "per_um2": 6.379,
+            "quantum_efficiency": 0.01457,
+            "hits_to_develop": 12,
+            "sensitivity": {
+              "native_blue": 0.0,
+              "sensitised": {
+                "model": "sampled",
+                "start_nm": 380,
+                "step_nm": 5,
+                "values": [1.233, 1.233, 1.233, 1.233, 1.239, 1.253, 1.268, 1.274, 1.208, 1.008, 0.7691, 0.5539, 0.4297, 0.3587, 0.3152, 0.289, 0.2364, 0.1963, 0.1666, 0.1459, 0.1328, 0.1269, 0.1277, 0.1354, 0.1502, 0.1669, 0.215, 0.2334, 0.224, 0.1888, 0.13, 0.06827, 0.02967, 0.01252, 0.006183, 0.003786, 0.002702, 0.001993, 0.001507, 0.001158, 0.0009009, 0.0006895, 0.0005477, 0.000435, 0.0003456, 0.0002745, 0.000218, 0.0001732, 0.0001376, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+              }
+            }
+          },
+          {
+            "id": "green_4",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.141,
+            "per_um2": 5.626,
+            "quantum_efficiency": 0.01457,
+            "hits_to_develop": 12,
+            "sensitivity": {
+              "native_blue": 0.0,
+              "sensitised": {
+                "model": "sampled",
+                "start_nm": 380,
+                "step_nm": 5,
+                "values": [0.9989, 0.9989, 0.9989, 0.9989, 1.003, 1.014, 1.026, 1.031, 0.9773, 0.8144, 0.6199, 0.4445, 0.3427, 0.2838, 0.2467, 0.2232, 0.1776, 0.1415, 0.113, 0.09041, 0.07267, 0.0588, 0.04806, 0.03987, 0.03382, 0.02925, 0.02737, 0.02489, 0.0217, 0.01779, 0.01313, 0.00867, 0.005654, 0.003936, 0.002938, 0.002277, 0.001793, 0.001417, 0.001122, 0.000889, 0.0007052, 0.0005589, 0.0004439, 0.0003526, 0.0002801, 0.0002225, 0.0001767, 0.0001404, 0.0001115, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+              }
+            }
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.1,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

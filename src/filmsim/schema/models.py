@@ -460,6 +460,7 @@ class Scan(Base):
     auto_balance: bool = F(False, desc="Equalise the channels' average brightness, to remove a colour cast from the light. It also shifts scenes dominated by one colour. The film's own mask and channel contrasts are balanced either way. No effect on B&W.")
     hold_mid_grey: bool = F(False, desc="Keep mid-grey at the same brightness whatever the development time, contrast, fog and push, as a scanner operator would. Their contrast, grain and colour casts still show, and so does the input's exposure offset. Off: a fixed scanner, where a denser negative scans brighter.")
     film_profile: bool = F(True, desc="Use the stock's own colour profile, if it has one: when inverting a negative, and to show a slide as the eye sees it on a light box. No effect on B&W.")
+    set_up_for: Literal["auto", "film", "c41"] = F("auto", desc="The contrast that the scanner expects of a negative. film: this film's own, so every film comes out with normal contrast. c41: that of an ordinary C-41 colour film, so a steeper film looks steeper and its colours drift between shadows and highlights. Either way a metered mid-grey is neutral in normal development. auto: c41 for slide film developed as a negative (cross-processing), otherwise film. No effect on slides and B&W.")
     channels: Channels = F(default_factory=Channels)
     blur_px: float = F(0.0, unit="px", ge=0, le=50, soft=(0, 5), step=0.1, desc="Scanner blur.")
     sharpen: Sharpen = F(default_factory=Sharpen)
@@ -490,7 +491,7 @@ class Viewing(Base):
 class Print(Base):
     paper_stock: str = F(..., desc="Stock id of kind 'paper'.")
     paper_development: str = F(..., desc="Development id for the paper.")
-    source: Literal["auto", "film", "scan"] = F("auto", desc="What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide. No effect on passthrough film.")
+    source: Literal["auto", "film", "scan"] = F("auto", desc="What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide on ordinary paper. A paper negative always goes through a scan. No effect on passthrough film.")
     enlarger: Enlarger = F(default_factory=Enlarger)
     viewing: Viewing = F(default_factory=Viewing)
     output_colourspace: Colourspace = F("sRGB", desc="Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.")

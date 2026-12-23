@@ -212,6 +212,12 @@ def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=Fal
 presets["development/c41-standard"] = dev("c41-standard", "C-41 standard", "C-41")
 presets["development/c41-push-1"] = {**env("development", "c41-push-1", "C-41 push +1", "", "c41-standard"),
                                      "push_pull_stops": 1, "time_scale": 1.3}
+presets["development/c41-cross-process"] = {**env("development", "c41-cross-process", "C-41 for slide film (cross-processing)", (
+    "Slide film in the chemistry for colour negatives. The film becomes a negative without an orange mask, as steep as the slide would have been: about three times "
+    "a normal negative. A scan with set_up_for on auto shows that contrast, and the colours that drift between shadows and highlights; meter carefully, there are "
+    "few stops of room. The process is c41-standard, which gives the same picture. Where it comes from: the film's own E-6 curves, turned "
+    "around. Assumed: C-41 develops as far as E-6's first developer, and forms the film's own dyes. No measurements of cross-processed film were found."),
+    "c41-standard")}
 presets["development/e6-standard"] = dev("e6-standard", "E-6 standard", "E-6", reversal=True, developer="E-6", notes=(
     "Process E-6 (also CR-56 and equivalents), for colour slides: first developer 6 min at 38 °C (time 1), reversal bath, colour "
     "developer, bleach, fixer. Time acts on the first developer only; the colour developer always runs to completion. "
@@ -268,6 +274,10 @@ presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "E
              "a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard."}
 presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20) | {
     "notes": "Colour paper: 45 s at 35 °C, always the same. The filters and the exposure do the rest."}
+presets["development/ra4-reversal"] = dev("ra4-reversal", "RA-4 reversal (slides on ordinary paper)", "RA-4 reversal", 0.05, 20, reversal=True) | {
+    "notes": "For printing slides straight onto RA-4 paper, as some do at home: a B&W developer first, then light to fog what is left, then the usual RA-4 colour "
+             "developer. The paper then gives a positive of what it sees. No sheet covers this: the curves are the paper's own, turned around, and the first "
+             "developer is taken to develop as far as RA-4 does. Such prints are very contrasty, because a slide is steep and so is the paper."}
 presets["development/bw-paper-standard"] = dev("bw-paper-standard", "B&W paper, full development", "B&W paper", 0.0, 60, 0.0) | {
     "notes": "Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always developed fully; its contrast comes from the filters."}
 
@@ -283,7 +293,7 @@ def print_on(paper, development, **enlarger):
 lv = {"black": 0.0, "white": 1.0, "gamma": 1.0}
 presets["output/scan-neutral"] = {
     **env("output", "scan-neutral", "Neutral scan"), "mode": "scan",
-    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False, "hold_mid_grey": True,
+    "scan": {"invert": "auto", "mask_removal": {"mode": "auto"}, "auto_balance": False, "hold_mid_grey": True, "set_up_for": "auto",
              "channels": {"r": dict(lv), "g": dict(lv), "b": dict(lv)}, "blur_px": 0.0,
              "sharpen": {"amount": 0.0, "radius_px": 1.0}, "output_colourspace": "sRGB"},
     "print": None,
@@ -292,6 +302,12 @@ presets["output/print-ra4-neutral"] = {
     **env("output", "print-ra4-neutral", "RA-4 print, neutral",
           "On Endura Premier style paper, with the filters that make a mid-grey neutral for the film."), "mode": "print", "scan": None,
     "print": print_on("endura-premier-style", "ra4-standard"),
+}
+presets["output/print-ra4-reversal"] = {
+    **env("output", "print-ra4-reversal", "RA-4 reversal print, for slides",
+          "A slide printed straight onto Endura Premier style paper, which is processed as a positive. Very contrasty. With a negative it gives a negative print. "
+          "Use print-ra4-neutral for a softer print, made from a scan of the slide."),
+    "mode": "print", "scan": None, "print": print_on("endura-premier-style", "ra4-reversal"),
 }
 presets["output/print-bw-multigrade"] = {
     **env("output", "print-bw-multigrade", "B&W print, Multigrade",

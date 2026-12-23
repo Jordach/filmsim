@@ -5,7 +5,7 @@ A film emulsion simulator for camera RAW files, built around the idea that
 sensitivity, stack position, grain populations, response, dye, couplers) is an
 editable object, and presets are plain JSON with inheritance.
 
-**Status: Phase 4 built (B&W, colour negative and slide film, prints on colour and B&W paper).** Presets, validation, CLI and
+**Status: Phase 6 built (B&W, colour negative and slide film, cross-processing, prints on colour and B&W paper, tiled and GPU rendering).** Presets, validation, CLI and
 the editor GUI, plus a physical **film simulation**:
 
 - a white-balance filter in front of the film: neutral picker, temperature and tint, light sources, red and blue;
@@ -24,6 +24,7 @@ the editor GUI, plus a physical **film simulation**:
   stock's own curve, which removes the orange mask;
 - colour slides: a first developer, then a colour developer that runs to completion,
   and a view of the slide as the eye sees it on a light box;
+- cross-processing: slide film in C-41, as steep as the slide itself, in a scanner set up for ordinary negatives;
 - prints: an enlarger with colour or contrast filters exposes the paper through the negative, and
   the paper is developed by the same engine;
 - a calibration harness.
@@ -31,7 +32,7 @@ the editor GUI, plus a physical **film simulation**:
 - the film `passthrough` leaves film and developer out: a scan is then the picture as it came in, and a print shows only
   what the paper does, from a perfect negative of the picture.
 
-What can't be simulated, such as paper loaded as film, uses the **placeholder renderer** (red badge). See
+What can't be simulated, such as a stock without an emulsion layer, uses the **placeholder renderer** (red badge). See
 [`docs/filmsim-brief.md`](docs/filmsim-brief.md) for the plan and
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
 questions.
@@ -120,7 +121,10 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the
   contrast filter goes from 00 (soft) to 5 (hard). Paper holds only about five stops, so prints have more contrast than scans.
   Every film can be printed. *source* on the Output tab chooses what the paper is exposed through: the film itself, or a scan of it,
-  which is how slides give positive prints (*auto* does this for you).
+  which is how slides give positive prints (*auto* does this for you). `print-ra4-reversal` prints a slide straight onto the paper instead, with much more contrast.
+- **Cross-processing:** choose a slide film and the development `c41-cross-process`. *set_up_for* on the Output tab decides how it is scanned: *c41* (what *auto* does here) shows
+  the contrast and the drifting colours, *film* evens them out.
+- **Paper negatives:** the film `paper-negative-multigrade` with `bw-paper-standard`. It holds few stops, so lower the contrast under Input.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.

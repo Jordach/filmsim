@@ -31,6 +31,9 @@ colours, follows from the two materials.
 The paper's own grain is far below a print's pixels, so it always uses the analytic
 preview, also under a Monte Carlo negative.
 
+* **Reversal paper.**  With a reversal development the paper gives a positive of what it sees, so a slide
+  prints directly.  Then more light makes the print lighter.
+
 TODO(physics): CALLIER_Q is a plausible single value (it depends on grain and
 density); lamps are blackbodies; the enlarger's lens is perfect.
 """
@@ -131,9 +134,9 @@ class Printer:
             self._which.append(row)
         seen = colour.cmf() * colour.blackbody(LAMPS[self.viewing.illuminant])
         self._eye = np.eye(3) @ seen
-        # adapt to the paper's own white: unexposed paper becomes white of the app's sRGB
+        # adapt to the paper's own white, which becomes white of the app's sRGB: unexposed paper, or in reversal fully exposed paper
         white = (colour.cmf() * colour.illuminant()).sum(axis=1)
-        silver, amounts = self._respond([[np.zeros(1)] * len(m.pops) for m in self.paper.layers])
+        silver, amounts = self._respond([[np.full(1, 1e8 if self.paper.development.reversal else 0.0)] * len(m.pops) for m in self.paper.layers])
         clear = np.reshape(self._stack.light(amounts, seen) * silver, -1)
         adapt = np.linalg.inv(BRADFORD) @ np.diag((BRADFORD @ white) / (BRADFORD @ clear)) @ BRADFORD
         self._eye = np.linalg.inv(colour.rgb_to_xyz_matrix(white)) @ adapt @ seen

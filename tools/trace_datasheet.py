@@ -10,6 +10,7 @@ Charts drawn as vector paths give their curves exactly.  Each chart is located
 by its frame, and an axis is set by the values at the two ends of that frame.
 Charts that are bitmaps (``images``) are read from points placed by hand, joined by a
 smooth line and moved to the middle of the ink wherever the line stands alone.
+Bitmaps whose curves have colours of their own (``colours``) are read by colour, without points.
 Check a new sheet by eye first: legends can be wrong (see ``SHEETS``).
 """
 
@@ -125,6 +126,19 @@ SHEETS = {
                                        "curves": {7: "B", 8: "G", 9: "R"}},
             "dyes": {"kind": "nm → spectral density of each dye, at a peak of 1", "page": 5, "frame": (88.8, 50.6, 273.3, 234.9), "x": (400, 700),
                      "y": (0, 2.5), "at": np.arange(400, 701, 5), "curves": {3: "Y", 2: "M", 1: "C"}},
+        },
+    },
+    "crystal-archive": {
+        "film": "Fujifilm Fujicolor Crystal Archive Paper", "source": "Fujifilm bulletin AF3-198E, TMS 2012-04", "process": "RA-4",
+        "notes": "The sheet has no tone curves. Its sensitivity axis runs from 0 to 1.2 without saying what it is. It is read as a logarithm, because the footnote is the "
+                 "one of Fujifilm's film bulletins, whose charts are logarithmic, and the layers' heights then lie closer to Endura's. The curves' shapes don't settle it. ",
+        "charts": {
+            "log_sensitivity": {"kind": "nm → relative log10 1/(J/cm²), for 1.0 above D-min", "page": 3, "image": 2, "at": np.arange(405, 731, 5),
+                                "x_ticks": ticks(51, 186, 320, 455, values=(400, 500, 600, 700)), "y_ticks": ticks(349, 227, 105, values=(0, 0.5, 1)),
+                                "colours": {"B": (0, 0, 200), "G": (0, 255, 0), "R": (235, 0, 0)}},
+            "dyes": {"kind": "nm → spectral reflection density of each dye, at a peak of 1", "page": 3, "image": 1, "at": np.arange(400, 751, 5),
+                     "x_ticks": ticks(46.5, 198.5, 351, 503, values=(400, 500, 600, 700)), "y_ticks": ticks(386, 249, 111, values=(0, 0.5, 1)),
+                     "colours": {"Y": (255, 255, 0), "M": (255, 0, 255), "C": (0, 255, 255)}},
         },
     },
     "vision3-500t": {
@@ -753,6 +767,28 @@ def trace_images(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
     return out
 
 
+def trace_coloured(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
+    """Curves in colours of their own: the middle of each colour in every column of the bitmap.
+
+    Where another curve lies on top, straight on.
+    """
+    import pypdfium2
+    import pypdfium2.raw as raw
+
+    objects = [o for o in pypdfium2.PdfDocument(pdf)[chart["page"] - 1].get_objects() if o.type == raw.FPDF_PAGEOBJ_IMAGE]
+    img = np.asarray(objects[chart["image"]].get_bitmap().to_pil().convert("RGB"), float)
+    rows, out = np.arange(img.shape[0]), {}
+    for name, colour in chart["colours"].items():
+        ink = np.abs(img - colour).max(axis=2) < 80
+        n = ink.sum(axis=0)
+        cols = np.flatnonzero(n >= 2)
+        x, y = scaled(cols, chart["x_ticks"]), scaled((ink * rows[:, None]).sum(axis=0)[cols] / n[cols], chart["y_ticks"])
+        at = np.asarray(chart["at"], float)
+        at = at[(at >= x[0] - 1) & (at <= x[-1] + 1)]
+        out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, np.interp(at, x, y), strict=True)]
+    return out
+
+
 def sub_path(page, index) -> list:
     """The path of a line; "12/3-5" is only the pieces 3 to 5 of number 12."""
     if not isinstance(index, str):
@@ -793,7 +829,7 @@ def main(name: str, pdf: str) -> None:
     sheet = dict(SHEETS[name])
     charts = sheet.pop("charts")
     with pdfplumber.open(pdf) as d:
-        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else
+        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else trace_coloured(pdf, c) if "colours" in c else
                                (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
     DATA.mkdir(exist_ok=True)
     text = json.dumps(sheet, indent=1, ensure_ascii=False)

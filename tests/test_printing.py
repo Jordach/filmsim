@@ -61,12 +61,21 @@ def test_vc_paper_matches_every_filter(lib):
         assert np.abs(e).max() < (0.2 if f == "5" else 0.1), f  # filter 5 climbs 1.8 in 0.4 log H
 
 
+def test_crystal_archive_borrows_only_the_tones(lib):
+    st = lib.resolve("crystal-archive-style").data
+    data = mp.load("crystal-archive")
+    assert np.abs(mp.colour_errors(data, st)).max() < 0.07  # Endura's curves, made of its own dyes
+    assert "tone" not in mp.cs.load("crystal-archive")["charts"] and "no characteristic curves" in st["notes"]
+    own, endura = (mp.paper_dyes(d) for d in (data, mp.cs.load("endura-premier")))
+    assert max(np.abs(own[c] - endura[c]).max() for c in "RGB") > 0.1
+
+
 def test_paper_presets_are_what_the_tool_makes(lib):
     import json
 
     for name, pid in mp.NAMES.items():
         fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-        made = (mp.colour_paper if name == "endura-premier" else mp.vc_paper)(mp.cs.load(name), fit)
+        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.ABOUT else mp.vc_paper(mp.load(name), fit)
         assert made | {"group": group(pid)} == lib.resolve(pid).data | {"inherits": None}
 
 
@@ -114,6 +123,19 @@ def test_exposure_follows_the_negative_but_the_filters_do_not(lib):
     p, fm, mid = printer(lib, change={"layer_overrides": {"red": LayerOverride(contrast_scale=1.3)}})
     grey = p.wedge(fm, [mid])[0]
     assert float(grey @ printing.LUMA) == pytest.approx(0.18, abs=0.003) and np.ptp(np.log2(grey)) > 0.3
+
+
+@pytest.mark.parametrize("paper", ["endura-premier-style", "crystal-archive-style"])
+def test_a_slide_prints_straight_onto_reversal_paper(lib, paper):
+    p, fm, mid = printer(lib, "provia-100f-style", "e6-standard", paper, "ra4-reversal")
+    assert not p.notes
+    rgb = p.wedge(fm, mid + STOP * np.array([-4.0, -1.0, 0.0, 1.0, 4.0]))
+    assert rgb[2] == pytest.approx([0.18] * 3, abs=0.002)
+    y = rgb @ printing.LUMA
+    assert (np.diff(y) > 0).all() and y[0] < 0.02 and y[-1] == pytest.approx(1.0, abs=0.05)  # fully exposed paper is the white
+    soft, _, _ = printer(lib, "portra-400-style", "c41-standard", paper)
+    neg = soft.wedge(prepare(model(lib, "portra-400-style"), model(lib, "c41-standard")), np.log10(8 / 400) + STOP * np.array([-1.0, 1.0])) @ printing.LUMA
+    assert y[3] / y[1] > neg[1] / neg[0]  # known for its contrast
 
 
 # ---------------------------------------------------------------- B&W prints
@@ -178,3 +200,32 @@ def test_print_of_an_even_patch(lib, session, output, grain):
     assert np.median(out.data.reshape(-1, 3), axis=0) == pytest.approx([0.4613] * 3, abs=0.08)
     again = renderer.render(rs, flat, None, 1.0, CancelToken())
     assert np.array_equal(out.data, again.data)
+
+
+def test_a_paper_negative_is_simulated_and_printed_from_a_scan(lib):
+    from filmsim.io.raw import LinearImage
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken
+    from filmsim.render.physical import select_renderer
+
+    rs = resolve_session(lib, "session-bw-example").resolved
+    rs.stock, rs.development = model(lib, "paper-negative-multigrade"), model(lib, "bw-paper-standard")
+    rs.output = model(lib, "scan-neutral")
+    img = np.full((40, 60, 3), 0.18, np.float32)
+    img[:, 20:40] = (0.36, 0.05, 0.02)  # red, which the paper hardly sees
+    img[:, 40:] = 0.36
+
+    def render():
+        r, why = select_renderer(rs, lib.curve_roots)
+        assert not why
+        out = r.render(rs, LinearImage(img, np.zeros((40, 60), bool)), None, 1.0, CancelToken())
+        return [float(np.median(out.data[:, s])) for s in (slice(2, 18), slice(22, 38), slice(42, 58))], out.note
+
+    (grey, red, light), _ = render()
+    assert red < 0.5 * grey < grey < light
+    assert grey == pytest.approx(0.4613, abs=0.08)
+    rs.output = model(lib, "print-bw-multigrade")
+    rs.output.print.source = "film"  # not possible
+    rs.paper_stock, rs.paper_development = model(lib, "multigrade-iv-rc-style"), model(lib, "bw-paper-standard")
+    (grey, red, light), note = render()
+    assert red < grey < light and "printed from a scan" in note

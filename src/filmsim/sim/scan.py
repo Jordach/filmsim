@@ -26,6 +26,10 @@ characteristic curve, which the model knows exactly:
   (after mask removal) maps to 0 and mid-grey stays at 0.18, as a scanner's
   levels or a print's D-max would place it.  A display shoulder then maps
   ``y`` for the screen: linear to 0.6, then a smooth roll-off to 1.
+* **Set up for C-41** (``ordinary_c41``): with slide film developed as a negative, dividing
+  by the film's own gradient would hide what cross-processing is known for.  The
+  scanner then keeps the gradients and the colour matrix of ordinary C-41 film.  It is
+  still balanced on this film's metered mid-grey, as an operator would do.
 * **Film profile**: a 3×3 matrix on the channels' log exposures ``L``, from the
   stock (``pipeline.scan_profile``), undoes the dyes' overlap between channels.
   Its rows add up to 1, so greys don't change.
@@ -47,7 +51,7 @@ characteristic curve, which the model knows exactly:
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -60,11 +64,17 @@ SHOULDER_START = 0.6  # display is linear below this, then rolls off smoothly to
 GRADIENT_SPAN = (-0.9, 0.6)  # logH range around metered mid-grey for γ̄
 
 
+# means of the six C-41 films made from datasheets (Portra 160 and 400, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H) in c41-standard
+C41_GRADIENT = np.array([0.624, 0.562, 0.609])  # scanner R, G, B
+C41_PROFILE = np.array([[1.0, 0.0, 0.0], [-0.222, 1.395, -0.173], [0.0, -0.011, 1.011]])  # as ``pipeline.scan_profile``
+
+
 @dataclass
 class ReferenceCurve:
     log_h: np.ndarray
     density: np.ndarray  # total diffuse density incl. base: N, or N×3 (scanner R, G, B)
     log_h_mid: float
+    gradient: np.ndarray | None = None  # what the scanner expects, if not this curve's own
 
     def at(self, x: float) -> np.ndarray:
         d = self.density.reshape(len(self.log_h), -1)
@@ -81,8 +91,15 @@ class ReferenceCurve:
 
     @property
     def gamma(self) -> np.ndarray:
+        if self.gradient is not None:
+            return self.gradient
         a, b = self.log_h_mid + GRADIENT_SPAN[0], self.log_h_mid + GRADIENT_SPAN[1]
         return (self.at(b) - self.at(a)) / (b - a)
+
+
+def ordinary_c41(ref: ReferenceCurve) -> ReferenceCurve:
+    """The same film in a scanner that is set up for the contrast of ordinary C-41 film."""
+    return replace(ref, gradient=C41_GRADIENT)
 
 
 def display_shoulder(y: np.ndarray) -> np.ndarray:

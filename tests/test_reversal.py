@@ -96,7 +96,77 @@ def test_a_falling_target_is_fitted_as_reversal():
         assert np.allclose(q, [p[1] for p in pts], atol=0.2)
 
 
+# ---------------------------------------------------------------- slide film in C-41
+
+
+@each
+def test_cross_processed_slide_is_the_slide_turned_around(name):
+    st = model(rs.FILMS[name].id)
+    c41 = Library().resolve("c41-cross-process").model
+    neg, pos = prepare(st, c41), prepare(st, process(st.id))
+    x = np.linspace(-5, 2, 71)
+    for m, a, b in zip(neg.layers, pipeline.mean_density(neg, x)[1], pipeline.mean_density(pos, x)[1], strict=True):
+        assert np.allclose(a + b, m.max_density, atol=0.03)  # E-6 and C-41 have the same exhaustion
+        assert (np.diff(a) > -1e-3).all()  # the couplers used to turn the highlights around
+    grad = [c.avg_gradient for c in calibrate(st, c41).channels.values()]
+    usual = [c.avg_gradient for c in calibrate(model("portra-400-style"), c41).channels.values()]
+    assert min(grad) > 2 * max(usual)
+
+
+def test_cross_processed_monte_carlo_agrees_with_the_analytic_grain():
+    fm = prepare(model("velvia-50-style"), Library().resolve("c41-cross-process").model)
+    ref = reference_curve(fm)
+    for lh in (-1.4, -0.7):
+        sd, mean = mc_granularity(fm, lh, n_ap=24)
+        assert np.allclose(mean, ref.at(lh), atol=0.02)
+        assert np.allclose(sd, channel_granularity(fm, lh), rtol=0.15)
+
+
+def test_a_scanner_set_up_for_c41_shows_the_contrast():
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import CancelToken, LinearImage
+    from filmsim.render.physical import PhysicalRenderer
+
+    lib = Library()
+    ses = resolve_session(lib, "session-example").resolved
+    ses.output = lib.resolve("scan-neutral").model
+
+    def greys(film, how, dev="c41-standard"):
+        ses.stock, ses.development, ses.output.scan.set_up_for = model(film), lib.resolve(dev).model, how
+        lin = np.repeat(0.18 * 2.0 ** np.array([-1.0, 0.0, 1.0], np.float32), 30)
+        img = LinearImage(np.broadcast_to(lin[None, :, None], (40, 90, 3)).copy(), np.zeros((40, 90), bool))
+        out = PhysicalRenderer(lib.curve_roots).render(ses, img, None, 1.0, CancelToken())
+        return np.array([np.median(out.data[:, i * 30 + 5 : i * 30 + 25].reshape(-1, 3), axis=0) for i in range(3)])
+
+    own, c41, auto = (greys("provia-100f-style", h) for h in ("film", "c41", "auto"))
+    assert np.array_equal(c41, auto)
+    assert np.allclose(c41[1], 0.4613, atol=0.05)  # the metered grey is neutral
+    assert c41[2].mean() - c41[0].mean() > 1.5 * (own[2].mean() - own[0].mean())
+    assert np.ptp(c41[0]) > 2 * np.ptp(own[0])  # and the colours drift away from it
+    assert np.array_equal(greys("portra-400-style", "auto"), greys("portra-400-style", "film"))
+    assert np.array_equal(greys("provia-100f-style", "auto", "e6-standard"), greys("provia-100f-style", "c41", "e6-standard"))
+
+
 # ---------------------------------------------------------------- the light box
+
+
+@pytest.mark.parametrize("pid", SLIDES[1:])
+def test_overexposed_slides_stay_white(pid):
+    # a wrong table just below clear film turned the brightest highlights green, cyan or yellow
+    fm = prepare(model(pid), process(pid))
+    ref = reference_curve(fm)
+    view, _ = positive.view(fm, ref.d_clear)
+    x = ref.log_h_mid + np.linspace(0.6, 3.0, 49)
+    out = view((np.array([ref.at(v) for v in x]) - ref.d_clear).astype(np.float32))
+    assert (np.diff(out, axis=0) > -0.01).all() and 0.95 < out[-1].min() <= out[-1].max() < 1.02
+    assert view(np.full((1, 3), -0.1, np.float32)).max() < 1.5
+
+
+def test_dye_tables_reach_below_zero():
+    fm = prepare(model("provia-100f-style"), rs.development())
+    q = np.random.default_rng(1).uniform(-2, 4, (5000, 3))
+    whole = positive.scanner_density(fm, q)  # by table
+    assert np.allclose(whole[:50], positive.scanner_density(fm, q[:50]), atol=1e-3)  # worked out
 
 
 def test_light_box_shows_equal_status_a_as_grey():

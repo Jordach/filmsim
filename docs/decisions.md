@@ -12,14 +12,13 @@ the file is the history, by phase. Where they disagree, this section wins.
   pass (D8 with D1–D3) is built. Made from datasheets: twelve B&W stocks with seven developers, and
   six colour negatives (Portra 400 and 160, Ektar 100, Gold 200, Superia X-TRA 400, Pro 400H).
 - **Phase 4 is built** (2026-12-22): colour reversal (`e6-standard`, Velvia 50 and 100, Provia 100F), then printing: RA-4 paper
-  (Endura Premier) and variable-contrast B&W paper (Multigrade IV RC), both from datasheets. Only paper used as film still goes to
-  the placeholder renderer.
+  (Endura Premier) and variable-contrast B&W paper (Multigrade IV RC), both from datasheets.
 - **Tungsten film** (2026-12-22): Vision3 500T with `ecn2-standard`, and CineStill 800T made from it. Vision3 250D (daylight) since 2026-12-23.
 - **Vintage processes and experimental stocks** (2026-12-23): daguerreotype, tintype, cyanotype, salt print; five experiments.
 - **Preset groups, passthrough and Kodachrome 25, 64 and 200** (2026-12-23), see below.
 - **Phase 5 is complete** (2026-12-23): batch export (D9), tiled full-size rendering, Monte Carlo grain on the GPU; see below. Plugin or host
   integration was optional and nobody has asked for it.
-- **Next is Phase 6** (user, 2026-12-23): cross-processing, then the smaller gaps, both listed under To do.
+- **Phase 6 is built** (2026-12-23): cross-processing, slides printed straight onto paper, paper negatives, Crystal Archive; see below. What is left waits for data (To do).
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -51,35 +50,38 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Phase 6** (moved here by the user, 2026-12-23; left over from Phase 4): cross-processing first, then the rest.
-  1. *Cross-processing is wrong.* Slide film with `c41-standard` renders, but comes out flat (average gradient 0.3 to 0.8 for Velvia 50, Velvia 100 and
-     Provia; gradients of 0.5 to 0.6 are those of a normal negative). Real cross-processed slide film is known for high contrast. Likely cause, not
-     tested: the slides' coupler strengths (about 1.7 to 2.1) were fitted to act on E-6's first developer, and are far too strong as ordinary
-     inhibition. The scan also evens out each channel's contrast and cast, which would hide the look; it needs a scanner set up for ordinary C-41 film.
-     Then add a cross-processing preset.
-  2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
-  3. *Slides on paper* print as positives from a scan (`print.source`, see below). A direct print needs reversal paper (Ilfochrome or RA-4 reversal), and its sheet.
-  4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive's sheet (TMS 2012-04, added by the user) has dyes and
-     layer sensitivities as images.
-     - *Dyes:* spectral **reflection** density, each with its peak at 1, 400 to 750 nm, process CP48S. That is what our paper model takes (as for Endura), so no conversion.
-       The sheet names CP48S, CP49E or "RA-4 type processes" for this paper, so `ra4-standard` fits.
-     - *Sensitivities:* the reciprocal of the exposure (J/cm²) for Status A 1.0 above D-min, on a **relative** scale (0 to about 1.2). They give one point per layer's curve and how
-       the layers compare, not the paper's absolute speed; the enlarger's exposure is set automatically, so that hardly matters. The sheet doesn't say whether the scale
-       is linear or logarithmic. To settle before tracing.
-     - *Missing:* the contrast. It could be borrowed from Endura if labelled as assumed.
-
-     A fibre paper would need a sheet.
-  5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
-  6. *Kodachrome*: done, see below.
-  7. *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
-     Kodak's ECN-2 Modules 7 and 7A (added by the user) confirm the process (3 min at 41.1 °C) and the layer order, but have no curves.
-     Module 8 (added by the user) charts densities against developer time (2:20 to 3:40) and temperature (102 to 110 °F),
-     but only for Vision3 200T (5213) and two intermediate films, and calls itself "qualitative, not quantitative". 40 s more gives about +0.25 D in the high,
-     +0.18 in the middle and +0.07 in the low densities. Good for checking how pushing behaves; it says nothing about C-41. 7A covers newer Vision3 without remjet, with an antihalation undercoat.
+- **Left from Phase 6**, each waiting for data that we don't have:
+  - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
+    softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.) The Callier factor (1.2) is assumed.
+  - *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
+    Kodak's ECN-2 Modules 7 and 7A (added by the user) confirm the process (3 min at 41.1 °C) and the layer order, but have no curves.
+    Module 8 (added by the user) charts densities against developer time (2:20 to 3:40) and temperature (102 to 110 °F),
+    but only for Vision3 200T (5213) and two intermediate films, and calls itself "qualitative, not quantitative". 40 s more gives about +0.25 D in the high,
+    +0.18 in the middle and +0.07 in the low densities. Good for checking how pushing behaves; it says nothing about C-41. 7A covers newer Vision3 without remjet, with an antihalation undercoat.
+  - *Ilfochrome* and *a fibre paper* would need their sheets, *Crystal Archive's own contrast* a tone curve.
 - Films that need sheets or models we don't have: see the table of planned stocks.
 
 ### Settled or built since
 
+- **Phase 6** (built 2026-12-23).
+  - *Slide film in C-41* (`by_rate` in `sim/develop.py`). The cause suspected before was right: the slides' couplers were fitted to slow down E-6's first developer, and as inhibition
+    of the dye per grain they were so strong that density even fell again in the highlights. Now C-41 develops the grains that the first developer would have, so the negative is the
+    slide's curve turned around: average gradients of 1.5 to 2.3 instead of 0.3 to 1.0. No strength had to be made up.
+    *Assumed:* C-41 develops as far as the first developer, and gives the film's own dyes. No measurements were found, only reports of high contrast, strong colours and casts.
+    Preset `c41-cross-process`; `c41-standard` gives the same. Time acts as in E-6. Monte Carlo on the CPU and the GPU draws the same grains.
+  - *Scanner:* new `scan.set_up_for` (`auto`, `film`, `c41`). `c41` keeps the gradients and the colour matrix of ordinary C-41 film (means of the six datasheet films), so the contrast and the
+    colour drift between shadows and highlights show. The scanner is still balanced on the film's metered grey: at fixed C-41 densities the cast would be more than a factor of 10. `auto` does this
+    for slide film developed as a negative only; `film` is what was done before.
+  - *Bug fixed: coloured highlights on slides.* Since the dye tables (f2fe053), the brightest highlights of a slide in a neutral scan could turn green, cyan or yellow, because the tables stopped
+    at a dye amount of 0 and the light box's solver needs values below it. Slides with bright highlights therefore look different from before, and right.
+  - *Slides straight onto paper:* the development `ra4-reversal` and the output `print-ra4-reversal`. Ordinary RA-4 paper, processed as a positive, as people do at home; so no reversal
+    paper's sheet is needed. Its curves are the paper's own, turned around (assumed). Very contrasty. The printer took unexposed paper for white, also in reversal; fixed.
+  - *Paper negatives:* paper as film is simulated now. The film `paper-negative-multigrade` is Multigrade in the camera, in the *film* list on purpose: it is for taking pictures, while papers
+    stay out of that list. ISO 6 and the metering are assumed. Prints from it always go through a scan, since an enlarger can't shine through paper.
+    Only film or paper without an emulsion layer still goes to the placeholder.
+  - *Crystal Archive* (`crystal-archive-style`): dyes and sensitivities from the sheet, read by colour (`colours` in `tools/trace_datasheet.py`). Tones and the paper's speed are Endura's, and the notes say so.
+    The sensitivity axis is read as logarithmic: same footnote as Fujifilm's film bulletins, and the layers' heights lie closer to Endura's; the curves' shapes don't settle it. Read as linear, the
+    pictures look nearly the same. Foliage leans a little redder than on Endura.
 - **Tiled full-size rendering** (built 2026-12-23, `render/tiles.py`). Frames are developed, scanned and printed in tiles that overlap as far as
   each step looks. Identical to one piece (tests: scans, prints, slides, auto balance, both kinds of grain). 40 MP, Portra 400, peak memory: 7.0 → 1.8 GB; with halation and MTF
   7.5 → 3.4 GB. The time stayed the same (20 and 30 s) until the threads below.
@@ -445,7 +447,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 - Portra without antihalation, for a CineStill-like glow on daylight film.
 - Swapped dyes: each layer forms another layer's colour.
 - Orthochromatic colour film: no red-sensitive layer.
-- Cross-processing: slide film in C-41, as a development preset. Needs a fix first, see the to-do list.
+- Cross-processing: slide film in C-41, as a development preset. Made: `c41-cross-process`.
 
 **Rules for making them**
 

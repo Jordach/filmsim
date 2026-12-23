@@ -14,7 +14,7 @@ from filmsim.sim import gpu, mc
 from filmsim.sim.pipeline import covering, neutral_phi, prepare, typical_covering
 
 FILMS = [("generic-bw-pan-400", "bw-standard"), ("tri-x-400-style", "d76-standard"), ("portra-400-style", "c41-standard"),
-         ("velvia-50-style", "e6-standard")]
+         ("velvia-50-style", "e6-standard"), ("velvia-50-style", "c41-standard")]
 
 
 @pytest.fixture(scope="module")

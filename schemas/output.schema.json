@@ -393,7 +393,7 @@
             }
           ],
           "default": null,
-          "description": "What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide. No effect on passthrough film.",
+          "description": "What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide on ordinary paper. A paper negative always goes through a scan. No effect on passthrough film.",
           "title": "Source"
         },
         "enlarger": {
@@ -512,6 +512,24 @@
           "default": null,
           "description": "Use the stock's own colour profile, if it has one: when inverting a negative, and to show a slide as the eye sees it on a light box. No effect on B&W.",
           "title": "Film Profile"
+        },
+        "set_up_for": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "film",
+                "c41"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The contrast that the scanner expects of a negative. film: this film's own, so every film comes out with normal contrast. c41: that of an ordinary C-41 colour film, so a steeper film looks steeper and its colours drift between shadows and highlights. Either way a metered mid-grey is neutral in normal development. auto: c41 for slide film developed as a negative (cross-processing), otherwise film. No effect on slides and B&W.",
+          "title": "Set Up For"
         },
         "channels": {
           "anyOf": [

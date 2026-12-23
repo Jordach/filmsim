@@ -10,6 +10,9 @@ Reads ``tools/film_data/<paper>.json`` (traced by ``trace_datasheet.py``) and wr
 each dye, which each layer's grains are fitted to; the dyes; the sensitivities, whose absolute
 height places each layer's curve.  The sheet doesn't say for which density; 1.0 above D-min is assumed.
 
+Crystal Archive's sheet has no tone curves and only relative sensitivities.  It borrows Endura's
+curves (its own dyes make them) and the height of Endura's green sensitivity.
+
 **Variable-contrast paper.**  Ilford's design: three emulsions in one layer, about equally
 sensitive to blue but not to green, so blue light prints with high contrast and green light with low.
 The fit finds them from the tone curves of all seven filters and from the sensitivities at
@@ -37,9 +40,9 @@ from filmsim.sim import colour, printing
 from filmsim.sim.densitometry import status_a
 from filmsim.sim.fit import nelder_mead
 from filmsim.sim.grain import LN10, PopulationModel
-from filmsim.sim.pipeline import prepare
+from filmsim.sim.pipeline import mean_density, prepare
 
-NAMES = {"endura-premier": "endura-premier-style", "multigrade-iv-rc": "multigrade-iv-rc-style"}
+NAMES = {"endura-premier": "endura-premier-style", "crystal-archive": "crystal-archive-style", "multigrade-iv-rc": "multigrade-iv-rc-style"}
 HITS = 4
 PHOTON = 6.62607015e-34 * 2.99792458e8 / 1e-9  # J · nm
 DIAMETERS = {"B": (0.75, 0.6), "G": (0.45, 0.35), "R": (0.45, 0.35)}  # µm, cubic silver chloride; blue is the coarsest (assumed)
@@ -48,6 +51,17 @@ EXHAUSTION = 0.05  # ra4-standard
 
 def development(name: str) -> Development:
     return Development.model_validate(json.loads((ROOT / f"presets/development/{name}.json").read_text(encoding="utf-8")))
+
+
+def load(name: str) -> dict:
+    data = cs.load(name)
+    if "tone" not in data["charts"]:  # borrowed, see above
+        endura = cs.load("endura-premier")["charts"]
+        data["charts"]["tone"] = endura["tone"]
+        sens = data["charts"]["log_sensitivity"]["curves"]
+        up = max(v for _, v in endura["log_sensitivity"]["curves"]["G"]) - max(v for _, v in sens["G"])
+        data["charts"]["log_sensitivity"]["curves"] = {c: [[x, v + up] for x, v in pts] for c, pts in sens.items()}
+    return data
 
 
 def base(density: float) -> dict:
@@ -129,7 +143,22 @@ def fit_colour(data: dict) -> dict:
     return fit
 
 
-def colour_paper(data: dict, fit: dict) -> dict:
+ABOUT = {
+    "endura-premier": ("endura-premier-style", "Endura Premier style paper",
+                       "An approximation of Kodak Professional Endura Premier paper, made from Kodak Alaris's datasheet E-4070 (2017); not made or endorsed by "
+                       "Kodak Alaris. Develop with ra4-standard. From the datasheet: characteristic curves, the spectrum of each dye and the spectral "
+                       "sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is "
+                       "assumed. Also assumed: "),
+    "crystal-archive": ("crystal-archive-style", "Crystal Archive style paper",
+                        "An approximation of Fujifilm's Fujicolor Crystal Archive paper, made from the bulletin AF3-198E (2012); not made or endorsed by Fujifilm. "
+                        "Develop with ra4-standard. From the bulletin: the spectrum of each dye and the relative spectral sensitivities. It has no characteristic "
+                        "curves, so the contrast and the blacks are Endura Premier's: this paper differs in its colours, not in its tones. The sensitivity chart "
+                        "doesn't say whether it is linear or logarithmic; logarithmic is assumed, as in Fujifilm's film bulletins. Also assumed: the paper's absolute speed, "),
+}
+
+
+def colour_paper(name: str, data: dict, fit: dict) -> dict:
+    pid, title, about = ABOUT[name]
     dyes, layers = paper_dyes(data), []
     names = {"R": ("Red-sensitive, forms cyan dye", "cyan"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
              "B": ("Blue-sensitive, forms yellow dye", "yellow")}
@@ -145,11 +174,8 @@ def colour_paper(data: dict, fit: dict) -> dict:
                     "masking_coupler": None},
             "mtf": {"mode": "derived"}})
     return {
-        "schema_version": 1, "type": "stock", "id": "endura-premier-style", "name": "Endura Premier style paper",
-        "notes": "An approximation of Kodak Professional Endura Premier paper, made from Kodak Alaris's datasheet E-4070 (2017); not made or endorsed by "
-                 "Kodak Alaris. Develop with ra4-standard. From the datasheet: characteristic curves, the spectrum of each dye and the spectral "
-                 "sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is "
-                 "assumed. Also assumed: a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and "
+        "schema_version": 1, "type": "stock", "id": pid, "name": title,
+        "notes": about + "a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and "
                  "everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.",
         "inherits": None, "kind": "paper", "process_type": "colour_paper", "box_iso": 100, "base": base(paper_amounts(data)[2]),
         "layers": layers, "couplers": {"dir": []}, "optics": {"halation": False}}
@@ -309,6 +335,29 @@ def vc_paper(data: dict, fit: dict) -> dict:
         "couplers": {"dir": []}, "optics": {"halation": False}}
 
 
+PAPER_NEGATIVE_ISO = 6.0  # the usual exposure index for paper negatives, not a measurement
+PAPER_NEGATIVE_MID = 0.7  # density above white of a metered mid-grey (assumed)
+
+
+def paper_negative(vc: dict) -> dict:
+    """The variable-contrast paper as a film for the camera, with grains slow enough for its usual exposure index."""
+    st = json.loads(json.dumps(vc)) | {
+        "id": "paper-negative-multigrade", "name": "Paper negative (Multigrade IV RC style)", "kind": "film", "process_type": "bw_negative",
+        "box_iso": PAPER_NEGATIVE_ISO,
+        "notes": "Multigrade IV RC style paper exposed in the camera instead of film. Develop with bw-paper-standard. The scan is made by reflected light; a print is made "
+                 "from that scan, because an enlarger can't shine through paper (contact prints through the paper are not simulated). The paper sees blue and green but "
+                 "no red, and daylight has much blue, so it is steep and holds few stops of scene: lower the input's contrast, or take blue out of the light under "
+                 "Input. Curves and sensitivities are those of multigrade-iv-rc-style. Assumed: ISO 6, the exposure index that is commonly used, and that a "
+                 "metered mid-grey lands 0.7 above white."}
+    fm = prepare(Stock.model_validate(st), development("bw-paper-standard"))
+    x = np.linspace(-6, 3, 901)
+    d = mean_density(fm, x)[0]
+    faster = 10.0 ** (float(np.interp(d[0] + PAPER_NEGATIVE_MID, d, x)) - math.log10(8.0 / PAPER_NEGATIVE_ISO))
+    for p in st["layers"][0]["grain"]["populations"]:
+        p["quantum_efficiency"] = float(f"{p['quantum_efficiency'] * faster:.4g}")
+    return st
+
+
 def vc_errors(data: dict, st: dict) -> dict[str, np.ndarray]:
     """Per filter: density error of the finished paper, lined up at 0.6 above white (the exposure is free)."""
     fm = prepare(Stock.model_validate(st), development("bw-paper-standard"))
@@ -328,16 +377,18 @@ def main() -> None:
     for name, pid in NAMES.items():
         if refit and name not in refit:
             continue
-        data, path = cs.load(name), DATA / f"{name}.fit.json"
-        colour_kind = name == "endura-premier"
+        data, path = load(name), DATA / f"{name}.fit.json"
+        colour_kind = name in ABOUT
         if name in refit:
             path.write_text(json.dumps((fit_colour if colour_kind else fit_vc)(data), indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
-        st = (colour_paper if colour_kind else vc_paper)(data, fit)
+        st = colour_paper(name, data, fit) if colour_kind else vc_paper(data, fit)
         write_atomic(ROOT / "presets/stocks" / f"{pid}.json", format_preset(st))
         if colour_kind:
             print(name, "worst error", np.abs(colour_errors(data, st)).max(axis=0).round(3))
         else:
+            negative = paper_negative(st)
+            write_atomic(ROOT / "presets/stocks" / f"{negative['id']}.json", format_preset(negative))
             made = {f: (0.0, round(v, 3)) for f, v in zip(("1", "0", "00"), fit["yellow"], strict=True)} | {"2": (0.0, 0.0)} \
                 | {f: (round(v, 3), 0.0) for f, v in zip(("3", "4", "5"), fit["magenta"], strict=True)}
             if any(printing.CONTRAST_FILTERS[f] != v for f, v in made.items()):

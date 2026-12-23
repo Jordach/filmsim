@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ra4-reversal",
+  "name": "RA-4 reversal (slides on ordinary paper)",
+  "group": "Paper",
+  "notes": "For printing slides straight onto RA-4 paper, as some do at home: a B&W developer first, then light to fog what is left, then the usual RA-4 colour developer. The paper then gives a positive of what it sees. No sheet covers this: the curves are the paper's own, turned around, and the first developer is taken to develop as far as RA-4 does. Such prints are very contrasty, because a slide is steep and so is the paper.",
+  "inherits": null,
+  "process": "RA-4 reversal",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "exhaustion": 0.05, "exhaustion_spread_um": 20, "solvent_action": 0.0 },
+  "reversal": true,
+  "layer_overrides": {}
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "c41-cross-process",
+  "name": "C-41 for slide film (cross-processing)",
+  "group": "Colour film",
+  "notes": "Slide film in the chemistry for colour negatives. The film becomes a negative without an orange mask, as steep as the slide would have been: about three times a normal negative. A scan with set_up_for on auto shows that contrast, and the colours that drift between shadows and highlights; meter carefully, there are few stops of room. The process is c41-standard, which gives the same picture. Where it comes from: the film's own E-6 curves, turned around. Assumed: C-41 develops as far as E-6's first developer, and forms the film's own dyes. No measurements of cross-processed film were found.",
+  "inherits": "c41-standard"
+}

@@ -99,7 +99,7 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
     """Σ_λ weights(c, λ) · T(λ) of the dye layers and ``fixed``: …×C.
 
     A layer's transmittance at each wavelength depends on its dye amount alone, so it comes from a table,
-    and the layers' values are multiplied.
+    and the layers' values are multiplied.  The tables only go below 0 when asked to, by the solver in ``positive.py``.
     """
     size = np.abs(weights).max(axis=0)
     k = np.flatnonzero(size > 1e-7 * size.max())
@@ -112,19 +112,23 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
             t = t * _layer_light(np.asarray(a, np.float64).reshape(-1), s.dye[k], s.mask[k], s.max_density, cloud)
         return (t @ lit.T).astype(np.float32).reshape(*shape, len(weights))
     q = np.stack([np.asarray(a, np.float32).reshape(-1) for a in amounts])
-    tables, per_unit = [], []
+    tables, per_unit, first = [], [], []
     for a, s, cloud in zip(q, spectra, clouds, strict=True):
         full = max(s.max_density, 1e-6)
         n = max(math.ceil(full * STEPS), 1)  # full development, where the mask is used up, falls on an entry
         top = 1
         while top * full <= float(a.max()):
             top *= 2
-        nodes = np.arange(top * n + 2) * (full / n)
-        tables.append(_table(s.dye[k].tobytes(), s.mask[k].tobytes(), s.max_density, full / n, nodes.size,
+        below, least = 0, float(a.min())
+        while below * full < -least:
+            below = max(2 * below, 1)
+        nodes = np.arange(-below * n, top * n + 2) * (full / n)
+        tables.append(_table(s.dye[k].tobytes(), s.mask[k].tobytes(), s.max_density, full / n, -below * n, nodes.size,
                              None if cloud is None else np.asarray(cloud(nodes), np.float64).tobytes()))
         per_unit.append(n / full)
+        first.append(-below * n)
     out = np.empty((q.shape[1], len(weights)), np.float32)
-    _multiply(q, tuple(tables), np.array(per_unit, np.float32), lit.astype(np.float32), out)
+    _multiply(q, tuple(tables), np.array(per_unit, np.float32), np.array(first, np.float32), lit.astype(np.float32), out)
     return out.reshape(*shape, len(weights))
 
 
@@ -140,13 +144,13 @@ def _layer_light(a: np.ndarray, dye: np.ndarray, mask: np.ndarray, max_density: 
 
 
 @lru_cache(maxsize=48)
-def _table(dye: bytes, mask: bytes, max_density: float, step: float, n: int, cloud: bytes | None) -> np.ndarray:
+def _table(dye: bytes, mask: bytes, max_density: float, step: float, first: int, n: int, cloud: bytes | None) -> np.ndarray:
     inside = None if cloud is None else (lambda _: np.frombuffer(cloud))
-    return _layer_light(np.arange(n) * step, np.frombuffer(dye), np.frombuffer(mask), max_density, inside).astype(np.float32)
+    return _layer_light(np.arange(first, first + n) * step, np.frombuffer(dye), np.frombuffer(mask), max_density, inside).astype(np.float32)
 
 
 @njit(cache=True, parallel=True, fastmath=True)
-def _multiply(q, tables, per_unit, lit, out):
+def _multiply(q, tables, per_unit, first, lit, out):
     nl, n = q.shape
     nc, nk = lit.shape
     block = 1024
@@ -156,7 +160,7 @@ def _multiply(q, tables, per_unit, lit, out):
             t[:] = 1.0
             for m in range(nl):
                 tab = tables[m]
-                x = max(q[m, i], np.float32(0.0)) * per_unit[m]
+                x = max(q[m, i] * per_unit[m] - first[m], np.float32(0.0))
                 j = min(int(x), tab.shape[0] - 2)
                 f = x - np.float32(j)
                 lo, hi = tab[j], tab[j + 1]

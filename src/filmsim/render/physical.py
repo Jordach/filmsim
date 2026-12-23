@@ -7,7 +7,7 @@ grain (analytic preview or Monte Carlo) → silver transmittance, or dye clouds 
 masking couplers read by the scanner's channels → scanner (inversion via the
 stock's own curves), or an enlarger and paper (``sim/printing.py``) → display.
 
-What the engine can't simulate (paper used as film, paper without an emulsion) goes to
+What the engine can't simulate (film or paper without an emulsion) goes to
 the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 ``select_renderer``.
 """
@@ -24,7 +24,7 @@ from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
 from ..sim import positive, upsample
-from ..sim.develop import exposure_scale, normal_development
+from ..sim.develop import cross_processed, exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
 from ..sim.passthrough import PerfectNegative
@@ -39,7 +39,7 @@ from ..sim.pipeline import (
     transmittance,
 )
 from ..sim.printing import Printer
-from ..sim.scan import finish, scan
+from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
@@ -51,8 +51,6 @@ ENGINE_LABEL = "SIMULATION"
 def support(rs: ResolvedSession) -> tuple[bool, str]:
     """Can the physical engine render this session?  (ok, reason if not)."""
     stock, out = rs.stock, rs.output
-    if stock.kind != "film":
-        return False, "paper can't be used as film"
     if out.mode == "print":
         if rs.paper_stock is None or rs.paper_development is None or not any(isinstance(lay, EmulsionLayer) for lay in rs.paper_stock.layers):
             return False, "the paper has no emulsion layer"
@@ -64,8 +62,15 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     return True, ""
 
 
+def on_paper(stock) -> bool:
+    """Is the picture taken on paper (a paper negative)?"""
+    return stock.base.material in ("rc_paper", "fibre_paper")
+
+
 def prints_from_scan(rs: ResolvedSession) -> bool:
     """Is the paper exposed through a negative made from a scan, instead of through the film?"""
+    if on_paper(rs.stock):  # the enlarger can't shine through it
+        return True
     source = rs.output.print.source
     if source == "auto":  # a slide on ordinary paper would print as a negative
         return rs.development.reversal and not rs.paper_development.reversal
@@ -293,6 +298,11 @@ class PhysicalRenderer:
     def _scan(self, sc, fm, fm_normal, t, scale, cancel) -> tuple[np.ndarray, list[str]]:
         dev, normal, notes = fm.development, fm_normal.development, []
         ref = reference_curve(fm_normal)
+        cross = cross_processed(fm.stock, dev)
+        c41 = fm.is_colour and not dev.reversal and (sc.set_up_for == "c41" or (sc.set_up_for == "auto" and cross))
+        if c41:
+            ref = ordinary_c41(ref)
+            notes.append("scanned as ordinary C-41 film")
         profile, view, n = None, None, ""
         def every_tile(**how):
             said, mean = [""], None
@@ -316,7 +326,7 @@ class PhysicalRenderer:
                 img, n = every_tile(negative_hint=False, view=plate)
                 return img, ["plate seen by reflected light", *([n] if n else [])]
         if sc.film_profile and not dev.reversal:
-            profile, n = scan_profile(fm_normal)
+            profile, n = (C41_PROFILE, "") if c41 else scan_profile(fm_normal)
         elif sc.film_profile and sc.invert != "always":
             view, n = positive.view(fm_normal, ref.d_clear)
         if n:
