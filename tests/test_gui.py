@@ -930,3 +930,12 @@ def test_passthrough_opens_in_every_panel(win):
     assert "No film" in win.stock_panel.paper_note.text()
     win.renderer.timer.stop()
     win.renderer.wait()
+
+
+def test_print_source_is_on_the_output_tab(win):
+    win.use_preset("output", "print-ra4-neutral")
+    ev(win, TAB_OUTPUT)
+    combo = field(win, "output", ("print", "source")).editor
+    assert combo.isVisible() and _output(win)["print"].get("source", "auto") == "auto"
+    win.doc.target("output").set(("print", "source"), "scan")
+    assert win.doc.sres.resolved.output.print.source == "scan"

@@ -9,6 +9,9 @@ it gets a perfect one, as a lab makes a digital negative from a file:
 * density rises by ``GRADIENT`` for every factor of 10 in light, the gradient
   papers are made for (colour negatives have about 0.55 to 0.65), and in a straight line:
   no toe or shoulder, no grain, no blur;
+* it is clear film from ``DARKEST`` down, which puts mid-grey 0.75 above clear film (colour
+  negatives: about 0.6 to 0.8).  Paper is black there already.  A deeper floor would let a flood of
+  blue light through wherever a colour has no blue, and papers' green layers see some of it: leaves print red;
 * its three dyes each stop one third of the spectrum completely and the others not
   at all, split where the enlarger's filters are, so there is no mask and no crosstalk;
 * paper with fewer than three dyes gets a neutral negative of the picture's luminance.
@@ -30,7 +33,7 @@ from ..settings import spectral_grid
 
 GRADIENT = 0.6
 MID_GREY = 0.18
-DARKEST = 1e-4  # of white; darker parts are clear film
+DARKEST = 0.01  # of white; darker parts are clear film
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 

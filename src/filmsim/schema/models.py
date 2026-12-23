@@ -490,6 +490,7 @@ class Viewing(Base):
 class Print(Base):
     paper_stock: str = F(..., desc="Stock id of kind 'paper'.")
     paper_development: str = F(..., desc="Development id for the paper.")
+    source: Literal["auto", "film", "scan"] = F("auto", desc="What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide. No effect on passthrough film.")
     enlarger: Enlarger = F(default_factory=Enlarger)
     viewing: Viewing = F(default_factory=Viewing)
     output_colourspace: Colourspace = F("sRGB", desc="Colour space of exported files, with an embedded ICC profile. The on-screen preview stays sRGB.")

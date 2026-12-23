@@ -69,11 +69,73 @@ def test_colours_keep_their_order_on_colour_paper(lib):
     assert out.argmax(axis=1).tolist() == [0, 1, 2]
 
 
+def test_colours_without_blue_do_not_flood_the_paper(lib):
+    from filmsim.sim.passthrough import PerfectNegative
+
+    f = PerfectNegative(lib.resolve("passthrough").model)
+    grey, black = (f.amounts(np.full((1, 3), v), True)[2][0] for v in (0.18, 0.0))
+    assert black == 0 and 0.55 < grey < 0.8  # as in real colour negatives
+    leaf = np.repeat(np.repeat(np.float32([[0.17, 0.26, 0.0]])[None], 30, 0), 30, 1)
+    r, g, b = render(lib, "print-ra4-neutral", LinearImage(leaf, np.zeros((30, 30), bool))).data.mean(axis=(0, 1))
+    assert g > 0.7 * r and g > b  # not red
+
+
 def test_a_region_equals_the_same_part_of_the_whole(lib):
     img = picture()
     whole = render(lib, "print-ra4-neutral", img).data
     part = render(lib, "print-ra4-neutral", img, roi=Rect(10, 5, 30, 20)).data
     assert np.abs(part - whole[5:25, 10:40])[4:-4, 4:-4].max() < 2e-3
+
+
+def film_print(lib, film, dev, output, source, image, stops=0.0):
+    ses = resolve_session(lib, "session-example").resolved
+    ses.stock, ses.development, ses.output = (lib.resolve(p).model for p in (film, dev, output))
+    if ses.output.mode == "print":
+        pr = ses.output.print
+        pr.source = source
+        ses.paper_stock, ses.paper_development = lib.resolve(pr.paper_stock).model, lib.resolve(pr.paper_development).model
+    ses.development.push_pull_stops = stops
+    return select_renderer(ses)[0].render(ses, image, None, 1.0, CancelToken())
+
+
+def wedge():
+    steps = 0.18 * 2.0 ** np.arange(-2, 3)
+    ramp = np.repeat(np.repeat(steps, 16)[None, :, None], 60, 0).repeat(3, 2).astype(np.float32)
+    return LinearImage(ramp, np.zeros(ramp.shape[:2], bool))
+
+
+def tones(out):
+    return out.data.reshape(60, 5, 16, 3).mean(axis=(0, 2, 3))
+
+
+@pytest.mark.parametrize("output", ["print-ra4-neutral", "print-bw-multigrade", "print-cyanotype", "print-salt"])
+@pytest.mark.parametrize("film,dev", [("velvia-50-style", "e6-standard"), ("kodachrome-64-style", "k14-standard"),
+                                      ("portra-400-style", "c41-standard"), ("tri-x-400-style", "d76-standard"),
+                                      ("tintype-plate", "collodion-iron")])
+def test_any_film_prints_as_a_positive(lib, film, dev, output):
+    for source in ("auto", "scan"):
+        out = film_print(lib, film, dev, output, source, wedge())
+        assert (np.diff(tones(out)) > 0).all(), (source, tones(out))
+        assert not out.placeholder and "gives a negative print" not in out.note
+
+
+def test_auto_goes_through_a_scan_only_for_slides(lib):
+    img = wedge()
+    neg = {s: film_print(lib, "portra-400-style", "c41-standard", "print-ra4-neutral", s, img) for s in ("auto", "film", "scan")}
+    assert np.array_equal(neg["auto"].data, neg["film"].data) and not np.array_equal(neg["scan"].data, neg["film"].data)
+    pos = {s: film_print(lib, "velvia-50-style", "e6-standard", "print-ra4-neutral", s, img) for s in ("auto", "film", "scan")}
+    assert np.array_equal(pos["auto"].data, pos["scan"].data) and "from a scan" in pos["auto"].note
+    assert (np.diff(tones(pos["film"])) < 0).all() and "gives a negative print" in pos["film"].note
+
+
+def test_a_print_from_a_scan_is_the_scan_printed_through_passthrough(lib):
+    from filmsim.io.raw import srgb_to_linear
+
+    img = wedge()
+    scanned = film_print(lib, "provia-100f-style", "e6-standard", "scan-neutral", "", img)
+    want = render(lib, "print-ra4-neutral", LinearImage(srgb_to_linear(scanned.data), img.clipped))
+    got = film_print(lib, "provia-100f-style", "e6-standard", "print-ra4-neutral", "scan", img)
+    assert np.abs(got.data - want.data).max() < 1e-5
 
 
 def test_validation(lib):

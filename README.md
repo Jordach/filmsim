@@ -115,6 +115,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Prints:** Output → *Print*, or the presets `print-ra4-neutral` and `print-bw-multigrade`. The enlarger finds the filters for a neutral
   grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the
   contrast filter goes from 00 (soft) to 5 (hard). Paper holds only about five stops, so prints have more contrast than scans.
+  Every film can be printed. *source* on the Output tab chooses what the paper is exposed through: the film itself, or a scan of it,
+  which is how slides give positive prints (*auto* does this for you).
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   *Derive* creates a child that inherits the selected preset.

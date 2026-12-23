@@ -18,9 +18,9 @@ import math
 
 import numpy as np
 
-from ..io.raw import linear_to_srgb
+from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
-from ..schema.models import EmulsionLayer
+from ..schema.models import EmulsionLayer, Scan
 from ..sim import positive, upsample
 from ..sim.develop import exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
@@ -61,6 +61,14 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     return True, ""
 
 
+def prints_from_scan(rs: ResolvedSession) -> bool:
+    """Is the paper exposed through a negative made from a scan, instead of through the film?"""
+    source = rs.output.print.source
+    if source == "auto":  # a slide on ordinary paper would print as a negative
+        return rs.development.reversal and not rs.paper_development.reversal
+    return source == "scan"
+
+
 def film_pixel_um(rs: ResolvedSession, full_hw: tuple[int, int]) -> float:
     """Film µm per pixel of the full source (long image edge = long frame edge)."""
     fmt = rs.session.film.format
@@ -83,6 +91,7 @@ class PhysicalRenderer:
         s = rs.session
         stock, dev, sc = rs.stock, rs.development, rs.output.scan
         printing = rs.output.mode == "print"
+        via_scan = printing and stock.process_type != "passthrough" and prints_from_scan(rs)
         notes: list[str] = []
 
         px_um = film_pixel_um(rs, image.full_hw) / scale
@@ -121,7 +130,7 @@ class PhysicalRenderer:
 
         mode = s.render.grain
         amounts: list = []
-        if printing:
+        if printing and not via_scan:
             t, amounts, info = develop_layers(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
         else:
             t, info = transmittance(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel.check, quality)
@@ -135,7 +144,11 @@ class PhysicalRenderer:
         # and as film that was loaded the right way round
         usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
         fm_normal = fm if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
-        if printing:
+        if via_scan:
+            img, n = self._scan(Scan(), fm, fm_normal, t, scale)
+            notes.extend([*n, "printed from a scan of the film"])
+            img, n = self._print_picture(rs, srgb_to_linear(img), px_um, (ox, oy), image.full_hw, scale, cancel)
+        elif printing:
             img, n = self._print(rs, fm, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
         else:
             img, n = self._scan(sc, fm, fm_normal, t, scale)
@@ -162,9 +175,7 @@ class PhysicalRenderer:
         """No film and no developer: the picture itself, or a print from a perfect negative of it."""
         lin = film_in.lin * np.float32(2.0**rs.session.input.exposure_offset_ev)
         if rs.output.mode == "print":
-            film = PerfectNegative(rs.stock)
-            colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
-            img, notes = self._print(rs, film, film, np.float32(1.0), film.amounts(lin, colour), px_um, origin, full_hw, scale, cancel)
+            img, notes = self._print_picture(rs, lin, px_um, origin, full_hw, scale, cancel)
             head = f"{ENGINE_LABEL} · paper only, no film"
         else:
             img, notes = finish(lin, rs.output.scan, scale), []
@@ -172,13 +183,20 @@ class PhysicalRenderer:
         return DisplayImage(data=img, before=film_in.before, clipped=film_in.clipped, before_clipped=film_in.before_clipped, placeholder=False,
                             note="; ".join([head, *film_in.notes, *notes]))
 
+    def _print_picture(self, rs, lin, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
+        """Print from a perfect negative of a picture (linear sRGB)."""
+        film = PerfectNegative(rs.stock)
+        colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
+        return self._print(rs, film, film, np.float32(1.0), film.amounts(lin, colour), px_um, origin, full_hw, scale, cancel)
+
     def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
         pr = rs.output.print
-        push = rs.development.push_pull_stops if rs.stock.process_type != "passthrough" else 0.0
-        positive_film = rs.development.reversal and rs.stock.process_type != "passthrough"
+        real_film = not isinstance(fm, PerfectNegative)
+        push = rs.development.push_pull_stops if real_film else 0.0
+        positive_film = rs.development.reversal and real_film
         paper_stock = rs.paper_stock
         profile = rs.stock.scan_profile
-        plate = profile is not None and profile.mode == "plate"
+        plate = real_film and profile is not None and profile.mode == "plate"
         paper = prepare(paper_stock, rs.paper_development, self.curve_roots)
         cancel.check()
         p = Printer(paper, pr.enlarger, pr.viewing)

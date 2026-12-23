@@ -60,7 +60,7 @@ the file is the history, by phase. Where they disagree, this section wins.
      inhibition. The scan also evens out each channel's contrast and cast, which would hide the look; it needs a scanner set up for ordinary C-41 film.
      Then add a cross-processing preset.
   2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
-  3. *Slides on paper:* there is no reversal paper (Ilfochrome or RA-4 reversal), so a print from a slide comes out negative. Needs a sheet.
+  3. *Slides on paper* print as positives from a scan (`print.source`, see below). A direct print needs reversal paper (Ilfochrome or RA-4 reversal), and its sheet.
   4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive's sheet (TMS 2012-04, added by the user) has dyes and
      relative sensitivities as images, but **no tone curve**. A fibre paper would need a sheet.
   5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
@@ -80,8 +80,13 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
   - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
   - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour
-    negative), straight line, no grain, three dyes without overlap. B&W and one-colour papers get a neutral negative of the luminance.
+    negative), straight line down to clear film at 1% of white (mid-grey is then 0.75 D above it, as in real negatives; at first it was 0.01%, which printed leaves red), no grain, three dyes without overlap. B&W and one-colour papers get a neutral negative of the luminance.
   - The passthrough film ignores its development. With a real film, `passthrough-development` means no exhaustion, solvent or DIR couplers.
+- **Any film prints on paper** (user's idea, built 2026-12-23): `print.source`, on the Output tab.
+  - `film`: the enlarger shines through the film, as before. A slide gives a negative print.
+  - `scan`: the film is scanned as with `scan-neutral`, and the paper gets passthrough's perfect negative of that picture. The film's grain and colours stay in it.
+  - `auto` (default): `scan` for a slide on ordinary paper, otherwise `film`. So prints from slides changed from negative to positive; other prints are unchanged.
+  - A slide's mid-grey is about a stop under 18% on the light box, and its print is as dark. `enlarger.exposure_stops` below 0 lightens it.
 - **Kodachrome 25, 64 and 200** (built 2026-12-23, `tools/make_reversal_stocks.py`) from Kodak's E-55, all vector charts, with `k14-standard`. K-14 is E-6's model: the couplers come
   with the colour developers, but the picture forms the same way.
 

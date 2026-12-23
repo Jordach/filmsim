@@ -378,6 +378,24 @@
           "description": "Development id for the paper.",
           "title": "Paper Development"
         },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "auto",
+                "film",
+                "scan"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide. No effect on passthrough film.",
+          "title": "Source"
+        },
         "enlarger": {
           "anyOf": [
             {

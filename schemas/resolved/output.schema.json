@@ -246,6 +246,17 @@
           "title": "Paper Development",
           "type": "string"
         },
+        "source": {
+          "default": "auto",
+          "description": "What the paper is exposed through. film: the developed film itself, so a slide gives a negative print. scan: a perfect negative made from a neutral scan of the film, so any film gives a positive print. auto: the film, or the scan for a slide. No effect on passthrough film.",
+          "enum": [
+            "auto",
+            "film",
+            "scan"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
         "enlarger": {
           "$ref": "#/$defs/Enlarger"
         },

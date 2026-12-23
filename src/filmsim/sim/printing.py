@@ -185,7 +185,7 @@ class Printer:
                  cc: np.ndarray | None = None, log_e: float | None = None) -> list[list[np.ndarray]]:
         """Per paper layer and population: photons/µm² through the negative."""
         inside = None
-        if film.stock.optics.light_path and amounts:
+        if film.stock.optics.light_path and amounts and not isinstance(film, PerfectNegative):  # which has no dye clouds
             inside = [m.amount_in_cloud(a, px_um) for m, a in zip([m for m in film.layers if m.is_dye], amounts, strict=True)]
         got = _Stack.of(film).light(amounts, self._weights(cc) * 10.0 ** (self.log_e if log_e is None else log_e), inside)
         q = 1.0 + (CALLIER_Q - 1.0) * (1.0 - self.enlarger.diffusion)
