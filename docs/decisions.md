@@ -111,6 +111,8 @@ the file is the history, by phase. Where they disagree, this section wins.
     take 15, 26 and 67 MB; PNG 0, 6 and 9 take 120, 65 and 61 MB in 0.8, 2.5 and 8.6 s.
   - *Grain for exports* (user, 2026-12-23): as set for each image (default), always analytic or always Monte Carlo, for the export and batch windows. The command line has `--grain` instead, also for
     `batch export`. The Render tab has the export button and says which grain it will use. The app shows `analytic_preview` as "Analytic", since exports use it too; files keep the old name.
+- **Default preview scale 0.5** (user, 2026-12-23), was 0.125: 1.0 to 1.4 s for a 40 MP RAF with analytic grain, and the largest that uses the quick half-size decode. For new images; sidecars and the user's own
+  presets keep the scale they have.
 - **Cancelling and quitting** (fixed 2026-12-23). A preview could still start just after the window closed, and Monte Carlo on the CPU looked for a cancel only between large steps (up to a
   minute with the test chart), so the program could go on running out of sight and a changed setting had to wait. Closing now stops everything, and the grain loop itself watches for a cancel.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.

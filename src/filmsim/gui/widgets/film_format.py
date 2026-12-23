@@ -107,5 +107,5 @@ class FilmFormatEditor(QWidget):
         self.preset.blockSignals(False)
         self.form.refresh()
         rs = self.doc.sres.resolved
-        scale = rs.session.render.preview_scale if rs is not None else 0.125
+        scale = rs.session.render.preview_scale if rs is not None else 0.5
         self.info.setText(grain_scale_text(fmt, self.image_hw, scale, self._largest_grain_um()))

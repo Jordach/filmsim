@@ -74,7 +74,7 @@ def new_preset(type_name: str, pid: str, name: str = "") -> dict:
                      "development": "c41-standard"},
             "output": "scan-neutral",
             "overrides": {"stock": {}, "development": {}, "output": {}},
-            "render": {"preview_scale": 0.125, "grain": "analytic_preview", "seed": 1234},
+            "render": {"preview_scale": 0.5, "grain": "analytic_preview", "seed": 1234},
         })
     return d
 

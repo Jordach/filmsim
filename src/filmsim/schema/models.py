@@ -626,7 +626,7 @@ class PresetCopies(Base):
 
 class Render(Base):
     preview_scale: float = F(
-        0.125, gt=0, le=1, soft=(0.05, 1), step=0.025,
+        0.5, gt=0, le=1, soft=(0.05, 1), step=0.025,
         desc="Preview size relative to the full-resolution RAW (1 = every sensor pixel). Above 0.5 the RAW is "
              "decoded at full size (demosaiced, slower); at 0.5 and below it is decoded at half size.",
     )

@@ -349,7 +349,7 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.input_panel.status.text(), timeout=15000)
     c = win.preview.canvas
-    assert (c.after.width(), c.after.height()) == (38, 25)  # 300×200 TIFF at the default preview_scale 0.125
+    assert (c.after.width(), c.after.height()) == (150, 100)  # 300×200 TIFF at the default preview_scale 0.5
     assert not c.placeholder
     # a missing file falls back to the test chart with a message
     win.doc.set_session_value(("input", "path"), str(tmp_path / "missing.arw"), "Open image", merge=False)
