@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "polaroid-55-negative-style",
+  "name": "Polaroid 55 style (negative)",
+  "group": "Polaroid",
+  "notes": "The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "developers": ["instant-negative"],
+  "box_iso": 50,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.12,
+    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.9998, 0.9252, 0.8028, 0.6529, 0.4844, 0.3396, 0.2962, 0.3462, 0.3817, 0.4007, 0.3952, 0.3534, 0.3242, 0.2971, 0.2741, 0.2501, 0.2319, 0.1858, 0.1387, 0.1035, 0.08269, 0.08622, 0.09664, 0.1113, 0.1337, 0.1582, 0.1901, 0.2213, 0.2388, 0.2488, 0.2514, 0.2496, 0.2404, 0.2181, 0.2049, 0.2082, 0.2352, 0.2624, 0.2413, 0.2252, 0.22, 0.2152, 0.2092, 0.206, 0.2, 0.1901, 0.1527, 0.1161, 0.08937, 0.06882, 0.053, 0.04401, 0.03344, 0.02541, 0.01931, 0.01468, 0.01116, 0.008482, 0.006448, 0.004902, 0.003727, 0.002834, 0.002155, 0.001638, 0.001246, 0.0009474, 0.0007205, 0.000548, 0.0004168, 0.000317, 0.0002411, 0.0001834, 0.0001395, 0.0001062, 8.076e-05, 6.144e-05, 4.675e-05, 3.557e-05, 2.707e-05, 2.06e-05]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.02188,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.5439,
+            "per_um2": 49.66,
+            "quantum_efficiency": 0.02164,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.32,
+            "log_sigma": 0.6052,
+            "per_um2": 378.3,
+            "quantum_efficiency": 0.006162,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.25,
+            "log_sigma": 0.739,
+            "per_um2": 202.2,
+            "quantum_efficiency": 0.0001571,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.3,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "published_development": [
+    {
+      "developer": "Polaroid reagent",
+      "conditions": "20 to 25 s, 21 °C",
+      "source": "Polaroid film data sheet, T-55",
+      "normal_minutes": 0.38,
+      "curves": [
+        {
+          "minutes": 0.38,
+          "points": [
+            [-2.336, 0.062],
+            [-2.286, 0.0649],
+            [-2.236, 0.0677],
+            [-2.186, 0.0706],
+            [-2.136, 0.0741],
+            [-2.086, 0.0781],
+            [-2.036, 0.0821],
+            [-1.986, 0.0859],
+            [-1.936, 0.0895],
+            [-1.886, 0.093],
+            [-1.836, 0.0973],
+            [-1.786, 0.1023],
+            [-1.736, 0.1074],
+            [-1.686, 0.1121],
+            [-1.636, 0.1168],
+            [-1.586, 0.1221],
+            [-1.536, 0.1275],
+            [-1.486, 0.1355],
+            [-1.436, 0.1457],
+            [-1.386, 0.161],
+            [-1.336, 0.1773],
+            [-1.286, 0.1959],
+            [-1.236, 0.2165],
+            [-1.186, 0.239],
+            [-1.136, 0.2616],
+            [-1.086, 0.2858],
+            [-1.036, 0.3112],
+            [-0.986, 0.338],
+            [-0.936, 0.3654],
+            [-0.886, 0.3936],
+            [-0.836, 0.4227],
+            [-0.786, 0.4529],
+            [-0.736, 0.4963],
+            [-0.686, 0.5397],
+            [-0.636, 0.5816],
+            [-0.586, 0.6235],
+            [-0.536, 0.6656],
+            [-0.486, 0.7079],
+            [-0.436, 0.7513],
+            [-0.386, 0.7949],
+            [-0.336, 0.8384],
+            [-0.286, 0.8815],
+            [-0.236, 0.9233],
+            [-0.186, 0.9668],
+            [-0.136, 1.0125],
+            [-0.086, 1.0554],
+            [-0.036, 1.0985],
+            [0.014, 1.1437],
+            [0.064, 1.1865],
+            [0.114, 1.2308],
+            [0.164, 1.2729],
+            [0.214, 1.3151],
+            [0.264, 1.3547],
+            [0.314, 1.3936],
+            [0.364, 1.4302],
+            [0.414, 1.4641],
+            [0.464, 1.4966],
+            [0.514, 1.5243],
+            [0.564, 1.55],
+            [0.614, 1.5734],
+            [0.664, 1.5947]
+          ]
+        }
+      ]
+    }
+  ]
+}

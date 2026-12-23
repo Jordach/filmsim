@@ -11,6 +11,7 @@ by its frame, and an axis is set by the values at the two ends of that frame.
 Charts that are bitmaps (``images``) are read from points placed by hand, joined by a
 smooth line and moved to the middle of the ink wherever the line stands alone.
 Bitmaps whose curves have colours of their own (``colours``) are read by colour, without points.
+Vector curves drawn as many short dashes (``strokes``) are found by the colour of their line.
 Check a new sheet by eye first: legends can be wrong (see ``SHEETS``).
 """
 
@@ -86,6 +87,14 @@ A_TONE = {"kind": "log H (lux·s, daylight) → Status A density", "at": np.roun
 MTF_AXIS = (1, 5, 10, 20, 50, 100, 200)
 
 PAPER_LOG_H = np.round(np.arange(-3.0, 0.01, 0.05), 3)
+
+
+# Polaroid's sheets.  Tone: a print's density, or the negative's; exposures are relative.  Sensitivity: log10, for a neutral density of 0.75
+RED, GREEN, BLUE = (1.0, 0.0, 0.0), (0.0, 0.5, 0.0), (0.0, 0.0, 1.0)
+INSTANT_NOTES = ("Exposures are relative. The sheet has no dye spectra, no granularity and no name for its densitometry. ")
+INSTANT_TONE = {"kind": "relative log H → density of the print", "x": (-3, 0), "y": (0, 3), "at": PAPER_LOG_H}
+INSTANT_SENS = {"kind": "nm → relative log10 1/energy, for a neutral density of 0.75", "at": np.arange(360, 701, 5)}
+INSTANT_MTF = {"kind": "cycles/mm → response (%)"}
 
 
 def kodachrome(speed, rms, exposure, page, log_h, tone, sens, right, curves):
@@ -330,6 +339,80 @@ SHEETS = {
             }},
         },
     },
+    "fp4-plus": {
+        "film": "Ilford FP4 Plus", "source": "Harman technology, FP4 Plus technical information, November 2018",
+        "developments": [dev("ILFOTEC HC", "tone_ilfotec_hc", 8, "1+31, 20 °C, intermittent agitation")],
+        "notes": "Exposures are relative. The sheet has no granularity and no MTF chart. The spectrogram was made with 2850 K light; its scale of "
+                 "0.5 and 1.0 is read as log10 units. The tone curve is for roll film; the sheet calls it representative of 35 mm and sheet film. ",
+        "charts": {
+            "tone_ilfotec_hc": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.1, 4.11, 0.1), 3), "page": 5, "grid": 0, "snap": (4, 7), "dark": True,
+                "x_ticks": ticks(95, 181, 267, 353, values=(1, 2, 3, 4)), "y_ticks": ticks(263, 178.5, 94, values=(0, 1, 2)), "images": {
+                "8": (0, ((16, 255), (50, 255), (78, 255), (95, 253), (110, 249), (138, 236), (160, 223), (180, 211), (205, 192), (224, 177), (245, 158), (268, 140),
+                          (290, 125), (311, 114), (330, 107), (350, 105), (364, 105))),
+            }},
+            "spectrogram": {"kind": "nm → log10 sensitivity to 2850 K light", "at": np.arange(370, 666, 5), "page": 1, "grid": 2, "snap": (4, 7), "dark": True,
+                "x_ticks": ticks(66, 120.5, 175, 230, 284.5, 339, values=(400, 450, 500, 550, 600, 650)), "y_ticks": ticks(108.5, 54, values=(0.5, 1)), "images": {
+                "roll film": (2, ((29, 174), (36, 155), (50, 138), (66, 121), (80, 115), (92, 112), (108, 103), (120, 95), (135, 90.5), (150, 90), (165, 91.5), (185, 94),
+                                  (198, 88), (213, 82.5), (228, 82), (245, 74), (262, 64), (276, 59), (290, 57), (304, 61), (319, 62), (328, 83), (340, 117), (356, 174))),
+            }},
+        },
+    },
+    "polaroid-669": {
+        "film": "Polaroid T-669 (also T-88, T-108, T-559, T-59, T-809)", "source": "Polaroid film data sheet, T-669 family", "process": "60 s at 21 °C",
+        "resolution_lp_mm": 9, "notes": INSTANT_NOTES + "It has no MTF chart either.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (265.2, 218.5, 527.3, 472.7), "legend": (420, 230, 530, 285), "strokes": {"R": RED, "G": GREEN, "B": BLUE}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (348.2, 234.2, 538.9, 378.7), "x": (350, 700), "y": (-1, 3), "legend": (505, 220, 575, 265),
+                                               "strokes": {"R": RED, "G": GREEN, "B": BLUE}},
+        },
+    },
+    "polaroid-690": {
+        "film": "Polaroid 690", "source": "Polaroid film data sheet, 690", "process": "90 s at 21 to 35 °C",
+        "notes": INSTANT_NOTES + "It has no MTF chart and no resolution either. The sensitivities are from the chart of action spectra; the other one, with a linear scale, puts "
+                 "the peak for red at 636 nm instead of 650 nm.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "image": 1, "x_ticks": ticks(21, 843, values=(-3, 0)), "y_ticks": ticks(441, 9, values=(0, 3)),
+                                    "colours": {"R": (255, 0, 0), "G": (0, 144, 0), "B": (0, 0, 255)}, "columns": (21, 844)},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (73.4, 475.1, 235.6, 605.9), "legend": (205, 440, 265, 487), "strokes": {"R": RED, "G": GREEN, "B": BLUE},
+                "x_ticks": ticks(77.6, 102.3, 127.0, 151.7, 174.2, 196.6, 225.8, values=(350, 400, 450, 500, 550, 600, 650)),
+                "y_ticks": ticks(605.9, 581.7, 555.3, 532.4, 509.5, 484.5, values=(-1, -0.5, 0, 0.5, 1, 1.5))},
+        },
+    },
+    "polaroid-600": {
+        "film": "Polaroid T-600", "source": "Polaroid film data sheet, T-600 family", "process": "about 3 min at 21 °C",
+        "resolution_lp_mm": [7, 10], "notes": INSTANT_NOTES,
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (267.0, 227.3, 525.2, 506.6), "y_ticks": ticks(506.6, 409.6, 313.6, values=(0, 1, 2)), "legend": (420, 230, 530, 305),
+                                    "strokes": {"R": RED, "G": GREEN, "B": BLUE}},
+            "log_sensitivity": INSTANT_SENS | {"page": 4, "frame": (73.1, 214.8, 284.2, 376.9), "legend": (240, 200, 310, 243), "strokes": {"R": RED, "G": GREEN, "B": BLUE},
+                "x_ticks": ticks(73.1, 103.2, 132.5, 163.6, 193.7, 223.8, 254.9, 284.2, values=(350, 400, 450, 500, 550, 600, 650, 700)),
+                "y_ticks": ticks(376.9, 337.9, 295.9, 256.3, 214.8, values=(-1, 0, 1, 2, 3))},
+            "mtf": INSTANT_MTF | {"at": np.round(np.arange(0.1, 3.11, 0.2), 3), "page": 3, "frame": (72.6, 499.7, 322.6, 674.5), "x": (0, 3.5), "y": (0, 100), "strokes": {"all": BLUE}},
+        },
+    },
+    "polaroid-667": {
+        "film": "Polaroid T-667 (also T-87, Viva 3000)", "source": "Polaroid film data sheet, T-667 family", "process": "45 s at 21 °C",
+        "resolution_lp_mm": [14, 20], "notes": INSTANT_NOTES + "The curve is the one for 21 °C.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (249.0, 206.8, 538.8, 500.3), "legend": (410, 215, 530, 300), "strokes": {"print": GREEN}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (385.0, 446.9, 546.5, 568.3), "x": (350, 750), "y": (0, 3), "strokes": {"print": BLUE}},
+            "mtf": INSTANT_MTF | {"at": np.log10([0.26, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4]), "log_x": True, "page": 3, "frame": (395.8, 215.3, 541.2, 350.9),
+                                  "x": (np.log10(0.25), np.log10(4)), "y": (0, 100), "strokes": {"all": BLUE}},
+        },
+    },
+    "polaroid-55": {
+        "film": "Polaroid T-55", "source": "Polaroid film data sheet, T-55", "process": "20 to 25 s at 21 °C",
+        "resolution_lp_mm": {"print": [20, 25], "negative": [160, 180]},
+        "notes": INSTANT_NOTES + "The curves are those for 21 °C; the text beside the chart gives lower densities for the print (1.65 and 0.01) than the chart shows. The page cuts the chart "
+                 "off at -0.35, but the lines go on behind it. The MTF is the print's.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (252.4, 242.5, 539.8, 527.4), "legend": (420, 250, 560, 325), "strokes": {"print": GREEN, "negative": GREEN},
+                                    "falls": {"print": True, "negative": False}, "also": {"print": (39,)}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (416.3, 400.1, 549.6, 502.2), "x": (350, 700), "y": (-1, 3), "strokes": {"print": BLUE}},
+            "mtf": INSTANT_MTF | {"at": np.log10([0.26, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4]), "log_x": True, "page": 3, "frame": (423.1, 208.8, 543.1, 318.4),
+                                  "x": (np.log10(0.25), np.log10(4)), "y": (0, 100), "strokes": {"all": BLUE}},
+        },
+    },
     "pan-f-plus": {
         "film": "Ilford Pan F Plus", "source": "Harman technology, Pan F Plus technical information, December 2018",
         "developments": [dev("ILFOTEC HC", "tone_ilfotec_hc", 4, "1+31, 20 °C, intermittent agitation")],
@@ -346,6 +429,23 @@ SHEETS = {
                 "y_ticks": ticks(116.2, 61.2, values=(0.5, 1)), "images": {
                 "35 mm": (2, ((36.5, 171.2), (46.2, 149.6), (57.7, 135.4), (67.3, 120), (78.8, 99.2), (92.3, 88.5), (105.8, 81.2), (120, 89.6), (130.8, 85.4), (142.3, 80), (150, 83.8), (157.7, 94.2), (171.2, 100), (182.7, 96.2), (192.3, 86.5), (201.9, 80.4), (223.1, 81.2), (238.5, 76.2), (269.2, 71.5), (282.7, 67.3), (292.3, 70.4), (300.8, 80), (307.7, 91.9), (321.2, 90.4), (328.8, 94.6), (335.8, 111.5), (340.4, 132.7), (344.2, 148.1), (346.2, 168.1))),
             }},
+        },
+    },
+    "astia-100f": {
+        "film": "Fujichrome Astia 100F Professional [RAP100F]", "source": "Fujifilm product information bulletin AF3-149E, 2003", "process": "E-6 / CR-56",
+        "granularity": {"rms_x1000": 7, "gross_density": 1.0, "aperture_um": 48},
+        "notes": SLIDE_NOTES,
+        "charts": {
+            "tone": A_TONE | {"page": 8, "frame": (84.2, 197.9, 280.1, 370.9), "x": (-3.5, 1), "y": (0, 4), "curves": {15: "R", 17: "G", 16: "B"}},
+            "log_sensitivity": FUJI_SENS | {"page": 8, "x_ticks": ticks(348.0, 407.4, 466.3, 525.2, values=(400, 500, 600, 700)),
+                                            "y_ticks": ticks(344.2, 286.3, 228.2, values=(-1, 0, 1)), "curves": {18: "B", 19: "G", 20: "R"}},
+            "dyes": FUJI_DYES | {"kind": "nm → spectral density of each dye, at a peak of 1", "at": np.arange(400, 711, 5), "page": 8,
+                                 "x_ticks": ticks(348.6, 408.0, 466.9, 525.8, values=(400, 500, 600, 700)),
+                                 "y_ticks": ticks(619.4, 559.9, 500.3, values=(0, 0.5, 1)), "curves": {23: "Y", 24: "M", 25: "C"}},
+            "mtf": FUJI_MTF | {"at": np.log10([1.05, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100]), "page": 8,
+                               "x_ticks": ticks(89.3, 144.8, 168.1, 192.4, 222.6, 246.2, values=(1, 5, 10, 20, 50, 100), log=True),
+                               "y_ticks": ticks(606.4, 590.2, 578.2, 566.4, 542.4, 528.2, 511.4, 499.7, 487.9, values=(3, 5, 7, 10, 20, 30, 50, 70, 100), log=True),
+                               "curves": {22: "all"}},
         },
     },
     "velvia-50": {
@@ -466,6 +566,18 @@ SHEETS = {
             "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (76.2, 343.1, 276.7, 494.6), "curves": {28: "B", 30: "G", 29: "R"}},
             "dyes": DYES | {"frame": (357.1, 103.7, 541.8, 288.1), "curves": {33: "midscale", 34: "d_min"}},
             "mtf": COLOUR_MTF | {"frame": (348.4, 345.4, 551.7, 511.2), "curves": {36: "B", 37: "G", 38: "R"}},
+        },
+    },
+    "portra-800": {
+        "film": "Kodak Professional Portra 800", "source": "Kodak Alaris publication E-4040, revised January 2025", "process": C41,
+        "notes": "The tone charts for a push of 1 and 2 stops are traced for checks; the preset doesn't use them.",
+        "charts": {
+            "tone": STATUS_M | {"frame": (81.6, 74.5, 266.2, 258.9), "curves": {1: "B", 2: "G", 3: "R"}},
+            "tone_push_1": STATUS_M | {"frame": (81.1, 314.1, 265.6, 498.5), "curves": {5: "B", 6: "G", 7: "R"}},
+            "tone_push_2": STATUS_M | {"frame": (357.6, 71.0, 542.2, 255.5), "curves": {8: "B", 9: "G", 10: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (350.2, 313.7, 550.9, 465.4), "curves": {11: "B", 12: "G", 13: "R"}},
+            "dyes": DYES | {"page": 5, "frame": (81.1, 101.8, 265.4, 286.1), "curves": {26: "midscale", 25: "d_min"}},
+            "mtf": COLOUR_MTF | {"page": 5, "frame": (71.6, 345.7, 274.1, 498.7), "curves": {28: "B", 29: "G", 30: "R"}},
         },
     },
     "portra-160": {
@@ -782,10 +894,43 @@ def trace_coloured(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
         ink = np.abs(img - colour).max(axis=2) < 80
         n = ink.sum(axis=0)
         cols = np.flatnonzero(n >= 2)
+        cols = cols[slice(*np.searchsorted(cols, chart["columns"]))] if "columns" in chart else cols  # leaves out a legend beside the chart
         x, y = scaled(cols, chart["x_ticks"]), scaled((ink * rows[:, None]).sum(axis=0)[cols] / n[cols], chart["y_ticks"])
         at = np.asarray(chart["at"], float)
         at = at[(at >= x[0] - 1) & (at <= x[-1] + 1)]
         out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, np.interp(at, x, y), strict=True)]
+    return out
+
+
+def trace_strokes(page, chart: dict) -> dict[str, list[list[float]]]:
+    """Curves found by the colour of their line, inside the frame and outside the legend.  ``falls``: which of two curves in one colour goes down."""
+    x0, top, x1, bottom = chart["frame"]
+    x_scale = chart.get("x_ticks") or tuple(zip((x0, x1), chart["x"], strict=True))
+    y_scale = chart.get("y_ticks") or tuple(zip((bottom, top), chart["y"], strict=True))
+    lx0, ltop, lx1, lbottom = chart.get("legend", (0, 0, 0, 0))
+    out = {}
+    for name, colour in chart["strokes"].items():
+        pts = []
+        also = [page.curves[i] for i in chart.get("also", {}).get(name, ())]  # drawn in another colour
+        for o in page.curves + page.lines:
+            c = colour if o in also else o.get("stroking_color")
+            if not isinstance(c, (tuple, list)) or len(c) != 3 or max(abs(a - b) for a, b in zip(c, colour, strict=True)) > 0.06:
+                continue
+            q = polyline(o["path"]) if o.get("path") else np.array([(o["x0"], o["top"]), (o["x1"], o["bottom"])])
+            mx, my = q.mean(axis=0)
+            if not (x0 - 1 <= q[:, 0].min() and q[:, 0].max() <= x1 + 2 and top - 1 <= my <= bottom + 1) or (lx0 < mx < lx1 and ltop < my < lbottom):
+                continue
+            for a, b in zip(q[:-1], q[1:], strict=True):
+                a, b = (a, b) if a[0] <= b[0] else (b, a)
+                if "falls" in chart and (b[1] > a[1]) != chart["falls"][name]:
+                    continue
+                pts += [a, b]
+        q = np.array(sorted(map(tuple, pts)))
+        x, y = scaled(q[:, 0], x_scale), scaled(q[:, 1], y_scale)
+        at = np.sort(np.asarray(chart["at"], float))
+        at = at[(at >= x[0] - 0.02 * (at[1] - at[0])) & (at <= x[-1] + 0.02 * (at[1] - at[0]))]
+        v = np.interp(at, x, y)
+        out[name] = [[round(float(10**a if chart.get("log_x") else a), 3), round(float(b), 4)] for a, b in zip(at, v, strict=True)]
     return out
 
 
@@ -829,7 +974,7 @@ def main(name: str, pdf: str) -> None:
     sheet = dict(SHEETS[name])
     charts = sheet.pop("charts")
     with pdfplumber.open(pdf) as d:
-        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else trace_coloured(pdf, c) if "colours" in c else
+        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else trace_coloured(pdf, c) if "colours" in c else trace_strokes(d.pages[c["page"] - 1], c) if "strokes" in c else
                                (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
     DATA.mkdir(exist_ok=True)
     text = json.dumps(sheet, indent=1, ensure_ascii=False)

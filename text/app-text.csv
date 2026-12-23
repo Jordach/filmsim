@@ -1,5 +1,6 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",,acros-100-ii-style
+preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",,astia-100f-style
 preset notes,stocks: cinestill-800t-style,"WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800, uses the ECN-2 curves",,cinestill-800t-style
 preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Crystal Archive AF3-198E (2012); contrast and speed are taken from Endura Premier",,crystal-archive-style
 preset notes,stocks: cyanotype-paper,"Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",,cyanotype-paper
@@ -16,6 +17,7 @@ preset notes,stocks: experimental-tri-x-colour,"C-41, Portra 400 with Tri-X 400 
 preset notes,stocks: fomapan-100-style,"Microphen / D-76, based on leaflet Fomapan 100 (2002); grain size, colour sensitivity and curve shape are estimated",,fomapan-100-style
 preset notes,stocks: fomapan-200-style,"Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",,fomapan-200-style
 preset notes,stocks: fomapan-400-style,"Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",,fomapan-400-style
+preset notes,stocks: fp4-plus-style,"ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",,fp4-plus-style
 preset notes,stocks: generic-bw-pan-400,"B&W, not based on a real film",,generic-bw-pan-400
 preset notes,stocks: generic-colour-neg-400,"C-41, not based on a real film",,generic-colour-neg-400
 preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film",,generic-colour-reversal-100
@@ -33,8 +35,15 @@ preset notes,stocks: pan-f-plus-style,"ILFOTEC HC, based on datasheet Ilford Pan
 preset notes,stocks: paper-negative-multigrade,"B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
 preset notes,stocks: passthrough,Special passthrough that does no development or film simulation,,passthrough
 preset notes,stocks: plus-x-2002-style,"HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain size and colour sensitivity are estimated",,plus-x-2002-style
+preset notes,stocks: polaroid-55-negative-style,"The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",,polaroid-55-negative-style
+preset notes,stocks: polaroid-55-style,"The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated, use the film format Polaroid 4×5",,polaroid-55-style
+preset notes,stocks: polaroid-600-style,"Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated, use the film format Polaroid 600",,polaroid-600-style
+preset notes,stocks: polaroid-667-style,"Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-667-style
+preset notes,stocks: polaroid-669-style,"Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-669-style
+preset notes,stocks: polaroid-690-style,"Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-690-style
 preset notes,stocks: portra-160-style,"C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",,portra-160-style
 preset notes,stocks: portra-400-style,"C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and coupler strength are estimated",,portra-400-style
+preset notes,stocks: portra-800-style,"C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",,portra-800-style
 preset notes,stocks: pro-400h-style,"C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",,pro-400h-style
 preset notes,stocks: provia-100f-style,"E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",,provia-100f-style
 preset notes,stocks: salt-paper,"Fixed and washed, printed from a B&W negative with print-salt; colour and contrast are estimated",,salt-paper
@@ -59,6 +68,8 @@ preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 
 preset notes,development: hc110-standard,"Kodak HC-110 dilution B, 20 °C",,hc110-standard
 preset notes,development: ilfotec-ddx-standard,"Ilford ILFOTEC DD-X 1+4, 20 °C",,ilfotec-ddx-standard
 preset notes,development: ilfotec-hc-standard,"Ilford ILFOTEC HC 1+31, 20 °C",,ilfotec-hc-standard
+preset notes,development: instant-negative,For the negative of Polaroid 55,,instant-negative
+preset notes,development: instant-print,For the prints of the Polaroid films,,instant-print
 preset notes,development: k14-standard,Kodachrome,,k14-standard
 preset notes,development: microfine-standard,"Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",,microfine-standard
 preset notes,development: microphen-standard,"Ilford Microphen, undiluted, 20 °C",,microphen-standard

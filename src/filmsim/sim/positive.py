@@ -191,18 +191,19 @@ def _light_box(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | None, str
     light = (colour.cmf() * colour.blackbody(LIGHT_BOX_K)).T
     clear = BRADFORD @ (10.0 ** -film_spectrum(fm, q[:1]) @ light)[0]
 
-    def shown(amounts: np.ndarray) -> np.ndarray:
-        cones = 10.0 ** -np.clip(film_spectrum(fm, amounts), -2.0, 12.0) @ light @ BRADFORD.T
-        xyz = cones / clear * (BRADFORD @ white) @ np.linalg.inv(BRADFORD).T
-        return xyz @ np.linalg.inv(colour.rgb_to_xyz_matrix(white)).T
+    def cones(amounts: np.ndarray) -> np.ndarray:
+        """What the eye's three receptors get from the film, clear film = 1.  Never negative, unlike sRGB."""
+        return 10.0 ** -np.clip(film_spectrum(fm, amounts), -2.0, 12.0) @ light @ BRADFORD.T / clear
 
-    # what a neutral patch looks like, and the factors that make it grey
+    to_xyz = (BRADFORD @ white)[:, None] * np.linalg.inv(BRADFORD).T
+    # what a neutral patch looks like, and the factors that make it grey.  They are applied to the receptors, as for the light:
+    # a dense black is outside sRGB, with a red near or below zero that no factor can mend
     neutral = np.array(getattr(fm.stock.scan_profile, "neutral", None) or (1.0, 1.0, 1.0))
     even = status_a(film_spectrum(fm, q[:1])) + np.linspace(0.0, 3.6, 73)[:, None] * neutral / neutral.mean()
-    grey = shown(dyes_for(lambda a: status_a(film_spectrum(fm, a)), even))
-    y = grey @ LUMA
-    rgb = shown(q[1:])
-    at = np.log10(np.maximum(rgb @ LUMA, 1e-9))
+    grey = cones(dyes_for(lambda a: status_a(film_spectrum(fm, a)), even))
+    y, seen = (grey @ to_xyz)[:, 1] / white[1], cones(q[1:])
+    at = np.log10(np.maximum((seen @ to_xyz)[:, 1] / white[1], 1e-9))
     for c in range(3):
-        rgb[:, c] *= np.interp(at, np.log10(y[::-1]), (y / grey[:, c])[::-1])
+        seen[:, c] *= np.interp(at, np.log10(y[::-1]), (y / grey[:, c])[::-1])
+    rgb = seen @ to_xyz @ np.linalg.inv(colour.rgb_to_xyz_matrix(white)).T
     return LightBox(rgb.reshape(LUT_SIZE, LUT_SIZE, LUT_SIZE, 3)), ""

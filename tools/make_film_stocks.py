@@ -139,6 +139,7 @@ def unlit(chart: dict, kelvin: float) -> dict:
 ILFORD = {
     "hp5-plus": (400, 17.0),  # as Kodak gives for Tri-X 400, a cubic film of the same speed
     "pan-f-plus": (50, 8.0),  # as Kodak gives for T-Max 100
+    "fp4-plus": (125, 10.0),  # as Kodak gives for Plus-X, a cubic film of the same speed
     "delta-3200": (1000, 18.0),  # a guess: often quoted for T-MAX P3200, not confirmed. The sheet's ISO speed is for ID-11
 }
 
@@ -154,7 +155,30 @@ def ilford(name: str, data: dict) -> dict:
     return data | {"charts": charts, "granularity": {"rms_x1000": rms}}
 
 
+REAGENT = "Polaroid reagent"  # the developer in the pod
+INSTANT_GREY = 0.75  # density of a print for mid-grey at the box speed: assumed
+
+
+def instant_shift(x: np.ndarray, d: np.ndarray, iso: float) -> float:
+    """What turns a Polaroid sheet's relative log exposures into absolute ones, from the print's (falling) curve."""
+    return math.log10(8.0 / iso) - float(np.interp(-INSTANT_GREY, -d, x))
+
+
+def instant_negative(data: dict) -> dict:
+    """The negative of T-55: exposed together with the print, so one shift holds for both.  Its granularity is a guess, as for Pan F Plus."""
+    ch = data["charts"]
+    x, d = curve(ch["tone"]["curves"]["print"])
+    shift = instant_shift(x, np.minimum.accumulate(d), 50)
+    a, b = curve(ch["tone"]["curves"]["negative"])
+    charts = {"tone": {"curves": {"0.38": [[u + shift, v] for u, v in zip(a.tolist(), np.maximum.accumulate(b).tolist(), strict=True)]}},
+              "log_sensitivity": {"curves": {"0.3 above fog": ch["log_sensitivity"]["curves"]["print"]}}}
+    return data | {"charts": charts, "granularity": {"rms_x1000": 8.0},
+                   "developments": [{"developer": REAGENT, "chart": "tone", "minutes": 0.38, "conditions": "20 to 25 s, 21 °C"}]}
+
+
 def load(name: str) -> dict:
+    if name == "polaroid-55-negative":
+        return instant_negative(json.loads((DATA / "polaroid-55.json").read_text(encoding="utf-8")))
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
     if name in ILFORD:
         return ilford(name, data)
@@ -242,6 +266,14 @@ FILMS = {
         geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
                "max_density": 3.0}),
+    "fp4-plus": Film("fp4-plus-style", "FP4 Plus style", 125,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.8}),
+    "polaroid-55-negative": Film("polaroid-55-negative-style", "Polaroid 55 style (negative)", 50,
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
+               "max_density": 2.5}),
     "delta-3200": Film("delta-3200-style", "Delta 3200 style (35 mm)", 3200,
         geometry=((1.5, 12.0), (0.6, 3.0), (0.45, 1.0)),
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [15.0, 35.0, 40.0], "quantum_efficiency": [0.03, 0.01, 0.0006],

@@ -374,5 +374,65 @@
    "c41-cross-process",
    "k14-standard"
   ]
+ },
+ "portra-800-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "astia-100f-style": {
+  "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "fp4-plus-style": {
+  "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",
+  "developers": [
+   "ilfotec-hc-standard"
+  ]
+ },
+ "polaroid-600-style": {
+  "notes": "Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated, use the film format Polaroid 600",
+  "developers": [
+   "instant-print"
+  ]
+ },
+ "polaroid-669-style": {
+  "notes": "Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",
+  "developers": [
+   "instant-print"
+  ]
+ },
+ "polaroid-690-style": {
+  "notes": "Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",
+  "developers": [
+   "instant-print"
+  ]
+ },
+ "polaroid-667-style": {
+  "notes": "Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated, use the film format Polaroid pack",
+  "developers": [
+   "instant-print"
+  ]
+ },
+ "polaroid-55-style": {
+  "notes": "The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated, use the film format Polaroid 4×5",
+  "developers": [
+   "instant-print"
+  ]
+ },
+ "polaroid-55-negative-style": {
+  "notes": "The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",
+  "developers": [
+   "instant-negative"
+  ]
+ },
+ "instant-print": {
+  "notes": "For the prints of the Polaroid films"
+ },
+ "instant-negative": {
+  "notes": "For the negative of Polaroid 55"
  }
 }

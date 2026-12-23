@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "instant-print",
+  "name": "Polaroid, print",
+  "group": "Instant film",
+  "notes": "For the prints of the Polaroid films",
+  "inherits": null,
+  "process": "Instant",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "Polaroid reagent", "exhaustion": 0.0, "exhaustion_spread_um": 60, "solvent_action": 0.0 },
+  "reversal": true,
+  "layer_overrides": {}
+}

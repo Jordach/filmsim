@@ -249,6 +249,7 @@ class Film:
 FILMS = {
     "portra-400": Film("portra-400-style", "Portra 400 style", 400, "E-4050"),
     "portra-160": Film("portra-160-style", "Portra 160 style", 160, "E-4051"),
+    "portra-800": Film("portra-800-style", "Portra 800 style", 800, "E-4040", year=2025),
     "ektar-100": Film("ektar-100-style", "Ektar 100 style", 100, "E-4046"),
     "gold-200": Film("gold-200-style", "Gold 200 style", 200, "E-7022", mtf_from="portra-400"),
     "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122),
@@ -257,7 +258,7 @@ FILMS = {
     "vision3-250d": Film("vision3-250d-style", "Vision3 250D style", 250, "H-1-5207", process="ecn2-standard"),
 }
 
-PGI = {"portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
+PGI = {"portra-800": {4.4: 48, 8.8: 70, 17.8: 99}, "portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
        "ektar-100": {8.8: 38, 17.8: 66}, "gold-200": {4.4: 44}}
 
 

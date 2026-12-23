@@ -77,6 +77,7 @@ FILMS = {
     "velvia-50": Film("velvia-50-style", "Velvia 50 style", 50, "AF3-0221E2 (2007)"),
     "velvia-100": Film("velvia-100-style", "Velvia 100 style", 100, "for RVP100"),
     "provia-100f": Film("provia-100f-style", "Provia 100F style", 100, "AF3-036E (2000)"),
+    "astia-100f": Film("astia-100f-style", "Astia 100F style", 100, "AF3-149E (2003)"),
     "kodachrome-25": Film("kodachrome-25-style", "Kodachrome 25 style", 25, "E-55 (2009)", maker="Kodak", process="k14-standard"),
     "kodachrome-64": Film("kodachrome-64-style", "Kodachrome 64 style", 64, "E-55 (2009)", maker="Kodak", process="k14-standard"),
     "kodachrome-200": Film("kodachrome-200-style", "Kodachrome 200 style", 200, "E-55 (2009)", maker="Kodak", process="k14-standard"),

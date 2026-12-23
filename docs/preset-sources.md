@@ -8,6 +8,10 @@ What was measured and what is assumed, for each preset. The app shows a short ve
 
 Developer: d76-standard (preferred; 7¼ min, published for 4 to 10) or microfine-standard (5 to 20 min). Unofficial approximation, made from Fujifilm's datasheet AF3-0258E (February 2020). From the datasheet: the tone curves, base and fog, spectral sensitivity (a spectrogram, with its 5400 K light divided out) and granularity 7 (measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.
 
+### astia-100f-style
+
+Follows Fujifilm's datasheet AF3-149E (2003), whose charts are drawn as vectors: tone curves, dyes, spectral sensitivities, MTF and the RMS granularity of 7, which is read at a gross density of 1.0. Its dyes and MTF set the look; which layer inhibits which, grain sizes, layer thicknesses and the yellow filter are assumptions, as for the other slides.
+
 ### cinestill-800t-style
 
 Developer: c41-standard. Unofficial approximation. There is no datasheet with curves for it. It is widely described as Vision3 500T without its remjet backing, so that is what this is: vision3-500t-style with no antihalation, rated at ISO 800. Light then comes back from the base and gives bright lights their red glow, whose strength is the model's estimate. In real C-41 this film gets more contrast and shifted colours; there are no measurements of that here, so the tones are the ones Kodak published for ECN-2. It is balanced for 3200 K lamps: daylight turns blue; red +0.75 and blue −0.95 under Input about correct that. Everything else as in vision3-500t-style.
@@ -71,6 +75,10 @@ Developer: microphen-standard (5½ min, published for 4 to 8). Unofficial approx
 ### fomapan-400-style
 
 Developer: microphen-standard (preferred; 8½ min, published for 7 to 11) or d76-standard (5 to 11 min). Unofficial approximation, made from Foma's leaflet of 7/02. From the leaflet: the tone curves, MTF, and granularity 17.5 (measured in Microphen). The leaflet's exposures are relative, so the speed comes from its speed-time chart, which is why it is not the box speed. The colour response is less certain: the chart has no numbers on its vertical axis, whose height is assumed to be 2 decades, and the lamp (not named; 2850 K as for the other Fomapans) is divided out. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's. The curves for d76-standard are rebuilt: the shape of the preferred developer's curves, scaled to the leaflet's contrast, speed and fog for it.
+
+### fp4-plus-style
+
+Follows Harman's technical information of November 2018: the tone curve for ILFOTEC HC 1+31, 8 min at 20 °C, and the spectrogram, whose 2850 K light is divided out. The charts are small pictures, so the curves are a little rough. Exposures on the sheet are relative; they are placed so that the film has ISO 125. The sheet has no granularity and no MTF: RMS 10 is taken from Kodak's Plus-X, a cubic film of the same speed, and sharpness is derived from the layer.
 
 ### generic-bw-pan-400
 
@@ -140,6 +148,30 @@ Developer: passthrough-development, though it has no effect. No film simulation.
 
 Developer: hc110-standard (preferred; 5½ min, published for 5 to 16) or tmax-standard (5 to 11 min at 24 °C). Unofficial approximation, made from Kodak's datasheet F-8 (December 2002). From the datasheet: the tone curves, base and fog, MTF and granularity 10. The sheet has no spectral sensitivity chart, so the colour response is assumed: the standard panchromatic peaks and widths of generic-bw-pan-400. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.
 
+### polaroid-55-negative-style
+
+The negative of T-55, from the same chart as the print. Both are exposed at once, so the print's place on the exposure scale holds for the negative too. By the usual criterion for negatives that gives it about ISO 20, which agrees with the common advice to give it a stop more than the print. Its resolution is 160 to 180 line pairs/mm on the sheet; RMS 8 is a guess and sharpness is derived from the layer.
+
+### polaroid-55-style
+
+The print of T-55, from Polaroid's data sheet: tone curve at 21 °C, spectral sensitivity, MTF. The exposures, which are relative on the sheet, are placed so that mid-grey at ISO 50 has a density of 0.75. The sheet has no granularity: RMS 8 is a guess. Film format: Polaroid 4×5 (114 × 90 mm).
+
+### polaroid-600-style
+
+Follows Polaroid's data sheet for the T-600 family: tone curves at 21 °C, spectral sensitivities, MTF. The densities are taken for Status A and the exposures, which are relative on the sheet, are placed so that mid-grey at the box speed has a density of 0.75, the neutral density the sheet measures sensitivity for. The sheet has no dye spectra and no granularity: the dyes are those of Kodak's Endura paper and RMS 8 is a guess. No couplers and no edge effects. The scan shows the paper's white as white and keeps the tint and the weak black of the print. The MTF only acts with Layer MTF switched on, and it means the real print, so set the film format to Polaroid 600 (79 × 79 mm); on 135 it would be far too soft. The chart ends at 3.1 cycles/mm; the roll-off from there leaves about 5% at 8.5, and the sheet's resolution is 7 to 10.
+
+### polaroid-667-style
+
+Follows Polaroid's data sheet for T-667 (also T-87 and Viva 3000): tone curve at 21 °C, spectral sensitivity, MTF. The exposures, which are relative on the sheet, are placed so that mid-grey at ISO 3000 has a density of 0.75. The sheet has no granularity: RMS 12 is a guess. Film format: Polaroid pack (95 × 73 mm).
+
+### polaroid-669-style
+
+Follows Polaroid's data sheet for T-669 (also T-88, T-108, T-559, T-59 and T-809): tone curves at 21 °C and spectral sensitivities. The densities are taken for Status A and the exposures, which are relative on the sheet, are placed so that mid-grey at the box speed has a density of 0.75, the neutral density the sheet measures sensitivity for. The sheet has no dye spectra and no granularity: the dyes are those of Kodak's Endura paper and RMS 8 is a guess. No couplers and no edge effects. The scan shows the paper's white as white and keeps the tint and the weak black of the print. It has no MTF chart, so the one of the 600 stands in. The dark tones are magenta because green has the highest density on the sheet. Film format: Polaroid pack (95 × 73 mm).
+
+### polaroid-690-style
+
+Follows Polaroid's data sheet for 690: tone curves for normal development and the action spectra. The densities are taken for Status A and the exposures, which are relative on the sheet, are placed so that mid-grey at the box speed has a density of 0.75, the neutral density the sheet measures sensitivity for. The sheet has no dye spectra and no granularity: the dyes are those of Kodak's Endura paper and RMS 8 is a guess. No couplers and no edge effects. The scan shows the paper's white as white and keeps the tint and the weak black of the print. It has no MTF chart, so the one of the 600 stands in. The dark tones are blue because blue has the lowest density on the sheet. Film format: Polaroid pack (95 × 73 mm).
+
 ### portra-160-style
 
 Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4051 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.
@@ -147,6 +179,10 @@ Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E
 ### portra-400-style
 
 Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4050 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.
+
+### portra-800-style
+
+Follows Kodak's datasheet E-4040 (January 2025): tone curves, dyes, orange mask, spectral sensitivities, MTF. Its print grain index makes the grain about 1.35 times as strong as Portra 400's. The granularity of Portra 400 itself, which layer inhibits which, and how the neutral dye spectrum divides into three dyes are assumptions, as for the other Portras. The sheet's curves for a push of 1 and 2 stops are traced in tools/film_data/portra-800.json but not used yet.
 
 ### pro-400h-style
 
@@ -244,7 +280,15 @@ Ilford ILFOTEC DD-X, 1+4, 20 °C, for the film's normal time: 9½ min for delta-
 
 ### ilfotec-hc-standard
 
-Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style, 4 for pan-f-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.
+Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plus-style, 8 for fp4-plus-style, 4 for pan-f-plus-style (time 1). Ilford prints a curve for that time only, so other times follow the general model. Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.
+
+### instant-negative
+
+Polaroid's reagent, for the negative of T-55, 20 to 25 s at 21 °C. It follows the one published curve; other times would follow the general model. Chemistry values are zero, because nothing is published.
+
+### instant-print
+
+Polaroid's reagent, for the prints. What the developed grains don't hold back moves to the paper, so the picture is made of the undeveloped grains and is a positive. Chemistry values are zero, because nothing is published. The curves for cold and hot development on the sheets are not used.
 
 ### k14-standard
 

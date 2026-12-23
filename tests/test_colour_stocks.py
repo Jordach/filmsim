@@ -30,9 +30,9 @@ def test_sheet_agrees_with_itself(name):
     d = DATA[name]
     x, want = cs.tone(d)
     spectra = d["charts"]["dyes"]["curves"]
-    # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12
+    # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12, Portra 800's by 0.10
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
-    assert np.abs(off - (off.mean() if name == "superia-xtra-400" else 0)).max() < 0.08
+    assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800") else 0)).max() < 0.08
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
     fuji = cs.FILMS[name].maker == "Fujifilm"  # 1.0 above D-min, and only relative between the layers
     diff = []

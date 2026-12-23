@@ -20,6 +20,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   integration was optional and nobody has asked for it.
 - **Phase 6 is built** (2026-12-23): cross-processing, slides printed straight onto paper, paper negatives, Crystal Archive, three more upsampling methods, the masked Kodachrome; see below.
   Closed by the user: what is left waits for data and goes to the correctness phase (To do).
+- **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -54,21 +55,16 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phase 7, UI and UX polish** (next). Includes moving the paper layer editor from the Stock tab to the Output tab (user, 2026-12-23).
 - **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
   the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
-- **Films whose sheets were found on 2026-12-23**, not traced yet; the user should add the PDFs to `datasheets/`:
-  - *Portra 800*: Kodak E-4040 (2016), vector charts of everything Portra 400's sheet has, and curves for push 1 and 2.
-    [Freestyle](https://www.freestylephoto.com/static/pdf/product_pdf/kodak/e4040_Kodak_Portra_800.pdf)
-  - *Astia 100F*: Fujifilm AF3-149E, with tone, sensitivity, dye and MTF charts, and RMS granularity 7. The PDF holds many small images, so probably traced from pixels, as Velvia 50.
-    [Copy](https://juneleung.github.io/filmdoc/fuji/astia_100f_datasheet.pdf)
-  - *FP4 Plus*: Harman's sheet of November 2018, by its text with a tone curve (ILFOTEC HC, 8 min) and a spectrogram, as Pan F+'s. Not opened: the site refuses scripts.
-    [Harman](https://www.ilfordphoto.com/amfile/file/download/file/1919/product/687). `ILFORD-FP4-TYPE517.pdf` in the folder is a shop's leaflet for old cine stock and has only developing times.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
   The sheets are the makers' copyright: trace points, never commit the PDFs. These were opened by a script, which looked for the charts' names and vector drawing; nobody has looked at the charts yet.
   - *Vector drawing, tone, sensitivity, dye and MTF charts:* Vision3 50D (5203) and 200T (5213), 5230 500T, EXR 50D (5245), Ektachrome 100D (5285), Ektachrome 64T (7280), Provia 400X.
   - *The same without dyes (B&W):* Double-X (5222), Tri-X reversal (7266), print film 5302.
   - *Cinema print film Vision 2383* (`Kodak/Print/2383_ti2397.pdf`), vector, all charts: would give the look of a projected cinema print from Vision3 stocks. A new kind of output, not only a preset.
-  - *Charts probably bitmaps, to be traced from pixels like Velvia 50:* Astia 100F, Velvia 100F, T64, Pro 160S, 160C and 800Z, Superia 1600 and Reala. Neopan 1600 has no readable text at all; 5274 is a scan.
+  - *Polaroid:* some 50 films with tone and sensitivity charts as vectors, many with MTF. Made: 600, 669, 690, 667, 55. Others with charts: 664, 665 (positive and negative), 64T (tungsten), 72, 59, 559, 809, P100, Studio, 804.
+    None has dye spectra. SX-70 Time-Zero, 611 and 689 have no charts.
+  - *Charts probably bitmaps, to be traced from pixels like Velvia 50* (though Astia 100F, once opened, turned out to be vectors)*:* Velvia 100F, T64, Pro 160S, 160C and 800Z, Superia 1600 and Reala. Neopan 1600 has no readable text at all; 5274 is a scan.
   - *For checking what we have:* Vision3 200T is the film in ECN-2 Module 8 (density against time and temperature), so with its sheet the push model can be checked.
-  - *Not in it:* Portra, FP4 Plus, E100, infrared films, Ilfochrome, still-photo papers.
+  - *Not in it:* Portra, E100, infrared films, Ilfochrome, still-photo papers.
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
     softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.) The Callier factor (1.2) is assumed.
@@ -90,6 +86,13 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Camera SSF:* a CSV with wavelength, red, green, blue, per unit of energy, in any scale. The curves are copied into the sidecar (`camera_ssf_curves`), so the image stands alone. RAWs only; otherwise
     `smooth` is used and the render and the checks say so. No camera data is bundled, and none was found for the user's Fujifilm cameras. It was tested with made-up curves only.
     Colours outside sRGB are clipped at decoding, before this step, which limits what it can gain.
+- **Polaroid films** (2026-12-23, `tools/make_instant_stocks.py`): 600, 669, 690, 667 and 55 (print and negative), from Polaroid's sheets. Prints are reversal film on paper: the dye that developed grains
+  don't hold back moves to the paper.
+  - *Assumed:* mid-grey at the box speed has a density of 0.75; Endura's dyes, because no sheet has any; granularity.
+  - *A check:* the 55 negative, placed by the print's exposure, comes out at about ISO 20, close to its reputation.
+  - The MTF is for the real print size, so there are three new film formats. A stock can't set the format, so its note names it.
+- **Grey on the light box** (fixed 2026-12-23): the correction that makes neutrals grey is applied to the eye's receptors instead of sRGB. In dense blacks red goes through zero, so the old way made red blotches in the
+  deep shadows of Velvia 100. Velvia 50, Provia, Kodachrome and the Polaroids change by less than 1 of 255 on average.
 - **Masked Kodachrome** (`experimental-masked-kodachrome`, 2026-12-23): Kodachrome 64 with masks that cancel all unwanted absorption of its own magenta and cyan dyes, and Portra 400's DIR couplers on top of its own
   inhibition. Speed is kept at mid-grey. In C-41 the masks do their job; in K-14 the scan takes clear film for white, so the orange is taken out of the highlights and everything darker turns blue.
 - **Paper negative** stays among the films (user, 2026-12-23); its note says that it is loaded like a 135 or 120 roll.
@@ -463,11 +466,12 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 
 | Group | Stocks | Needs first |
 |---|---|---|
-| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
-| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
+| B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, FP4+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
+| Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160, 400 and 800, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction without data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
-| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Kodachrome 25, 64 and 200. Astia's sheet was found (To do); E100 needs one. |
+| Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Astia 100F, Kodachrome 25, 64 and 200. E100 needs a sheet. |
+| Instant | **Polaroid** (asked for 2026-12-23) | Made: 600, 669, 690, 667, and 55 as print and as negative. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 
 **Experiments** (all made: masked Kodachrome, redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
