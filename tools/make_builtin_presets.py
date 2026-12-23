@@ -197,6 +197,8 @@ presets["development/d76-standard"] = dev("d76-standard", "D-76, normal time", "
 
 presets["development/tmax-standard"] = dev("tmax-standard", "T-MAX developer, normal time", "T-MAX", 0.35, 60, 0.15, developer="T-MAX") | {
     "match_published": True}
+presets["development/d96-standard"] = dev("d96-standard", "D-96, normal time", "D-96", 0.35, 60, 0.15, developer="D-96") | {
+    "match_published": True}
 presets["development/hc110-standard"] = dev("hc110-standard", "HC-110 (B), normal time", "HC-110", 0.35, 60, 0.15, developer="HC-110") | {
     "match_published": True}
 presets["development/microphen-standard"] = dev("microphen-standard", "Microphen, normal time", "Microphen", 0.35, 60, 0.15,

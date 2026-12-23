@@ -16,7 +16,7 @@ From the sheet:
   strength.  This takes the curves to start from 100% at coarse detail.
 * **Granularity**: Kodak gives only its ratio between films, from the print grain index.  Fujifilm gives an RMS
   value, taken as a visual reading through all layers.  The Vision3 sheet has a value for each layer.
-* **Fourth layer** (Pro 400H): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
+* **Fourth layer** (most Fujifilm negatives): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
 dye's unwanted absorption, which layer inhibits which, that the couplers run out at a mid-grey, the yellow filter,
@@ -60,7 +60,20 @@ STATUS_M = {
 
 
 def load(name: str) -> dict:
-    return json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
+    data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
+    film = FILMS.get(name)
+    if film is not None and film.at_box_speed:
+        x, d = tone(data)
+        shift = math.log10(sheet_iso(x, d) / film.box_iso)
+        ch = data["charts"]["tone"]["curves"]
+        ch |= {c: [[round(a + shift, 4), b] for a, b in pts] for c, pts in ch.items()}
+    return data
+
+
+def sheet_iso(x: np.ndarray, d: np.ndarray) -> float:
+    """ISO 5800 speed of a colour negative film's published curves."""
+    at = [np.interp(d[0, i] + 0.15, d[:, i], x) for i in range(3)]
+    return math.sqrt(2) / 10 ** ((at[1] + max(at)) / 2)
 
 
 def curve(points) -> tuple[np.ndarray, np.ndarray]:
@@ -181,6 +194,7 @@ CLOUD_UM = {"B": 3.0, "G": 3.5, "R": 4.0, "C": 3.5}  # for Portra 400; finer-gra
 GRAINS = {"B": ((1.2, 10.0), (0.6, 4.0), (0.35, 1.5)), "G": ((1.1, 12.0), (0.55, 4.0), (0.33, 1.5)),
           "R": ((1.15, 12.0), (0.55, 4.0), (0.33, 1.5))}  # (mean diameter µm, diameter ÷ thickness), as in the generic stock
 TURNS = 9
+FRESH = (1, 3)  # turns that also search from the start values
 SPREAD_UM = 30.0  # the sheets' MTFs are up by 5 to 9% at 5 cycles/mm already and peak at 10–15, which takes a reach of about this size
 # who inhibits whom: shares of the total each layer receives (assumed)
 SHARES = {"R": {"G": 0.7, "R": 0.3}, "G": {"R": 0.35, "B": 0.25, "G": 0.4}, "B": {"G": 0.6, "B": 0.4}}
@@ -244,6 +258,7 @@ class Film:
     base_um: float = 125
     process: str = "c41-standard"
     balance: str = "daylight"
+    at_box_speed: bool = False  # Fujifilm draws all its charts over the same exposures, so films of ISO 100 and 800 look equally fast: taken as relative
 
 
 FILMS = {
@@ -256,10 +271,21 @@ FILMS = {
     "pro-400h": Film("pro-400h-style", "Pro 400H style", 400, "AF3-176E", maker="Fujifilm", year=2005, base_um=122),
     "vision3-500t": Film("vision3-500t-style", "Vision3 500T style", 500, "H-1-5219", year=2022, process="ecn2-standard", balance="tungsten"),
     "vision3-250d": Film("vision3-250d-style", "Vision3 250D style", 250, "H-1-5207", process="ecn2-standard"),
+    "royal-gold-400": Film("royal-gold-400-style", "Royal Gold 400 style", 400, "E-7007", mtf_from="portra-400", year=2003),
+    "superia-100": Film("superia-100-style", "Superia 100 style", 100, "AF3-007E", maker="Fujifilm", base_um=122, year=1998, at_box_speed=True),
+    "superia-200": Film("superia-200-style", "Superia 200 style", 200, "AF3-008E", maker="Fujifilm", base_um=122, year=1998, at_box_speed=True),
+    "superia-xtra-800": Film("superia-xtra-800-style", "Superia X-TRA 800 style", 800, "AF3-068E", maker="Fujifilm", base_um=122, year=2000, at_box_speed=True),
+    "superia-1600": Film("superia-1600-style", "Superia 1600 style", 1600, "AF3-145E", maker="Fujifilm", base_um=122, year=2003, at_box_speed=True),
+    "reala-100": Film("reala-100-style", "Reala 100 style", 100, "AF3-967E", maker="Fujifilm", base_um=122, year=2000, at_box_speed=True),
+    "pro-160s": Film("pro-160s-style", "Pro 160S style", 160, "AF3-174E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
+    "pro-160c": Film("pro-160c-style", "Pro 160C style", 160, "AF3-175E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
+    "pro-800z": Film("pro-800z-style", "Pro 800Z style", 800, "AF3-177E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
+    "vision3-200t": Film("vision3-200t-style", "Vision3 200T style", 200, "H-1-5213", year=2015, process="ecn2-standard", balance="tungsten"),
+    "vision3-50d": Film("vision3-50d-style", "Vision3 50D style", 50, "H-1-5203", year=2015, process="ecn2-standard"),
 }
 
 PGI = {"portra-800": {4.4: 48, 8.8: 70, 17.8: 99}, "portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
-       "ektar-100": {8.8: 38, 17.8: 66}, "gold-200": {4.4: 44}}
+       "ektar-100": {8.8: 38, 17.8: 66}, "gold-200": {4.4: 44}, "royal-gold-400": {4.4: 39}}
 
 
 def granularity_ratio(name: str) -> float:
@@ -467,6 +493,13 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
             p = start
             for step in (0.4, 0.15) if turn == 0 else (0.1,):
                 p = nelder_mead(loss, p, step=step, iters=900, tol=1e-10)
+            if turn in FRESH:  # the search can get stuck at the limits of a population
+                first = START["quantum_efficiency"], FILMS[name].box_iso / 400 / float(photon_sensitivities(data)[c].max())
+                for scale in (0.5, 2.0):  # of the number of grains
+                    q0 = np.log(np.r_[START["log_sigma"], np.multiply(START["per_um2"], scale), np.multiply(first[0], first[1] / math.sqrt(scale))])
+                    for step in (0.4, 0.15, 0.1):
+                        q0 = nelder_mead(loss, q0, step=step, iters=900, tol=1e-10)
+                    p = min(p, q0, key=loss)
             _, _, (s, n, q) = run(p)
             fit["layers"][c] |= {k: [float(f"{v:.4g}") for v in a] for k, a in
                                  (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q))}

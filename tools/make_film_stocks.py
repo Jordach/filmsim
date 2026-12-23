@@ -144,6 +144,13 @@ ILFORD = {
 }
 
 
+# RMS granularity × 1000 of films whose sheets are absolute but say nothing about grain
+ASSUMED_RMS = {
+    "neopan-400": 17.0,  # as Kodak gives for Tri-X 400, a cubic film of the same speed
+    "neopan-1600": 18.0,  # as assumed for Delta 3200
+}
+
+
 def ilford(name: str, data: dict) -> dict:
     """Ilford's relative charts → absolute ones; one shift for all developers puts the first at the film's ISO speed."""
     ch, first, (iso, rms) = data["charts"], data["developments"][0], ILFORD[name]
@@ -164,26 +171,28 @@ def instant_shift(x: np.ndarray, d: np.ndarray, iso: float) -> float:
     return math.log10(8.0 / iso) - float(np.interp(-INSTANT_GREY, -d, x))
 
 
-def instant_negative(data: dict) -> dict:
-    """The negative of T-55: exposed together with the print, so one shift holds for both.  Its granularity is a guess, as for Pan F Plus."""
+def instant_negative(data: dict, iso: float) -> dict:
+    """The negative of T-55 or T-665: exposed together with the print, so one shift holds for both.  Its granularity is a guess, as for Pan F Plus."""
     ch = data["charts"]
     x, d = curve(ch["tone"]["curves"]["print"])
-    shift = instant_shift(x, np.minimum.accumulate(d), 50)
+    shift = instant_shift(x, np.minimum.accumulate(d), iso)
     a, b = curve(ch["tone"]["curves"]["negative"])
-    charts = {"tone": {"curves": {"0.38": [[u + shift, v] for u, v in zip(a.tolist(), np.maximum.accumulate(b).tolist(), strict=True)]}},
+    minutes = {50: 0.38, 80: 0.5}[iso]
+    charts = {"tone": {"curves": {str(minutes): [[u + shift, v] for u, v in zip(a.tolist(), np.maximum.accumulate(b).tolist(), strict=True)]}},
               "log_sensitivity": {"curves": {"0.3 above fog": ch["log_sensitivity"]["curves"]["print"]}}}
     return data | {"charts": charts, "granularity": {"rms_x1000": 8.0},
-                   "developments": [{"developer": REAGENT, "chart": "tone", "minutes": 0.38, "conditions": "20 to 25 s, 21 °C"}]}
+                   "developments": [{"developer": REAGENT, "chart": "tone", "minutes": minutes, "conditions": data["process"].replace(" at ", ", ")}]}
 
 
 def load(name: str) -> dict:
-    if name == "polaroid-55-negative":
-        return instant_negative(json.loads((DATA / "polaroid-55.json").read_text(encoding="utf-8")))
+    if name in ("polaroid-55-negative", "polaroid-665-negative"):
+        return instant_negative(json.loads((DATA / f"{name[:-9]}.json").read_text(encoding="utf-8")), 50 if "-55-" in name else 80)
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
     if name in ILFORD:
         return ilford(name, data)
-    if name == "acros-100-ii":
-        return data | {"charts": data["charts"] | {"log_sensitivity": unlit(data["charts"]["spectrogram"], 5400.0)}}
+    if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
+        grain = {"granularity": {"rms_x1000": ASSUMED_RMS[name]}} if name in ASSUMED_RMS else {}
+        return data | grain | {"charts": data["charts"] | {"log_sensitivity": unlit(data["charts"]["spectrogram"], 5400.0)}}
     return foma(data) if name.startswith("fomapan") else data
 
 
@@ -274,6 +283,10 @@ FILMS = {
         geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
                "max_density": 2.5}),
+    "polaroid-665-negative": Film("polaroid-665-negative-style", "Polaroid 665 style (negative)", 80,
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.03, 0.01, 0.0012],
+               "max_density": 2.2}),
     "delta-3200": Film("delta-3200-style", "Delta 3200 style (35 mm)", 3200,
         geometry=((1.5, 12.0), (0.6, 3.0), (0.45, 1.0)),
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [15.0, 35.0, 40.0], "quantum_efficiency": [0.03, 0.01, 0.0006],
@@ -282,6 +295,14 @@ FILMS = {
         geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0005],
                "max_density": 3.2}),
+    "neopan-400": Film("neopan-400-style", "Neopan 400 style (35 mm)", 400,
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    "neopan-1600": Film("neopan-1600-style", "Neopan 1600 style (35 mm)", 1600,
+        geometry=((1.3, 8.0), (0.55, 3.0), (0.42, 1.0)),
+        start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [18.0, 40.0, 45.0], "quantum_efficiency": [0.025, 0.008, 0.0005],
+               "max_density": 2.6}),
+    "double-x": Film("double-x-style", "Double-X style", 250,
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
     "tmax-400": Film("tmax-400-style", "T-Max 400 style", 400,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 150.0, 150.0], "quantum_efficiency": [0.06, 0.015, 0.001],
                "max_density": 3.2}),

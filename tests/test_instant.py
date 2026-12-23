@@ -38,7 +38,7 @@ def test_development_files_are_up_to_date():
         assert (cs.ROOT / "presets/development" / f"{pid}.json").read_text(encoding="utf-8") == format_preset(dev)
 
 
-@pytest.mark.parametrize("name", inst.FILMS)
+@pytest.mark.parametrize("name", [n for n in inst.FILMS if inst.is_print(n)])
 def test_mid_grey_has_the_assumed_density(name):
     x, d = inst.tone(name, DATA[name])
     assert np.interp(math.log10(8 / inst.FILMS[name].box_iso), x, d[:, d.shape[1] // 2]) == pytest.approx(fs.INSTANT_GREY, abs=0.02)

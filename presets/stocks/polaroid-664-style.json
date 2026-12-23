@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "polaroid-664-style",
+  "name": "Polaroid 664 style",
+  "group": "Polaroid",
+  "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated, use the film format Polaroid pack",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["instant-print"],
+  "box_iso": 100,
+  "base": {
+    "material": "rc_paper",
+    "thickness_um": 220,
+    "base_density": 0.095,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.8684, 0.6849, 0.4748, 0.3316, 0.236, 0.1901, 0.2043, 0.2479, 0.2663, 0.2606, 0.2364, 0.1986, 0.1649, 0.1381, 0.119, 0.1053, 0.08148, 0.04865, 0.03567, 0.03451, 0.03614, 0.03929, 0.04255, 0.04677, 0.05248, 0.05862, 0.06501, 0.07335, 0.0838, 0.09705, 0.1131, 0.125, 0.1286, 0.1204, 0.1003, 0.108, 0.1177, 0.1158, 0.09555, 0.08214, 0.07278, 0.06919, 0.06996, 0.07134, 0.07265, 0.07875, 0.09318, 0.1167, 0.1449, 0.1818, 0.238, 0.2108, 0.1591, 0.06066, 0.03015, 0.01312, 0.005713, 0.002487, 0.001083, 0.0004715, 0.0002053, 8.94e-05, 3.893e-05, 1.695e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.15,
+            "per_um2": 6.989,
+            "quantum_efficiency": 0.05492,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.6445,
+            "per_um2": 9.086,
+            "quantum_efficiency": 0.03577,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.1502,
+            "per_um2": 17.11,
+            "quantum_efficiency": 0.1812,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.635,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [0.26, 0.99],
+          [0.5, 0.975],
+          [0.75, 0.956],
+          [1.0, 0.938],
+          [1.25, 0.916],
+          [1.5, 0.888],
+          [2.0, 0.812],
+          [2.5, 0.729],
+          [3.0, 0.648],
+          [3.5, 0.571],
+          [4.0, 0.5]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

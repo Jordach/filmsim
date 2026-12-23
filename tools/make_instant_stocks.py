@@ -1,4 +1,4 @@
-"""Make the stock presets for Polaroid prints that follow Polaroid's datasheets.
+"""Make the stock presets for Polaroid prints, and for Tri-X reversal film, that follow Polaroid's datasheets.
 
     python tools/make_instant_stocks.py [--fit [film …]]
 
@@ -7,13 +7,15 @@ Reads ``tools/film_data/<film>.json`` (traced by ``trace_datasheet.py``) and wri
 
 An instant print is made of what the developed grains don't hold back: where light fell, the dye (or the silver) stays
 in the negative, and the rest moves over to the paper.  So the print is built from the grains that did *not* develop,
-which is what the engine does for reversal film.  T-55's negative is made by ``make_film_stocks.py``.
+which is what the engine does for reversal film.  The negatives of T-55 and T-665 are made by ``make_film_stocks.py``.
+
+Tri-X reversal film is silver of one layer, so it is fitted the same way.  Kodak's sheet has absolute exposures and a granularity.
 
 From the sheet:
 
 * **Tone**: density of the print, per colour.
 * **Sensitivities**, relative.
-* **MTF**: T-600, T-667 and T-55.  T-669 and T-690 borrow T-600's.  Past the chart it falls as the engine does for every
+* **MTF**: T-600, T-667, T-664, T-665 and T-55.  T-669, T-690 and T-64 borrow T-600's.  Past the chart it falls as the engine does for every
   film; for T-600 that leaves 5% at 8.5 line pairs/mm, and the sheet has a resolution of 7 to 10.
 
 Not on any sheet, so assumed: where mid-grey lies (a density of 0.75, the "neutral density" the sheets' sensitivities are for,
@@ -36,6 +38,7 @@ from preset_groups import format_preset
 
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
+from filmsim.sim.calibrate import analytic_granularity
 from filmsim.sim.fit import nelder_mead
 from filmsim.sim.pipeline import clear_cache, mean_density, prepare
 
@@ -53,6 +56,8 @@ class Film:
     rms: float  # RMS granularity × 1000 of the print (assumed)
     colour: bool = True
     mtf_from: str = "polaroid-600"
+    balance: str = "daylight"
+    process: str = "instant-print"
 
 
 FILMS = {
@@ -61,6 +66,10 @@ FILMS = {
     "polaroid-690": Film("polaroid-690-style", "Polaroid 690 style", 125, 8.0),
     "polaroid-667": Film("polaroid-667-style", "Polaroid 667 style", 3000, 12.0, colour=False, mtf_from="polaroid-667"),
     "polaroid-55": Film("polaroid-55-style", "Polaroid 55 style (print)", 50, 8.0, colour=False, mtf_from="polaroid-55"),
+    "polaroid-64t": Film("polaroid-64t-style", "Polaroid 64T style", 64, 8.0, balance="tungsten"),
+    "polaroid-664": Film("polaroid-664-style", "Polaroid 664 style", 100, 8.0, colour=False, mtf_from="polaroid-664"),
+    "polaroid-665": Film("polaroid-665-style", "Polaroid 665 style (print)", 80, 8.0, colour=False, mtf_from="polaroid-665"),
+    "tri-x-reversal": Film("tri-x-reversal-style", "Tri-X Reversal style", 200, 18.0, colour=False, mtf_from="tri-x-reversal", process="bw-reversal"),
 }
 
 DEVELOPMENTS = {
@@ -73,7 +82,18 @@ DEVELOPMENTS = {
     }
     for kind in ("print", "negative")
 }
+DEVELOPMENTS["bw-reversal"] = DEVELOPMENTS["instant-print"] | {
+    "id": "bw-reversal", "name": "B&W reversal", "process": "B&W reversal",
+    "developer": DEVELOPMENTS["instant-print"]["developer"] | {"name": "B&W reversal"}}
 PRINT = Development.model_validate(DEVELOPMENTS["instant-print"])
+
+
+def is_print(name: str) -> bool:
+    return FILMS[name].process == "instant-print"
+
+
+def development(name: str) -> Development:
+    return Development.model_validate(DEVELOPMENTS[FILMS[name].process])
 
 
 def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -82,7 +102,8 @@ def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     names = RGB if FILMS[name].colour else ("print",)
     x = cs.curve(ch[names[0]])[0]
     d = np.stack([np.minimum.accumulate(np.interp(x, *cs.curve(ch[c]))) for c in names], axis=1)
-    x = x + fs.instant_shift(x, d[:, len(names) // 2], FILMS[name].box_iso)
+    if is_print(name):  # the others have absolute exposures
+        x = x + fs.instant_shift(x, d[:, len(names) // 2], FILMS[name].box_iso)
     dark = x[0] - np.arange(1.5, 0.0, -0.3)
     return np.concatenate([dark, x]), np.concatenate([np.repeat(d[:1], len(dark), axis=0), d])
 
@@ -146,7 +167,8 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_reversal" if film.colour else "bw_reversal", "box_iso": film.box_iso,
-        "base": {"material": "rc_paper", "thickness_um": 220, "base_density": round(float(tone(name, data)[1][-1].mean()), 3),
+        **({} if film.balance == "daylight" else {"balance": film.balance}),
+        "base": {**({"material": "rc_paper", "thickness_um": 220} if is_print(name) else {"material": "triacetate", "thickness_um": 125}), "base_density": round(float(tone(name, data)[1][-1].mean()), 3),
                  "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers, "couplers": {"dir": []},
         **({"optics": {"light_path": True}, "scan_profile": {"mode": "dyes"}} if film.colour else {}),
@@ -156,13 +178,20 @@ def stock(name: str, data: dict, fit: dict) -> dict:
 def errors(name: str, data: dict, fit: dict) -> np.ndarray:
     """The finished stock's density less the sheet's, on the sheet's exposures; above paper white, as that is taken as neutral."""
     x, want = tone(name, data)
-    fm = prepare(Stock.model_validate(stock(name, data, fit)), PRINT)
+    fm = prepare(Stock.model_validate(stock(name, data, fit)), development(name))
     got = rs.film_status_a(fm, x) if FILMS[name].colour else mean_density(fm, x)[0][:, None]
     return (got - got[-1]) - (want - want[-1])
 
 
+def silver_rms(name: str, fm) -> float:
+    """σ_D of a B&W print or slide at a density of 1.0, above the base for a print."""
+    x = np.linspace(1.5, -5.0, 500)
+    d = mean_density(fm, x)[0]
+    return analytic_granularity(fm, float(np.interp(1.0 + (d[0] if is_print(name) else 0.0), d, x)))
+
+
 def fit_film(name: str, data: dict) -> dict:
-    film, (x, want) = FILMS[name], amounts(name, data)
+    film, (x, want), dev = FILMS[name], amounts(name, data), development(name)
     h, names = 10.0**x, RGB if film.colour else ("one",)
     peak = {c: float(s.max()) for c, s in cs.photon_sensitivities(data).items()} if film.colour else {"one": 1.0}
     fit = {"layers": {c: {k: list(v) for k, v in START.items()} | {"max_density": round(float(want[0, i]) / (1 - FOG), 3)} for i, c in enumerate(names)}}
@@ -170,13 +199,13 @@ def fit_film(name: str, data: dict) -> dict:
         fit["layers"][c]["quantum_efficiency"] = [min(q * film.box_iso / 400 / peak[c], 1.0) for q in START["quantum_efficiency"]]
     goal = film.rms / 1000
     for turn in range(TURNS):
-        fm = prepare(Stock.model_validate(stock(name, data, fit)), PRINT)
+        fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
         for i, c in enumerate(names):
             m, f = fm.layers[fm.index(LAYERS.get(c, "emulsion"))], fit["layers"][c]
 
             def run(p, m=m, dmax=f["max_density"]):
                 s, n, q = np.clip(np.exp(p[:3]), 0.15, 0.8), np.clip(np.exp(p[3:6]), 0.1, 2000), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
-                pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness)
+                pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness, balanced_weight=o.balanced_weight)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
                 cover = dmax / sum(o.per_um2 * o.mean_silver for o in pops)
                 left = [1.0 - o.p_develop(h * o.neutral_weight) for o in pops]
@@ -196,8 +225,8 @@ def fit_film(name: str, data: dict) -> dict:
             f |= {k: [float(f"{v:.4g}") for v in a] for k, a in (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q))}
             f["max_density"] = round(f["max_density"] * float(want[0, i] / amount[0]), 3)
         clear_cache()
-        fm = prepare(Stock.model_validate(stock(name, data, fit)), PRINT)
-        seen = (rs.visual_rms(fm) if film.colour else fs.calibrate(Stock.model_validate(stock(name, data, fit)), PRINT).rms_granularity) * 1000
+        fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
+        seen = (rs.visual_rms(fm) if film.colour else silver_rms(name, fm)) * 1000
         goal *= (film.rms / seen) ** 0.8
         print(name, turn, "error", np.abs(errors(name, data, fit)).max(axis=0).round(3), "RMS", round(seen, 2), flush=True)
         clear_cache()

@@ -121,6 +121,40 @@ def kodachrome(speed, rms, exposure, page, log_h, tone, sens, right, curves):
     }
 
 
+# Kodak's motion picture films: each dye drawn on its own, and granularity curves instead of one value
+VISION_DYES = DYES | {"kind": "nm → diffuse spectral density; each dye at a peak of 1; midscale above d_min", "page": 5, "x": (400, 800), "y": (-0.2, 1.8), "at": np.arange(400, 796, 5)}
+VISION_RMS = "The granularity is read off its chart where each curve is 1.0 above D-min. "
+KODAK_SLIDE_DYES = {"kind": "nm → diffuse spectral density of each dye in a visual neutral, and of the neutral", "at": np.arange(400, 701, 5)}
+
+
+def fuji(film, source, process, rms, page, tone, layers, dye, mtf, notes="", slide=False):
+    """One film of Fujifilm's bulletins with vector charts, all on one page.  Per chart: where its scales lie, and the numbers of its curves.
+
+    ``tone``: frame, x and y range, R G B.  ``layers``: 400, 500, 600 and 700 nm; two heights a factor of 10 apart (lower first); B G R (C).
+    ``dye``: the same wavelengths; heights and their densities; the curves.  ``mtf``: the lines at MTF_X and MTF_Y; the curve.
+    """
+    frame, x, y, rgb = tone
+    tone_at = {"at": np.round(np.arange(max(x[0], -4) + 0.05, x[1] + 0.01, 0.05), 3)} if slide else {}
+    dyes = {"kind": "nm → spectral density of each dye, at a peak of 1", "at": np.arange(400, 711, 5)} if slide else {}
+    return {
+        "film": film, "source": f"Fujifilm product information bulletin {source}", "process": process,
+        "granularity": {"rms_x1000": rms, "gross_density" if slide else "net_density": 1.0, "aperture_um": 48},
+        "notes": (SLIDE_NOTES if slide else FUJI_NOTES) + notes,
+        "charts": {
+            "tone": (A_TONE if slide else FUJI_TONE) | tone_at | {"page": page, "frame": frame, "x": x, "y": y, "curves": dict(zip(rgb, "RGB", strict=True))},
+            "log_sensitivity": FUJI_SENS | {"page": page, "x_ticks": ticks(*layers[0], values=(400, 500, 600, 700)), "y_ticks": ticks(*layers[1], values=(0, 1)),
+                                            "curves": dict(zip(layers[2], "BGRC", strict=False))},
+            "dyes": FUJI_DYES | dyes | {"page": page, "x_ticks": ticks(*dye[0], values=(400, 500, 600, 700)), "y_ticks": ticks(*dye[1], values=dye[2]),
+                                        "curves": dict(zip(dye[3], "YMC" if slide else ("midscale", "d_min"), strict=True))},
+            "mtf": FUJI_MTF | ({"at": np.log10([1.05, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100])} if slide else {})
+                   | {"page": page, "x_ticks": ticks(*mtf[0], values=MTF_X, log=True), "y_ticks": ticks(*mtf[1], values=MTF_Y, log=True), "curves": {mtf[2]: "all"}},
+        },
+    }
+
+
+FOURTH = "C is the fourth, cyan-sensitive layer. "
+
+
 SHEETS = {
     "kodachrome-25": kodachrome(25, 9, "1/25 s", 3, (-2, 2), (86.6, 135.4), (86.7, 402.8), (368.4, 191.0, 418.8), ((2, 1, 0), (6, 4, 5))),
     "kodachrome-64": kodachrome(64, 10, "1/50 s", 4, (-3, 1), (72.1, 117.5), (74.7, 386.8), (350.8, 176.9, 404.8), ((2, 0, 1), (6, 5, 4))),
@@ -559,6 +593,336 @@ SHEETS = {
                                "curves": {541: "all"}},
         },
     },
+    "provia-400x": fuji("Fujichrome Provia 400X Professional [RXP]", "AF3-0213E, 2006", "E-6 / CR-56", 11, 7, slide=True,
+        tone=((82.4, 109.1, 286.4, 287.1), (-4, 0), (0, 3.5), (6, 4, 5)), layers=((342.8, 404.3, 465.7, 527.1), (228.9, 169.4), (7, 8, 9)),
+        dye=((345.1, 404.3, 463.4, 522.3), (547.5, 488.0, 428.4), (0, 0.5, 1), (11, 12, 13)),
+        mtf=((83.4, 137.9, 160.9, 183.7, 214.2, 236.7, 259.0), (399.9, 414.5, 426.6, 437.8, 455.4, 468.5, 493.1, 505.2, 516.4, 533.8, 547.8), 10)),
+    "velvia-100f": fuji("Fujichrome Velvia 100F Professional [RVP100F]", "AF3-148E", "E-6 / CR-56", 8, 8, slide=True,
+        tone=((82.7, 118.8, 278.5, 291.8), (-3.5, 1), (0, 4), (13, 14, 15)), layers=((348.0, 407.4, 466.3, 525.2), (209.4, 149.9), (17, 18, 19)),
+        dye=((348.7, 408.1, 467.0, 525.9), (543.1, 483.6, 424.0), (0, 0.5, 1), (20, 21, 22)),
+        mtf=((91.8, 147.3, 170.6, 194.8, 225.1, 248.6, 272.8), (397.4, 411.9, 423.7, 435.5, 452.2, 466.4, 490.5, 502.2, 514.2, 530.5, 544.5), 23)),
+    "t64": fuji("Fujichrome T64 Professional [RTP]", "AF3-178E, 2005", "E-6 / CR-56", 7, 7, slide=True,
+        notes="The tone chart says daylight, but its three curves lie on top of each other, which a film for 3200 K light doesn't do in daylight, so it is read as 3200 K light. Its exposures would make the film ISO 164; the reversal tool moves them to the box speed. ",
+        tone=((86.4, 107.9, 284.7, 283.7), (-3.5, 1), (0, 4), (4, 6, 5)), layers=((343.4, 403.0, 464.2, 523.0), (197.0, 137.5), (7, 8, 9)),
+        dye=((348.9, 408.1, 466.8, 525.4), (552.7, 493.2, 433.7), (0, 0.5, 1), (11, 12, 13)),
+        mtf=((86.1, 142.4, 165.2, 188.3, 218.6, 242.0, 264.0), (406.5, 420.7, 432.4, 443.3, 460.3, 472.9, 496.2, 507.9, 519.3, 535.6, 549.7), 10)),
+    "pro-160s": fuji("Fujicolor Pro 160S Professional", "AF3-174E, 2005", C41, 3, 8, notes=FOURTH,
+        tone=((84.5, 105.2, 283.6, 283.4), (-4, 0.5), (0, 4), (58, 57, 56)), layers=((344.1, 403.5, 461.7, 520.5), (223.8, 164.8), (236, 237, 238, 239)),
+        dye=((333.0, 395.4, 457.8, 520.7), (556.9, 491.5, 425.7), (0, 1, 2), (639, 640)),
+        mtf=((85.8, 146.5, 173.1, 198.7, 232.5, 258.3, 284.3), (392.1, 407.0, 420.8, 433.6, 453.1, 468.8, 495.0, 509.1, 522.2, 541.0, 556.6), 459)),
+    "pro-160c": fuji("Fujicolor Pro 160C Professional", "AF3-175E, 2005", C41, 3, 8, notes=FOURTH,
+        tone=((85.4, 105.5, 284.7, 283.8), (-4, 0.5), (0, 4), (58, 57, 56)), layers=((345.6, 405.0, 463.3, 522.1), (223.2, 164.2), (406, 407, 408, 409)),
+        dye=((333.9, 396.2, 458.7, 521.6), (555.2, 489.8, 424.0), (0, 1, 2), (712, 713)),
+        mtf=((85.1, 145.8, 172.4, 197.9, 231.8, 257.5, 283.5), (390.2, 405.0, 418.8, 431.6, 451.1, 466.8, 492.9, 507.0, 520.1, 538.9, 554.5), 544)),
+    "pro-800z": fuji("Fujicolor Pro 800Z Professional", "AF3-177E, 2005", C41, 5, 8, notes=FOURTH,
+        tone=((79.2, 106.2, 286.1, 250.7), (-4, 1), (0, 3.5), (55, 54, 53)), layers=((351.0, 403.7, 456.1, 508.6), (206.6, 155.5), (398, 399, 400, 401)),
+        dye=((335.8, 398.8, 461.1, 523.5), (541.8, 505.2, 465.6, 427.4, 389.1), (0, 0.5, 1, 1.5, 2), (711, 712)),
+        mtf=((87.4, 150.9, 175.9, 200.7, 231.9, 257.6, 285.5), (376.9, 392.2, 406.0, 418.2, 437.7, 453.9, 479.4, 492.7, 505.8, 525.4, 540.9), 540)),
+    "superia-1600": fuji("Fujicolor Superia 1600 [CU]", "AF3-145E, 2003", "CN-16 (C-41)", 7, 6, notes=FOURTH,
+        tone=((84.6, 118.4, 280.4, 291.4), (-4, 0.5), (0, 4), (15, 16, 14)), layers=((351.4, 408.9, 465.9, 522.8), (231.7, 174.5), (21, 22, 23, 24)),
+        dye=((345.5, 405.8, 466.2, 527.7), (557.9, 528.2, 498.8, 468.5, 439.4), (0, 0.5, 1, 1.5, 2), (26, 27)),
+        mtf=((86.2, 140.6, 164.7, 188.3, 217.1, 239.4, 263.4), (408.9, 422.8, 434.7, 446.7, 463.4, 477.3, 500.0, 512.9, 524.6, 543.1, 556.7), 25)),
+    "superia-xtra-800": fuji("Fujicolor Superia X-TRA 800 [CZ]", "AF3-068E, 2000", "CN-16 (C-41)", 5, 4, notes=FOURTH + "The dye chart is printed with a scale of 0 to 3, but then D-min would be twice as dense as in the tone chart; 0 to 2 is assumed. ",
+        tone=((64.0, 246.6, 273.9, 389.8), (-4, 1), (0, 3.5), (101, 100, 99)), layers=((344.8, 397.1, 448.9, 499.6), (352.2, 302.0), (327, 328, 330, 329)),
+        dye=((342.8, 385.6, 428.0, 468.8), (628.8, 588.2, 548.2, 507.6), (0, 2 / 3, 4 / 3, 2), (631, 632)),
+        mtf=((69.5, 130.5, 157.9, 184.3, 216.8, 241.5, 268.8), (485.5, 500.8, 514.4, 527.5, 545.5, 561.2, 586.2, 599.9, 613.2, 633.2, 647.8), 552)),
+    "reala-100": fuji("Fujicolor Superia Reala [CS]", "AF3-967E, 2000", "CN-16 (C-41)", 4, 4, notes=FOURTH,
+        tone=((68.5, 125.0, 274.1, 270.7), (-4, 1), (0, 3.5), (14, 15, 13)), layers=((347.7, 399.1, 449.8, 499.8), (225.6, 174.6), (503, 504, 505, 676)),
+        dye=((360.0, 401.9, 442.9, 483.9), (560.2, 519.4, 479.7, 438.8, 398.4), (0, 0.5, 1, 1.5, 2), (406, 368)),
+        mtf=((83.1, 133.8, 156.8, 179.5, 207.4, 229.5, 250.8), (387.7, 400.1, 411.7, 423.1, 437.5, 452.5, 473.8, 486.4, 497.4, 515.1, 530.1), 189)),
+    "vision3-50d": {
+        "film": "Kodak Vision3 50D 5203", "source": "Kodak publication H-1-5203, revised July 2015", "process": "ECN-2",
+        "granularity": {"rms_x1000": {"R": 4.7, "G": 4.5, "B": 8.0}, "net_density": 1.0, "aperture_um": 48}, "notes": VISION_RMS,
+        "charts": {
+            "tone": STATUS_M | {"frame": (356.1, 122.3, 540.6, 306.8), "x": (-3.03, 2.006), "y": (0, 3), "at": np.round(np.arange(-3.0, 2.01, 0.1), 3), "curves": {10: "B", 9: "G", 8: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (352.7, 514.3, 553.2, 665.7), "curves": {15: "B", 13: "G", 14: "R"}},
+            "dyes": VISION_DYES | {"frame": (81.4, 172.9, 265.8, 357.2), "curves": {13: "midscale", 12: "d_min", 11: "Y", 10: "M", 9: "C"}},
+            "mtf": COLOUR_MTF | {"page": 3, "frame": (360.7, 336.9, 563.2, 489.9), "curves": {3: "B", 2: "G", 4: "R"}},
+        },
+    },
+    "vision3-200t": {
+        "film": "Kodak Vision3 200T 5213", "source": "Kodak publication H-1-5213, revised July 2015", "process": "ECN-2", "light_k": 3200,
+        "granularity": {"rms_x1000": {"R": 5.3, "G": 6.4, "B": 15.5}, "net_density": 1.0, "aperture_um": 48}, "notes": VISION_RMS + "The tone chart is for 3200 K light. ",
+        "charts": {
+            "tone": STATUS_M | {"kind": "log H (lux·s, 3200 K) → Status M density", "frame": (357.5, 120.4, 542.1, 304.9), "x": (-3.684, 1.116), "y": (0, 3),
+                                "at": np.round(np.arange(-3.6, 1.11, 0.1), 3), "curves": {8: "B", 7: "G", 6: "R"}},
+            "log_sensitivity": LAYERS | {"y": (0, 4), "frame": (351.1, 512.6, 551.7, 664.0), "curves": {12: "B", 11: "G", 13: "R"}},
+            "dyes": VISION_DYES | {"frame": (77.9, 171.9, 262.2, 356.3), "curves": {9: "midscale", 10: "d_min", 11: "Y", 13: "M", 12: "C"}},
+            "mtf": COLOUR_MTF | {"page": 3, "frame": (360.7, 363.0, 563.2, 516.4), "curves": {5: "B", 6: "G", 7: "R"}},
+        },
+    },
+    "royal-gold-400": {
+        "film": "Kodak Royal Gold 400", "source": "Kodak publication E-7007, May 2003", "process": C41,
+        "notes": "The sheet has no MTF chart.",
+        "charts": {
+            "tone": STATUS_M | {"page": 5, "frame": (93.8, 82.5, 278.3, 267.0), "curves": {0: "B", 1: "G", 2: "R"}},
+            "log_sensitivity": LAYERS | {"page": 5, "x": (350, 750), "y": (0, 4), "frame": (367.3, 85.0, 567.7, 236.3), "curves": {5: "B", 4: "G", 3: "R"}},
+            "dyes": DYES | {"page": 5, "x": (350, 750), "y": (0, 3), "at": np.arange(400, 721, 5), "frame": (236.0, 362.9, 420.2, 547.1), "curves": {6: "midscale", 7: "d_min"}},
+        },
+    },
+    "ektachrome-100d": {
+        "film": "Kodak Ektachrome 100D 5285", "source": "Kodak publication H-1-5285, January 2000", "process": "E-6", "assumed_d_max": {"B": 3.8},
+        "granularity": {"rms_x1000": {"R": 20, "G": 12, "B": 26}, "gross_density": 1.0, "aperture_um": 48},
+        "notes": "The blue curve is cut off at 3.4 while it still rises, on both tone charts; its end at 3.8 is assumed. The tone curves are those of the granularity chart, which has a scale in lux-seconds. The granularity is read off that chart where each curve is at 1.0. "
+                 "The dyes are shown in the amounts that together look neutral. ",
+        "charts": {
+            "tone": A_TONE | {"page": 3, "frame": (356.6, 383.5, 529.2, 556.0), "x": (-3, 0), "y": (0, 4), "at": np.round(np.arange(-3.0, 0.01, 0.05), 3),
+                              "curves": {13: "R", 14: "G", 15: "B"}},
+            "log_sensitivity": SENS | {"page": 3, "x_ticks": ticks(95.6, 296.1, values=(250, 750)), "y_ticks": ticks(610.9, 459.4, values=(-2, 2)),
+                                       "at": np.arange(380, 721, 5), "curves": {3: "B", 4: "G", 5: "R"}},
+            "dyes": KODAK_SLIDE_DYES | {"page": 3, "frame": (362.7, 69.4, 547.1, 227.4), "x": (400, 700), "y": (0, 1.5), "curves": {6: "neutral", 7: "Y", 9: "M", 8: "C"}},
+            "mtf": MTF | {"page": 2, "frame": (350.6, 436.3, 553.1, 589.3), "curves": {0: "B", 1: "G", 2: "R"}},
+        },
+    },
+    "ektachrome-64t": {
+        "film": "Kodak Ektachrome 64T 7280", "source": "Kodak publication H-1-7280, May 2005", "process": "E-6", "light_k": 3200,
+        "granularity": {"rms_x1000": {"R": 16.5, "G": 14.6, "B": 31}, "gross_density": 1.0, "aperture_um": 48},
+        "notes": "Tone, MTF and granularity are for 3200 K light. The granularity is read off its chart where each curve is at 1.0. "
+                 "The dyes are shown in the amounts that together look neutral. ",
+        "charts": {
+            "tone": A_TONE | {"kind": "log H (lux·s, 3200 K) → Status A density", "page": 2, "frame": (360.6, 93.0, 543.3, 275.6), "x": (-4, 2), "y": (0, 4),
+                              "at": np.round(np.arange(-3.5, 1.51, 0.05), 3), "curves": {0: "B", 1: "G", 2: "R"}},
+            "log_sensitivity": SENS | {"page": 3, "frame": (359.9, 63.1, 560.4, 214.6), "y": (-2, 2), "at": np.arange(380, 721, 5),
+                                       "curves": {(6, 7): "B", 8: "G", (9, 10): "R"}},
+            "dyes": KODAK_SLIDE_DYES | {"page": 4, "frame": (220.4, 61.8, 404.7, 246.2), "x": (400, 700), "y": (0, 1.4), "curves": {(5, 6): "neutral", 0: "Y", (1, 2): "M", 3: "C"}},
+            "mtf": MTF | {"page": 2, "frame": (348.8, 392.5, 551.3, 545.5), "curves": {11: "B", 12: "G", 13: "R"}},
+        },
+    },
+    "double-x": {
+        "film": "Eastman Double-X Negative 5222", "source": "Kodak publication H-1-5222, revised July 2015",
+        "granularity": {"rms_x1000": 14, "net_density": 1.0, "aperture_um": 48, "developer": "D-96"},
+        "developments": [dev("D-96", "tone_d96", 6.5, "machine, 21 °C")],
+        "charts": {
+            "tone_d96": TONE | {"page": 2, "x": (-3, 1), "frame": (350.9, 415.2, 535.4, 599.8), "curves": {1: "4", 3: "5", 0: "6.5", 2: "9", 4: "12"}},
+            "log_sensitivity": SENS | {"page": 3, "frame": (353.1, 140.2, 553.6, 291.7), "y": (-1, 3), "curves": {14: "0.3 above fog", 13: "1.0 above fog"}},
+            "mtf": MTF | {"page": 3, "frame": (72.7, 189.9, 275.3, 342.9), "curves": {8: "mtf"}},
+        },
+    },
+    "tri-x-reversal": {
+        "film": "Kodak Tri-X Reversal 7266", "source": "Kodak publication H-1-7266, August 2003", "process": "B&W reversal",
+        "granularity": {"rms_x1000": 18, "gross_density": 1.0, "aperture_um": 48},
+        "notes": "The granularity is read off its chart where the curve is at 1.0. ",
+        "charts": {
+            "tone": {"kind": "log H (lux·s, daylight) → diffuse visual density", "page": 3, "frame": (372.4, 153.3, 556.9, 337.8), "x": (-4, 2), "y": (0, 3),
+                     "at": np.round(np.arange(-3.1, 0.01, 0.05), 3), "curves": {tuple(range(17)): "print"}},
+            "log_sensitivity": SENS | {"page": 4, "frame": (74.2, 62.8, 274.8, 214.3), "y": (-1, 3), "curves": {0: "1.0 above fog"}},
+            "mtf": MTF | {"page": 3, "frame": (361.0, 417.3, 563.5, 570.3), "curves": {17: "all"}},
+        },
+    },
+    "polaroid-64t": {
+        "film": "Polaroid T-64 Tungsten", "source": "Polaroid film data sheet, T-64 Tungsten", "process": "90 s at 21 °C", "light_k": 3200,
+        "resolution_lp_mm": 10, "notes": INSTANT_NOTES + "It has no MTF chart either.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (259.2, 215.9, 531.7, 489.8), "legend": (425, 225, 530, 305), "strokes": {"R": RED, "G": GREEN, "B": BLUE}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (372.0, 237.8, 542.0, 366.8), "x": (350, 700), "y": (-1, 3), "legend": (508, 220, 575, 262),
+                                               "strokes": {"R": RED, "G": GREEN, "B": BLUE}},
+        },
+    },
+    "polaroid-664": {
+        "film": "Polaroid Polapan Pro 100, T-664 (also T-54, T-554, T-804)", "source": "Polaroid film data sheet, Polapan Pro 100", "process": "45 s at 21 °C",
+        "resolution_lp_mm": [20, 25], "notes": INSTANT_NOTES + "The curve is the one for 21 °C.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (248.0, 245.9, 543.4, 528.5), "legend": (410, 265, 540, 345), "strokes": {"print": GREEN}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (70.9, 437.4, 233.8, 553.4), "x": (350, 700), "y": (-1, 3), "strokes": {"print": BLUE}},
+            "mtf": INSTANT_MTF | {"at": np.log10([0.26, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4]), "log_x": True, "page": 3, "frame": (386.4, 257.2, 539.5, 395.6),
+                                  "x": (np.log10(0.25), np.log10(4)), "y": (0, 100), "strokes": {"all": BLUE}},
+        },
+    },
+    "polaroid-665": {
+        "film": "Polaroid T-665 (also T-85)", "source": "Polaroid film data sheet, T-665", "process": "30 s at 21 °C",
+        "resolution_lp_mm": {"print": [13, 16], "negative": [160, 180]},
+        "notes": INSTANT_NOTES + "The curves are those for 21 °C. The MTF is the print's.",
+        "charts": {
+            "tone": INSTANT_TONE | {"page": 2, "frame": (256.4, 227.1, 544.8, 512.4), "legend": (425, 235, 540, 305), "strokes": {"print": GREEN, "negative": GREEN},
+                                    "falls": {"print": True, "negative": False}},
+            "log_sensitivity": INSTANT_SENS | {"page": 3, "frame": (72.2, 451.2, 261.6, 589.9), "x": (350, 750), "y": (-1, 3), "strokes": {"print": BLUE}},
+            "mtf": INSTANT_MTF | {"at": np.log10([0.26, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4]), "log_x": True, "page": 3, "frame": (393.2, 237.1, 538.4, 372.6),
+                                  "x": (np.log10(0.25), np.log10(4)), "y": (0, 100), "strokes": {"all": BLUE}},
+        },
+    },
+    "superia-100": {
+        "film": "Fujicolor Superia 100 [CN]", "source": "Fujifilm product information bulletin AF3-007E, 1998", "process": "CN-16 (C-41)",
+        "granularity": {"rms_x1000": 4, "net_density": 1.0, "aperture_um": 48},
+        "notes": FUJI_NOTES + FOURTH,
+        "charts": {
+            "tone": FUJI_TONE | {"page": 4, "grid": 0, "snap": (5, 6), "x_ticks": ticks(102, 185.6, 272, 359.4, 445.6, 529.5, 615.6, 701.4, 788.5, 875.5, 959.6, values=(-4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1)),
+                "y_ticks": ticks(5.8, 92, 180.6, 265.5, 350.5, 436.9, 523.6, 613.6, values=(3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0)), "images": {
+                "B": (0, ((168, 476), (215, 473), (272, 467), (320, 457), (359, 447), (400, 432), (446, 406), (531, 341), (616, 270), (703, 197),
+                      (789, 124), (850, 71))),
+                "G": (0, ((168, 529), (220, 525), (272, 518), (320, 508), (359, 498), (400, 483), (446, 459), (490, 430), (531, 401), (616, 331),
+                      (703, 257), (789, 182), (850, 130))),
+                "R": (0, ((170, 576), (220, 572), (272, 566), (320, 559), (359, 551), (400, 540), (446, 520), (490, 494), (531, 468), (616, 405),
+                      (703, 336), (789, 256), (850, 199))),
+            }},
+            "log_sensitivity": FUJI_SENS | {"page": 4, "grid": 1, "snap": (7, 6), "x_ticks": ticks(156, 372, 583, 791, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(220.5, 432, values=(1, 0)), "images": {
+                "B": (1, ((125, 162), (138, 130), (156, 108), (185, 98), (235, 102), (270, 92), (295, 76), (312, 88), (328, 145), (342, 215),
+                      (360, 285), (375, 345), (395, 412))),
+                "G": (1, ((274, 403), (310, 335), (345, 272), (373, 222), (410, 165), (440, 130), (465, 120), (492, 133), (515, 175), (537, 245),
+                      (553, 325), (565, 412))),
+                "R": (1, ((480, 403), (510, 325), (540, 245), (565, 180), (590, 135), (630, 114), (660, 135), (675, 185), (688, 245), (698, 320),
+                      (706, 390))),
+                "C": (1, ((286, 404), (315, 365), (345, 330), (373, 302), (395, 280), (415, 273), (437, 283), (452, 310), (463, 350), (474, 403))),
+            }},
+            "dyes": FUJI_DYES | {"page": 4, "grid": 3, "snap": (5, 7), "x_ticks": ticks(127.9, 302.9, 475.5, 644.6, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(47, 214.5, 384, 549.9, 718.9, values=(2, 1.5, 1, 0.5, 0)), "images": {
+                "midscale": (3, ((128, 215), (145, 185), (165, 135), (190, 80), (205, 55), (218, 48), (233, 58), (250, 90), (270, 140), (290, 183),
+                      (308, 198), (330, 185), (360, 165), (383, 160), (408, 170), (425, 200), (442, 260), (458, 330), (470, 380), (482, 406),
+                      (495, 412), (512, 400), (540, 355), (575, 305), (615, 268), (645, 258), (670, 263), (689, 281))),
+                "d_min": (3, ((130, 433), (142, 450), (165, 463), (190, 458), (215, 453), (240, 458), (270, 471), (303, 477), (335, 481), (370, 495),
+                      (410, 522), (445, 562), (470, 602), (490, 628), (520, 642), (560, 637), (600, 624), (625, 618), (655, 621), (689, 632))),
+            }},
+            "mtf": FUJI_MTF | {"page": 4, "grid": 2, "snap": (5, 6), "x_ticks": ticks(95, 304.4, 399.5, 494, 610.4, 703.9, 792.5, values=MTF_X, log=True),
+                "y_ticks": ticks(8.9, 59.9, 108, 155.9, 215.9, 278.5, 365.5, 418.1, 463, 537, 601, values=MTF_Y, log=True), "images": {
+                "all": (2, ((224, 38), (304, 41), (399, 44), (440, 49), (494, 62), (540, 83), (575, 104), (611, 130), (650, 168), (680, 205),
+                      (704, 238), (722, 270), (730, 292), (737, 316))),
+            }},
+        },
+    },
+    "superia-200": {
+        "film": "Fujicolor Superia 200 [CA]", "source": "Fujifilm product information bulletin AF3-008E, 1998", "process": "CN-16 (C-41)",
+        "granularity": {"rms_x1000": 4, "net_density": 1.0, "aperture_um": 48},
+        "notes": FUJI_NOTES + FOURTH,
+        "charts": {
+            "tone": FUJI_TONE | {"page": 4, "grid": 0, "snap": (5, 6), "x_ticks": ticks(102, 185.5, 271.5, 359, 444.5, 528.5, 614, 700, 787.5, 874.5, 959, values=(-4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1)),
+                "y_ticks": ticks(5, 92.6, 181, 266.6, 351.5, 437.5, 523.5, 610.9, values=(3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0)), "images": {
+                "B": (0, ((166, 473), (215, 472), (272, 465), (315, 452), (359, 436), (445, 392), (530, 335), (615, 268), (701, 201), (740, 170),
+                      (788, 135), (845, 94))),
+                "G": (0, ((166, 533), (220, 528), (272, 521), (320, 513), (359, 500), (400, 481), (445, 453), (480, 428), (530, 393), (615, 325),
+                      (701, 250), (788, 183), (848, 138))),
+                "R": (0, ((166, 574), (220, 571), (272, 566), (320, 557), (359, 546), (400, 527), (445, 497), (530, 441), (615, 377), (701, 314),
+                      (788, 250), (847, 206))),
+            }},
+            "log_sensitivity": FUJI_SENS | {"page": 4, "grid": 3, "snap": (7, 6), "x_ticks": ticks(151, 365, 575, 786, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(212, 422, values=(1, 0)), "images": {
+                "B": (3, ((120, 164), (133, 134), (151, 114), (180, 107), (210, 105), (238, 107), (262, 100), (280, 86), (297, 79), (312, 92),
+                      (322, 135), (333, 205), (350, 265), (370, 325), (402, 424))),
+                "G": (3, ((265, 388), (310, 322), (365, 240), (400, 185), (430, 145), (465, 118), (492, 132), (515, 185), (531, 265), (545, 335),
+                      (557, 405))),
+                "R": (3, ((476, 405), (500, 350), (530, 270), (562, 190), (590, 125), (625, 101), (655, 125), (672, 180), (685, 240), (697, 320),
+                      (705, 400))),
+                "C": (3, ((283, 386), (310, 350), (340, 318), (365, 290), (390, 266), (408, 260), (430, 272), (445, 305), (456, 345), (465, 388))),
+            }},
+            "dyes": FUJI_DYES | {"page": 4, "grid": 2, "snap": (8, 14), "x_ticks": ticks(258.5, 607, 949.1, 1287.1, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(93, 426.4, 771.5, 1106.1, 1445.9, values=(2, 1.5, 1, 0.5, 0)), "images": {
+                "midscale": (2, ((259.826, 404.802), (291.834, 367.146), (329.49, 282.42), (376.56, 178.866), (414.216, 131.796), (448.106, 118.616),
+                      (485.762, 135.562), (517.77, 197.694), (555.426, 329.49), (583.668, 399.154), (621.324, 425.513), (668.394, 404.802),
+                      (724.878, 342.67), (781.362, 314.428), (828.432, 338.904), (866.088, 433.044), (903.744, 583.668), (935.752, 762.534),
+                      (956.462, 834.08), (986.587, 854.791), (1026.13, 819.018), (1082.61, 734.292), (1148.51, 636.386), (1223.82, 564.84),
+                      (1285.95, 542.246), (1336.79, 564.84), (1372.56, 617.558))),
+                "d_min": (2, ((259.826, 847.26), (273.006, 903.744), (297.482, 915.041), (348.318, 907.51), (404.802, 899.978), (461.286, 911.275),
+                      (527.184, 945.166), (602.496, 990.353), (677.808, 997.884), (753.12, 1007.3), (819.018, 1035.54), (875.502, 1101.44),
+                      (922.572, 1186.16), (960.228, 1238.88), (1026.13, 1280.3), (1116.5, 1301.01), (1204.99, 1287.84), (1299.13, 1263.36),
+                      (1372.56, 1280.3))),
+            }},
+            "mtf": FUJI_MTF | {"page": 4, "grid": 1, "snap": (5, 6), "x_ticks": ticks(94.5, 305.6, 401.6, 496.5, 612, 704.6, 794, values=MTF_X, log=True),
+                "y_ticks": ticks(5.4, 57, 106, 153, 214, 277, 367, 420.5, 467, 540, 602.4, values=MTF_Y, log=True), "images": {
+                "all": (1, ((230, 30), (306, 30), (360, 31), (402, 35), (450, 40), (497, 49), (540, 66), (570, 84), (612, 115), (650, 155), (680, 196),
+                      (704, 242), (715, 275), (725, 318))),
+            }},
+        },
+    },
+    "sensia-100": {
+        "film": "Fujichrome Sensia 100 [RA]", "source": "Fujifilm product information bulletin AF3-091E", "process": "E-6 / CR-56",
+        "granularity": {"rms_x1000": 10, "net_density": 1.0, "aperture_um": 48},
+        "notes": SLIDE_NOTES,
+        "charts": {
+            "tone": A_TONE | {"page": 5, "grid": 0, "snap": (5, 6), "joins": {"G": "R", "B": "R"}, "x_ticks": ticks(97.5, 190.5, 280, 370, 461, 554, 646.5, 736.5, 828.5, 922, values=(-3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1)),
+                "y_ticks": ticks(4.5, 101, 192.5, 286, 377.5, 470.5, 562.5, 654, 749.5, values=(4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0)), "images": {
+                "R": (0, ((143, 135), (190, 136), (240, 142), (281, 150), (320, 167), (350, 187), (370, 203), (395, 240), (415, 278), (430, 312),
+                      (462, 385), (480, 422), (505, 472), (553, 560), (600, 615), (646, 660), (690, 694), (736, 720), (780, 734), (828, 738),
+                      (890, 739))),
+                "G": (0, ((143, 101), (240, 101), (281, 106), (320, 125), (350, 155), (370, 187), (395, 228), (415, 275))),
+                "B": (0, ((143, 109), (190, 111), (250, 117), (290, 127), (320, 145), (350, 172), (370, 194), (395, 232), (415, 275))),
+            }},
+            "log_sensitivity": FUJI_SENS | {"page": 5, "grid": 1, "snap": (7, 6), "x_ticks": ticks(143, 389.5, 635.5, 885, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(2.5, 254, 500.5, 747.5, values=(2, 1, 0, -1)), "images": {
+                "B": (1, ((130, 527), (137, 470), (145, 385), (155, 300), (168, 245), (185, 218), (210, 211), (240, 216), (265, 205), (288, 197),
+                      (305, 212), (325, 260), (345, 310), (362, 370), (370, 430), (376, 515))),
+                "G": (1, ((369, 543), (376, 526), (390, 498), (420, 440), (450, 392), (470, 372), (495, 320), (512, 292), (526, 284), (540, 291),
+                      (557, 310), (582, 322), (600, 355), (612, 415), (618, 490), (624, 578))),
+                "R": (1, ((618, 500), (625, 460), (636, 441), (655, 423), (680, 385), (710, 327), (740, 273), (762, 254), (775, 275), (787, 345),
+                      (800, 420), (815, 495), (834, 537))),
+            }},
+            "dyes": FUJI_DYES | {"page": 5, "grid": 3, "snap": (5, 6), "x_ticks": ticks(142.5, 394.5, 637.5, 885, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(116.5, 369.5, 617.5, values=(1, 0.5, 0)), "images": {
+                "Y": (3, ((118, 411), (142, 335), (175, 250), (205, 170), (230, 130), (254, 117), (280, 130), (305, 170), (330, 235), (355, 312),
+                      (380, 390), (410, 490), (440, 555), (475, 585), (520, 597), (600, 602), (700, 602), (800, 602), (930, 611))),
+                "M": (3, ((118, 541), (150, 534), (190, 520), (235, 509), (270, 518), (310, 490), (330, 465), (360, 405), (395, 318), (425, 220),
+                      (450, 155), (475, 125), (499, 117), (520, 128), (550, 170), (585, 260), (610, 350), (640, 440), (690, 526), (740, 562),
+                      (800, 585), (880, 601), (930, 602))),
+                "C": (3, ((124, 484), (170, 505), (230, 531), (300, 552), (370, 563), (410, 561), (450, 545), (490, 515), (530, 468), (575, 400),
+                      (607, 354), (640, 295), (680, 220), (720, 158), (755, 127), (783, 117), (815, 127), (850, 165), (885, 225), (931, 326))),
+            }},
+            "mtf": FUJI_MTF | {"page": 5, "grid": 2, "snap": (5, 6), "x_ticks": ticks(89, 313.5, 411.5, 506.5, 629.5, 726.5, 828.5, values=MTF_X, log=True),
+                "y_ticks": ticks(7.5, 66.5, 115.5, 162.5, 231.5, 289.5, 388, 439.5, 486.5, 556, 615, values=MTF_Y, log=True), "images": {
+                "all": (2, ((92, 47), (180, 45), (250, 47), (315, 50), (365, 57), (412, 67), (455, 81), (507, 109), (540, 132), (575, 166), (610, 211),
+                      (630, 245), (651, 285))),
+            }},
+        },
+    },
+    "neopan-400": {
+        "film": "Fujifilm Neopan 400 Professional, 135", "source": "Fujifilm data sheet AF3-706E", "notes": "The sheet has no granularity and no MTF. Its spectral chart is a spectrogram made with 5400 K light. ",
+        "developments": [dev("D-76", "tone_d76", 7.5, "small tank, 20 °C")],
+        "charts": {
+            "tone_d76": TONE | {"page": 8, "grid": 0, "snap": (5, 6), "dark": True, "x_ticks": ticks(524, 640.7, 758, 874, 989.9, 1106.5, 1224.5, 1342.5, 1461, values=(-3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5)),
+                "y_ticks": ticks(1244.5, 1363, 1480, 1597, 1714, 1831.5, 1947.9, values=(3, 2.5, 2, 1.5, 1, 0.5, 0)), "images": {
+                "12": (0, ((530, 1899), (590, 1897), (630, 1894), (665, 1884), (700, 1864), (740, 1831), (758, 1816), (810, 1770), (875, 1716),
+                      (930, 1674), (991, 1632), (1050, 1592), (1107, 1552), (1165, 1517), (1225, 1486), (1280, 1459), (1343, 1433), (1400, 1411),
+                      (1460, 1388), (1500, 1375))),
+                "8.75": (0, ((530, 1899), (590, 1897), (630, 1895), (670, 1888), (710, 1873), (758, 1852), (790, 1835), (850, 1788), (875, 1769),
+                      (930, 1727), (991, 1684), (1050, 1644), (1107, 1608), (1165, 1575), (1225, 1544), (1280, 1518), (1343, 1493), (1400, 1472),
+                      (1460, 1450), (1503, 1436))),
+                "7.5": (0, ((530, 1899), (590, 1897), (630, 1895), (670, 1890), (710, 1882), (758, 1865), (810, 1840), (875, 1807), (930, 1777),
+                      (991, 1743), (1050, 1705), (1107, 1673), (1165, 1643), (1225, 1613), (1280, 1588), (1343, 1562), (1400, 1539), (1460, 1516),
+                      (1506, 1501))),
+            }},
+            "spectrogram": {"kind": "nm → log10 sensitivity to 5400 K light", "at": np.arange(395, 651, 5)} | {"page": 7, "grid": 0, "snap": (5, 6), "dark": True, "x_ticks": ticks(602, 832.6, 1071, 1304, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(2234.5, 2468.5, values=(1, 0)), "images": {
+                "daylight": (0, ((577, 2344), (600, 2333), (670, 2335), (725, 2329), (770, 2342), (800, 2358), (834, 2372), (890, 2364), (940, 2368),
+                      (980, 2360), (1010, 2351), (1040, 2348), (1073, 2352), (1095, 2367), (1115, 2379), (1150, 2379), (1170, 2387), (1180, 2408),
+                      (1188, 2445), (1192, 2482))),
+            }},
+        },
+    },
+    "neopan-1600": {
+        "film": "Fujifilm Neopan 1600 Professional (Super Presto)", "source": "Fujifilm data sheet AF3-608E", "notes": "The sheet has no granularity and no MTF. Its spectral chart is a spectrogram made with 5400 K light. ",
+        "developments": [dev("D-76", "tone_d76", 7.5, "small tank, 20 °C")],
+        "charts": {
+            "tone_d76": TONE | {"page": 7, "grid": 0, "snap": (5, 6), "dark": True, "x_ticks": ticks(522.5, 637, 752.5, 868, 984.1, 1100, 1216.4, 1332.4, 1446.9, 1561.5, 1677.5, values=(-4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1)),
+                "y_ticks": ticks(313, 428.6, 543.4, 657.4, 773.9, 888.3, 1004, values=(3, 2.5, 2, 1.5, 1, 0.5, 0)), "images": {
+                "7.5": (0, ((558, 956), (639, 957), (690, 953), (754, 938), (800, 919), (842, 890), (869, 862), (930, 803), (987, 750), (1050, 696),
+                      (1101, 661), (1150, 632), (1218, 599), (1290, 568), (1335, 548), (1390, 527), (1448, 511), (1489, 502))),
+                "5.25": (0, ((558, 956), (639, 957), (700, 954), (754, 947), (790, 937), (830, 918), (869, 892), (930, 852), (987, 818), (1050, 783),
+                      (1101, 755), (1218, 701), (1335, 655), (1410, 632), (1489, 614))),
+                "4": (0, ((558, 956), (639, 957), (700, 956), (754, 953), (790, 945), (830, 930), (869, 913), (930, 880), (987, 852), (1050, 822),
+                      (1101, 798), (1218, 753), (1335, 714), (1410, 692), (1489, 672))),
+            }},
+            "spectrogram": {"kind": "nm → log10 sensitivity to 5400 K light", "at": np.arange(395, 651, 5)} | {"page": 6, "grid": 0, "snap": (5, 6), "dark": True, "x_ticks": ticks(604.5, 840.5, 1078.5, 1311.5, values=(400, 500, 600, 700)),
+                "y_ticks": ticks(441, 589.5, values=(1, 0)), "images": {
+                "daylight": (0, ((584, 469), (650, 471), (700, 479), (750, 493), (790, 515), (820, 541), (841, 551), (865, 545), (895, 529), (940, 524),
+                      (970, 511), (995, 495), (1035, 488), (1065, 493), (1090, 505), (1115, 516), (1135, 511), (1150, 507), (1165, 515),
+                      (1175, 540), (1193, 597))),
+            }},
+        },
+    },
+    "ektachrome-e100": {
+        "film": "Kodak Ektachrome 100D 5294 (the cine film that goes with E100)", "source": "Kodak Ektachrome 100D 5294/7294 data sheet", "process": "E-6",
+        "granularity": {"rms_x1000": {"R": 20, "G": 15, "B": 30}, "gross_density": 1.0, "aperture_um": 48},
+        "notes": "The tone chart ends before the curves are flat, so D-min is where it ends. The granularity is read off its chart where each curve is at 1.0. "
+                 "The dyes are shown in the amounts that together look neutral. ",
+        "charts": {
+            "tone": A_TONE | {"page": 3, "image": 1, "vivid": 60, "near": 45, "margin": 0.02, "x_ticks": ticks(119, 237, 355, 474, 593, 712, values=(-4, -3, -2, -1, 0, 1)),
+                              "y_ticks": ticks(568, 451, 330, 210, 93, values=(0, 1, 2, 3, 4)), "colours": {"R": (222, 40, 50), "G": (20, 125, 70), "B": (60, 90, 160)}},
+            "log_sensitivity": SENS | {"page": 3, "image": 2, "vivid": 60, "near": 45, "x_ticks": ticks(127, 706, values=(250, 750)), "y_ticks": ticks(523, 35, values=(-2, 2)),
+                                       "colours": {"B": (60, 90, 160), "G": (12, 160, 85), "R": (222, 40, 50)}},
+            "dyes": KODAK_SLIDE_DYES | {"page": 4, "image": 1, "vivid": 60, "near": {"M": 32}, "top": True, "x_ticks": ticks(51, 667, values=(400, 700)), "y_ticks": ticks(587, 416, 246, 76, values=(0, 0.5, 1, 1.5)),
+                                        "columns": (53, 666), "colours": {"Y": (20, 20, 180), "M": (40, 160, 100), "C": (215, 25, 35)}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([2.6, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 78]), "log": True, "margin": 0.05, "page": 2, "image": 0, "vivid": 60, "near": 45,
+                    "x_ticks": ticks(161, 352, 544, 734, values=(1, 10, 100, 1000), log=True), "y_ticks": ticks(529, 367, 206, 43, values=(1, 10, 100, 1000), log=True),
+                    "colours": {"B": (60, 90, 160), "G": (12, 160, 85), "R": (222, 40, 50)}},
+        },
+    },
     "portra-400": {
         "film": "Kodak Professional Portra 400", "source": "Kodak Alaris publication E-4050, revised February 2016", "process": C41,
         "charts": {
@@ -891,14 +1255,22 @@ def trace_coloured(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
     img = np.asarray(objects[chart["image"]].get_bitmap().to_pil().convert("RGB"), float)
     rows, out = np.arange(img.shape[0]), {}
     for name, colour in chart["colours"].items():
-        ink = np.abs(img - colour).max(axis=2) < 80
+        near = chart.get("near", 80)  # how close to the colour; per curve if a dict
+        near = near.get(name, 80) if isinstance(near, dict) else near
+        ink = (np.abs(img - colour).max(axis=2) < near) & (np.ptp(img, axis=2) >= chart.get("vivid", 0))  # vivid: leaves out grey edges of other lines
         n = ink.sum(axis=0)
         cols = np.flatnonzero(n >= 2)
         cols = cols[slice(*np.searchsorted(cols, chart["columns"]))] if "columns" in chart else cols  # leaves out a legend beside the chart
+        if chart.get("top"):  # only the uppermost line in each column: below it are words in the same colour
+            ink &= np.cumsum(np.diff(ink.astype(int), axis=0, prepend=0) == 1, axis=0) == 1
+            n = ink.sum(axis=0)
         x, y = scaled(cols, chart["x_ticks"]), scaled((ink * rows[:, None]).sum(axis=0)[cols] / n[cols], chart["y_ticks"])
-        at = np.asarray(chart["at"], float)
-        at = at[(at >= x[0] - 1) & (at <= x[-1] + 1)]
-        out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, np.interp(at, x, y), strict=True)]
+        at, margin = np.asarray(chart["at"], float), chart.get("margin", 1)
+        at = at[(at >= x[0] - margin) & (at <= x[-1] + margin)]
+        v = np.interp(at, x, y)
+        if chart.get("log"):
+            at, v = 10**at, 10**v
+        out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, v, strict=True)]
     return out
 
 
@@ -918,11 +1290,13 @@ def trace_strokes(page, chart: dict) -> dict[str, list[list[float]]]:
                 continue
             q = polyline(o["path"]) if o.get("path") else np.array([(o["x0"], o["top"]), (o["x1"], o["bottom"])])
             mx, my = q.mean(axis=0)
-            if not (x0 - 1 <= q[:, 0].min() and q[:, 0].max() <= x1 + 2 and top - 1 <= my <= bottom + 1) or (lx0 < mx < lx1 and ltop < my < lbottom):
+            if not (x0 - 1 <= mx <= x1 + 2 and top - 1 <= my <= bottom + 1) or (lx0 < mx < lx1 and ltop < my < lbottom):
                 continue
             for a, b in zip(q[:-1], q[1:], strict=True):
+                if not (x0 - 1 <= min(a[0], b[0]) and max(a[0], b[0]) <= x1 + 2):
+                    continue  # some lines go on behind the edge of the chart
                 a, b = (a, b) if a[0] <= b[0] else (b, a)
-                if "falls" in chart and (b[1] > a[1]) != chart["falls"][name]:
+                if "falls" in chart and (b[1] == a[1] or (b[1] > a[1]) != chart["falls"][name]):
                     continue
                 pts += [a, b]
         q = np.array(sorted(map(tuple, pts)))

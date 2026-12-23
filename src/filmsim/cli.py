@@ -221,7 +221,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     if dev_id is None:
         st_data = lib.resolve(stock_id).data
         process = str(st_data.get("process_type", ""))
-        dev_id = "bw-paper-standard" if stock_id.startswith("paper-negative") else str(st_data["developers"][0]) if stock_id.startswith("polaroid") else "bw-standard" if process.startswith("bw") else "k14-standard" if stock_id.startswith("kodachrome") else "e6-standard" if process == "colour_reversal" else \
+        dev_id = "bw-paper-standard" if stock_id.startswith("paper-negative") else str(st_data["developers"][0]) if stock_id.startswith(("polaroid", "tri-x-reversal")) else "bw-standard" if process.startswith("bw") else "k14-standard" if stock_id.startswith("kodachrome") else "e6-standard" if process == "colour_reversal" else \
             "ecn2-standard" if stock_id.startswith("vision3") else "c41-standard"
     sres, dres = lib.resolve(stock_id), lib.resolve(dev_id)
     if sres.data.get("process_type") == "passthrough":

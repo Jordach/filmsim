@@ -6,6 +6,10 @@ preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Cr
 preset notes,stocks: cyanotype-paper,"Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",,cyanotype-paper
 preset notes,stocks: daguerreotype-plate,"Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",,daguerreotype-plate
 preset notes,stocks: delta-3200-style,"ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",,delta-3200-style
+preset notes,stocks: double-x-style,"D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",,double-x-style
+preset notes,stocks: ektachrome-100d-style,"E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain size and coupler strength are estimated",,ektachrome-100d-style
+preset notes,stocks: ektachrome-64t-style,"WB: set red +1.4 and blue −2.1 under Input; E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",,ektachrome-64t-style
+preset notes,stocks: ektachrome-e100-style,"E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain size and coupler strength are estimated",,ektachrome-e100-style
 preset notes,stocks: ektar-100-style,"C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",,ektar-100-style
 preset notes,stocks: endura-premier-style,"RA-4, based on datasheet Kodak Endura Premier E-4070 (2017); grain and sharpness are estimated",,endura-premier-style
 preset notes,stocks: experimental-masked-kodachrome,"C-41 or K-14, Kodachrome 64 with an orange mask for its own dyes and Portra 400's DIR couplers; high contrast in C-41, blue cast in K-14",,experimental-masked-kodachrome
@@ -31,6 +35,8 @@ preset notes,stocks: kodachrome-25-style,"K-14, based on datasheet Kodachrome 25
 preset notes,stocks: kodachrome-64-style,"K-14, based on datasheet Kodachrome 64 E-55 (2009); grain size and edge effect are estimated",,kodachrome-64-style
 preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes, no yellow filter and no orange mask. Expose at ISO 100 to 400",,lomochrome-purple-style
 preset notes,stocks: multigrade-iv-rc-style,"B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-iv-rc-style
+preset notes,stocks: neopan-1600-style,"D-76, based on datasheet Fujifilm Neopan 1600 AF3-608E; grain and sharpness are estimated",,neopan-1600-style
+preset notes,stocks: neopan-400-style,"D-76, based on datasheet Fujifilm Neopan 400 AF3-706E; grain and sharpness are estimated",,neopan-400-style
 preset notes,stocks: pan-f-plus-style,"ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",,pan-f-plus-style
 preset notes,stocks: paper-negative-multigrade,"B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
 preset notes,stocks: passthrough,Special passthrough that does no development or film simulation,,passthrough
@@ -38,30 +44,52 @@ preset notes,stocks: plus-x-2002-style,"HC-110 / T-MAX, based on datasheet Kodak
 preset notes,stocks: polaroid-55-negative-style,"The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",,polaroid-55-negative-style
 preset notes,stocks: polaroid-55-style,"The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated, use the film format Polaroid 4×5",,polaroid-55-style
 preset notes,stocks: polaroid-600-style,"Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated, use the film format Polaroid 600",,polaroid-600-style
+preset notes,stocks: polaroid-64t-style,"WB: set red +0.45 and blue −1.85 under Input; peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-64t-style
+preset notes,stocks: polaroid-664-style,"Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-664-style
+preset notes,stocks: polaroid-665-negative-style,"The negative of Polaroid 665, B&W, exposed together with the print at ISO 80, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-665-negative-style
+preset notes,stocks: polaroid-665-style,"The print of Polaroid 665, B&W, ISO 80, based on its datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-665-style
 preset notes,stocks: polaroid-667-style,"Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-667-style
 preset notes,stocks: polaroid-669-style,"Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-669-style
 preset notes,stocks: polaroid-690-style,"Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-690-style
 preset notes,stocks: portra-160-style,"C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",,portra-160-style
 preset notes,stocks: portra-400-style,"C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and coupler strength are estimated",,portra-400-style
 preset notes,stocks: portra-800-style,"C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",,portra-800-style
+preset notes,stocks: pro-160c-style,"C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain size, coupler strength and the density of the fourth layer are estimated",,pro-160c-style
+preset notes,stocks: pro-160s-style,"C-41, based on datasheet Fujicolor Pro 160S AF3-174E (2005); grain size, coupler strength and the density of the fourth layer are estimated",,pro-160s-style
 preset notes,stocks: pro-400h-style,"C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",,pro-400h-style
+preset notes,stocks: pro-800z-style,"C-41, based on datasheet Fujicolor Pro 800Z AF3-177E (2005); grain size, coupler strength and the density of the fourth layer are estimated",,pro-800z-style
 preset notes,stocks: provia-100f-style,"E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",,provia-100f-style
+preset notes,stocks: provia-400x-style,"E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain size and coupler strength are estimated",,provia-400x-style
+preset notes,stocks: reala-100-style,"C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",,reala-100-style
+preset notes,stocks: royal-gold-400-style,"C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",,royal-gold-400-style
 preset notes,stocks: salt-paper,"Fixed and washed, printed from a B&W negative with print-salt; colour and contrast are estimated",,salt-paper
+preset notes,stocks: sensia-100-style,"E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",,sensia-100-style
+preset notes,stocks: superia-100-style,"C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain size, coupler strength and the density of the fourth layer are estimated",,superia-100-style
+preset notes,stocks: superia-1600-style,"C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain size, coupler strength and the density of the fourth layer are estimated",,superia-1600-style
+preset notes,stocks: superia-200-style,"C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",,superia-200-style
 preset notes,stocks: superia-xtra-400-style,"C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain size and coupler strength are estimated",,superia-xtra-400-style
+preset notes,stocks: superia-xtra-800-style,"C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain size, coupler strength and the density of the fourth layer are estimated",,superia-xtra-800-style
+preset notes,stocks: t64-style,"WB: set red +0.85 and blue −1.5 under Input; E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",,t64-style
 preset notes,stocks: tintype-plate,"Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",,tintype-plate
 preset notes,stocks: tmax-100-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",,tmax-100-style
 preset notes,stocks: tmax-400-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 400 F-4043 (2016); grain size is estimated",,tmax-400-style
 preset notes,stocks: tri-x-400-style,"D-76 / T-MAX, based on datasheet Kodak Tri-X 400 F-4017 (2016); grain size is estimated",,tri-x-400-style
 preset notes,stocks: tri-x-pan-1999-style,"D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain size is estimated",,tri-x-pan-1999-style
+preset notes,stocks: tri-x-reversal-style,"B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain size is estimated",,tri-x-reversal-style
 preset notes,stocks: velvia-100-style,"E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain size and coupler strength are estimated",,velvia-100-style
+preset notes,stocks: velvia-100f-style,"E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain size and coupler strength are estimated",,velvia-100f-style
 preset notes,stocks: velvia-50-style,"E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",,velvia-50-style
+preset notes,stocks: vision3-200t-style,"WB: set red +0.9 and blue −1.5 under Input; ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",,vision3-200t-style
 preset notes,stocks: vision3-250d-style,"ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",,vision3-250d-style
 preset notes,stocks: vision3-500t-style,"WB: set red +0.75 and blue −0.95 under Input; ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",,vision3-500t-style
+preset notes,stocks: vision3-50d-style,"ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",,vision3-50d-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
+preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal",,bw-reversal
 preset notes,development: c41-cross-process,"Slide film developed as a negative: high contrast, colour shifts. Based on the film's E-6 curves",,c41-cross-process
 preset notes,development: collodion-iron,"Iron sulphate developer, for tintype-plate",,collodion-iron
 preset notes,development: cyanotype-wash,"Washed in water, for cyanotype-paper",,cyanotype-wash
 preset notes,development: d76-standard,"Kodak D-76, undiluted, 20 °C",,d76-standard
+preset notes,development: d96-standard,"Kodak D-96, 21 °C, for B&W cine film",,d96-standard
 preset notes,development: daguerreotype-mercury,"Mercury vapour, for daguerreotype-plate",,daguerreotype-mercury
 preset notes,development: e6-standard,"Colour slides, first developer 6 min at 38 °C, push 1 stop: push 1, time 1.33, push 2 stops: push 2, time 1.92",,e6-standard
 preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 41 °C",,ecn2-standard
@@ -690,7 +718,7 @@ message,render/physical.py line 308,scanned as ordinary C-41 film,,tbdc7903b
 message,render/physical.py line 330,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 156,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 109,{path} doesn't hold settings,,tbf4cbcdf
-message,sim/calibrate.py line 220,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
+message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 290,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
 message,sim/emulsion.py line 529,"the dye has no spectral density, so it is invisible",,tceba09db
