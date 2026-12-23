@@ -13,6 +13,7 @@ GROUPS = {
     "Ilford": ("hp5-", "pan-f-", "delta-", "multigrade-"),
     "Foma": ("fomapan-",),
     "CineStill": ("cinestill-",),
+    "Lomography": ("lomochrome-",),
     "Vintage": ("daguerreotype-", "tintype-", "cyanotype-", "salt-", "collodion-"),
     "Colour film": ("c41-", "e6-", "ecn2-", "k14-"),
     "B&W film": ("bw-standard", "d76-", "tmax-standard", "hc110-", "microphen-", "ilfotec-", "microfine-"),

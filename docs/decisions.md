@@ -179,6 +179,11 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Redscale* is a switch for any colour film: `optics.through_base`. The layers are met in reverse, with the masking couplers in the way, and the scanner stays set up for
     normally loaded film, so the cast shows. It comes out yellow-orange; real redscale is often described as redder. The filter density (0.4) and the absorptances are assumed.
   - *Tri-X grain* makes the green layer's granularity only 20% higher than Portra's, because dye clouds stand in for the silver.
+- **LomoChrome Purple** (user's request, built 2026-12-23, `lomochrome-purple-style`, same tool). There is no datasheet, and Lomography doesn't say how it works. The stock is Superia X-TRA 400
+  with the dyes of the blue- and green-sensitive layers exchanged, no orange mask, and a greenish base.
+  - *The exchange is a guess* (users suggest it too), but it alone gives the shifts reviewers describe: foliage purple, sky turquoise to green, yellow pink, red and greys unchanged.
+    Portra 400 and Gold 200 as the starting film gave the same shifts; Superia's were the least saturated.
+  - *From reviews:* the base is green, not orange (one review says orange). *Borrowed from Superia:* everything else. A photo of a colour chart on the real film would allow a fit.
 
 - **D8 and D1–D3: the colour pass** (built 2026-12-22). Colour character belongs to the film stock.
   Every new field defaults to the old behaviour, and old stocks render bit for bit as before.
@@ -422,7 +427,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Tri-X, HP5+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Portra 160 and 400, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three. |
-| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: nothing but data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
+| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction without data. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Kodachrome 25, 64 and 200. Astia and E100 need sheets. |
 | Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
 

@@ -50,7 +50,7 @@ def test_presets_are_what_the_tools_make():
     for path, p in mv.presets().items():
         assert builtin(f"{path}.json") == p | {"group": group(p["id"])}, path
     for p in ex.presets():
-        assert builtin(f"stocks/{p['id']}.json") == p | {"group": "Experimental"}, p["id"]
+        assert builtin(f"stocks/{p['id']}.json") == p | {"group": group(p["id"])}, p["id"]
 
 
 def test_every_new_preset_resolves_without_errors():
@@ -144,6 +144,32 @@ def test_swapped_dyes_and_ortho_change_what_red_looks_like():
     assert render("experimental-swapped-dyes", "c41-standard", rgb=red)[0][0].argmax() != 0
     ortho = render("experimental-ortho-colour", "c41-standard", rgb=red)[0][0]
     assert ortho[0] < 0.35
+
+
+def test_lomochrome_purple_shifts_colours_as_described():
+    """Foliage to purple, blue sky to turquoise, yellow to pink; red and grey stay."""
+    rgb = [(0.18, 0.18, 0.18), (0.07, 0.12, 0.035), (0.2, 0.35, 0.65), (0.6, 0.45, 0.04), (0.4, 0.03, 0.03)]
+    grey, leaf, sky, yellow, red = render("lomochrome-purple-style", "c41-standard", rgb=rgb)[0]
+    assert np.ptp(grey) < 0.01
+    assert leaf[2] > leaf[0] > 1.3 * leaf[1]
+    assert sky[1] > sky[2] > sky[0]
+    assert yellow[0] > yellow[2] > 2 * yellow[1]
+    assert red.argmax() == 0 and red[0] > 2.5 * max(red[1], red[2])
+    printed = render("lomochrome-purple-style", "c41-standard", out="print-ra4-neutral", rgb=rgb[:2])[0]
+    assert np.ptp(printed[0]) < 0.03 and printed[1][2] > printed[1][1] and printed[1][0] > printed[1][1]
+
+
+def test_lomochrome_purple_has_a_greenish_base_without_an_orange_mask():
+    from filmsim.sim.pipeline import layers_density, mean_density, prepare
+
+    def base(stock):
+        fm = prepare(Library().resolve(stock).model, Library().resolve("c41-standard").model)
+        return layers_density(fm, mean_density(fm, np.array([-9.0]))[1])[0]
+
+    r, g, b = base("lomochrome-purple-style")
+    assert g < min(r, b)
+    r, g, b = base("superia-xtra-400-style")
+    assert b > g > r
 
 
 def test_tri_x_grain_is_coarser_than_portras():

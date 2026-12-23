@@ -1,4 +1,4 @@
-"""Make the experiments: films that were never sold, built from the ones that were.
+"""Make the experiments: films that were never sold, built from the ones that were.  And LomoChrome Purple, which has no datasheet.
 
     python tools/make_experimental_stocks.py
 
@@ -91,6 +91,25 @@ def ortho() -> dict:
                 "Reds go dark, and what is left is a picture between yellow and blue, like two-colour film. Develop with c41-standard."}
 
 
+def lomochrome_purple() -> dict:
+    """Superia with the dyes of its blue- and green-sensitive layers exchanged, and no orange mask."""
+    s = load("stocks", "superia-xtra-400-style")
+    e = emulsions(s)
+    e["blue"]["dye"], e["green"]["dye"] = e["green"]["dye"], e["blue"]["dye"]
+    for lay in e.values():
+        lay["dye"]["masking_coupler"] = None
+        lay["label"] = lay["label"].split(",")[0] + f", forms {lay['dye']['forms']} dye"
+    # The base is described as clear and greenish.  Below the emulsions, so it takes no light from them.
+    s["layers"].append({"id": "base_tint", "role": "filter", "label": "Greenish base (assumed)", "thickness_um": 1.0, "removed_in_processing": False,
+                        "transmittance": {"model": "bands", "bands": [{"peak_nm": 530.0, "fwhm_nm": 220.0, "gain": 0.9}]}})
+    return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style", "notes":
+                "A reconstruction of LomoChrome Purple XR 100-400; not made or endorsed by Lomography, which publishes neither curves nor how the film works. "
+                "It is superia-xtra-400-style with the dyes of the blue- and green-sensitive layers exchanged and without the orange mask. That exchange is a guess, but it gives "
+                "the colours people describe: foliage turns purple, blue sky turquoise to green, yellow pink, while red and greys stay. Everything else is borrowed or assumed: tone "
+                "curves, sensitivities, grain, sharpness and couplers are Superia's, and the base's tint is only a description put into numbers. Tones and the exact hues are therefore not "
+                "measured. People expose it at ISO 100 to 400 for paler or stronger colours. Develop with c41-standard."}
+
+
 def presets() -> list[dict]:
     child = {"schema_version": 1, "type": "stock"}
     return [
@@ -102,7 +121,7 @@ def presets() -> list[dict]:
         child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "notes": WHAT +
                  "portra-400-style with nothing that stops light at the base: bright lights glow red, as in CineStill 800T, but on daylight film. Develop with c41-standard.",
                  "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
-        tri_x_colour(), swapped(), ortho(),
+        tri_x_colour(), swapped(), ortho(), lomochrome_purple(),
     ]
 
 
