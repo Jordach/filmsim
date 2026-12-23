@@ -33,7 +33,7 @@ preset notes,stocks: impossible-no-yellow-filter,"C-41, generic colour negative 
 preset notes,stocks: kodachrome-200-style,"K-14, based on datasheet Kodachrome 200 E-55 (2009); grain size and edge effect are estimated",,kodachrome-200-style
 preset notes,stocks: kodachrome-25-style,"K-14, based on datasheet Kodachrome 25 E-55 (2009); grain size and edge effect are estimated",,kodachrome-25-style
 preset notes,stocks: kodachrome-64-style,"K-14, based on datasheet Kodachrome 64 E-55 (2009); grain size and edge effect are estimated",,kodachrome-64-style
-preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes, no yellow filter and no orange mask. Expose at ISO 100 to 400",,lomochrome-purple-style
+preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes and no orange mask, colours fitted to a colour chart photographed by Lomography, expose at ISO 100 to 400",,lomochrome-purple-style
 preset notes,stocks: multigrade-iv-rc-style,"B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-iv-rc-style
 preset notes,stocks: neopan-1600-style,"D-76, based on datasheet Fujifilm Neopan 1600 AF3-608E; grain and sharpness are estimated",,neopan-1600-style
 preset notes,stocks: neopan-400-style,"D-76, based on datasheet Fujifilm Neopan 400 AF3-706E; grain and sharpness are estimated",,neopan-400-style

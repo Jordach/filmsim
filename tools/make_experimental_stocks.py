@@ -21,7 +21,10 @@ from filmsim.schema.models import Development, Stock
 from filmsim.sim.pipeline import clear_cache, mean_density, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
-PURPLE_BLUE = {"green": 2.0, "red": 3.0}  # LomoChrome Purple: added blue sensitivity, relative to the layer's own peak; chosen by eye for a grey sky
+# LomoChrome Purple: how much each layer sees of the others' colours, relative to its own peak, and its couplers against Superia's.
+# Fitted to the 24 patches of a ColorChecker in Lomography's own picture on the film (film_data/lomochrome-purple-chart.json).
+PURPLE_SEES = {"green": {"blue": 1.28, "red": 0.03}, "red": {"blue": 0.54, "green": 0.56}, "blue": {"green": 0.13, "red": 0.05}}
+PURPLE_COUPLERS = 0.6
 
 
 def load(kind: str, pid: str) -> dict:
@@ -86,17 +89,18 @@ def ortho() -> dict:
 
 
 def lomochrome_purple() -> dict:
-    """Superia with the dyes of its blue- and green-sensitive layers exchanged, every layer sensitive to blue, and no orange mask."""
+    """Superia with the dyes of its blue- and green-sensitive layers exchanged, layers that see more than one colour, and no orange mask."""
     s = load("stocks", "superia-xtra-400-style")
     e = emulsions(s)
     want = grey_amounts(s)
-    # Blue light reaches all layers, so that a blue sky comes out grey: no yellow filter, and blue sensitivity in the other two as well.
+    # No yellow filter: with one the fit is as good, only with more blue sensitivity behind it.
     s["layers"] = [lay for lay in s["layers"] if lay["id"] != "yellow_filter"]
-    blue = np.array(e["blue"]["sensitivity"]["sensitised"]["values"])
-    for lay, k in PURPLE_BLUE.items():
-        c = e[lay]["sensitivity"]["sensitised"]
-        v = np.array(c["values"])
-        c["values"] = [float(f"{x:.4g}") for x in v + k * v.max() * blue / blue.max()]
+    own = {i: np.array(lay["sensitivity"]["sensitised"]["values"]) for i, lay in e.items()}
+    for i, others in PURPLE_SEES.items():
+        v = own[i] / own[i].max() + sum(k * own[j] / own[j].max() for j, k in others.items())
+        e[i]["sensitivity"]["sensitised"]["values"] = [float(f"{x:.4g}") for x in v * own[i].max()]
+    for c in s["couplers"]["dir"]:
+        c["strength"] = round(c["strength"] * PURPLE_COUPLERS, 4)
     # ... and each layer as fast in grey light as it was
     base = {i: [p["quantum_efficiency"] for p in lay["grain"]["populations"]] for i, lay in e.items()}
     speed = np.ones(len(e))

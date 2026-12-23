@@ -1,0 +1,30 @@
+{
+ "source": "Lomography's picture of a ColorChecker on LomoChrome Purple at ISO 100, from a screenshot; mean of each patch",
+ "kind": "sRGB, 0 to 255: the chart's nominal colours, and the picture's",
+ "patches": {
+  "dark_skin": {"chart": [115, 82, 68], "film": [87, 62, 84]},
+  "light_skin": {"chart": [194, 150, 130], "film": [229, 184, 190]},
+  "blue_sky": {"chart": [98, 122, 157], "film": [126, 178, 174]},
+  "foliage": {"chart": [87, 108, 67], "film": [58, 60, 107]},
+  "blue_flower": {"chart": [133, 128, 177], "film": [206, 213, 200]},
+  "bluish_green": {"chart": [103, 189, 170], "film": [194, 209, 212]},
+  "orange": {"chart": [214, 126, 44], "film": [211, 84, 131]},
+  "purplish_blue": {"chart": [80, 91, 166], "film": [87, 186, 172]},
+  "moderate_red": {"chart": [193, 90, 99], "film": [221, 140, 134]},
+  "purple": {"chart": [94, 60, 108], "film": [73, 111, 97]},
+  "yellow_green": {"chart": [157, 188, 64], "film": [202, 111, 172]},
+  "orange_yellow": {"chart": [224, 163, 46], "film": [220, 100, 162]},
+  "blue": {"chart": [56, 61, 150], "film": [7, 152, 134]},
+  "green": {"chart": [70, 148, 73], "film": [73, 79, 141]},
+  "red": {"chart": [175, 54, 60], "film": [200, 67, 59]},
+  "yellow": {"chart": [231, 199, 31], "film": [225, 102, 173]},
+  "magenta": {"chart": [187, 86, 149], "film": [229, 205, 171]},
+  "cyan": {"chart": [8, 133, 161], "film": [93, 192, 189]},
+  "white": {"chart": [243, 243, 242], "film": [242, 239, 232]},
+  "neutral_8": {"chart": [200, 200, 200], "film": [234, 229, 223]},
+  "neutral_65": {"chart": [160, 160, 160], "film": [216, 211, 207]},
+  "neutral_5": {"chart": [122, 122, 121], "film": [148, 160, 167]},
+  "neutral_35": {"chart": [85, 85, 85], "film": [39, 79, 98]},
+  "black": {"chart": [52, 52, 52], "film": [8, 26, 35]}
+ }
+}

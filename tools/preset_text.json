@@ -166,7 +166,7 @@
   ]
  },
  "lomochrome-purple-style": {
-  "notes": "C-41, no datasheet; Superia X-TRA 400 with swapped dyes, no yellow filter and no orange mask. Expose at ISO 100 to 400",
+  "notes": "C-41, no datasheet; Superia X-TRA 400 with swapped dyes and no orange mask, colours fitted to a colour chart photographed by Lomography, expose at ISO 100 to 400",
   "developers": [
    "c41-standard"
   ]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import sys
 
 import numpy as np
@@ -147,17 +148,28 @@ def test_swapped_dyes_and_ortho_change_what_red_looks_like():
 
 
 def test_lomochrome_purple_shifts_colours_as_described():
-    """Foliage to purple, blue sky to grey, yellow to pink; red and grey stay."""
-    rgb = [(0.18, 0.18, 0.18), (0.07, 0.12, 0.035), (0.2, 0.35, 0.65), (0.6, 0.45, 0.04), (0.4, 0.03, 0.03)]
-    grey, leaf, sky, yellow, red = render("lomochrome-purple-style", "c41-standard", rgb=rgb)[0]
+    """Foliage to purple, blue to green, yellow to pink; red and grey stay."""
+    rgb = [(0.18, 0.18, 0.18), (0.07, 0.12, 0.035), (0.2, 0.35, 0.65), (0.6, 0.45, 0.04), (0.4, 0.03, 0.03), (0.4, 0.7, 1.3)]
+    grey, leaf, sky, yellow, red, bright_sky = render("lomochrome-purple-style", "c41-standard", rgb=rgb)[0]
     assert np.ptp(grey) < 0.01
-    assert leaf[2] > leaf[0] > 1.25 * leaf[1]
-    assert np.ptp(sky) < 0.12 and sky.min() > 0.7
-    assert min(yellow[0], yellow[2]) > 1.5 * yellow[1] and yellow[0] > yellow[2]
+    assert min(leaf[0], leaf[2]) > 1.25 * leaf[1]
+    assert sky[1] > sky[2] > sky[0] + 0.1  # turquoise
+    assert np.ptp(bright_sky) < 0.12 and bright_sky.min() > 0.8  # nearly white with a stop more light
+    assert min(yellow[0], yellow[2]) > 1.3 * yellow[1] and yellow[0] > yellow[2]
     assert red.argmax() == 0 and red[0] > 2 * max(red[1], red[2])
     # in a print, a leaf in the sun: a darker one sinks into the paper's teal black
     printed = render("lomochrome-purple-style", "c41-standard", out="print-ra4-neutral", rgb=[rgb[0], (0.14, 0.24, 0.07)])[0]
     assert np.ptp(printed[0]) < 0.03 and printed[1][2] > printed[1][1] and printed[1][0] > printed[1][1]
+
+
+def test_lomochrome_purple_follows_the_colour_chart():
+    """Lomography's scan is not ours, so its grey patches first set a tone curve for each channel."""
+    patches = json.loads((REPO / "tools/film_data/lomochrome-purple-chart.json").read_text(encoding="utf-8"))["patches"].values()
+    chart, film = (np.array([p[k] for p in patches]) / 255 for k in ("chart", "film"))
+    linear = np.where(chart <= 0.04045, chart / 12.92, ((chart + 0.055) / 1.055) ** 2.4)
+    got = np.array(render("lomochrome-purple-style", "c41-standard", rgb=[tuple(c) for c in linear * 2.0])[0])
+    seen = np.stack([np.interp(got[:, c], got[:17:-1, c], film[:17:-1, c]) for c in range(3)], axis=1)
+    assert np.sqrt(((seen - film)[:18] ** 2).mean()) < 0.06
 
 
 def test_lomochrome_purple_has_a_greenish_base_without_an_orange_mask():
