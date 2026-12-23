@@ -60,8 +60,15 @@ the file is the history, by phase. Where they disagree, this section wins.
   2. *Paper used as film* (paper negatives) still goes to the placeholder renderer.
   3. *Slides on paper* print as positives from a scan (`print.source`, see below). A direct print needs reversal paper (Ilfochrome or RA-4 reversal), and its sheet.
   4. *Only one real paper of each kind* (Endura Premier, Multigrade IV RC). Fuji Crystal Archive's sheet (TMS 2012-04, added by the user) has dyes and
-     layer sensitivities as images. The sensitivities are the reciprocal of the exposure (J/cm²) for Status A 1.0 above D-min, so they place **one point** of
-     each layer's curve, its speed. The contrast isn't given: it could be borrowed from Endura if labelled as assumed. A fibre paper would need a sheet.
+     layer sensitivities as images.
+     - *Dyes:* spectral **reflection** density, each with its peak at 1, 400 to 750 nm, process CP48S. That is what our paper model takes (as for Endura), so no conversion.
+       The sheet names CP48S, CP49E or "RA-4 type processes" for this paper, so `ra4-standard` fits.
+     - *Sensitivities:* the reciprocal of the exposure (J/cm²) for Status A 1.0 above D-min, on a **relative** scale (0 to about 1.2). They give one point per layer's curve and how
+       the layers compare, not the paper's absolute speed; the enlarger's exposure is set automatically, so that hardly matters. The sheet doesn't say whether the scale
+       is linear or logarithmic. To settle before tracing.
+     - *Missing:* the contrast. It could be borrowed from Endura if labelled as assumed.
+
+     A fibre paper would need a sheet.
   5. *Prints leave out* halation in the paper, a paper MTF and the enlarger's lens. The Callier factor (1.2) is assumed.
   6. *Kodachrome*: done, see below.
   7. *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
