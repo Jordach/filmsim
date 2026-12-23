@@ -113,6 +113,7 @@ class PhysicalRenderer:
         quality: float = 1.0,
         with_before: bool = True,
     ) -> DisplayImage:
+        parallel.limit_here()
         s = rs.session
         stock, dev, sc = rs.stock, rs.development, rs.output.scan
         printing = rs.output.mode == "print"

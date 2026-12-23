@@ -1,11 +1,13 @@
 """Monte Carlo grain on an NVIDIA GPU, where there is one.
 
 Optional: ``pip install filmsim[gpu]``.  The picture is the CPU's to within rounding, so which
-of them made it is not stored with the image.  ``FILMSIM_GPU=0`` switches it off.
+of them made it is not stored with the image.  It can be switched off in the preferences; the
+environment variable ``FILMSIM_GPU`` (0 or 1) goes before those.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 import math
 import os
@@ -14,6 +16,7 @@ from functools import cache
 
 import numpy as np
 
+from ..settings import performance
 from .grain import develop_probability_v
 
 LOG = logging.getLogger(__name__)
@@ -25,11 +28,19 @@ TABLE_SIZE = 8192
 
 _lock = threading.Lock()  # one block at a time: a preview can cut in on an export
 _buf = None
+_loading = threading.Lock()
+
+
+def _load():
+    """(kernels, cuda, "") or (None, None, why not)."""
+    with _loading:
+        return _load_once()
 
 
 @cache
-def _load():
-    """(kernels, cuda, "") or (None, None, why not)."""
+def _load_once():
+    if importlib.util.find_spec("numba_cuda") is None:
+        return None, None, 'The package numba-cuda isn\'t installed: pip install -e ".[gpu]"'
     old_name = not hasattr(np, "row_stack")
     if old_name:  # numba-cuda 0.30 still looks for a name that NumPy 2.5 dropped
         np.row_stack = np.vstack
@@ -37,7 +48,7 @@ def _load():
         from numba import cuda
 
         if not cuda.is_available():
-            return None, None, "no usable NVIDIA GPU"
+            return None, None, "No usable NVIDIA card or driver found."
         from numba.cuda.core import config
 
         from . import gpu_kernels
@@ -55,8 +66,36 @@ def _load():
             del np.row_stack
 
 
+def forced() -> bool | None:
+    """What the environment says, if anything."""
+    env = os.environ.get("FILMSIM_GPU", "")
+    return env != "0" if env else None
+
+
+def wanted() -> bool:
+    f = forced()
+    return performance().gpu if f is None else f
+
+
 def available() -> bool:
-    return os.environ.get("FILMSIM_GPU", "1") != "0" and _load()[0] is not None
+    return wanted() and _load()[0] is not None
+
+
+def status() -> tuple[bool, str]:
+    """(can it be used, the card's name or why not), whether it is wanted or not."""
+    _, cuda, why = _load()
+    if cuda is None:
+        return False, why
+    name = cuda.get_current_device().name
+    return True, f"{name.decode() if isinstance(name, bytes) else name}, ready"
+
+
+def release() -> None:
+    """Give the card's memory back, unless a render is using it."""
+    global _buf
+    if _lock.acquire(blocking=False):
+        _buf = None
+        _lock.release()
 
 
 def device_errors() -> tuple[type[Exception], ...]:

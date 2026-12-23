@@ -44,6 +44,8 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[gpu]"   # optional, NVIDIA cards: Monte Carlo grain in minutes instead of hours
 ```
 
+*Edit › Preferences…* sets how many CPU threads are used, and whether the graphics card is.
+
 PySide6 is capped below 6.10 because Anaconda's bundled MSVC runtime is too
 old for newer wheels (see `docs/decisions.md`).
 

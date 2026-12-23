@@ -25,7 +25,7 @@ def lib():
 
 @pytest.fixture
 def threads(monkeypatch):
-    monkeypatch.setattr(parallel, "WORKERS", 4)
+    monkeypatch.setattr(parallel, "workers", lambda: 4)
     monkeypatch.setattr(parallel, "SMALL", 1)
     monkeypatch.setattr(tiles, "WHOLE_PX", 1)
     monkeypatch.setattr(tiles, "TILE_PX", 100)
@@ -42,7 +42,7 @@ def render(lib, rs, image=None, cancel=None, roi=None):
 def test_threads_give_the_same_picture(lib, monkeypatch, threads, stock, dev, output, optics):
     rs = session(lib, stock, dev, output, optics=optics)
     many = render(lib, rs)
-    monkeypatch.setattr(parallel, "WORKERS", 1)
+    monkeypatch.setattr(parallel, "workers", lambda: 1)
     assert np.array_equal(many, render(lib, rs))
 
 

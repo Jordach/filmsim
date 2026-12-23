@@ -39,6 +39,7 @@ from .panels.input import InputPanel
 from .panels.output import OutputPanel
 from .panels.render import RenderPanel
 from .panels.stock import StockPanel
+from .preferences import PreferencesDialog
 from .render_controller import RenderController
 from .widgets.preset_browser import PresetBrowser, ask_id
 from .widgets.preview import PreviewPane
@@ -174,6 +175,9 @@ class MainWindow(QMainWindow):
         self.act_redo.setShortcut(QKeySequence.StandardKey.Redo)
         e.addAction(self.act_undo)
         e.addAction(self.act_redo)
+        e.addSeparator()
+        self.act_preferences = e.addAction("Preferences…", self.open_preferences, QKeySequence("Ctrl+,"))
+        self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
         self.act_refresh = m.addMenu("&View").addAction("Refresh preview")
         self.act_refresh.setShortcut(QKeySequence("F5"))
         self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5).")
@@ -203,6 +207,12 @@ class MainWindow(QMainWindow):
         ses.triggered.connect(self.save_session_as)
         tb.addAction(ses)
         self.addToolBar(tb)
+
+    def open_preferences(self) -> None:
+        dlg = PreferencesDialog(self)
+        if dlg.exec() and dlg.changed:
+            self.renderer.schedule()  # the picture stays the same, but a slow render may now be a quick one
+        dlg.deleteLater()
 
     # ------------------------------------------------------------ refresh
 
@@ -360,7 +370,7 @@ class MainWindow(QMainWindow):
             return
         self._last_export_dir = str(Path(path).parent)
         grain = self.doc.sres.resolved.session.render.grain if self.doc.sres.resolved else ""
-        slow = " Monte Carlo grain takes " + ("a few minutes." if gpu.available() else "hours at full size without an NVIDIA GPU.") if grain == "monte_carlo" else ""
+        slow = " Monte Carlo grain takes " + ("a few minutes." if gpu.available() else "hours at full size without the GPU (see Edit › Preferences).") if grain == "monte_carlo" else ""
         dlg = QProgressDialog(f"Rendering {Path(path).name} at full size…{slow}", "Cancel", 0, 0, self)
         dlg.setWindowTitle("Export")
         dlg.setWindowModality(Qt.WindowModality.WindowModal)

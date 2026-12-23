@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import parallel
 from .io.export import EXPORT_FORMATS, ExportError, save_image
 from .io.raw import RASTER_EXTS, RAW_EXTS, chart_source, needs_full_size, open_source
 from .presets import sidecar
@@ -151,6 +152,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     from .render.physical import select_renderer
 
     cancel = cancel or CancelToken()
+    parallel.limit_here()
     src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
     img = src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
     del src

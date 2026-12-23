@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
+from .. import parallel
 from ..batch import render_file
 from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
 from ..render.interface import Cancelled, CancelToken, LinearImage
@@ -88,6 +89,7 @@ class RenderJob(QRunnable):
 
     def run(self) -> None:
         try:
+            parallel.limit_here()
             self.token.check()
             if self.fresh:
                 self.cache.clear()

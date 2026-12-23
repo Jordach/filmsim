@@ -91,7 +91,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   estimated for the CPU.
   - *Why numba-cuda:* the kernels call the CPU's own random number functions, so they draw the same grains. Sizes and discs are in single precision, which moves a few grains that are on the edge of
     developing: mean difference about 0.00001 to 0.00005 of the picture's range, at most 0.02 in a pixel. Repeats are bit for bit the same.
-  - *Used whenever it is there*, and named in the preview's badge. Not stored with the image, since it isn't part of the look. `FILMSIM_GPU=0` switches it off. If the card fails, the CPU takes over.
+  - *Used whenever it is there*, and named in the preview's badge. Not stored with the image, since it isn't part of the look. It can be switched off in the preferences, or with `FILMSIM_GPU=0`. If the card fails, the CPU takes over.
   - *Launches are short,* because Windows resets a card that is busy for 2 s. Each thread gets at most 64 grains, and only the ends of each row of a disc are written; without those two it was hardly faster than the CPU.
   - numba-cuda 0.30 needs `np.row_stack`, which NumPy 2.5 dropped; `gpu.py` lends it the name while loading.
   - *Analytic grain stays on the CPU,* see the next point.
@@ -103,6 +103,9 @@ the file is the history, by phase. Where they disagree, this section wins.
     per pixel and wavelength. That was over half the work. Film scans and paper share it. At most 0.000007 of the picture's range off.
   - *The input is kept* (lens, denoise, tone; up to 12 MP) while only film, development or output change.
   - *Not on the GPU:* it wasn't needed for this, and this way it works on every computer. Monte Carlo keeps its larger tiles, one by one, since each already uses every core or the card.
+- **Preferences** (user, 2026-12-23; *Edit › Preferences…*, `gui/preferences.py`). For what belongs to the computer and never changes a picture; kept in `config.json` in the user's data
+  folder, never in presets or sidecars. One page so far, *Performance*: number of CPU threads (default all; 1 is no threading) and the GPU for Monte Carlo grain, with the card's name or
+  why it can't be used. They count at once, also for exports, batches and the command line. `FILMSIM_GPU` goes before the preference. LibRaw's own threads can't be limited.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.

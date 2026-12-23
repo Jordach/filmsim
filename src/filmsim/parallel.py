@@ -16,7 +16,9 @@ from functools import cache
 import numba
 import numpy as np
 
-WORKERS = min(os.cpu_count() or 1, numba.config.NUMBA_NUM_THREADS)
+from .settings import performance
+
+MAX_WORKERS = min(os.cpu_count() or 1, numba.config.NUMBA_NUM_THREADS)
 SMALL = 1 << 18  # elements: less than this isn't worth sharing out
 
 _here = threading.local()
@@ -35,22 +37,34 @@ def _numba_allows_threads() -> bool:
     return numba.threading_layer() != "workqueue"
 
 
+def workers() -> int:
+    """How many threads to use, from the preferences."""
+    return min(performance().threads or MAX_WORKERS, MAX_WORKERS)
+
+
+def limit_here() -> None:
+    """Keep numba's own loops to that number too, when started from this thread.  numba has a setting per thread."""
+    if not getattr(_here, "worker", False):
+        numba.set_num_threads(min(workers(), numba.config.NUMBA_NUM_THREADS))
+
+
 def _start() -> None:
     _here.worker = True
     numba.set_num_threads(1)
 
 
 @cache
-def _pool(workers: int) -> ThreadPoolExecutor:
-    return ThreadPoolExecutor(workers, "filmsim", _start)
+def _pool(n: int) -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(n, "filmsim", _start)
 
 
 def each(fn: Callable, items: Iterable) -> list:
     """``[fn(i) for i in items]``, side by side.  The first error stops what hasn't started, and is raised."""
     items = list(items)
-    if len(items) < 2 or WORKERS < 2 or getattr(_here, "worker", False) or not _numba_allows_threads():
+    n = workers()
+    if len(items) < 2 or n < 2 or getattr(_here, "worker", False) or not _numba_allows_threads():
         return [fn(i) for i in items]
-    jobs = [_pool(WORKERS).submit(fn, i) for i in items]
+    jobs = [_pool(n).submit(fn, i) for i in items]
     try:
         return [j.result() for j in jobs]
     except BaseException:
@@ -64,7 +78,7 @@ def each(fn: Callable, items: Iterable) -> list:
 
 def strips(fn: Callable[[slice], None], n: int, size: int) -> None:
     """Call ``fn`` with slices that cover ``range(n)``; ``size``: elements in the whole job."""
-    parts = 1 if size < SMALL else min(n, 4 * WORKERS)
+    parts = 1 if size < SMALL else min(n, 4 * workers())
     edges = [n * i // max(parts, 1) for i in range(parts + 1)]
     each(fn, [slice(a, b) for a, b in zip(edges, edges[1:], strict=False)])
 
