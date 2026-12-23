@@ -591,3 +591,31 @@ def test_builtin_bw_stock_curve_is_straight(lib):
     stops = np.arange(-1.5, 6.01, 0.25)
     local = np.interp(ref.log_h_mid + stops * math.log10(2), ref.log_h, g)
     assert np.all(np.abs(local - 0.65) < 0.1), local.round(2)
+
+
+def test_monte_carlo_on_the_cpu_can_be_cancelled_at_once():
+    """Large pixels: one tile alone takes many seconds, up to a minute."""
+    import threading
+    import time
+
+    from filmsim.io.raw import chart_source
+    from filmsim.presets.library import Library
+    from filmsim.presets.session import resolve_session
+    from filmsim.render.interface import Cancelled, CancelToken, Rect
+    from filmsim.render.physical import PhysicalRenderer
+    from filmsim.sim.white_balance import WhiteBalance
+
+    lib = Library()
+    rs = resolve_session(lib, "session-example").resolved
+    rs.session.render.grain = "monte_carlo"
+    img = chart_source().develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction)
+    small = Rect(0, 0, 8, 8)  # compiles it first
+    rs.session.film.format.width_mm = 0.1
+    PhysicalRenderer(lib.curve_roots).render(rs, img, small, 1.0, CancelToken())
+    rs.session.film.format.width_mm = 36.0
+    token, pressed = CancelToken(), []
+    timer = threading.Timer(2.0, lambda: (pressed.append(time.monotonic()), token.cancel()))
+    timer.start()
+    with pytest.raises(Cancelled):
+        PhysicalRenderer(lib.curve_roots).render(rs, img, None, 0.125, token)
+    assert pressed and time.monotonic() - pressed[0] < 3.0

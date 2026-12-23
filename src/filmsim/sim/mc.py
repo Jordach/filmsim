@@ -31,16 +31,22 @@ from __future__ import annotations
 
 import logging
 import math
+import threading
 from collections.abc import Callable
+from contextlib import contextmanager
 
 import numpy as np
-from numba import njit, prange
+from llvmlite import ir
+from numba import njit, prange, types
+from numba.core.typing.templates import signature
+from numba.extending import intrinsic
 
 from . import gpu
 from .grain import SIZE_TAIL_SIGMAS, develop_probability, lognormal_mu
 from .rng import key, normal, poisson, uniform
 
 LOG = logging.getLogger(__name__)
+WATCH_S = 0.05
 MAX_SUBSAMPLES_PER_PX = 16384
 INV_LN10 = 1.0 / math.log(10.0)
 
@@ -127,12 +133,21 @@ def _grain(buf, amt, cloud, k, base, gx, gy, p, phi, cover, act, mu, sg, dcap, q
                     buf[jy, jx] += 1
 
 
+@intrinsic
+def _flag(typingctx, address):
+    """The integer at this address, read anew every time.  An ordinary read is moved out of the loop, as nothing in there changes it."""
+    def codegen(context, builder, signature, args):
+        return builder.load_atomic(builder.inttoptr(args[0], ir.IntType(64).as_pointer()), "monotonic", 8)
+
+    return signature(types.int64, types.intp), codegen
+
+
 @njit(cache=True, parallel=True)
 def _render_tiles(
     phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, reversal,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
     clumped, lp, crad, ccell, mu_off, tpow, cloud,
-    todo, out,
+    todo, out, stop,
 ):
     P = phi.shape[0]
     H, W = cover.shape
@@ -146,7 +161,7 @@ def _render_tiles(
         px0 = tx * tile_px
         th = min(tile_px, H - py0)
         tw = min(tile_px, W - px0)
-        if th <= 0 or tw <= 0:
+        if th <= 0 or tw <= 0 or _flag(stop):
             continue
         bh = th * ss
         bw = tw * ss
@@ -167,6 +182,8 @@ def _render_tiles(
                 continue
             for cy in range(cy_lo, cy_hi + 1):
                 for cx in range(cx_lo, cx_hi + 1):
+                    if _flag(stop):
+                        break
                     k = key(seed, layer * 64 + p, cx, cy)
                     cnt = poisson(lam_cell, k, 0)
                     for i in range(cnt):
@@ -184,6 +201,8 @@ def _render_tiles(
             qy_hi = int(math.floor((fy1 + reach) / ccell))
             for qy in range(qy_lo, qy_hi + 1):
                 for qx in range(qx_lo, qx_hi + 1):
+                    if _flag(stop):
+                        break
                     kp = key(seed, CLUMP_STREAM + layer, qx, qy)
                     npar = poisson(lp * ccell * ccell, kp, 0)
                     for c in range(npar):
@@ -311,19 +330,49 @@ def render_layer(
             return out, info | {"gpu": True}
         except gpu.device_errors() as e:  # out of memory, or the card was taken away: carry on without it
             LOG.warning("GPU failed, using the CPU: %s", e)
-    step = max(1, ntx * 2)  # two tile rows per call, so cancellation stays responsive
-    for lo in range(0, len(todo), step):
-        if check is not None:
-            check()
+    with _watching(check) as stop:
         _render_tiles(
             phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, bool(layer_model.reversal),
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,
             float(layer_model.cloud_radius) if dye else -1.0,
-            todo[lo : lo + step], out,
+            todo, out, stop,
         )
     return out, info
+
+
+@contextmanager
+def _watching(check: Callable[[], None] | None):
+    """The address of a flag for the kernel. It goes up when ``check`` raises, which then comes out at the end.
+
+    With large pixels a single tile can take a minute, so asking between calls would be too late.
+    """
+    stop = np.zeros(1, np.int64)
+    if check is None:
+        yield stop.ctypes.data
+        return
+    check()
+    done, raised = threading.Event(), []
+
+    def watch():
+        while not done.wait(WATCH_S):
+            try:
+                check()
+            except BaseException as e:  # noqa: BLE001 - raised again below, in the thread that renders
+                raised.append(e)
+                stop[0] = 1
+                return
+
+    w = threading.Thread(target=watch, daemon=True)
+    w.start()
+    try:
+        yield stop.ctypes.data
+    finally:
+        done.set()
+        w.join()
+    if raised:
+        raise raised[0]
 
 
 # ------------------------------------------------------- explicit clumps (analytic)
