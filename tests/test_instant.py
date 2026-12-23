@@ -62,3 +62,8 @@ def test_print_and_negative_are_exposed_together():
     assert 15 < calibrate(st, dev).iso < 30
     d = mean_density(prepare(st, dev), np.array([-3.0, 0.0]))[0]
     assert d[1] > d[0] + 1  # a negative
+
+
+def test_a_print_too_light_for_the_slide_standard_has_no_speed():
+    st = Stock.model_validate(inst.stock("polaroid-600", DATA["polaroid-600"], FIT["polaroid-600"]))
+    assert math.isnan(calibrate(st, inst.PRINT).iso)

@@ -176,6 +176,8 @@ def _calibrate_colour(fm, monte_carlo: bool, seed: int) -> Calibration:
         grad = float("nan")
         if falling:
             low, high = (_crossing(log_h, d, d_min + v) for v in REVERSAL_SPEED_DELTAS)
+            if d[0] < d_min + REVERSAL_SPEED_DELTAS[1]:  # an instant print never gets that dark, so the standard gives no speed
+                high = float("nan")
             lh_m = 0.5 * (low + high)
             if math.isfinite(lh_m):
                 grad = (REVERSAL_SPEED_DELTAS[1] - REVERSAL_SPEED_DELTAS[0]) / (high - low)
