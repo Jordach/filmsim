@@ -18,13 +18,16 @@ from preset_groups import format_preset
 
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
-from filmsim.sim.pipeline import clear_cache, mean_density, prepare
+from filmsim.sim.pipeline import clear_cache, mean_density, prepare, scan_profile
 
 ROOT = Path(__file__).resolve().parents[1]
 # LomoChrome Purple: how much each layer sees of the others' colours, relative to its own peak, and its couplers against Superia's.
-# Fitted to the 24 patches of a ColorChecker in Lomography's own picture on the film (film_data/lomochrome-purple-chart.json).
-PURPLE_SEES = {"green": {"blue": 1.28, "red": 0.03}, "red": {"blue": 0.54, "green": 0.56}, "blue": {"green": 0.13, "red": 0.05}}
-PURPLE_COUPLERS = 0.6
+# First fitted to the 24 patches of a ColorChecker in Lomography's own picture on the film (film_data/lomochrome-purple-chart.json):
+# green 1.28 and 0.03, red 0.54 and 0.56, blue 0.13 and 0.05, couplers 0.6.  Then moved towards a landscape scan, with
+# pinker foliage and greens nearer turquoise, chosen by eye.
+PURPLE_SEES = {"green": {"blue": 2.2, "red": 0.03}, "red": {"blue": 0.45, "green": 0.65}, "blue": {"green": 0.09, "red": 0.035}}
+PURPLE_COUPLERS = 0.8
+PURPLE_SATURATION = 1.5  # of the scan: how much further apart it puts the channels than they are on the film; greys don't change
 
 
 def load(kind: str, pid: str) -> dict:
@@ -116,6 +119,9 @@ def lomochrome_purple() -> dict:
     # The base is described as clear and greenish.  Below the emulsions, so it takes no light from them.
     s["layers"].append({"id": "base_tint", "role": "filter", "label": "Greenish base (assumed)", "thickness_um": 1.0, "removed_in_processing": False,
                         "transmittance": {"model": "bands", "bands": [{"peak_nm": 530.0, "fwhm_nm": 220.0, "gain": 0.9}]}})
+    dyes = scan_profile(prepare(Stock.model_validate(s), Development.model_validate(load("development", "c41-standard"))))[0]
+    m = (PURPLE_SATURATION * np.eye(3) + (1 - PURPLE_SATURATION) / 3) @ dyes
+    s["scan_profile"] = {"mode": "matrix"} | {c: [round(float(v), 4) for v in row] for c, row in zip("rgb", m, strict=True)}
     return s | {"id": "lomochrome-purple-style", "name": "LomoChrome Purple style"}
 
 

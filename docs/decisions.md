@@ -237,7 +237,10 @@ the file is the history, by phase. Where they disagree, this section wins.
     becomes purple and yellow becomes pink". The chart confirms the exchange: red and cyan stay, magenta turns yellow.
   - *What was fitted:* how much each layer sees of the other two colours, and one strength for all couplers (0.6 of Superia's). The grey patches set a tone curve per channel first, which takes out the scan. Mean error over
     the 18 colours 0.05 of full scale; it was 0.13 for the earlier version and 0.14 for an exchange alone. With a third of the patches left out, those came out at 0.04 to 0.07. A yellow filter makes no difference to the fit.
-  - *Sky:* the first version let all layers see much blue so that skies went grey, chosen by eye. The chart shows turquoise. At ISO 400 a blue sky is now turquoise; one or two stops over, as people expose this film, it is nearly white.
+  - *Then moved by eye* (user, 2026-12-24: purples and pinks are more saturated in scans, and greens nearer turquoise, with a landscape scan as the example). In that scan foliage has a hue of about 330° and rock and sky about 170°.
+    The green-sensitive layer sees more blue, the blue-sensitive one less of the rest, and the stock carries a scan profile that puts the channels 1.5 times further apart. Leaf: hue 300 → 320°, saturation 0.31 → 0.51. Sky: 162 → 170°,
+    0.24 → 0.36. The error against the chart rises from 0.05 to 0.10. More contrast in the film itself does nothing, because the scan evens it out; couplers alone gave little.
+  - *Sky:* the first version let all layers see much blue so that skies went grey, chosen by eye. The chart shows turquoise. At ISO 400 a blue sky is now turquoise; one stop over, as people expose this film, it is pale, and two stops over nearly white.
   - *Not infrared or ultraviolet:* Lomography calls it a take on Aerochrome, but that is the look. The chart is explained by visible light alone. (C-41 itself says nothing about which light a film sees.)
   - *Limits:* one picture, a screenshot, under unknown light, and scanned and perhaps edited by Lomography. Tones, grain and sharpness are still Superia's, and the base is from reviews.
 
