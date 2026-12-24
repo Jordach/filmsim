@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pyopencl as cl
-from old_cuda import SUBSAMPLES, TABLE_LN, TABLE_SIZE, WRITES_PER_LAUNCH, _develop_table
 from numba import njit, prange
+from old_cuda import SUBSAMPLES, TABLE_LN, TABLE_SIZE, WRITES_PER_LAUNCH, _develop_table
 
 from filmsim.sim.rng import key, poisson
 

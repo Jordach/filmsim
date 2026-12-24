@@ -6,9 +6,9 @@ import os
 import sys
 import time
 
-import old_cuda as old
 import mc as ocl
 import numpy as np
+import old_cuda as old
 
 from filmsim.presets.library import Library
 from filmsim.sim import gpu, mc

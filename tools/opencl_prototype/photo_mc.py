@@ -4,9 +4,9 @@
 import sys
 import time
 
-import old_cuda as old
 import mc as ocl
 import numpy as np
+import old_cuda as old
 from compare_analytic import picture, session
 
 from filmsim.render.interface import CancelToken, Rect
