@@ -393,7 +393,10 @@ def transmittance(
     t, amounts, info = develop_layers(fm, phis, px_um, origin_px, seed, mode, check, quality,
                                       start=1.0 if fm.is_colour else 10.0 ** -fm.base_density, window=window)
     if fm.is_colour:
-        t = t[..., None] * _dye_channels(fm, amounts, px_um)
+        out = np.empty((*t.shape, 3), np.float32)
+        cut = window or (slice(None), slice(None))  # the edges of a tile are thrown away
+        out[cut] = t[cut][..., None] * _dye_channels(fm, [a[cut] for a in amounts], px_um)
+        t = out
     return t, info
 
 
@@ -412,7 +415,7 @@ def develop_layers(
 ) -> tuple[np.ndarray, list[np.ndarray], dict]:
     """(silver transmittance × ``start``, dye amount per dye layer, info), without base and filters.
 
-    ``window``: rows and columns that are needed.  Monte Carlo grain, the slow part, may leave the rest empty.
+    ``window``: rows and columns that are needed.  The rest may be left empty.
     """
     covers = covering(fm, phis, px_um)
     h, w = phis[0][0].shape if phis and phis[0] else (0, 0)

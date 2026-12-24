@@ -13,6 +13,8 @@ import math
 import numpy as np
 from numba import njit, prange
 
+from ..fast import LN2, MATH, log2
+
 _GOLDEN = np.uint64(0x9E3779B97F4A7C15)
 _M1 = np.uint64(0xBF58476D1CE4E5B9)
 _M2 = np.uint64(0x94D049BB133111EB)
@@ -70,12 +72,26 @@ def poisson(lam, k, i):
     return n
 
 
-@njit(cache=True, parallel=True)
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
 def _normal_field(h, w, x0, y0, seed, stream, out):
+    """``normal(key(seed, stream, x, y), 0)`` per pixel: the same random numbers, turned into normals in single precision."""
+    one, tau = np.float32(1.0), np.float32(2.0 * math.pi)
+    start = mix64(mix64(np.uint64(seed + _OFFSET) * _GOLDEN) ^ (np.uint64(stream + _OFFSET) * _GOLDEN))
     for y in prange(h):
+        row = np.uint64(y0 + y + _OFFSET) * _GOLDEN
+        first = np.uint64(x0 + _OFFSET)
+        u1, u2 = np.empty(w, np.float32), np.empty(w, np.float32)
         for x in range(w):
-            k = key(seed, stream, x0 + x, y0 + y)
-            out[y, x] = normal(k, 0)
+            k = mix64(mix64(start ^ ((first + np.uint64(x)) * _GOLDEN)) ^ row)
+            u1[x] = uniform(k, 0)
+            u2[x] = uniform(k, 1)
+        for x in range(w):
+            r = np.sqrt(max(np.float32(-2.0) * LN2 * log2(u1[x]), np.float32(0.0)))
+            # cos(2πu) = sin(2π(¼ − v)), with v from 0 to ½ turn
+            s = (np.float32(0.25) - min(u2[x], one - u2[x])) * tau
+            q = s * s
+            c = s * (one + q * (np.float32(-1 / 6) + q * (np.float32(1 / 120) + q * (np.float32(-1 / 5040) + q * (np.float32(1 / 362880) - q * np.float32(1 / 39916800))))))
+            out[y, x] = r * c
 
 
 def normal_field(h: int, w: int, x0: int, y0: int, seed: int, stream: int) -> np.ndarray:

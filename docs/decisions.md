@@ -55,9 +55,11 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Faster previews and exports**: researched, not built; ranked list in `reports/Render and export speed options.md`. Graphics cards: NVIDIA only for now (user, 2026-12-24).
+- **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Steps 1 and 3 are built, see "Quick speed gains" below. Next in line: render only the visible part and
+  keep the in-between pictures, overlap the steps of a batch, then compiled loops for development. Graphics cards: NVIDIA only for now (user, 2026-12-24).
   OpenCL (all makers' cards) or PyTorch may follow later, so keep new card code apart from the rest, behind `sim/gpu.py`. Still for the user to decide: whether Monte Carlo grain may change
-  slightly for a given seed (single-precision random numbers, about 2.2 times faster).
+  slightly for a given seed (single-precision random numbers, about 2.2 times faster in a test). Measured: the change is 0.1 to 0.5% of the grain's own strength (another seed: 141%), its mean, strength,
+  skewness and neighbour correlation stay, and in a crop of a photo 99.9% of the 8-bit values are the same.
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures.
@@ -589,6 +591,19 @@ one and the same 1999 sheet.
 - *Papers* (not in the folder; downloaded 2026-12-22): Kodak Alaris E-4070 (Endura Premier) and Ilford's Multigrade IV RC fact sheet, both vector.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
+
+### Quick speed gains (user, 2026-12-24)
+
+40 MP RAF, Ryzen 9800X3D, seconds before → after: Portra 400 at 0.5 2.2 → 1.8, at 1 9.6 → 7.8; Tri-X at 0.5 1.1 → 0.6, at 1 4.4 → 2.6; opening a RAW with a filter 4.7 → 2.4;
+saving a JPEG 0.7 → 0.3, in Display P3 2.5 → 0.8; the window waited 0.43 for each new preview, now 0.002.
+
+- **`fast.py`**: compiled loops in single precision, with polynomials for log and exp, since numba has no vector version of those. Used for the scan, the sRGB curve, the dye tables, the light spread's
+  transfer, the grain tables, the noise field and saving. Pictures differ from before by at most 0.00004 of the range (14 films, scans and prints), and a seed keeps its grain.
+- **Tiles and thread counts still give exactly the same picture.** Two rules for that: never choose between two ways of working something out by the size of the piece, and no `reassoc` for the compiler.
+- **One decode for the before view**: it is made from the camera decode, so its edges differ a little from the plain decode. The film picture doesn't change.
+- **The halation table is kept** between renders, the screen picture is made in the render thread, and the clipping overlay only when it is shown.
+- **Development hardly gained** (5.8 → 5.6 at full size), though one thread alone is about a quarter faster on Portra. 8 threads are only about 3 times as fast as one. Releasing Python's lock in the kernels didn't
+  help. Probably it is the many temporary arrays, which the planned compiled loop would do without.
 
 ### Phase 8, simulation correctness (2026-12-24)
 

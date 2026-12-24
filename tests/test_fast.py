@@ -1,0 +1,95 @@
+"""The compiled loops give what NumPy gave."""
+
+import numpy as np
+import pytest
+from numba import njit
+
+from filmsim import fast
+from filmsim.io.export import _codes
+from filmsim.sim import dye, optics, rng
+
+
+@njit
+def _each(x, a, b):
+    for i in range(x.size):
+        a[i] = fast.log2(x[i])
+        b[i] = fast.exp2(a[i])
+
+
+def test_log2_exp2_and_srgb():
+    x = np.geomspace(1e-7, 1e4, 200_001).astype(np.float32)
+    a, b = np.empty_like(x), np.empty_like(x)
+    _each(x, a, b)
+    assert np.abs(a - np.log2(x.astype(float))).max() < 1e-5
+    assert np.abs(b / x.astype(float) - 1).max() < 1e-5
+    v = np.linspace(-0.1, 1.1, 100_001).astype(np.float32)
+    out = np.empty_like(v)
+    fast.srgb(v, out)
+    c = np.clip(v.astype(float), 0, 1)
+    assert np.abs(out - np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)).max() < 1e-5
+
+
+def test_saved_numbers_are_rounded_and_bad_ones_cut():
+    a = np.array([[[-1.0, 0.0, 0.5], [1.0, 7.0, np.nan]], [[np.inf, -np.inf, 0.9999], [0.002, 0.25, 1 / 255]]], np.float32)
+    for kind, top in ((np.uint8, 255), (np.uint16, 65535)):
+        want = np.clip(np.nan_to_num(a), 0, 1) * np.float32(top) + np.float32(0.5)
+        assert np.array_equal(_codes(a, "sRGB", kind), want.astype(kind))
+
+
+def test_screen_picture_has_the_same_numbers():
+    pytest.importorskip("PySide6")
+    from filmsim.gui.widgets.preview import to_qimage
+
+    a = np.random.default_rng(0).uniform(-0.1, 1.1, (7, 5, 3)).astype(np.float32)
+    img = to_qimage(a)
+    want = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+    assert [[img.pixelColor(x, y).getRgb()[:3] for x in range(5)] for y in range(7)] == [[tuple(int(v) for v in p) for p in row] for row in want]
+
+
+@pytest.mark.parametrize("layers", [2, 3])
+def test_light_through_tables_match_the_exponentials(layers):
+    r = np.random.default_rng(1)
+    k = 81
+    spectra = [dye.DyeSpectra(r.uniform(0, 1, k), r.uniform(0, 0.3, k), 2.5) for _ in range(layers)]
+    amounts = [r.uniform(0, 3, 5000).astype(np.float32) for _ in range(layers)]
+    weights = r.uniform(0, 1, (3, k))
+    whole = dye.light_through(amounts, spectra, np.zeros(k), weights)
+    few = np.concatenate([dye.light_through([a[i : i + 1000] for a in amounts], spectra, np.zeros(k), weights) for i in range(0, 5000, 1000)])
+    assert np.allclose(whole, few, atol=1e-4 * weights.sum(axis=1).max())
+
+
+def test_halation_table_is_kept(monkeypatch):
+    from filmsim.presets.library import Library
+
+    st = Library().resolve("portra-400-style").model
+    f = np.linspace(0, 0.1, 500)
+    a, h = optics.halation_kernel(st, f)
+    monkeypatch.setattr(optics, "j0", None)  # would fail if it was worked out again
+    b, _ = optics.halation_kernel(st.model_copy(deep=True), f.copy())
+    assert np.array_equal(a, b) and a[0] == pytest.approx(h, rel=1e-6)
+
+
+@njit
+def _pattern(h, w, x0, y0, seed, stream):
+    from_key = np.empty((h, w))
+    for j in range(h):
+        for i in range(w):
+            from_key[j, i] = rng.normal(rng.key(seed, stream, x0 + i, y0 + j), 0)
+    return from_key
+
+
+def test_picture_versions_of_the_grain_functions():
+    from filmsim.presets.library import Library
+    from filmsim.sim import grain, pipeline
+
+    lib = Library()
+    fm = pipeline.prepare(lib.resolve("tri-x-400-style").model, lib.resolve("d76-standard").model, lib.curve_roots)
+    phi = np.geomspace(1e-5, 1e9, 9000)
+    for lut in fm.layers[0].luts:
+        for a, b in zip(lut(phi.astype(np.float32)), lut(phi), strict=True):
+            assert np.allclose(a, b, rtol=2e-4, atol=1e-6 * b.max())
+    x = np.geomspace(1e-8, 50, 9000)
+    assert np.allclose(grain.coupler_supply(x.astype(np.float32)), grain.coupler_supply(x), rtol=3e-6)
+    a = rng.normal_field(40, 300, -7, 123, 5, 2)
+    b = _pattern(40, 300, -7, 123, 5, 2)
+    assert np.abs(a - b).max() < 2e-4 and np.abs(a - b).mean() < 2e-6  # the pattern of a seed stays

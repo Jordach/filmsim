@@ -47,10 +47,11 @@ not measurements.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
-from .. import parallel
+from .. import fast, parallel
 from ..schema.models import EmulsionLayer, Stock
 
 BASE_INDEX = {"acetate": 1.5, "polyester": 1.64}
@@ -116,6 +117,15 @@ def return_share(stock: Stock) -> dict[str, float]:
     return out
 
 
+@lru_cache(maxsize=8)
+def _rays_transfer(r: bytes, w: bytes, f: bytes) -> np.ndarray:
+    """Transfer of light that lands in rings of radius r with weight w.  Kept: it takes a tenth of a second, and only the film and the size of the picture change it."""
+    r, w, f = np.frombuffer(r), np.frombuffer(w), np.frombuffer(f)
+    out = np.concatenate([j0(2 * math.pi * c[:, None] * r[None, :]) @ w for c in np.array_split(f, max(1, f.size // 1000))])
+    out.flags.writeable = False  # everyone gets the same one
+    return out
+
+
 def halation_kernel(stock: Stock, f: np.ndarray) -> tuple[np.ndarray, float]:
     """(h·K̂(f), h): the returning light's transfer and total, at spatial frequencies f (cycles/µm)."""
     hal = stock.base.halation
@@ -125,7 +135,7 @@ def halation_kernel(stock: Stock, f: np.ndarray) -> tuple[np.ndarray, float]:
     else:
         r, w = halation_rays(stock)
         h = float(w.sum())
-        back = np.concatenate([j0(2 * math.pi * c[:, None] * r[None, :]) @ w for c in np.array_split(f, max(1, f.size // 1000))])
+        back = _rays_transfer(r.tobytes(), w.tobytes(), np.asarray(f, np.float64).tobytes()).reshape(np.shape(f))
     return back, h
 
 
@@ -215,15 +225,23 @@ def spread(
     grid = np.r_[np.linspace(0.0, knee, 4000), np.linspace(knee, f_max, 1001)[1:]] if f_max > knee else np.linspace(0.0, f_max, 4000)
     back, strength = halation_kernel(stock, grid) if opt.halation else (np.zeros_like(grid), 0.0)
 
+    per_unit = np.float32(3999 / knee), np.float32(1000 / (f_max - knee) if f_max > knee else 0.0)
+
+    def looked_up(x: np.ndarray, t: np.ndarray) -> np.ndarray:
+        """``t``, given on ``grid``, at frequencies x."""
+        out = np.empty(x.shape, np.float32)
+        fast.two_part_lookup(x.reshape(-1), np.float32(knee), *per_unit, t.astype(np.float32), out.reshape(-1))
+        return out
+
     def fft(ph: np.ndarray) -> np.ndarray:
         return parallel.rfft2(np.pad(ph, ((pad, nh - h - pad), (pad, nw - w - pad)), mode="symmetric"))
 
     def times(spec: np.ndarray, t: np.ndarray, spec2: np.ndarray | None = None, t2: np.ndarray | None = None) -> np.ndarray:
         """spec · t (+ spec2 · t2), into ``spec``; the transfers are given on ``grid``."""
         def part(s):
-            spec[s] *= np.interp(f[s], grid, t).astype(np.float32)
+            spec[s] *= looked_up(f[s], t)
             if spec2 is not None:
-                spec[s] += spec2[s] * np.interp(f[s], grid, t2).astype(np.float32)
+                spec[s] += spec2[s] * looked_up(f[s], t2)
 
         parallel.strips(part, nh, spec.size)
         return spec

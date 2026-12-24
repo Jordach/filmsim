@@ -7,15 +7,22 @@ from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
+from ... import fast, parallel
 from ...render.clipping import too_bright, too_dark
 
 BADGE = "PLACEHOLDER RENDER"
 
 
 def to_qimage(rgb: np.ndarray) -> QImage:
-    a = np.ascontiguousarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
-    h, w = a.shape[:2]
-    return QImage(a.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+    h, w = rgb.shape[:2]
+    img = QImage(w, h, QImage.Format.Format_RGB32)  # what the screen uses: drawn without converting it again
+    to = np.frombuffer(img.bits(), np.uint32).reshape(h, w)
+
+    def part(s):
+        fast.to_screen(np.ascontiguousarray(rgb[s], np.float32).reshape(-1, 3), to[s].reshape(-1))
+
+    parallel.strips(part, h, h * w)
+    return img
 
 
 SENSOR_RGBA = (255, 0, 200, 170)  # magenta
@@ -50,9 +57,8 @@ class PreviewCanvas(QWidget):
         self.picking = False
         self.after: QImage | None = None
         self.before: QImage | None = None
-        self.clip: QImage | None = None
-        self.clip_before: QImage | None = None
-        self.clip_shares = (0.0, 0.0, 0.0)  # of the rendered picture: too bright, too dark, sensor
+        self._clip_from: tuple | None = None  # (after, its clipped photosites, before, its clipped photosites)
+        self._clip_made: tuple = (None, None, (0.0, 0.0, 0.0))
         self.message = "No image yet"
         self.note = ""
         self.placeholder = True
@@ -69,15 +75,35 @@ class PreviewCanvas(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
 
     def set_result(self, after: np.ndarray, before: np.ndarray | None, clipped: np.ndarray | None,
-                   placeholder: bool = True, note: str = "", before_clipped: np.ndarray | None = None) -> None:
-        self.after = to_qimage(after)
-        self.before = to_qimage(before) if before is not None else None
-        self.clip, self.clip_shares = clip_overlay(after, clipped)
-        self.clip_before = clip_overlay(before, before_clipped)[0] if before is not None else None
+                   placeholder: bool = True, note: str = "", before_clipped: np.ndarray | None = None, screen: tuple | None = None) -> None:
+        self.after, self.before = screen or (to_qimage(after), to_qimage(before) if before is not None else None)
+        self._clip_from = after, clipped, before, before_clipped
         self.placeholder = placeholder
         self.note = note
         self.message = ""
         self.update()
+
+    def _clips(self) -> tuple:
+        """The overlays and shares, made the first time they are shown."""
+        if self._clip_from is not None:
+            after, clipped, before, before_clipped = self._clip_from
+            self._clip_from = None
+            over, shares = clip_overlay(after, clipped)
+            self._clip_made = over, clip_overlay(before, before_clipped)[0] if before is not None else None, shares
+        return self._clip_made
+
+    @property
+    def clip(self) -> QImage | None:
+        return self._clips()[0]
+
+    @property
+    def clip_before(self) -> QImage | None:
+        return self._clips()[1]
+
+    @property
+    def clip_shares(self) -> tuple[float, float, float]:
+        """Of the rendered picture: too bright, too dark, sensor."""
+        return self._clips()[2]
 
     def set_message(self, text: str) -> None:
         self.message = text
@@ -285,7 +311,7 @@ class PreviewPane(QWidget):
 
     def set_result(self, out) -> None:
         """Show a render (``DisplayImage``)."""
-        self.canvas.set_result(out.data, out.before, out.clipped, out.placeholder, out.note, out.before_clipped)
+        self.canvas.set_result(out.data, out.before, out.clipped, out.placeholder, out.note, out.before_clipped, out.screen)
         h, w = out.data.shape[:2]
         self.info.setText(f"preview {w}×{h}")
 

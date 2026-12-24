@@ -87,6 +87,7 @@ class DisplayImage:
     before_clipped: np.ndarray | None = None  # the same, aligned with ``before``
     placeholder: bool = True
     note: str = ""
+    screen: tuple | None = None  # ``data`` and ``before`` as Qt pictures, if already made
 
 
 class Renderer(Protocol):

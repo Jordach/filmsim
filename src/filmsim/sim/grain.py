@@ -45,6 +45,8 @@ from functools import cache
 import numpy as np
 from numba import njit, prange, vectorize
 
+from ..fast import LN2, MATH, exp2, log2
+
 LN10 = math.log(10.0)
 N_NODES = 121  # quadrature nodes over the log-normal size distribution
 LUT_LOG_PHI = (-4.0, 8.0)  # log10 effective photons / µm²
@@ -233,6 +235,20 @@ def _lut_lookup(phi, lo, per_unit, m1, m2, o1, o2):
         o2[i] = m2[j] + (m2[j + 1] - m2[j]) * f
 
 
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def _lut_lookup_single(phi, lo, per_unit, m1, m2, o1, o2):
+    """The same in single precision, for pictures."""
+    last = m1.shape[0] - 1
+    floor, scale, start = np.float32(10.0**lo), np.float32(math.log10(2.0) * per_unit), np.float32(lo * per_unit)
+    top = np.float32(last) - np.float32(1e-3)
+    for i in prange(phi.shape[0]):
+        x = min(max(log2(max(phi[i], floor)) * scale - start, np.float32(0.0)), top)
+        j = np.int32(x)
+        f = x - np.float32(j)
+        o1[i] = m1[j] + (m1[j + 1] - m1[j]) * f
+        o2[i] = m2[j] + (m2[j + 1] - m2[j]) * f
+
+
 @dataclass
 class MomentLUT:
     """m1, m2 of a population tabulated over log10 φ, for fast per-pixel lookup."""
@@ -251,7 +267,11 @@ class MomentLUT:
         phi = np.asarray(phi)
         flat = np.ascontiguousarray(phi, dtype=np.float64 if phi.dtype == np.float64 else np.float32).reshape(-1)
         o1, o2 = np.empty(flat.size, np.float32), np.empty(flat.size, np.float32)
-        _lut_lookup(flat, LUT_LOG_PHI[0], (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0]), self.m1, self.m2, o1, o2)
+        per_unit = (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0])
+        if flat.dtype == np.float32:  # never by size: tiles and whole pictures must agree
+            _lut_lookup_single(flat, LUT_LOG_PHI[0], per_unit, self.m1.astype(np.float32), self.m2.astype(np.float32), o1, o2)
+        else:
+            _lut_lookup(flat, LUT_LOG_PHI[0], per_unit, self.m1, self.m2, o1, o2)
         return o1.reshape(phi.shape), o2.reshape(phi.shape)
 
 
@@ -415,19 +435,20 @@ def aperture_third(radius_um: float, side_um: float) -> float:
     return 1.0 if ratio < 0.004 else min(1.0, _disc_in_square(ratio)[1])
 
 
-@njit(cache=True, parallel=True, fastmath=True)
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
 def _skewed(z, skew, out):
+    one, half = np.float32(1.0), np.float32(0.5)
     for i in prange(z.shape[0]):
-        g = float(skew[i])
-        a = min(abs(g), 8.0)
-        if a < 0.02:
-            out[i] = z[i] + g / 6.0 * (z[i] * z[i] - 1.0)
-            continue
-        b = (1.0 + 0.5 * a * a + a * math.sqrt(1.0 + 0.25 * a * a)) ** (1.0 / 3.0)
-        w = b + 1.0 / b - 1.0  # e^(σ²) of the log-normal with this skewness
-        s = math.sqrt(math.log(w))
-        sign = 1.0 if g > 0 else -1.0
-        out[i] = sign * (math.exp(s * sign * z[i] - 0.5 * s * s) - 1.0) / math.sqrt(w - 1.0)
+        g = skew[i]
+        a = min(abs(g), np.float32(8.0))
+        h = half * a * a + a * np.sqrt(one + np.float32(0.25) * a * a)
+        b = exp2(log2(one + h) * np.float32(1.0 / 3.0))
+        w = b + one / b - one  # e^(σ²) of the log-normal with this skewness
+        s2 = max(log2(max(w, one)) * LN2, np.float32(0.0))
+        sign = one if g > 0 else -one
+        bent = sign * (exp2((np.sqrt(s2) * sign * z[i] - half * s2) / LN2) - one) / np.sqrt(max(w - one, np.float32(1e-9)))
+        # nearly even noise: the first term of the series
+        out[i] = bent if a >= np.float32(0.02) else z[i] + g / np.float32(6.0) * (z[i] * z[i] - one)
 
 
 def skewed(z: np.ndarray, skew: np.ndarray) -> np.ndarray:
@@ -470,8 +491,23 @@ def silver_grain(et: np.ndarray, rel_var: np.ndarray, third: np.ndarray, z: np.n
 
 def coupler_supply(run_out: np.ndarray | float) -> np.ndarray | float:
     """Share of the wanted dye that forms, (1 − e^−x) / x, where x is that dye ÷ the most the couplers can form."""
+    if isinstance(run_out, np.ndarray) and run_out.dtype == np.float32:
+        out = np.empty(run_out.shape, np.float32)
+        _coupler_supply(np.ascontiguousarray(run_out).reshape(-1), out.reshape(-1))
+        return out
     x = np.maximum(run_out, 1e-6)
     return -np.expm1(-x) / x
+
+
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def _coupler_supply(run_out, out):
+    one = np.float32(1.0)
+    for i in prange(run_out.size):
+        x = max(run_out[i], np.float32(1e-6))
+        left = exp2(x * (-one / LN2))
+        few = one - x * (np.float32(1 / 2) - x * (np.float32(1 / 6) - x * (np.float32(1 / 24) - x * np.float32(1 / 120))))
+        many = (one - left) / x
+        out[i] = few if x < np.float32(0.2) else many
 
 
 def covariance_integral(

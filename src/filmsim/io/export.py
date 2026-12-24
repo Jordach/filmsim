@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import settings
+from .. import fast, parallel, settings
 from .colourspace import from_srgb, icc_profile
 
 EXPORT_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".tif": "TIFF", ".tiff": "TIFF"}
@@ -14,6 +14,22 @@ EXPORT_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".tif": "TIFF"
 
 class ExportError(Exception):
     pass
+
+
+def _codes(rgb: np.ndarray, colourspace: str, kind: type) -> np.ndarray:
+    """sRGB 0..1 → whole numbers in ``colourspace``, strip by strip.  Anything outside 0..1 is cut, and what is not a number is black."""
+    rgb = np.asarray(rgb, np.float32)
+    out = np.empty(rgb.shape, kind)
+    top = np.float32(np.iinfo(kind).max)
+
+    def part(s):
+        a = np.ascontiguousarray(rgb[s])
+        if colourspace != "sRGB":
+            a = from_srgb(np.clip(np.nan_to_num(a), 0.0, 1.0), colourspace)
+        fast.to_codes(a.reshape(-1), top, out[s].reshape(-1))
+
+    parallel.strips(part, len(rgb), rgb.size)
+    return out
 
 
 def save_image(path: str | Path, rgb: np.ndarray, colourspace: str = "sRGB") -> Path:
@@ -28,18 +44,16 @@ def save_image(path: str | Path, rgb: np.ndarray, colourspace: str = "sRGB") -> 
     ext = p.suffix.lower()
     if ext not in EXPORT_FORMATS:
         raise ExportError(f"unsupported export format {ext!r}: use .png, .jpg or .tif")
-    rgb = np.clip(np.nan_to_num(np.asarray(rgb, np.float32)), 0.0, 1.0)
-    rgb = from_srgb(rgb, colourspace)
     icc = icc_profile(colourspace)
     try:
         if EXPORT_FORMATS[ext] == "TIFF":
             import tifffile
 
-            tifffile.imwrite(str(p), (rgb * 65535 + 0.5).astype(np.uint16), photometric="rgb", iccprofile=icc)
+            tifffile.imwrite(str(p), _codes(rgb, colourspace, np.uint16), photometric="rgb", iccprofile=icc)
             return p
         from PIL import Image
 
-        im = Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), "RGB")
+        im = Image.fromarray(_codes(rgb, colourspace, np.uint8), "RGB")
         if EXPORT_FORMATS[ext] == "JPEG":
             im.save(p, "JPEG", quality=settings.export().jpeg_quality, subsampling=0, icc_profile=icc)  # optimize=True fails on grainy images
         else:

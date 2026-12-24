@@ -91,7 +91,7 @@ def channel_transmittance(amounts: list[np.ndarray], spectra: list[DyeSpectra], 
 
 
 STEPS = 512  # table entries per unit of dye amount: linear steps are then within 3e-6 of the light
-FEW = 4096  # pixels; fewer are worked out directly
+FEW = 4096  # values, on a curve and not in a picture; fewer are worked out directly
 
 
 def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: np.ndarray, weights: np.ndarray,
@@ -106,7 +106,7 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
     lit = weights[:, k] * 10.0 ** -fixed[k]
     clouds = in_cloud or [None] * len(amounts)
     shape = np.shape(amounts[0])
-    if np.size(amounts[0]) < FEW:
+    if len(shape) < 2 and np.size(amounts[0]) < FEW:  # pictures always use the tables, so that a small tile gets what the whole gets
         t = np.ones(())
         for a, s, cloud in zip(amounts, spectra, clouds, strict=True):
             t = t * _layer_light(np.asarray(a, np.float64).reshape(-1), s.dye[k], s.mask[k], s.max_density, cloud)
@@ -128,7 +128,13 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
         per_unit.append(n / full)
         first.append(-below * n)
     out = np.empty((q.shape[1], len(weights)), np.float32)
-    _multiply(q, tuple(tables), np.array(per_unit, np.float32), np.array(first, np.float32), lit.astype(np.float32), out)
+    wide = np.zeros((len(lit), _padded(len(k))), np.float32)
+    wide[:, : len(k)] = lit
+    scale = np.array(per_unit, np.float32), np.array(first, np.float32)
+    if len(tables) == 3 and len(lit) == 3:
+        _multiply_three(q, *(t.reshape(-1) for t in tables), np.array([len(t) for t in tables]), *scale, wide, out)
+    else:
+        _multiply(q, tuple(tables), *scale, wide, out)
     return out.reshape(*shape, len(weights))
 
 
@@ -146,10 +152,42 @@ def _layer_light(a: np.ndarray, dye: np.ndarray, mask: np.ndarray, max_density: 
 @lru_cache(maxsize=48)
 def _table(dye: bytes, mask: bytes, max_density: float, step: float, first: int, n: int, cloud: bytes | None) -> np.ndarray:
     inside = None if cloud is None else (lambda _: np.frombuffer(cloud))
-    return _layer_light(np.arange(first, first + n) * step, np.frombuffer(dye), np.frombuffer(mask), max_density, inside).astype(np.float32)
+    light = _layer_light(np.arange(first, first + n) * step, np.frombuffer(dye), np.frombuffer(mask), max_density, inside)
+    out = np.zeros((n, _padded(light.shape[1])), np.float32)
+    out[:, : light.shape[1]] = light
+    return out
 
 
-@njit(cache=True, parallel=True, fastmath=True)
+def _padded(wavelengths: int) -> int:
+    """Room for whole groups of 16, which the processor multiplies at once.  What is added gives no light."""
+    return -(-wavelengths // 16) * 16
+
+
+@njit(cache=True, parallel=True, fastmath=True, error_model="numpy")
+def _multiply_three(q, ta, tb, tc, entries, per_unit, first, lit, out):
+    """``_multiply`` for the usual three dyes and three channels, in one loop."""
+    n, nk = q.shape[1], lit.shape[1]
+    r, g, b = lit[0], lit[1], lit[2]
+    zero = np.float32(0.0)
+    block = 1024
+    for part in prange((n + block - 1) // block):
+        for i in range(part * block, min((part + 1) * block, n)):
+            xa = max(q[0, i] * per_unit[0] - first[0], zero)
+            xb = max(q[1, i] * per_unit[1] - first[1], zero)
+            xc = max(q[2, i] * per_unit[2] - first[2], zero)
+            ja, jb, jc = min(int(xa), entries[0] - 2), min(int(xb), entries[1] - 2), min(int(xc), entries[2] - 2)
+            fa, fb, fc = xa - np.float32(ja), xb - np.float32(jb), xc - np.float32(jc)
+            a, d, c = ta[ja * nk : (ja + 2) * nk], tb[jb * nk : (jb + 2) * nk], tc[jc * nk : (jc + 2) * nk]
+            s0 = s1 = s2 = zero
+            for k in range(nk):
+                t = (a[k] + fa * (a[k + nk] - a[k])) * (d[k] + fb * (d[k + nk] - d[k])) * (c[k] + fc * (c[k + nk] - c[k]))
+                s0 += r[k] * t
+                s1 += g[k] * t
+                s2 += b[k] * t
+            out[i, 0], out[i, 1], out[i, 2] = s0, s1, s2
+
+
+@njit(cache=True, parallel=True, fastmath=True, error_model="numpy")
 def _multiply(q, tables, per_unit, first, lit, out):
     nl, n = q.shape
     nc, nk = lit.shape

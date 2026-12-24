@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from numba import njit, prange
 
-from .. import parallel
+from .. import fast, parallel
 from ..render.interface import LinearImage
 from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
 from .raf import lens_distortion
@@ -60,6 +60,10 @@ def linear_to_srgb(v: np.ndarray) -> np.ndarray:
 
 
 def _encode(v: np.ndarray) -> np.ndarray:
+    if v.dtype == np.float32 and v.ndim:
+        out = np.empty(v.shape, np.float32)
+        fast.srgb(np.ascontiguousarray(v).reshape(-1), out.reshape(-1))
+        return out
     v = np.clip(v, 0.0, 1.0)
     return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055).astype(np.float32)
 
@@ -170,7 +174,7 @@ def _lens_info(raw) -> tuple[float | None, str]:
 
 
 class RawSource(Source):
-    """A RAW file.  Its two decodes are made when first needed, then kept.
+    """A RAW file.  Its two decodes are made when first needed, then kept.  Usually one is enough.
 
     * plain: LibRaw's own conversion to sRGB with the daylight multipliers, for
       the image without a filter;
@@ -186,6 +190,7 @@ class RawSource(Source):
         self.path, self.name, self.half_size = path, str(path), half_size
         self._plain: np.ndarray | None = None
         self._camera: np.ndarray | None = None
+        self._before: np.ndarray | None = None
         self._read(None)
         self.lens_profile = lens_distortion(path)
 
@@ -238,6 +243,16 @@ class RawSource(Source):
             self._fit_mask(self._plain)
         return self._plain  # type: ignore[return-value]
 
+    def before(self) -> np.ndarray:
+        """The image without a filter, for the before view.  Made from the camera decode when there is no plain one,
+        since a second decode takes seconds; only edges differ a little."""
+        if self._plain is not None or self._camera is None:
+            return self.plain()
+        if self._before is None:
+            m = np.eye(3) if self.to_srgb is None else self.to_srgb
+            self._before = _apply_filter(self._camera, np.ones(3), float(self.daylight.min()), m)
+        return self._before
+
     def unfiltered(self) -> np.ndarray:
         if self._camera is None:
             self._read("camera")
@@ -257,7 +272,7 @@ class RawSource(Source):
         data = self.plain() if plain else self._filtered(wb, g, highlights)
         # half_size output is ceil(sensor / 2); measure the scale on the long edge
         return LinearImage(data, self.clipped, self.name, wb.mode, True, 0.5 if self.half_size else 1.0,
-                           self.plain() if with_reference and not plain else None, self.lens_profile, self.focal,
+                           self.before() if with_reference and not plain else None, self.lens_profile, self.focal,
                            self.lens_name, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz, camera_to_srgb=self.to_srgb)
 
     def _filtered(self, wb: WhiteBalance, g: np.ndarray, highlights: str) -> np.ndarray:
