@@ -41,6 +41,7 @@ from ...render.interface import CancelToken
 THUMB = QSize(150, 100)
 THREADS = 2  # the preview needs the rest
 PATH = Qt.ItemDataRole.UserRole
+IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.dng *.srw *.tif *.tiff *.png *.jpg *.jpeg);;All files (*)"
 MARK = QColor(255, 150, 0)
 STATE_TEXT = {
     sidecar.UNOPENED: "Not opened yet",
@@ -134,7 +135,7 @@ class ImageStrip(QWidget):
         self.preset_look = preset_look
         self._looks: dict[str, str | None] = {}
         self.stack = QStackedLayout(self)
-        self.hint = QLabel("Open an image or a folder, or drop one on the window")
+        self.hint = QLabel("Open an image (Ctrl+O) or a folder (Ctrl+Shift+O), or drop one on the window")
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hint.setStyleSheet("color: #888;")
         self.stack.addWidget(self.hint)

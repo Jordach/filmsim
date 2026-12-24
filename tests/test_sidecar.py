@@ -63,8 +63,8 @@ def test_settings_save_themselves_beside_the_image(w, photos, qtbot):
     first["input"]["tone"]["contrast"] = 1.4
     assert read(side) == first
     assert w.status_label.text() == "All saved"
-    qtbot.waitUntil(lambda: "a.tif" in w.input_panel.status.text(), timeout=15000)  # found beside the sidecar
-    assert "not found" not in w.input_panel.status.text()
+    qtbot.waitUntil(lambda: "a.tif" in w.preview_label.toolTip(), timeout=15000)  # found beside the sidecar
+    assert "not found" not in w.preview_label.toolTip()
 
 
 def test_each_image_keeps_its_own_edits(w, photos):

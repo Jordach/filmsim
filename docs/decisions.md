@@ -176,6 +176,8 @@ the file is the history, by phase. Where they disagree, this section wins.
     Opening a folder opens no image, because that would write a sidecar, and a batch leaves images with a sidecar alone.
   - *Problems:* a notice in the status bar opens the list in a window of its own.
   - *Exposure and contrast* are only on the Input tab (user, 2026-12-24). A copy above the tabs was built and taken out again: contrast showed twice.
+  - *No open buttons, path or file details on the Input tab* (user, 2026-12-24): the File menu, its shortcuts, dropping and the thumbnails do that. The size and decode are in the tooltip of the preview's state in the status bar,
+    a file that can't be read says so on the picture. The field for an image path in a session preset is gone too.
   - *No name and notes fields* (user, 2026-12-24) on any tab. The files keep both. A preset's notes show when hovering it in the list. New and renamed presets take the typed id as name; *group* stays, it makes the headings.
   - *Presets:* one search over all tabs (id, name, group, developer), and a right-click menu in place of the buttons.
   - *Labels:* the unit is no longer repeated in the label, and r, g, b, c, m, y are written out. Terms that cameras use stay (user). Files keep their names.

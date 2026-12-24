@@ -33,8 +33,8 @@ from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
-from .panels.input import IMAGE_FILTER
 from .widgets.form import CHOICE_LABELS
+from .widgets.image_strip import IMAGE_FILTER
 
 FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
 PATH = Qt.ItemDataRole.UserRole

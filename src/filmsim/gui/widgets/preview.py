@@ -136,8 +136,11 @@ class PreviewCanvas(QWidget):
                 if self.show_clipped and self.clip is not None:
                     p.drawImage(r, self.clip)
         if self.message:
+            flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+            if self.after is not None:  # readable on top of a picture
+                p.fillRect(p.boundingRect(self.rect().adjusted(20, 20, -20, -20), flags, self.message).adjusted(-10, -6, 10, 6), QColor(20, 20, 20, 200))
             p.setPen(QColor(220, 220, 220))
-            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
+            p.drawText(self.rect().adjusted(20, 20, -20, -20), flags, self.message)
         # badge: red and always shown over placeholder output; neutral over simulation output
         if self.after is not None or self.placeholder:
             f = QFont(self.font())

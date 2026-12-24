@@ -349,7 +349,7 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     tifffile.imwrite(p, arr, photometric="rgb")
     win.doc.set_session_value(("input", "path"), str(p), "Open image", merge=False)
     start = win.renderer.renders
-    qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.input_panel.status.text(), timeout=15000)
+    qtbot.waitUntil(lambda: win.renderer.renders > start and "frame.tif" in win.preview_label.toolTip(), timeout=15000)
     c = win.preview.canvas
     assert (c.after.width(), c.after.height()) == (150, 100)  # 300×200 TIFF at the default preview_scale 0.5
     assert not c.placeholder
@@ -357,7 +357,11 @@ def test_open_tiff_shows_preview(win, qtbot, tmp_path):
     win.doc.set_session_value(("input", "path"), str(tmp_path / "missing.arw"), "Open image", merge=False)
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
-    assert "not found" in win.input_panel.status.text()
+    assert "not found" in win.preview_label.toolTip()
+    assert "not found" in win.preview.canvas.message  # on the picture
+    win.doc.set_session_value(("input", "path"), str(p), "Open image", merge=False)
+    qtbot.waitUntil(lambda: "frame.tif" in win.preview_label.toolTip(), timeout=15000)
+    assert not win.preview.canvas.message
 
 
 def test_precise_spinbox_keeps_small_values(qtbot):

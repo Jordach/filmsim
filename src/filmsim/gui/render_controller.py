@@ -25,6 +25,7 @@ from ..sim.white_balance import WhiteBalance
 from .document import Document
 
 DEBOUNCE_MS = 150
+CHART_INSTEAD = ", showing the test chart"
 
 
 class _Signals(QObject):
@@ -71,7 +72,7 @@ class ImageCache:
                 self.image = src.develop(wb, highlights)
                 self.key = key
         except ImageLoadError as e:
-            msg = f"{e}, showing the test chart"
+            msg = f"{e}{CHART_INSTEAD}"
             self.sources[(path, half)] = chart_source(), msg
             self.image, self.key = self.sources[(path, half)][0].develop(wb, highlights), key
         if not msg:

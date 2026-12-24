@@ -1,10 +1,8 @@
-"""Input inspector: image file, exposure, white balance, noise, highlights, spectral upsampling."""
+"""Input inspector: exposure, white balance, noise, highlights, spectral upsampling."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -16,7 +14,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ... import settings
 from ...presets import paths
 from ...schema.models import Input, Lens
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
@@ -25,34 +22,13 @@ from ..widgets.form import FieldEditor, ModelForm
 from .common import refresh_tree
 
 WB_FIELDS = ("white_balance", "custom_wb", "wb_temperature_k", "wb_tint", "wb_red_ev", "wb_blue_ev", "daylight_filter")
-IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.dng *.srw *.tif *.tiff *.png *.jpg *.jpeg);;All files (*)"
 
 
 class InputPanel(QWidget):
-    def __init__(self, doc: Document, open_image: Callable[[str], object], open_folder: Callable[[], object]):
+    def __init__(self, doc: Document):
         super().__init__()
         self.doc = doc
-        self.open_image_cb = open_image
         lay = QVBoxLayout(self)
-        row = QHBoxLayout()
-        b = QPushButton("Open image / RAW")
-        b.clicked.connect(self.open_image)
-        row.addWidget(b)
-        b = QPushButton("Open folder")
-        b.clicked.connect(lambda: open_folder())
-        row.addWidget(b)
-        row.addStretch(1)
-        lay.addLayout(row)
-        self.path_field = FieldEditor(doc, "session", ("input", "path"), Input, "path", "file")
-        lay.addWidget(self.path_field)
-        self.image_info = QLabel()  # instead, when the image has a sidecar: it can't point elsewhere
-        self.image_info.setWordWrap(True)
-        self.image_info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        lay.addWidget(self.image_info)
-        self.status = QLabel()
-        self.status.setWordWrap(True)
-        self.status.setStyleSheet("color: #888;")
-        lay.addWidget(self.status)
         after_lens = ("tone", "spectral_upsampling")
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
@@ -69,20 +45,6 @@ class InputPanel(QWidget):
         ss.addWidget(pick)
         lay.addLayout(ss)
         lay.addStretch(1)
-        self._show_image()
-
-    def open_image(self) -> None:
-        fn, _ = QFileDialog.getOpenFileName(self, "Open image", settings.last_folder(), IMAGE_FILTER)
-        if fn:
-            self.open_image_cb(fn)
-
-    def _show_image(self) -> None:
-        e = self.doc.session_entry
-        self.path_field.setVisible(e.image is None)
-        self.image_info.setVisible(e.image is not None)
-        if e.image is not None and e.path is not None:
-            origin = e.data.get("based_on")
-            self.image_info.setText(f"{e.image}\nAll settings are in {e.path.name}" + (f", started from {origin}" if origin else ""))
 
     def _pick_ssf(self) -> None:
         fn, _ = QFileDialog.getOpenFileName(self, "Camera spectral sensitivity", "", "CSV (*.csv);;All files (*)")
@@ -93,12 +55,8 @@ class InputPanel(QWidget):
 
             self.doc.edit(self.doc.session_entry, "Set camera SSF", set_file)
 
-    def set_status(self, text: str) -> None:
-        self.status.setText(text)
-
     def refresh(self) -> None:
         refresh_tree(self)
-        self._show_image()
 
 
 class LensEditor(QGroupBox):

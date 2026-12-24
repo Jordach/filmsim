@@ -333,7 +333,7 @@ def test_open_dialogs_start_in_the_last_folder(w, raws, tmp_path, monkeypatch):
 
     def ask():
         asked.clear()
-        w.input_panel.open_image()
+        w.ask_image()
         w.ask_folder()
         w.batch._ask_images()
         w.batch._ask_folder()

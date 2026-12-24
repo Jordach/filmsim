@@ -44,8 +44,8 @@ from .panels.output import PAGE_PAPER, PAGE_SETTINGS, OutputPanel
 from .panels.render import RenderPanel
 from .panels.stock import StockPanel
 from .preferences import PreferencesDialog
-from .render_controller import RenderController
-from .widgets.image_strip import ImageStrip
+from .render_controller import CHART_INSTEAD, RenderController
+from .widgets.image_strip import IMAGE_FILTER, ImageStrip
 from .widgets.preset_browser import PresetBrowser, ask_id
 from .widgets.preview import PreviewPane
 from .widgets.validation_panel import ValidationWindow
@@ -53,6 +53,7 @@ from .widgets.validation_panel import ValidationWindow
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
 AUTOSAVE_MS = 800
 LAYOUT_VERSION = 1  # of the panels: a saved layout with another number is not used
+PREVIEW_TIP = "Shows if the preview is up to date. Press Enter or Tab after typing a value"
 IMAGE_EXTS = RAW_EXTS | {".tif", ".tiff", ".png", ".jpg", ".jpeg", sidecar.SUFFIX}
 EXPORT_FILTERS = {"jpg": "JPEG (*.jpg *.jpeg)", "png": "PNG (*.png)", "tif": "TIFF 16-bit (*.tif *.tiff)"}
 KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_OUTPUT, "development": TAB_DEV, "output": TAB_OUTPUT,
@@ -89,7 +90,7 @@ class MainWindow(QMainWindow):
 
         # inspector
         self.inspector = QTabWidget()
-        self.input_panel = InputPanel(self.doc, open_image=self.open_image, open_folder=self.ask_folder)
+        self.input_panel = InputPanel(self.doc)
         self.stock_panel = StockPanel(self.doc)
         self.dev_panel = DevelopmentPanel(self.doc)
         self.output_panel = OutputPanel(self.doc)
@@ -119,7 +120,7 @@ class MainWindow(QMainWindow):
         self._build_actions()
         self.statusBar().addPermanentWidget(self.problems.notice)
         self.preview_label = QLabel()
-        self.preview_label.setToolTip("Shows if the preview is up to date. Press Enter or Tab after typing a value")
+        self.preview_label.setToolTip(PREVIEW_TIP)
         self.statusBar().addPermanentWidget(self.preview_label)
         btn = QToolButton()
         btn.setDefaultAction(self.act_refresh)
@@ -187,7 +188,7 @@ class MainWindow(QMainWindow):
     def _build_actions(self) -> None:
         m = self.menuBar()
         f = m.addMenu("&File")
-        f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+O"))
+        f.addAction("Open image…", self.ask_image, QKeySequence("Ctrl+O"))
         f.addAction("Open folder…", self.ask_folder, QKeySequence("Ctrl+Shift+O"))
         for text, step, key in (("Next image", 1, "Space"), ("Previous image", -1, "Shift+Space")):
             act = f.addAction(text, lambda step=step: self.step_image(step), QKeySequence(key))
@@ -300,6 +301,11 @@ class MainWindow(QMainWindow):
         self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
 
     # ------------------------------------------------------------ images and their sidecars
+
+    def ask_image(self) -> None:
+        fn, _ = QFileDialog.getOpenFileName(self, "Open image", settings.last_folder(), IMAGE_FILTER)
+        if fn:
+            self.open_image(fn)
 
     def ask_folder(self) -> None:
         d = QFileDialog.getExistingDirectory(self, "Open folder", settings.last_folder())
@@ -532,7 +538,9 @@ class MainWindow(QMainWindow):
             self.preview.canvas.set_message(msg)
             return
         self.preview.set_result(out)
-        self.input_panel.set_status(msg)
+        self.preview_label.setToolTip(f"{msg}\n{PREVIEW_TIP}")
+        if msg.endswith(CHART_INSTEAD):  # the file can't be read
+            self.preview.canvas.set_message(msg)
         img = self.renderer.current_image()
         self.stock_panel.set_image_hw(img.full_hw if img is not None else None)
         self.input_panel.wb.set_filter(img)
