@@ -131,6 +131,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
     blue −0.95 do about what an orange 85 filter does.
 - **Problems:** the status bar shows how many errors and warnings there are, click it for the list.
 - **Preview:** Ctrl+0 fits, Ctrl+1 and Ctrl+2 show it at 100% and 200%, F6 is before/after, F7 marks clipped areas.
+- **Histogram:** red, green and blue of the picture shown, below the presets. Drag its title to move it, for example below the settings on the right.
 - **Layout:** remembered when the window closes. *View* shows and hides the panels, and has *Reset layout*.
 - **Prints:** Output → *Print*, or the presets `print-ra4-neutral` and `print-bw-multigrade`. The enlarger finds the filters for a neutral
   grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the

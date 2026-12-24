@@ -142,6 +142,16 @@ def to_screen(rgb, out):
         out[i] = np.uint32(0xFF000000) | (r8 << np.uint32(16)) | (g8 << np.uint32(8)) | b8
 
 
+@njit(cache=True, nogil=True)
+def count_levels(px, out):
+    """Adds the pixels of ``to_screen`` to ``out``, (red, green, blue) × 256."""
+    for i in range(px.size):
+        v = px[i]
+        out[0, (v >> np.uint32(16)) & np.uint32(255)] += 1
+        out[1, (v >> np.uint32(8)) & np.uint32(255)] += 1
+        out[2, v & np.uint32(255)] += 1
+
+
 @njit(cache=True, nogil=True, fastmath=MATH, error_model="numpy")
 def two_part_lookup(x, knee, below, above, table, out):
     """``out`` = table(x) for a table with evenly spaced entries up to ``knee`` and, further apart, beyond it.

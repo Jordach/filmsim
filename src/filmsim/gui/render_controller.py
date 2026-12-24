@@ -23,6 +23,7 @@ from ..sim import fit, pipeline
 from ..sim.lens import source_point
 from ..sim.white_balance import WhiteBalance
 from .document import Document
+from .widgets.histogram import count_levels
 from .widgets.preview import to_qimage
 
 DEBOUNCE_MS = 150
@@ -105,6 +106,7 @@ class RenderJob(QRunnable):
                 out.note = "; ".join(x for x in (f"{why}, so this is not a simulation", out.note) if x)
             self.token.check()
             out.screen = tuple(None if a is None else to_qimage(a) for a in (out.data, out.before))  # here, so that the window doesn't wait
+            out.levels = count_levels(out.screen[0])
             self.signals.done.emit(self.gen, out, msg)
         except Cancelled:
             return

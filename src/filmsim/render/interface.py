@@ -131,6 +131,7 @@ class DisplayImage:
     placeholder: bool = True
     note: str = ""
     screen: tuple | None = None  # ``data`` and ``before`` as Qt pictures, if already made
+    levels: np.ndarray | None = None  # histogram of ``data``: (red, green, blue) × 256
 
 
 class Renderer(Protocol):

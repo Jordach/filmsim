@@ -1,4 +1,4 @@
-"""Main window: preset browser (left), preview (centre), inspector (right),
+"""Main window: preset browser and histogram (left), preview (centre), inspector (right),
 thumbnails (bottom).  Problems are in the status bar and a window of their own."""
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ from .panels.render import RenderPanel
 from .panels.stock import StockPanel
 from .preferences import PreferencesDialog
 from .render_controller import CHART_INSTEAD, RenderController
+from .widgets.histogram import Histogram
 from .widgets.image_strip import IMAGE_FILTER, ImageStrip
 from .widgets.preset_browser import PresetBrowser, ask_id
 from .widgets.preview import PreviewPane
@@ -54,7 +55,7 @@ from .widgets.validation_panel import ValidationWindow
 
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
 AUTOSAVE_MS = 800
-LAYOUT_VERSION = 1  # of the panels: a saved layout with another number is not used
+LAYOUT_VERSION = 2  # of the panels: a saved layout with another number is not used
 PREVIEW_TIP = "Shows if the preview is up to date. Press Enter or Tab after typing a value"
 IMAGE_EXTS = RAW_EXTS | {".tif", ".tiff", ".png", ".jpg", ".jpeg", sidecar.SUFFIX}
 EXPORT_FILTERS = {"jpg": "JPEG (*.jpg *.jpeg)", "png": "PNG (*.png)", "tif": "TIFF 16-bit (*.tif *.tiff)"}
@@ -108,8 +109,10 @@ class MainWindow(QMainWindow):
         self.strip.open_requested.connect(self._open_from_strip)
         self.strip.batch_requested.connect(self._add_to_batch)
         self.strip.copy_requested.connect(self.copy_settings)
+        self.histogram = Histogram()
         self.docks: dict[str, QDockWidget] = {}
-        for name, title, w in (("presets", "Presets", self.browser), ("inspector", "Inspector", self.inspector), ("images", "Images", self.strip)):
+        for name, title, w in (("presets", "Presets", self.browser), ("histogram", "Histogram", self.histogram),
+                               ("inspector", "Inspector", self.inspector), ("images", "Images", self.strip)):
             self.docks[name] = d = QDockWidget(title, self)
             d.setObjectName(name)
             d.setWidget(w)
@@ -163,12 +166,15 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ layout
 
     def reset_layout(self) -> None:
-        areas = {"presets": Qt.DockWidgetArea.LeftDockWidgetArea, "inspector": Qt.DockWidgetArea.RightDockWidgetArea,
+        areas = {"presets": Qt.DockWidgetArea.LeftDockWidgetArea, "histogram": Qt.DockWidgetArea.LeftDockWidgetArea,
+                 "inspector": Qt.DockWidgetArea.RightDockWidgetArea,
                  "images": Qt.DockWidgetArea.BottomDockWidgetArea}
         for name, d in self.docks.items():
             d.setFloating(False)
             self.addDockWidget(areas[name], d)
             d.show()
+        self.splitDockWidget(self.docks["presets"], self.docks["histogram"], Qt.Orientation.Vertical)  # below, also if they were moved
+        self.resizeDocks([self.docks["presets"], self.docks["histogram"]], [600, 160], Qt.Orientation.Vertical)
         self.resizeDocks([self.docks["images"]], [160], Qt.Orientation.Vertical)
         self.resizeDocks([self.docks["presets"], self.docks["inspector"]], [340, 600], Qt.Orientation.Horizontal)
 
@@ -578,6 +584,7 @@ class MainWindow(QMainWindow):
             self.preview.canvas.set_message(msg)
             return
         self.preview.set_result(out)
+        self.histogram.set_levels(out.levels)
         self.preview_label.setToolTip(f"{msg}\n{PREVIEW_TIP}")
         if msg.endswith(CHART_INSTEAD):  # the file can't be read
             self.preview.canvas.set_message(msg)
