@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     ba = bsub.add_parser("apply", help="give each image its own sidecar, copied from a session preset")
     ba.add_argument("preset", help="session preset id or file")
     ba.add_argument("images", nargs="+", help="images, or folders (their RAW files)")
-    ba.add_argument("--overwrite", action="store_true", help="also replace existing sidecars: their adjustments are lost")
+    ba.add_argument("--overwrite", action="store_true", help="also replace the settings of adjusted images")
     be = bsub.add_parser("export", help="render each image with its own sidecar")
     be.add_argument("images", nargs="+", help="images, or folders (their RAW files)")
     be.add_argument("-o", "--out", required=True, help="output folder")

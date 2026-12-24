@@ -40,6 +40,10 @@ FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
 PATH = Qt.ItemDataRole.UserRole
 
 
+SETTINGS_TEXT = {sidecar.UNOPENED: "none yet", sidecar.OPENED: "not adjusted", sidecar.ADJUSTED: "adjusted", sidecar.UNREADABLE: "can't be read"}
+CONFIRM_TEXT = {sidecar.UNOPENED: "not opened yet", sidecar.OPENED: "opened, not adjusted", sidecar.ADJUSTED: "adjusted, these adjustments will be lost"}
+
+
 class _Signals(QObject):
     progress = Signal(int, int, object)  # finished, total, batch.Item
     done = Signal(object, str)  # Report | None, error
@@ -59,6 +63,19 @@ class _ExportJob(QRunnable):
         except Exception as e:  # noqa: BLE001 - report in the UI
             traceback.print_exc()
             self.signals.done.emit(None, f"Export failed: {e}")
+
+
+def confirm(parent, title: str, what: str, found: dict[str, list[Path]], changed: list[str]) -> bool:
+    """Ask before changing the settings of many images.  ``found``: from ``batch.sort_by_state``."""
+    n = sum(len(found[k]) for k in changed)
+    text = [f"{n} image{'' if n == 1 else 's'} will {what}:"]
+    text += [f"{len(found[k])} {CONFIRM_TEXT[k]}" for k in changed if found[k]]
+    text.append("")
+    if kept := sum(len(v) for k, v in found.items() if k not in changed):
+        text.append(f"{kept} will be left as {'it is' if kept == 1 else 'they are'}, adjusted or with a settings file that can't be read.")
+    text.append("This can't be undone. Continue?")
+    b = QMessageBox.StandardButton
+    return QMessageBox.question(parent, title, "\n".join(text), b.Yes | b.Cancel, b.Cancel) == b.Yes
 
 
 class BatchWindow(QDialog):
@@ -97,8 +114,8 @@ class BatchWindow(QDialog):
         row = QHBoxLayout(self.apply_box)
         self.preset = QComboBox()
         row.addWidget(self.preset, 1)
-        self.replace_settings = QCheckBox("Also replace existing settings")
-        self.replace_settings.setToolTip("Off = images that already have a .rdv file keep it.\nOn = their own adjustments are lost")
+        self.replace_settings = QCheckBox("Also replace adjusted images")
+        self.replace_settings.setToolTip("Off = images you have adjusted keep their settings.\nOn = their adjustments are lost")
         row.addWidget(self.replace_settings)
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.clicked.connect(self.apply)
@@ -188,9 +205,10 @@ class BatchWindow(QDialog):
 
     def refresh(self) -> None:
         """Which images have settings, and which presets there are."""
+        looks: dict[str, str | None] = {}
         for i in range(self.list.topLevelItemCount()):
             it = self.list.topLevelItem(i)
-            it.setText(1, "own settings" if sidecar.sidecar_path(it.data(0, PATH)).exists() else "none yet")
+            it.setText(1, SETTINGS_TEXT[sidecar.state_in(self.main.library, it.data(0, PATH), looks)])
         self.main.strip.refresh_marks()
         cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.DEFAULT_SESSION
         self.preset.clear()
@@ -252,7 +270,14 @@ class BatchWindow(QDialog):
         try:
             if why := batch.preset_problem(self.main.library, preset):
                 raise ValueError(why)
-            if over and opened.image in images:  # its settings live in the main window: change them there, with undo
+            if opened.image in images and not self.main.save_sidecar():
+                raise ValueError("The open image could not be saved, nothing was changed")
+            found = batch.sort_by_state(self.main.library, images)
+            changed = [sidecar.UNOPENED, sidecar.OPENED, *([sidecar.ADJUSTED] if over else [])]
+            if any(found[k] for k in changed) and not confirm(self, "Apply preset", f"get the preset {preset}", found, changed):
+                self.status.setText("Cancelled, nothing was changed")
+                return
+            if any(opened.image in found[k] for k in changed):  # its settings live in the main window: change them there, with undo
                 images.remove(opened.image)
                 self.main.doc.apply_session(preset)
                 ok = self.main.save_sidecar()

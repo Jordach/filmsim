@@ -442,7 +442,7 @@ def test_copy_settings_except_the_input_tab(w, raws, qtbot, monkeypatch):
     monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *x: asked.append(x[2]) or QMessageBox.StandardButton.No))
     before = read(b)
     act.trigger()
-    assert asked[0].startswith("1 of the 2 images has its") and read(b) == before and not sidecar.sidecar_path(c).exists()
+    assert asked[0].startswith("2 images will get the settings of a.raf") and "1 adjusted" in asked[0] and read(b) == before and not sidecar.sidecar_path(c).exists()
     monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *_: QMessageBox.StandardButton.Yes))
     act.trigger()
     src = read(a)

@@ -99,11 +99,22 @@ def preset_problem(lib: Library, preset_id: str) -> str:
     return f"{preset_id!r} has errors: {errs[0].message}" if errs else ""
 
 
+def sort_by_state(lib: Library, images: list[Path]) -> dict[str, list[Path]]:
+    """The images that can have settings, by ``sidecar.state_in``."""
+    out: dict[str, list[Path]] = {k: [] for k in (sidecar.UNOPENED, sidecar.OPENED, sidecar.ADJUSTED, sidecar.UNREADABLE)}
+    looks: dict[str, str | None] = {}
+    for p in images:
+        if p.is_file() and p.suffix.lower() in RAW_EXTS | RASTER_EXTS:
+            out[sidecar.state_in(lib, p, looks)].append(p)
+    return out
+
+
 def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bool = False,
                  progress: Progress | None = None, cancel: CancelToken | None = None) -> Report:
-    """Write each image a sidecar from a session preset.  Existing ones stay, unless ``overwrite``."""
+    """Write each image a sidecar from a session preset.  Adjusted images keep theirs, unless ``overwrite``."""
     if why := preset_problem(lib, preset_id):
         raise ValueError(why)
+    looks: dict[str, str | None] = {}
 
     def one(image: Path) -> Item:
         side = sidecar.sidecar_path(image)
@@ -111,8 +122,8 @@ def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bo
             return Item(image, FAILED, "file not found")
         if image.suffix.lower() not in RAW_EXTS | RASTER_EXTS:
             return Item(image, FAILED, f"unsupported file type {image.suffix!r}")
-        if side.exists() and not overwrite:
-            return Item(image, SKIPPED, "already has its own settings")
+        if not overwrite and sidecar.state_in(lib, image, looks) == sidecar.ADJUSTED:
+            return Item(image, SKIPPED, "adjusted, keeps its settings")
         if side.exists():
             old = load_file(side)
             if old.type is None:  # never overwrite edits we can't read

@@ -59,10 +59,11 @@ def test_apply_gives_each_image_its_own_complete_sidecar(photos):
     assert d["inherits"] is None and d["based_on"] == BW and d["input"]["path"] == "a.tif"
     assert d["presets"]["stock"]["id"] == "generic-bw-pan-400"
     assert read(photos / "b.tif.rdv")["input"]["path"] == "b.tif"
-    # a second preset only reaches the image without settings, unless asked
+    # a second preset leaves the adjusted image alone, unless asked
     brighten(photos / "a.tif.rdv", 1.5)
     rep = batch.apply_preset(lib, names(photos), "session-example")
-    assert [i.status for i in rep.items] == ["skipped", "skipped", "done"]
+    assert [i.status for i in rep.items] == ["skipped", "done", "done"]
+    assert read(photos / "b.tif.rdv")["based_on"] == "session-example"
     assert read(photos / "a.tif.rdv")["input"]["exposure_offset_ev"] == 1.5
     rep = batch.apply_preset(lib, names(photos), "session-example", overwrite=True)
     d = read(photos / "a.tif.rdv")
@@ -195,7 +196,7 @@ def test_window_applies_and_exports(b, photos, tmp_path, qtbot):
     assert column(b, 0) == ["a.tif", "b.tif", "c.tif"] and column(b, 1) == ["none yet"] * 3
     b.preset.setCurrentIndex(b.preset.findData(BW))
     b.apply_btn.click()
-    assert column(b, 1) == ["own settings"] * 3 and column(b, 2) == ["done"] * 3
+    assert column(b, 1) == ["not adjusted"] * 3 and column(b, 2) == ["done"] * 3
     # fix one image in the main window; its latest edit is exported although it was not saved yet
     b.list.itemDoubleClicked.emit(b.list.topLevelItem(1), 0)
     assert w.doc.session_entry.image == photos / "b.tif"
@@ -225,3 +226,35 @@ def test_replacing_settings_of_the_open_image_can_be_undone(b, photos):
     assert read(photos / "a.tif.rdv")["based_on"] == BW
     w.doc.undo_stack.undo()
     assert w.doc.target("session").get(("input", "exposure_offset_ev")) == 1.0
+
+
+def test_applying_asks_first_and_can_be_cancelled(b, photos, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    w = b.main
+    assert w.open_image(str(photos / "a.tif")) and w.open_image(str(photos / "b.tif"))
+    w.doc.set_session_value(("input", "exposure_offset_ev"), 1.0)  # b is adjusted, and not saved yet
+    b.add(names(photos))
+    b.preset.setCurrentIndex(b.preset.findData(BW))
+    asked, answer = [], [QMessageBox.StandardButton.Cancel]
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: asked.append(a[2]) or answer[0]))
+    b.apply_btn.click()
+    assert asked[-1].startswith("2 images will get the preset") and "1 not opened yet" in asked[-1] and "1 opened, not adjusted" in asked[-1]
+    assert "1 will be left as it is" in asked[-1] and "nothing was changed" in b.status.text()
+    assert read(photos / "a.tif.rdv")["based_on"] == "session-example" and not (photos / "c.tif.rdv").exists()
+    answer[0] = QMessageBox.StandardButton.Yes
+    b.apply_btn.click()
+    assert [read(photos / f"{n}.tif.rdv")["based_on"] for n in "abc"] == [BW, "session-example", BW]
+    assert column(b, 1) == ["not adjusted", "adjusted", "not adjusted"] and column(b, 2)[1].startswith("skipped")
+    b.replace_settings.setChecked(True)
+    b.apply_btn.click()
+    assert asked[-1].startswith("3 images") and "1 adjusted, these adjustments will be lost" in asked[-1]
+    assert read(photos / "b.tif.rdv")["based_on"] == BW and w.doc.undo_stack.canUndo()
+    # only adjusted images: nothing to ask
+    w.doc.set_session_value(("input", "exposure_offset_ev"), 1.0)
+    b.replace_settings.setChecked(False)
+    for i in (2, 0):
+        b.list.takeTopLevelItem(i)
+    n = len(asked)
+    b.apply_btn.click()
+    assert len(asked) == n and column(b, 2)[0].startswith("skipped")

@@ -264,6 +264,17 @@ def preset_look(lib: Library, preset_id: str) -> str | None:
     return _old_look(freeze(blank(Path("x"), preset_id), lib))
 
 
+def state_in(lib: Library, image: Path, looks: dict[str, str | None]) -> str:
+    """``state``, with older sidecars compared to their preset.  ``looks``: start with {} and reuse it for the next image."""
+    found, older = state(image)
+    if older is not None and older[1] is not None:
+        if older[0] not in looks:
+            looks[older[0]] = preset_look(lib, older[0])
+        if older[1] == looks[older[0]]:
+            return OPENED
+    return found
+
+
 # ---------------------------------------------------------------- entries
 
 

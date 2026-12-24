@@ -60,7 +60,7 @@ old for newer wheels (see `docs/decisions.md`).
 .venv\Scripts\filmsim schema export          # regenerate schemas/
 .venv\Scripts\filmsim render photo.RAF -o out.png          # with photo.RAF.rdv if present
 .venv\Scripts\filmsim render session-bw-example -o out.png [--input photo.ARW] [--scale 0.5] [--grain monte_carlo]
-.venv\Scripts\filmsim batch apply session-example photos\        # each RAW gets its own .rdv; existing ones stay
+.venv\Scripts\filmsim batch apply session-example photos\        # each RAW gets its own .rdv; adjusted images keep theirs
 .venv\Scripts\filmsim batch export photos\ -o exported\ [--format tif]   # each with its own settings
 .venv\Scripts\filmsim calibrate generic-bw-pan-400 [-d bw-standard] [--mc]   # curve, ISO, gradient, RMS granularity
 .venv\Scripts\filmsim calibrate tri-x-400-style -d d76-standard   # stocks made from datasheets: see presets/stocks/*-style.json
@@ -115,6 +115,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   rolls. The same seed always gives the same differences. Seeds are kept with the image and in session presets, so a batch under one preset is like one roll.
 - **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
   and exports them. Double-click an image in the list to open and correct it first.
+  It asks first and says how many images change. Images you have adjusted (orange dot) are left alone unless you tick *Also replace adjusted images*.
 - **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as
   temperature* turns the result into temperature and tint sliders.
 - **Red and blue balance** (Input → *red ±*, *blue ±*) tilt the colour of the light on the film. Two uses:

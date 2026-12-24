@@ -286,25 +286,35 @@ tooltip,Session.presets,"Copies of the presets in use, later preset changes don'
 tooltip,schema/partial.py line 113,Delete this entry from the inherited array,,tfbdda899
 tooltip,schema/partial.py line 135,identity array of non-model {item!r},,t0029bde6
 tooltip,schema/partial.py line 179,"Child stocks only, reorder the resolved layers (each id exactly once)",,t00fe4a80
-app,gui/batch_window.py line 61,Export failed: {e},,t34dbde10
-app,gui/batch_window.py line 76,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
-app,gui/batch_window.py line 79,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
-app,gui/batch_window.py line 92,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
-app,gui/batch_window.py line 96,1. Give every image in the list a preset,,te9315772
-app,gui/batch_window.py line 100,Also replace existing settings,,t04d316a6
-app,gui/batch_window.py line 101,"Off = images that already have a .rdv file keep it.
-On = their own adjustments are lost",,t6790f7fe
-app,gui/batch_window.py line 108,"2. Export at full size, each image with its own settings",,td48680b8
-app,gui/batch_window.py line 112,The target folder for the exported pictures,,t54b76169
-app,gui/batch_window.py line 124,Replace existing pictures,,t451f370d
-app,gui/batch_window.py line 170,Grain as set for each image,,t015e33c1
-app,gui/batch_window.py line 170,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
-app,gui/batch_window.py line 186,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
-app,gui/batch_window.py line 234,Add the RAW files from a folder,,t73a0a3ee
-app,gui/batch_window.py line 259,could not write its settings,,t2ebe5ade
-app,gui/batch_window.py line 267,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
-app,gui/batch_window.py line 285,Exporting {len(images)} images,,ta5d3cb7e
-app,gui/batch_window.py line 316,"A batch export is still running, stop exporting and close now?",,tf165a8bd
+app,gui/batch_window.py line 43,can't be read,,t91232837
+app,gui/batch_window.py line 44,"adjusted, these adjustments will be lost",,tf5f041e8
+app,gui/batch_window.py line 44,not opened yet,,tdab03072
+app,gui/batch_window.py line 44,"opened, not adjusted",,t5222d794
+app,gui/batch_window.py line 65,Export failed: {e},,t34dbde10
+app,gui/batch_window.py line 71,{n} image{('' if n == 1 else 's')} will {what}:,,t4debb5f3
+app,gui/batch_window.py line 75,"{kept} will be left as {('it is' if kept == 1 else 'they are')}, adjusted or with a settings file that can't be read.",,t1adac8a8
+app,gui/batch_window.py line 76,This can't be undone. Continue?,,t54f1a132
+app,gui/batch_window.py line 93,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
+app,gui/batch_window.py line 96,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
+app,gui/batch_window.py line 109,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
+app,gui/batch_window.py line 113,1. Give every image in the list a preset,,te9315772
+app,gui/batch_window.py line 117,Also replace adjusted images,,t4911dce2
+app,gui/batch_window.py line 118,"Off = images you have adjusted keep their settings.
+On = their adjustments are lost",,t441ffb84
+app,gui/batch_window.py line 125,"2. Export at full size, each image with its own settings",,td48680b8
+app,gui/batch_window.py line 129,The target folder for the exported pictures,,t54b76169
+app,gui/batch_window.py line 141,Replace existing pictures,,t451f370d
+app,gui/batch_window.py line 187,Grain as set for each image,,t015e33c1
+app,gui/batch_window.py line 187,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
+app,gui/batch_window.py line 203,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
+app,gui/batch_window.py line 252,Add the RAW files from a folder,,t73a0a3ee
+app,gui/batch_window.py line 274,"The open image could not be saved, nothing was changed",,ta30c6ba4
+app,gui/batch_window.py line 277,get the preset {preset},,t86925451
+app,gui/batch_window.py line 278,"Cancelled, nothing was changed",,tcc12562d
+app,gui/batch_window.py line 284,could not write its settings,,t2ebe5ade
+app,gui/batch_window.py line 292,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
+app,gui/batch_window.py line 310,Exporting {len(images)} images,,ta5d3cb7e
+app,gui/batch_window.py line 341,"A batch export is still running, stop exporting and close now?",,tf165a8bd
 app,gui/document.py line 182,"Reset {preset_id}, can be undone",,t4d12cc9c
 app,gui/document.py line 188,"Set {'.'.join(map(str, path))}",,td76d105a
 app,gui/document.py line 219,"Loaded {preset_id}, edits to the previous {kind} preset were dropped; can be undone",,t8d53715b
@@ -352,37 +362,37 @@ app,gui/main_window.py line 399,"
 The image was not opened; fix, move or delete that file first",,t5a9216fe
 app,gui/main_window.py line 421,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
 app,gui/main_window.py line 432,"The settings have errors, nothing was copied",,tbb328999
-app,gui/main_window.py line 439,"{n} of the {len(images)} images {('has its' if n == 1 else 'have their')} own settings. Everything except the Input tab will be replaced, and this can't be undone. Continue?",,tb0cdbadf
-app,gui/main_window.py line 449,Settings of {e.image.name} copied: {rep.summary()},,tb8a9f9cb
-app,gui/main_window.py line 485,Could not save {e.path}: {ex},,t41acc56f
-app,gui/main_window.py line 493,Edits not saved,,t5e41971e
-app,gui/main_window.py line 493,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 526,Export full size,,tfc341620
-app,gui/main_window.py line 534,"The export would replace the image itself, choose another name",,teaf367bd
-app,gui/main_window.py line 542,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 542,a few minutes,,ta2895197
-app,gui/main_window.py line 542,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 543,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 621,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 633,Print on {paper},,ta21b6400
-app,gui/main_window.py line 641,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 655,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 659,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 672,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 677,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 693,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 735,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 438,"get the settings of {e.image.name}, except the Input tab",,t2bf0d854
+app,gui/main_window.py line 447,Settings of {e.image.name} copied: {rep.summary()},,tb8a9f9cb
+app,gui/main_window.py line 483,Could not save {e.path}: {ex},,t41acc56f
+app,gui/main_window.py line 491,Edits not saved,,t5e41971e
+app,gui/main_window.py line 491,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
+app,gui/main_window.py line 524,Export full size,,tfc341620
+app,gui/main_window.py line 532,"The export would replace the image itself, choose another name",,teaf367bd
+app,gui/main_window.py line 540,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 540,a few minutes,,ta2895197
+app,gui/main_window.py line 540,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 541,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 619,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 631,Print on {paper},,ta21b6400
+app,gui/main_window.py line 639,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 653,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 657,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 670,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 675,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 691,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 733,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 740,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 787,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 796,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 803,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 810,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 823,"The overrides have errors:
+app,gui/main_window.py line 738,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 785,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 794,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 801,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 808,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 821,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 836,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 908,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 834,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 906,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -580,19 +590,19 @@ app,gui/widgets/validation_panel.py line 51,"{_count(n_warn, 'warning')}, nothin
 app,gui/widgets/validation_panel.py line 83,Show the list of problems,,t1266734f
 message,batch.py line 97,{preset_id!r} is not a session preset,,tfd2f83a1
 message,batch.py line 99,{preset_id!r} has errors: {errs[0].message},,t1f02723c
-message,batch.py line 111,file not found,,tc03dd6a4
-message,batch.py line 113,unsupported file type {image.suffix!r},,t5296d9c3
-message,batch.py line 115,already has its own settings,,t87528b18
-message,batch.py line 119,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
-message,batch.py line 170,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
-message,batch.py line 176,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
-message,batch.py line 205,cannot write {out.name}: {e},,t257f9018
-message,batch.py line 235,unsupported export format {ext!r},,ta193b7f4
-message,batch.py line 244,no settings yet: apply a preset first,,tfb6a9333
-message,batch.py line 253,the export would replace the image itself,,t6d85fbf9
-message,batch.py line 255,"{out.name} is a picture from the camera, choose another folder",,t7d47b709
-message,batch.py line 257,{out.name} already exists,,tad3c049f
-message,batch.py line 259," (placeholder render, not a simulation: {why})",,tc362756b
+message,batch.py line 122,file not found,,tc03dd6a4
+message,batch.py line 124,unsupported file type {image.suffix!r},,t5296d9c3
+message,batch.py line 126,"adjusted, keeps its settings",,ta7e865e3
+message,batch.py line 130,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
+message,batch.py line 181,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
+message,batch.py line 187,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
+message,batch.py line 216,cannot write {out.name}: {e},,t257f9018
+message,batch.py line 246,unsupported export format {ext!r},,ta193b7f4
+message,batch.py line 255,no settings yet: apply a preset first,,tfb6a9333
+message,batch.py line 264,the export would replace the image itself,,t6d85fbf9
+message,batch.py line 266,"{out.name} is a picture from the camera, choose another folder",,t7d47b709
+message,batch.py line 268,{out.name} already exists,,tad3c049f
+message,batch.py line 270," (placeholder render, not a simulation: {why})",,tc362756b
 message,cli.py line 120,no preset file or id {ref!r},,t900dd655
 message,cli.py line 145,render blocked by errors,,t20c72f0f
 message,cli.py line 171,PLACEHOLDER RENDER ({why}): not a simulation,,t1598a6ea
@@ -637,7 +647,7 @@ message,cli.py line 326,"many images, each with its own .rdv sidecar",,tff68d59b
 message,cli.py line 328,"give each image its own sidecar, copied from a session preset",,ta8df1f0a
 message,cli.py line 329,session preset id or file,,t37186377
 message,cli.py line 330,"images, or folders (their RAW files)",,t7e7c4a0f
-message,cli.py line 331,also replace existing sidecars: their adjustments are lost,,t528fe6fc
+message,cli.py line 331,also replace the settings of adjusted images,,t30a42ab3
 message,cli.py line 332,render each image with its own sidecar,,te18283b8
 message,cli.py line 336,relative to the full-resolution RAW (default: 1),,t85715f85
 message,cli.py line 337,"for all images, instead of each one's own setting",,t0cfe2d48

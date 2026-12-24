@@ -36,7 +36,7 @@ from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
 from ..presets.templates import new_preset
 from ..sim import gpu
-from .batch_window import BatchWindow
+from .batch_window import BatchWindow, confirm
 from .document import Document
 from .panels.common import scrolled
 from .panels.development import DevelopmentPanel
@@ -433,11 +433,9 @@ class MainWindow(QMainWindow):
             return
         if not self.save_sidecar():
             return  # it says why
-        n = sum(sidecar.state(p)[0] == sidecar.ADJUSTED for p in images)
-        if n and QMessageBox.question(
-                self, "Copy settings",
-                f"{n} of the {len(images)} images {'has its' if n == 1 else 'have their'} own settings. "
-                "Everything except the Input tab will be replaced, and this can't be undone. Continue?") != QMessageBox.StandardButton.Yes:
+        found = batch.sort_by_state(self.library, images)
+        changed = [sidecar.UNOPENED, sidecar.OPENED, sidecar.ADJUSTED]
+        if any(found[k] for k in changed) and not confirm(self, "Copy settings", f"get the settings of {e.image.name}, except the Input tab", found, changed):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:

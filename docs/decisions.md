@@ -173,7 +173,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Phase 7, first part** (built 2026-12-24 from the user's answers to a list of suggestions).
   - *Paper editor:* Output › *Paper layers*, only there for a print. It is a second `StockPanel` for `paper_stock`; the Stock tab has no paper mode any more.
   - *Thumbnails* (`gui/widgets/image_strip.py`) in place of the validation panel. The camera's previews, read in the background. Opening an image shows its folder.
-    Opening a folder opens no image, because that would write a sidecar, and a batch leaves images with a sidecar alone.
+    Opening a folder opens no image, because that would write a sidecar, and a batch then left images with a sidecar alone (now only the adjusted ones).
   - *Problems:* a notice in the status bar opens the list in a window of its own.
   - *Exposure and contrast* are only on the Input tab (user, 2026-12-24). A copy above the tabs was built and taken out again: contrast showed twice.
   - *No open buttons, path or file details on the Input tab* (user, 2026-12-24): the File menu, its shortcuts, dropping and the thumbnails do that. The size and decode are in the tooltip of the preview's state in the status bar,
@@ -200,10 +200,12 @@ the file is the history, by phase. Where they disagree, this section wins.
     Probably too soft for the fine-grained ones (Pan F Plus, Acros).
   - *Polaroid prints* use the geometry of a film on its base, which isn't theirs.
   - *Size:* mean levels of the test chart move by up to 0.2 of 255, Polaroid 669 by 1.8. About 0.45 s more for a preview at 0.5 from a 40 MP RAF.
+- **A batch leaves only adjusted images alone** (user, 2026-12-24), the ones with a dot; before, every image that was ever opened. So one that only has a preset is switched to the new one.
+  Applying a preset and copying settings always ask first, with how many images change, by state, and *Cancel* as the default: only the open image has undo. The command line doesn't ask.
 - **Saving waits for readers:** Windows can't replace a file that is open elsewhere, and the thumbnails' marks are read in the background, so a save could fail. It now tries again for up to 1 s (`library.patiently`).
 - **Thumbnails work as in a file manager** (user, 2026-12-24): a click selects, a double click or Enter opens. A frame shows which image is open, because the selection no longer does.
 - **Copy settings between images** (user, 2026-12-24): the right-click menu of the thumbnails gives the selected images all settings of the open image, except those on the Input tab. Variation and render seeds
-  are copied too. An image that was never opened gets the Input settings of the preset the open image started from. It asks first if any of them was adjusted, because only the open image has undo.
+  are copied too. An image that was never opened gets the Input settings of the preset the open image started from. It asks first.
 - **Exports are named after the image** (user, 2026-12-24): `DSCF0437.RAF` gives `DSCF0437.jpg`, in batches and as the suggestion of the single export.
   A batch never replaces the camera's own JPEG of the same name (it has the camera's maker in its EXIF data, exports don't), and nothing replaces the image itself.
 - **Thumbnails mark adjusted images** (user, 2026-12-24) with a dot; names in bold for any image with a sidecar said little, because opening writes one.
