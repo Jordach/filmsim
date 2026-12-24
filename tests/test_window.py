@@ -1,0 +1,252 @@
+"""The main window around the panels: thumbnails, layout, problems, preset search, shortcuts."""
+
+from __future__ import annotations
+
+import shutil
+
+import numpy as np
+import pytest
+import tifffile
+from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtGui import QAction, QDropEvent, QImage
+
+from filmsim import settings
+from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, MainWindow
+from filmsim.gui.widgets import image_strip
+from filmsim.gui.widgets.form import field_label
+from filmsim.presets import sidecar
+from filmsim.presets.library import Library
+from filmsim.presets.paths import Ident
+from test_gui import ev, no_dialogs, set_spin, win  # noqa: F401 - fixtures
+
+
+@pytest.fixture
+def raws(tmp_path, monkeypatch):
+    """Files named like RAWs.  They hold TIFFs, so the preview shows the test chart instead."""
+    d = tmp_path / "raws"
+    d.mkdir()
+    for n in ("c.raf", "a.raf", "b.raf"):
+        tifffile.imwrite(d / n, np.full((40, 60, 3), 9000, np.uint16), photometric="rgb")
+    (d / "export.jpg").write_bytes(b"")
+
+    def picture(path):
+        img = QImage(30, 20, QImage.Format.Format_RGB888)
+        img.fill(Qt.GlobalColor.red)
+        return img
+
+    monkeypatch.setattr(image_strip, "thumbnail", picture)
+    return d
+
+
+@pytest.fixture
+def w(win):  # noqa: F811
+    yield win
+    win.autosave.stop()
+    win.renderer.timer.stop()
+    win.renderer.wait()
+    win.strip.stop()
+
+
+def names(w):
+    return [p.name for p in w.strip.images()]
+
+
+def opened(w):
+    e = w.doc.session_entry
+    return e.image.name if e.image is not None else None
+
+
+def test_a_folder_shows_its_raw_files_and_opens_none(w, raws, qtbot):
+    assert w.open_folder(raws)
+    assert names(w) == ["a.raf", "b.raf", "c.raf"] and opened(w) is None
+    assert not list(raws.glob("*.rdv"))  # a batch would leave such an image alone
+
+    def red():
+        c = w.strip.list.item(0).icon().pixmap(150, 100).toImage().pixelColor(15, 10)
+        return c.red() > 200 and c.green() < 50
+
+    qtbot.waitUntil(red, timeout=5000)
+
+
+def test_click_and_step_through_the_images(w, raws):
+    w.open_folder(raws)
+    lw = w.strip.list
+    lw.setCurrentItem(lw.item(1))
+    lw.itemClicked.emit(lw.item(1))
+    assert opened(w) == "b.raf" and (raws / "b.raf.rdv").exists()
+    assert lw.item(1).font().bold() and not lw.item(0).font().bold()
+    w.step_image(1)
+    assert opened(w) == "c.raf" and lw.currentRow() == 2
+    w.step_image(1)  # the end
+    assert opened(w) == "c.raf"
+    w.step_image(-1)
+    w.step_image(-1)
+    assert opened(w) == "a.raf"
+    w.close_image()
+    assert opened(w) is None and names(w) == ["a.raf", "b.raf", "c.raf"] and not lw.selectedItems()
+
+
+def test_ctrl_click_selects_without_opening(w, raws):
+    w.open_folder(raws)
+    lw = w.strip.list
+    lw.item(0).setSelected(True)
+    lw.item(1).setSelected(True)
+    lw.itemClicked.emit(lw.item(1))
+    assert opened(w) is None
+    w.strip.batch_requested.emit(w.strip.images()[:2])
+    assert [p.name for p in w.batch.images()] == ["a.raf", "b.raf"]
+    w.batch.close()
+
+
+def test_opening_an_image_brings_its_folder(w, raws, tmp_path):
+    w.open_image(str(raws / "b.raf"))
+    assert names(w) == ["a.raf", "b.raf", "c.raf"] and w.strip.list.currentRow() == 1
+    other = tmp_path / "x.tif"
+    shutil.copy(raws / "a.raf", other)
+    w.open_image(str(other))
+    assert names(w) == ["x.tif"]
+
+
+def drop(w, *paths):
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(p)) for p in paths])
+    w.dropEvent(QDropEvent(QPointF(5, 5), Qt.DropAction.CopyAction, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+
+
+def test_drop_a_folder_an_image_or_several(w, raws, tmp_path):
+    drop(w, raws)
+    assert len(names(w)) == 3 and opened(w) is None
+    drop(w, raws / "c.raf")
+    assert opened(w) == "c.raf"
+    drop(w, raws / "b.raf", raws / "a.raf")
+    assert names(w) == ["b.raf", "a.raf"] and opened(w) == "b.raf"
+    (tmp_path / "x.txt").write_text("x")
+    drop(w, tmp_path / "x.txt")
+    assert opened(w) == "b.raf" and "No images" in w.statusBar().currentMessage()
+
+
+def test_thumbnail_of_a_broken_file_is_none(tmp_path):
+    for n in ("x.raf", "x.jpg"):
+        (tmp_path / n).write_bytes(b"not a picture")
+        assert image_strip.thumbnail(tmp_path / n) is None
+
+
+def test_exposure_and_contrast_are_in_view_on_every_tab(w):
+    for i in range(w.inspector.count()):
+        ev(w, i)
+        assert w.quick.exposure.isVisible() and w.quick.contrast.isVisible()
+    set_spin(w.quick.exposure, 1.5)
+    set_spin(w.quick.contrast, 1.2)
+    inp = w.doc.sres.resolved.session.input
+    assert inp.exposure_offset_ev == 1.5 and inp.tone.contrast == 1.2
+    w.doc.undo_stack.undo()
+    assert w.quick.contrast.editor.value() == 1
+
+
+def test_problems_are_a_notice_and_a_window(w):
+    assert w.problems.notice.text() == "No problems" and not w.problems.isVisible()
+    w.problems.notice.click()
+    assert w.problems.isVisible() and not w.problems.isModal()
+    w.doc.target("stock").set(("layers", Ident("red"), "response"), {"mode": "target", "points": [[-2, 0.2], [-1, 1.0], [-1.5, 2.0]]})
+    assert "1 error" in w.problems.notice.text()
+    w.problems.close()
+
+
+def test_layout_is_remembered_and_can_be_reset(w, qtbot):
+    w.docks["images"].hide()
+    w.close()
+    assert settings.window()["state"]
+    again = MainWindow()
+    again._skip_close_check = True
+    qtbot.addWidget(again)
+    again.show()
+    assert again.docks["images"].isHidden() and not again.docks["presets"].isHidden()
+    again.reset_layout()
+    assert not again.docks["images"].isHidden()
+    again.close()
+
+
+def test_a_bad_saved_layout_does_no_harm(qtbot):
+    settings.save_window({"geometry": "???", "state": 5})
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.show()
+    assert w.docks["inspector"].isVisible()
+    w._skip_close_check = True
+    w.close()
+
+
+def rows(lw):
+    return [lw.item(i).data(Qt.ItemDataRole.UserRole) or lw.item(i).text() for i in range(lw.count())]
+
+
+def test_search_filters_every_tab(w):
+    b = w.browser
+    everything = rows(b.lists["stock"])
+    b.search.setText("PORTRA kodak")
+    assert rows(b.lists["stock"]) == ["Kodak", "portra-160-style", "portra-400-style", "portra-800-style"]
+    b.search.setText("endura")  # only papers and what prints on them
+    assert b.current_tab() != "stock" and "endura-premier-style" in rows(b.lists["paper"])
+    b.search.setText("microphen")  # a developer
+    assert "fomapan-200-style" in rows(b.lists["stock"])
+    b.search.setText("zzz")
+    assert rows(b.lists["stock"]) == ["No matches"]
+    b.select("stock", "gold-200-style")  # hidden by the search
+    assert not b.search.text() and b.current_entry().id == "gold-200-style" and rows(b.lists["stock"]) == everything
+
+
+def test_right_click_menu(w):
+    b = w.browser
+    texts = lambda m: {a.text(): a.isEnabled() for a in m.actions() if a.text()}  # noqa: E731
+    lw = b.lists["stock"]
+    assert list(texts(b.menu(lw.item(0)))) == ["New", "Import…"]  # a heading
+    b.select("stock", "gold-200-style")
+    m = b.menu(lw.currentItem())
+    t = texts(m)
+    assert t["Duplicate"] and t["Derive"] and not t["Rename"] and not t["Delete"]
+    next(a for a in m.actions() if a.text() == "Use").trigger()
+    assert w.doc.sres.parts["stock"].id == "gold-200-style"
+
+
+def test_view_shortcuts_drive_the_preview(w):
+    acts = {a.text(): a for a in w.findChildren(QAction)}
+    acts["Before/after"].trigger()
+    acts["Clipped areas"].trigger()
+    assert w.preview.canvas.split and w.preview.canvas.show_clipped and acts["Before/after"].isChecked()
+    keys = [a.shortcut().toString() for a in acts.values() if not a.shortcut().isEmpty()]
+    assert len(keys) == len(set(keys))
+
+
+def test_labels_leave_out_the_unit():
+    assert field_label("exposure_offset_ev", "EV") == "exposure offset"
+    assert field_label("thickness_um", "µm") == "thickness"
+    assert field_label("hits_to_develop") == "hits to develop"
+    assert field_label("r") == "red"
+
+
+def test_inherited_values_do_not_look_disabled(w):
+    ev(w, TAB_DEV)
+    fe = w.dev_panel.form.editors["contrast_scale"]
+    assert fe.name.font().italic() and not fe.editor.styleSheet() and fe.editor.isEnabled()
+    ev(w, TAB_INPUT)
+
+
+def test_dirty_follows_the_data():
+    e = Library().get("gold-200-style")
+    assert not e.dirty and not e.dirty
+    old = e.data["box_iso"]
+    e.data["box_iso"] = old + 1
+    assert e.dirty
+    e.data["box_iso"] = old
+    assert not e.dirty
+    e.data["layers"][0]["thickness_um"] += 1  # deep inside, same object
+    assert e.dirty
+    e.mark_saved()
+    assert not e.dirty
+
+
+def test_sidecar_suffix_can_be_dropped(w, raws):
+    w.open_image(str(raws / "a.raf"))
+    w.open_image(str(raws / "b.raf"))
+    drop(w, sidecar.sidecar_path(raws / "a.raf"))
+    assert opened(w) == "a.raf"

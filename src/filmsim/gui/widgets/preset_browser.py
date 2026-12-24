@@ -1,4 +1,4 @@
-"""Preset browser: tabs per preset type, with file actions.
+"""Preset browser: a search over all presets, tabs per type, and file actions in a right-click menu.
 
 Built-ins carry a lock and are read-only; a user preset that shadows a
 built-in id carries a warning.  New / Duplicate / Derive / Import write a
@@ -19,13 +19,13 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFileDialog,
-    QHBoxLayout,
     QInputDialog,
+    QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -85,48 +85,23 @@ class PresetBrowser(QWidget):
         self.doc = doc
         lay = QVBoxLayout(self)
         lay.setContentsMargins(2, 2, 2, 2)
-        bar = QHBoxLayout()
-        self.buttons = {}
-        for name, tip, fn in (
-            ("New", "New preset of this type", self.new),
-            ("Duplicate", "Copy the selected preset", self.duplicate),
-            ("Derive", "New preset based on the selected one", self.derive),
-            ("Rename", "Rename (user presets only)", self.rename),
-            ("Delete", "Delete (user presets only)", self.delete),
-        ):
-            b = QToolButton()
-            b.setText(name)
-            b.setToolTip(tip)
-            b.clicked.connect(fn)
-            bar.addWidget(b)
-            self.buttons[name] = b
-        bar.addStretch(1)
-        lay.addLayout(bar)
-        bar2 = QHBoxLayout()
-        for name, tip, fn in (
-            ("Import…", "Import a preset file", self.import_),
-            ("Export…", "Export the selected preset file", self.export),
-            ("Reveal", "Reveal in file manager", self.reveal),
-        ):
-            b = QToolButton()
-            b.setText(name)
-            b.setToolTip(tip)
-            b.clicked.connect(fn)
-            bar2.addWidget(b)
-            self.buttons[name] = b
-        bar2.addStretch(1)
-        lay.addLayout(bar2)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search presets")
+        self.search.setClearButtonEnabled(True)
+        self.search.setToolTip("Searches all tabs by id, name, group and developer")
+        self.search.textChanged.connect(self._searched)
+        lay.addWidget(self.search)
         self.tabs = QTabWidget()
         self.lists: dict[str, QListWidget] = {}
         for t, title in TABS:
             lw = QListWidget()
             lw.itemDoubleClicked.connect(lambda item, tt=t: self._use(item, tt))
-            lw.currentItemChanged.connect(lambda *_: self._update_buttons())
+            lw.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            lw.customContextMenuRequested.connect(lambda pos, w=lw: self._show_menu(w, pos))
             self.lists[t] = lw
             self.tabs.addTab(lw, title)
-        self.tabs.currentChanged.connect(lambda *_: self._update_buttons())
         lay.addWidget(self.tabs)
-        hint = "Double-click to use. Double-click again to reset. 🔒 built-in · ⚠ replaces a built-in · ● unsaved"
+        hint = "Double-click to use. Double-click again to reset. Right-click for more. 🔒 built-in · ⚠ replaces a built-in · ● unsaved"
         self.setToolTip(hint)
         self.refresh()
 
@@ -166,6 +141,21 @@ class PresetBrowser(QWidget):
             used |= {out.data["print"].get("paper_stock"), out.data["print"].get("paper_development")}
         return {u for u in used if isinstance(u, str)}
 
+    def _searched(self) -> None:
+        self.refresh()
+        if self.search.text().strip() and not self._found(self.current_tab()):  # go where the matches are
+            i = next((i for i, (t, _) in enumerate(TABS) if self._found(t)), None)
+            if i is not None:
+                self.tabs.setCurrentIndex(i)
+
+    def _found(self, tab: str) -> bool:
+        lw = self.lists[tab]
+        return any(lw.item(i).data(Qt.ItemDataRole.UserRole) for i in range(lw.count()))
+
+    def _matches(self, e: PresetEntry, heading: str, devs: list[str]) -> bool:
+        text = " ".join([e.id, e.name, heading, *devs]).lower()
+        return all(w in text for w in self.search.text().lower().split())
+
     def refresh(self) -> None:
         used = self.in_use()
         for t, lw in self.lists.items():
@@ -173,8 +163,18 @@ class PresetBrowser(QWidget):
             lw.blockSignals(True)
             lw.clear()
             rows: list[PresetEntry | str] = []
+            known: dict[str, list[str]] = {}
+
+            def devs_of(e: PresetEntry, known=known) -> list[str]:
+                if e.id not in known:
+                    known[e.id] = developers(self.lib, e.id) if e.type == "stock" else []
+                return known[e.id]
+
             for heading, members in grouped(self.lib, [e for e in self.lib.by_type("stock" if t == PAPER else t) if self.tab_of(e) == t]):
-                rows += [heading, *members]
+                if members := [e for e in members if self._matches(e, heading, devs_of(e))]:
+                    rows += [heading, *members]
+            if not rows and self.search.text().strip():
+                rows = ["No matches"]
             for e in rows:
                 if isinstance(e, str):
                     it = QListWidgetItem(e)
@@ -183,7 +183,7 @@ class PresetBrowser(QWidget):
                     lw.addItem(it)
                     continue
                 text = ("🔒 " if e.builtin else "") + e.id + (" ⚠" if e.shadows else "") + (" ●" if e.dirty else "")
-                devs = developers(self.lib, e.id) if e.type == "stock" else []
+                devs = devs_of(e)
                 named = e.name != e.id
                 if named and not (devs and e.builtin):  # a built-in stock's name only repeats its id
                     text += f"  |  {e.name}"
@@ -206,24 +206,45 @@ class PresetBrowser(QWidget):
                 if e.id == cur:
                     lw.setCurrentItem(it)
             lw.blockSignals(False)
-        self._update_buttons()
 
     def select(self, type_name: str, preset_id: str) -> None:
         e = self.lib.get(preset_id)
         tab = self.tab_of(e) if e is not None else type_name
         self.tabs.setCurrentIndex([t for t, _ in TABS].index(tab))
         lw = self.lists[tab]
+        if not any(lw.item(i).data(Qt.ItemDataRole.UserRole) == preset_id for i in range(lw.count())):
+            self.search.clear()  # it may be hiding the preset
         for i in range(lw.count()):
             if lw.item(i).data(Qt.ItemDataRole.UserRole) == preset_id:
                 lw.setCurrentRow(i)
 
-    def _update_buttons(self) -> None:
-        e = self.current_entry()
-        user = e is not None and not e.builtin
-        for n in ("Duplicate", "Derive", "Export…", "Reveal"):
-            self.buttons[n].setEnabled(e is not None)
-        for n in ("Rename", "Delete"):
-            self.buttons[n].setEnabled(user)
+    def menu(self, item: QListWidgetItem | None) -> QMenu:
+        """The right-click menu for a row.  A heading or empty space has only what needs no preset."""
+        m = QMenu(self)
+        tab = self.current_tab()
+        if item is not None and item.data(Qt.ItemDataRole.UserRole) is not None:
+            self.lists[tab].setCurrentItem(item)
+            e = self.current_entry()
+            own = e is not None and not e.builtin
+            m.addAction("Use", lambda: self._use(item, tab))
+            m.addSeparator()
+            m.addAction("Duplicate", self.duplicate)
+            m.addAction("Derive", lambda: self.derive()).setToolTip("New preset based on this one")
+            m.addAction("Rename", self.rename).setEnabled(own)  # built-in presets are read-only
+            m.addAction("Delete", self.delete).setEnabled(own)
+            m.addSeparator()
+            m.addAction("Export…", self.export)
+            m.addAction("Reveal in file manager", self.reveal)
+            m.addSeparator()
+        m.addAction("New", self.new)
+        m.addAction("Import…", self.import_)
+        m.setToolTipsVisible(True)
+        return m
+
+    def _show_menu(self, lw: QListWidget, pos) -> None:
+        m = self.menu(lw.itemAt(pos))
+        m.exec(lw.viewport().mapToGlobal(pos))
+        m.deleteLater()
 
     # ------------------------------------------------------------ helpers
 

@@ -146,6 +146,7 @@ class PreviewCanvas(QWidget):
             p.setFont(f)
             text = (BADGE + (f" · {self.note}" if self.note else "")) if self.placeholder else self.note
             if text:
+                text = p.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, self.width() - 40)
                 br = p.fontMetrics().boundingRect(text)
                 box = QRectF(10, 10, min(br.width() + 20, self.width() - 20), br.height() + 10)
                 p.fillRect(box, QColor(200, 30, 30, 220) if self.placeholder else QColor(20, 20, 20, 170))
@@ -255,9 +256,12 @@ class PreviewPane(QWidget):
             bar.addWidget(b)
             return b
 
-        tb("Fit", "Fit to window").clicked.connect(lambda: self.canvas.set_zoom(None))
-        tb("100%", "One preview pixel per screen pixel").clicked.connect(lambda: self.canvas.set_zoom(1.0))
-        tb("200%", "Zoom 2×").clicked.connect(lambda: self.canvas.set_zoom(2.0))
+        self.fit_btn = tb("Fit", "Fit to window")
+        self.fit_btn.clicked.connect(lambda: self.canvas.set_zoom(None))
+        self.full_btn = tb("Preview @ 100%", "One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1")
+        self.full_btn.clicked.connect(lambda: self.canvas.set_zoom(1.0))
+        self.double_btn = tb("Preview @ 200%", "One preview pixel on 2×2 screen pixels")
+        self.double_btn.clicked.connect(lambda: self.canvas.set_zoom(2.0))
         self.split_btn = tb("Before/after", "Drag the divider. Before: Image before film simulation with the exposure offset applied", True)
         self.split_btn.toggled.connect(self._split)
         self.clip_btn = tb("Clipped", "Mark clipped areas in the picture:\nred = full white, blue = full black,\nmagenta = clipped in the camera", True)

@@ -54,7 +54,7 @@ old for newer wheels (see `docs/decisions.md`).
 ## Run
 
 ```sh
-.venv\Scripts\filmsim-gui [image.ARW]        # GUI
+.venv\Scripts\filmsim-gui [image.ARW or folder]   # GUI
 .venv\Scripts\filmsim validate presets\*\*.json
 .venv\Scripts\filmsim resolve presets\stocks\impossible-no-yellow-filter.json --provenance
 .venv\Scripts\filmsim schema export          # regenerate schemas/
@@ -107,6 +107,10 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   changes your images. *Save as session preset* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
+- **Thumbnails (bottom):** *File → Open folder…*, or drop a folder or images on the window. Click a thumbnail to open it, or step with
+  Alt+Left and Alt+Right. Bold names have their own settings. The thumbnails are the camera's previews, without the film.
+  Select several with Ctrl or Shift and right-click to add them to the batch.
+- **Exposure and contrast** stay in view above the inspector's tabs.
 - **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
   and exports them. Double-click an image in the list to open and correct it first.
 - **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as
@@ -117,21 +121,24 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
     corrects it. It shifts all tones alike, so it is an approximation: shadows and highlights may keep a trace.
   - *Tungsten film in daylight.* `vision3-500t-style` and `cinestill-800t-style` turn daylight blue, as the real ones do. Red +0.75 and
     blue −0.95 do about what an orange 85 filter does.
+- **Problems:** the status bar shows how many errors and warnings there are, click it for the list.
+- **Preview:** Ctrl+0 fits, Ctrl+1 and Ctrl+2 show it at 100% and 200%, F6 is before/after, F7 marks clipped areas.
+- **Layout:** remembered when the window closes. *View* shows and hides the panels, and has *Reset layout*.
 - **Prints:** Output → *Print*, or the presets `print-ra4-neutral` and `print-bw-multigrade`. The enlarger finds the filters for a neutral
   grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the
   contrast filter goes from 00 (soft) to 5 (hard). Paper holds only about five stops, so prints have more contrast than scans.
-  Every film can be printed. *source* on the Output tab chooses what the paper is exposed through: the film itself, or a scan of it,
+  The paper's layers are on the Output tab, under *Paper layers*. Every film can be printed. *source* on the Output tab chooses what the paper is exposed through: the film itself, or a scan of it,
   which is how slides give positive prints (*auto* does this for you). `print-ra4-reversal` prints a slide straight onto the paper instead, with much more contrast.
-- **Cross-processing:** choose a slide film and the development `c41-cross-process`. *set_up_for* on the Output tab decides how it is scanned: *c41* (what *auto* does here) shows
+- **Cross-processing:** choose a slide film and the development `c41-cross-process`. *set up for* on the Output tab decides how it is scanned: *c41* (what *auto* does here) shows
   the contrast and the drifting colours, *film* evens them out.
 - **Paper negatives:** the film `paper-negative-multigrade` with `bw-paper-standard`. It holds few stops, so lower the contrast under Input.
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
-  *Derive* creates a child that inherits the selected preset.
+  Right-click for the rest: *Derive* creates a child that inherits the preset. The search box (Ctrl+F) searches all tabs.
   Each stock shows its developers, the preferred one first. Your own stocks can have them too: add
   `"developers": ["d76-standard", "tmax-standard"]` to the preset file.
 - **Inspector (right):** Input · Stock · Development · Output · Render.
-  - Inherited values are dimmed and italic. Local values show a ↺
+  - Inherited values have a dimmed, italic label. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.
   - Fields that no renderer uses yet carry **⊘ no preview**.
 - **Before/after:** *before* is the image with only the exposure offset applied.

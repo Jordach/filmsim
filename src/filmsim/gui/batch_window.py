@@ -191,6 +191,7 @@ class BatchWindow(QDialog):
         for i in range(self.list.topLevelItemCount()):
             it = self.list.topLevelItem(i)
             it.setText(1, "own settings" if sidecar.sidecar_path(it.data(0, PATH)).exists() else "none yet")
+        self.main.strip.refresh_marks()
         cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.DEFAULT_SESSION
         self.preset.clear()
         lib = self.main.library

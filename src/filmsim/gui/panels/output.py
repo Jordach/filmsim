@@ -9,8 +9,8 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QRadioButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -20,16 +20,25 @@ from ...presets.templates import DEFAULT_PRINT, DEFAULT_SCAN
 from ...schema.models import MaskManual, Output, Print, Scan
 from ..document import Document
 from ..widgets.form import ModelForm
-from .common import RefCombo, refresh_tree
-from .stock import ModeSwitch
+from .common import RefCombo, refresh_tree, scrolled
+from .stock import ModeSwitch, StockPanel
+
+PAGE_SETTINGS, PAGE_PAPER = range(2)
 
 
 class OutputPanel(QWidget):
-    def __init__(self, doc: Document, show_paper=None):
+    """The settings, and for a print a second page with the paper's layers."""
+
+    def __init__(self, doc: Document):
         super().__init__()
         self.doc = doc
-        self.show_paper = show_paper
-        lay = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.pages = QTabWidget()
+        self.pages.setDocumentMode(True)
+        outer.addWidget(self.pages)
+        self.settings_page = QWidget()
+        lay = QVBoxLayout(self.settings_page)
         self.ref = RefCombo(doc, "session", ("output",), "output", "Output")
         lay.addWidget(self.ref)
         self.note = QLabel()
@@ -70,13 +79,26 @@ class OutputPanel(QWidget):
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_stock"), "stock", "paper stock",
                               accept=lambda e: is_paper(doc.library, e.id)))
         pl.addWidget(RefCombo(doc, "output", ("print", "paper_development"), "development", "paper development"))
-        edit = QPushButton("Edit paper stock in the stack editor")
-        edit.clicked.connect(lambda: self.show_paper and self.show_paper())
-        pl.addWidget(edit)
         pl.addWidget(ModelForm(doc, "output", Print, ("print",), exclude=("paper_stock", "paper_development")))
         lay.addWidget(self.print_box)
         doc.register("output", ("print",), self.print_box)
         lay.addStretch(1)
+        self.pages.addTab(scrolled(self.settings_page), "Settings")
+        self.paper_panel = StockPanel(doc, "paper_stock")
+        self.pages.addTab(self.paper_panel, "Paper layers")
+        self.pages.currentChanged.connect(self._page_changed)
+        self._show_pages(False)
+
+    def _show_pages(self, is_print: bool) -> None:
+        """A scan has no paper: only the settings, without tabs."""
+        if not is_print:
+            self.pages.setCurrentIndex(PAGE_SETTINGS)
+        self.pages.setTabVisible(PAGE_PAPER, is_print)
+        self.pages.tabBar().setVisible(is_print)
+
+    def _page_changed(self, page: int) -> None:
+        if page == PAGE_PAPER:
+            self.paper_panel.refresh()
 
     def _set_mode(self, mode: str) -> None:
         t = self.doc.target("output")
@@ -104,6 +126,7 @@ class OutputPanel(QWidget):
             w.setEnabled(t is not None)
         if t is None:
             self.note.setText("No valid output preset")
+            self._show_pages(False)
             refresh_tree(self.ref)
             return
         self.note.setText(t.note)
@@ -116,4 +139,7 @@ class OutputPanel(QWidget):
         self.print_box.setVisible(isinstance(t.get(("print",)), dict))
         self.mask_switch.refresh()
         self.mask_manual.setVisible(self.mask_switch.mode() == "manual")
-        refresh_tree(self)
+        refresh_tree(self.settings_page)
+        self._show_pages(mode == "print")
+        if self.pages.currentIndex() == PAGE_PAPER:
+            self.paper_panel.refresh()

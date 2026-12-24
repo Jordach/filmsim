@@ -8,6 +8,7 @@ edits to a parent are visible in its children immediately.
 from __future__ import annotations
 
 import copy
+import marshal
 import os
 import tempfile
 from collections.abc import Iterable
@@ -33,6 +34,7 @@ class PresetEntry:
     load_issues: list[Issue] = field(default_factory=list)
     shadows: PresetEntry | None = None  # built-in hidden by this user preset
     image: Path | None = None  # set for a sidecar: the image it belongs to
+    _checked: tuple[bytes, str | None, bool] | None = field(default=None, init=False, repr=False)  # data, saved_text → dirty
 
     @property
     def builtin(self) -> bool:
@@ -40,10 +42,19 @@ class PresetEntry:
 
     @property
     def dirty(self) -> bool:
+        """Asked for every preset after each edit, and writing the text is slow: only done again when the data differ."""
         try:
-            return jsonio.format_preset(self.data) != self.saved_text
+            now = marshal.dumps(self.data, 2)  # quick, and unlike == it tells 1 from 1.0 and True
         except ValueError:
-            return True
+            now = None
+        if now is not None and self._checked is not None and self._checked[:2] == (now, self.saved_text):
+            return self._checked[2]
+        try:
+            dirty = jsonio.format_preset(self.data) != self.saved_text
+        except ValueError:
+            dirty = True
+        self._checked = (now, self.saved_text, dirty) if now is not None else None
+        return dirty
 
     def mark_saved(self) -> None:
         self.saved_text = jsonio.format_preset(self.data)

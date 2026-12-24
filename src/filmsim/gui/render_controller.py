@@ -231,7 +231,7 @@ class RenderController(QObject):
         errs = [i for i in sres.issues if i.is_error]
         rs = sres.resolved
         if errs or rs is None:
-            self.blocked.emit(f"Rendering blocked: {len(errs)} error(s), see the validation panel")
+            self.blocked.emit(f"Rendering blocked: {len(errs)} error(s), click the notice in the status bar")
             self.state.emit("blocked", "Preview: out of date, the settings have errors")
             return
         self.token = CancelToken()
@@ -249,7 +249,7 @@ class RenderController(QObject):
         sres = self.doc.sres
         errs = [i for i in sres.issues if i.is_error]
         if errs or sres.resolved is None:
-            return f"Export blocked: {len(errs)} error(s), see the validation panel"
+            return f"Export blocked: {len(errs)} error(s), click the notice in the status bar"
         rs = copy.deepcopy(sres.resolved)
         self.export_token = CancelToken()
         self.export_pool.start(ExportJob(rs, self._image_key(rs), self.doc.library.curve_roots,

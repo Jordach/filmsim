@@ -102,18 +102,33 @@ def export() -> Export:
 
 
 def save_preferences(*parts: Performance | Export) -> None:
-    """Keeps whatever else is in the file.  ValueError if the file can't be understood: it isn't overwritten then."""
+    """ValueError if the file can't be understood: it isn't overwritten then."""
+    _save({"performance" if isinstance(p, Performance) else "export": asdict(p) for p in parts})
+    _preferences.cache_clear()
+
+
+def window() -> dict:
+    """Size and layout of the main window, as last saved."""
+    w = _config().get("window")
+    return w if isinstance(w, dict) else {}
+
+
+def save_window(state: dict) -> None:
+    """As ``save_preferences``."""
+    _save({"window": state})
+
+
+def _save(parts: dict) -> None:
+    """Keeps whatever else is in the file."""
     path = _config_path()
     data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     if not isinstance(data, dict):
         raise ValueError(f"{path} doesn't hold settings")
-    for p in parts:
-        data["performance" if isinstance(p, Performance) else "export"] = asdict(p)
+    data.update(parts)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
-    _preferences.cache_clear()
 
 
 @cache

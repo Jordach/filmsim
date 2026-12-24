@@ -1,5 +1,5 @@
 """Main window: preset browser (left), preview (centre), inspector (right),
-validation (bottom)."""
+thumbnails (bottom).  Problems are in the status bar and a window of their own."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import copy
 import os
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QByteArray, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QComboBox,
@@ -21,10 +21,12 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QToolBar,
     QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
-from .. import settings
+from .. import batch, settings
+from ..io.raw import RAW_EXTS
 from ..presets import jsonio, sidecar
 from ..presets.groups import inherited
 from ..presets.issues import Issue
@@ -36,20 +38,23 @@ from .batch_window import BatchWindow
 from .document import Document
 from .panels.common import scrolled
 from .panels.development import DevelopmentPanel
-from .panels.input import InputPanel
-from .panels.output import OutputPanel
+from .panels.input import InputPanel, QuickBar
+from .panels.output import PAGE_PAPER, PAGE_SETTINGS, OutputPanel
 from .panels.render import RenderPanel
 from .panels.stock import StockPanel
 from .preferences import PreferencesDialog
 from .render_controller import RenderController
+from .widgets.image_strip import ImageStrip
 from .widgets.preset_browser import PresetBrowser, ask_id
 from .widgets.preview import PreviewPane
-from .widgets.validation_panel import ValidationPanel
+from .widgets.validation_panel import ValidationWindow
 
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
 AUTOSAVE_MS = 800
+LAYOUT_VERSION = 1  # of the panels: a saved layout with another number is not used
+IMAGE_EXTS = RAW_EXTS | {".tif", ".tiff", ".png", ".jpg", ".jpeg", sidecar.SUFFIX}
 EXPORT_FILTERS = {"jpg": "JPEG (*.jpg *.jpeg)", "png": "PNG (*.png)", "tif": "TIFF 16-bit (*.tif *.tiff)"}
-KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT,
+KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_OUTPUT, "development": TAB_DEV, "output": TAB_OUTPUT,
             "paper_development": TAB_DEV}
 
 
@@ -83,38 +88,41 @@ class MainWindow(QMainWindow):
 
         # inspector
         self.inspector = QTabWidget()
-        self.input_panel = InputPanel(self.doc, open_image=self.open_image)
+        self.input_panel = InputPanel(self.doc, open_image=self.open_image, open_folder=self.ask_folder)
         self.stock_panel = StockPanel(self.doc)
         self.dev_panel = DevelopmentPanel(self.doc)
-        self.output_panel = OutputPanel(self.doc, show_paper=self.show_paper_stock)
+        self.output_panel = OutputPanel(self.doc)
         self.render_panel = RenderPanel(self.doc)
         self.panels = [self.input_panel, self.stock_panel, self.dev_panel, self.output_panel, self.render_panel]
         for p, title in zip(self.panels, ("Input", "Stock", "Development", "Output", "Render"), strict=True):
-            self.inspector.addTab(p if p is self.stock_panel else scrolled(p), title)
-        self.inspector.currentChanged.connect(self._tab_changed)
-        dock = QDockWidget("Inspector", self)
-        dock.setObjectName("inspector")
-        dock.setWidget(self.inspector)
-        dock.setMinimumWidth(560)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
-
+            self.inspector.addTab(p if p in (self.stock_panel, self.output_panel) else scrolled(p), title)
+        self.inspector.currentChanged.connect(lambda *_: self.refresh_current_panel())
+        self.quick = QuickBar(self.doc)
+        right = QWidget()
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.addWidget(self.quick)
+        rl.addWidget(self.inspector, 1)
+        right.setMinimumWidth(560)
         self.browser = PresetBrowser(self.doc)
         self.browser.activated.connect(self.use_preset)
-        bdock = QDockWidget("Presets", self)
-        bdock.setObjectName("presets")
-        bdock.setWidget(self.browser)
-        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, bdock)
-
-        self.validation = ValidationPanel()
+        self.strip = ImageStrip()
+        self.strip.open_requested.connect(self._open_from_strip)
+        self.strip.batch_requested.connect(self._add_to_batch)
+        self.docks: dict[str, QDockWidget] = {}
+        for name, title, w in (("presets", "Presets", self.browser), ("inspector", "Inspector", right), ("images", "Images", self.strip)):
+            self.docks[name] = d = QDockWidget(title, self)
+            d.setObjectName(name)
+            d.setWidget(w)
+        self.setCorner(Qt.Corner.BottomRightCorner, Qt.DockWidgetArea.RightDockWidgetArea)
+        self.reset_layout()
+        self.setAcceptDrops(True)
+        self.problems = ValidationWindow(self)
+        self.validation = self.problems.panel
         self.validation.activated.connect(self.jump_to)
-        vdock = QDockWidget("Validation", self)
-        vdock.setObjectName("validation")
-        vdock.setWidget(self.validation)
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, vdock)
 
-        self.resizeDocks([vdock], [160], Qt.Orientation.Vertical)
-        self.resizeDocks([bdock, dock], [300, 600], Qt.Orientation.Horizontal)
         self._build_actions()
+        self.statusBar().addPermanentWidget(self.problems.notice)
         self.preview_label = QLabel()
         self.preview_label.setToolTip("Shows if the preview is up to date. Press Enter or Tab after typing a value")
         self.statusBar().addPermanentWidget(self.preview_label)
@@ -150,6 +158,34 @@ class MainWindow(QMainWindow):
         self.doc.library_changed.connect(self.browser.refresh)
         self.doc.mode_changed.connect(lambda m: self.mode_combo.setCurrentIndex(0 if m == "override" else 1))
         self.on_changed()
+        self._restore_layout()
+
+    # ------------------------------------------------------------ layout
+
+    def reset_layout(self) -> None:
+        areas = {"presets": Qt.DockWidgetArea.LeftDockWidgetArea, "inspector": Qt.DockWidgetArea.RightDockWidgetArea,
+                 "images": Qt.DockWidgetArea.BottomDockWidgetArea}
+        for name, d in self.docks.items():
+            d.setFloating(False)
+            self.addDockWidget(areas[name], d)
+            d.show()
+        self.resizeDocks([self.docks["images"]], [160], Qt.Orientation.Vertical)
+        self.resizeDocks([self.docks["presets"], self.docks["inspector"]], [340, 600], Qt.Orientation.Horizontal)
+
+    def _restore_layout(self) -> None:
+        saved = settings.window()
+        geometry, state = (QByteArray.fromBase64(str(saved.get(k, "")).encode()) for k in ("geometry", "state"))
+        if not geometry.isEmpty():
+            self.restoreGeometry(geometry)
+        if not state.isEmpty():
+            self.restoreState(state, LAYOUT_VERSION)
+
+    def _save_layout(self) -> None:
+        try:
+            settings.save_window({"geometry": self.saveGeometry().toBase64().toStdString(),
+                                  "state": self.saveState(LAYOUT_VERSION).toBase64().toStdString()})
+        except (OSError, ValueError):
+            pass  # not worth a message while closing
 
     # ------------------------------------------------------------ actions
 
@@ -157,6 +193,9 @@ class MainWindow(QMainWindow):
         m = self.menuBar()
         f = m.addMenu("&File")
         f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+I"))
+        f.addAction("Open folder…", self.ask_folder, QKeySequence("Ctrl+Shift+I"))
+        f.addAction("Previous image", lambda: self.step_image(-1), QKeySequence("Alt+Left"))
+        f.addAction("Next image", lambda: self.step_image(1), QKeySequence("Alt+Right"))
         self.act_close_image = f.addAction("Close image", self.close_image)
         self.act_close_image.setToolTip("Close the image and edit its session preset")
         f.addSeparator()
@@ -181,10 +220,29 @@ class MainWindow(QMainWindow):
         e.addSeparator()
         self.act_preferences = e.addAction("Preferences…", self.open_preferences, QKeySequence("Ctrl+,"))
         self.act_preferences.setMenuRole(QAction.MenuRole.PreferencesRole)
-        self.act_refresh = m.addMenu("&View").addAction("Refresh preview")
+        v = m.addMenu("&View")
+        self.act_refresh = v.addAction("Refresh preview")
         self.act_refresh.setShortcut(QKeySequence("F5"))
+        v.addSeparator()
+        pv = self.preview
+        for text, btn, key in (("Fit to window", pv.fit_btn, "Ctrl+0"), ("Preview @ 100%", pv.full_btn, "Ctrl+1"),
+                               ("Preview @ 200%", pv.double_btn, "Ctrl+2"), ("Before/after", pv.split_btn, "F6"), ("Clipped areas", pv.clip_btn, "F7")):
+            act = v.addAction(text, btn.click, QKeySequence(key))
+            if btn.isCheckable():
+                act.setCheckable(True)
+                btn.toggled.connect(act.setChecked)
+            btn.setToolTip(f"{btn.toolTip()}\nShortcut: {key}")
+        v.addSeparator()
+        for d in self.docks.values():
+            v.addAction(d.toggleViewAction())
+        v.addAction("Problems", self.problems.open)
+        v.addAction("Reset layout", self.reset_layout)
         self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5)")
         p = m.addMenu("&Presets")
+        p.addAction("Find preset", self.find_preset, QKeySequence.StandardKey.Find)
+        p.addAction("New preset", self.browser.new)
+        p.addAction("Import preset…", self.browser.import_)
+        p.addSeparator()
         p.addAction("Save overrides as new preset", self.save_overrides_as_preset)
         p.addAction("Reload presets from disk", self.reload_presets)
         p.addAction("Open my presets folder", self.open_user_presets)
@@ -223,18 +281,14 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------ refresh
 
-    def _tab_changed(self, index: int) -> None:
-        if index != TAB_STOCK:
-            self.stock_panel.show_film()  # the Stock tab is the film's: papers open from the Output tab
-        self.refresh_current_panel()
-
     def refresh_current_panel(self) -> None:
         self.panels[self.inspector.currentIndex()].refresh()
 
     def on_changed(self) -> None:
         self.renderer.schedule()  # first: a fault in a panel must not leave an old preview
+        self.quick.refresh()
         self.refresh_current_panel()
-        self.validation.set_issues(self.doc.sres.issues)
+        self.problems.set_issues(self.doc.sres.issues)
         self.browser.refresh()
         self._show_saved_state()
         e = self.doc.session_entry
@@ -251,6 +305,63 @@ class MainWindow(QMainWindow):
         self.status_label.setText(f"Unsaved: {names}" if dirty else "All saved")
 
     # ------------------------------------------------------------ images and their sidecars
+
+    def ask_folder(self) -> None:
+        image = self.doc.session_entry.image
+        d = QFileDialog.getExistingDirectory(self, "Open folder", str(image.parent) if image else "")
+        if d:
+            self.open_folder(d)
+
+    def open_folder(self, folder: str | Path) -> bool:
+        """Show a folder's RAW files.  None is opened: that would give it a sidecar, which a batch then leaves alone."""
+        try:
+            images = batch.find_images([folder])
+        except OSError as ex:
+            self.statusBar().showMessage(f"Could not read {folder}: {ex}", 10000)
+            return False
+        if not images:
+            self.statusBar().showMessage(f"No RAW files in {folder}", 10000)
+            return False
+        self._show_strip(images)
+        return True
+
+    def open_paths(self, paths: list[Path]) -> bool:
+        """What was dropped on the window: a folder, an image or several."""
+        if len(paths) == 1 and paths[0].is_dir():
+            return self.open_folder(paths[0])
+        images = batch.find_images([p for p in paths if p.is_dir() or p.suffix.lower() in IMAGE_EXTS])
+        if not images:
+            self.statusBar().showMessage("No images in what was dropped", 10000)
+            return False
+        if len(images) > 1:
+            self._show_strip(images)
+        return self.open_image(str(images[0]))
+
+    def _show_strip(self, images: list[Path]) -> None:
+        self.docks["images"].show()
+        cur = self.doc.session_entry.image
+        self.strip.set_images(images, cur)
+
+    def _open_from_strip(self, image: Path) -> None:
+        if not self.open_image(str(image)):
+            self.strip.show_current(self.doc.session_entry.image)
+
+    def step_image(self, step: int) -> None:
+        image = self.strip.neighbour(step)
+        if image is not None:
+            self._open_from_strip(image)
+
+    def _add_to_batch(self, images: list[Path]) -> None:
+        self.open_batch()
+        self.batch.add(images)
+
+    def dragEnterEvent(self, ev) -> None:  # noqa: N802
+        if any(u.isLocalFile() for u in ev.mimeData().urls()):
+            ev.acceptProposedAction()
+
+    def dropEvent(self, ev) -> None:  # noqa: N802
+        ev.acceptProposedAction()
+        self.open_paths([Path(u.toLocalFile()) for u in ev.mimeData().urls() if u.isLocalFile()])
 
     def open_image(self, fn: str) -> bool:
         """Open an image with the edits in its sidecar, or start one from the current session preset."""
@@ -287,6 +398,7 @@ class MainWindow(QMainWindow):
         self._switch_session(new.id)
         self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)
         self.save_sidecar()  # even if never edited: later preset changes must not reach this image
+        self.strip.show_current(image)
         if moved:  # the edits made before opening belong to the image now
             if cur.saved_text is not None:
                 cur.data = jsonio.loads(cur.saved_text)
@@ -345,6 +457,8 @@ class MainWindow(QMainWindow):
         if old.image is not None and old.id != session_id:
             self.library.remove(old.id)
         self.doc.library_changed.emit()
+        if self.doc.session_entry.image is None:
+            self.strip.show_current(None)
 
     # ------------------------------------------------------------ export
 
@@ -446,8 +560,6 @@ class MainWindow(QMainWindow):
             return
         path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[type_name]
         self.doc.use_preset(path, preset_id)
-        if type_name == "stock":
-            self.stock_panel.show_film()
         self.inspector.setCurrentIndex({"stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT}[type_name])
 
     def _use_paper(self, preset_id: str) -> None:
@@ -479,8 +591,15 @@ class MainWindow(QMainWindow):
         self.doc.message.emit(f"The output is now a print ({output}), can be undone")
 
     def show_paper_stock(self) -> None:
-        self.inspector.setCurrentIndex(TAB_STOCK)
-        self.stock_panel.show_paper()
+        """The paper's layers, on the Output tab.  Only a print has them."""
+        self.inspector.setCurrentIndex(TAB_OUTPUT)
+        if self.output_panel.pages.isTabVisible(PAGE_PAPER):
+            self.output_panel.pages.setCurrentIndex(PAGE_PAPER)
+
+    def find_preset(self) -> None:
+        self.docks["presets"].show()
+        self.browser.search.setFocus()
+        self.browser.search.selectAll()
 
     def _confirm_discard(self) -> bool:
         r = QMessageBox.question(self, "Unsaved session", "The current session has unsaved changes, switch anyway?")
@@ -692,7 +811,9 @@ class MainWindow(QMainWindow):
             self.inspector.setCurrentIndex(KIND_TAB[kind])
         if kind in ("stock", "paper_stock"):
             sp = self.stock_panel
-            sp.show_film() if kind == "stock" else sp.show_paper()
+            if kind == "paper_stock":
+                sp = self.output_panel.paper_panel
+                self.show_paper_stock()
             if len(path) >= 2 and path[0] == "layers" and isinstance(path[1], Ident):
                 sp.tabs.setCurrentIndex(0)
                 sp.refresh()
@@ -703,6 +824,8 @@ class MainWindow(QMainWindow):
                 sp.tabs.setCurrentIndex(0)
             else:
                 sp.tabs.setCurrentIndex(3)
+        elif self.inspector.currentIndex() == TAB_OUTPUT:
+            self.output_panel.pages.setCurrentIndex(PAGE_SETTINGS)
         self.refresh_current_panel()
         w = self.doc.lookup("session" if issue.target in (None, "session") and kind == "session" else kind, path)
         if w is None and issue.target in (None, "session"):
@@ -737,6 +860,8 @@ class MainWindow(QMainWindow):
             if r == QMessageBox.StandardButton.Cancel or (r == QMessageBox.StandardButton.Save and not self.save()):
                 ev.ignore()
                 return
+        self._save_layout()
         self.renderer.stop()
         self.batch.stop()
+        self.strip.stop()
         ev.accept()

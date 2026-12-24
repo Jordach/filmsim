@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -441,31 +441,22 @@ class BaseEditor(QWidget):
 
 
 class StockPanel(QWidget):
-    """The film.  Its layer editor also opens the print's paper, from the Output tab, until ``show_film``."""
+    """Editor for the film (``stock``, the Stock tab) or the print's paper (``paper_stock``, on the Output tab)."""
 
-    def __init__(self, doc: Document):
+    def __init__(self, doc: Document, kind: str = "stock"):
         super().__init__()
         self.doc = doc
-        self.kind = "stock"
-        self._image_hw: tuple[int, int] | None = None
+        self.kind = kind
         lay = QVBoxLayout(self)
-        self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
-                                 accept=lambda e: not is_paper(doc.library, e.id))
-        lay.addWidget(self.film_ref)
-        self.paper_bar = QWidget()
-        top = QHBoxLayout(self.paper_bar)
-        top.setContentsMargins(0, 0, 0, 0)
-        self.paper_title = QLabel()
-        self.paper_title.setStyleSheet("font-weight: bold;")
-        self.back_btn = QPushButton("Back to film")
-        self.back_btn.clicked.connect(self.show_film)
-        top.addWidget(self.paper_title, 1)
-        top.addWidget(self.back_btn)
-        lay.addWidget(self.paper_bar)
-        self.paper_note = QLabel()
-        self.paper_note.setWordWrap(True)
-        self.paper_note.setStyleSheet("color: #888;")
-        lay.addWidget(self.paper_note)
+        self.film_ref: RefCombo | None = None
+        if kind == "stock":  # the paper is chosen with the print's settings
+            self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
+                                     accept=lambda e: not is_paper(doc.library, e.id))
+            lay.addWidget(self.film_ref)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        self.note.setStyleSheet("color: #888;")
+        lay.addWidget(self.note)
         self.invalid = QLabel()
         self.invalid.setStyleSheet("color: #c0392b;")
         lay.addWidget(self.invalid)
@@ -475,9 +466,11 @@ class StockPanel(QWidget):
         layers_page = QWidget()
         self.layers_lay = QVBoxLayout(layers_page)
         self.layers_lay.setContentsMargins(0, 4, 0, 0)
-        self.mtf_field = self._mtf_field()
+        self.mtf_field = FieldEditor(doc, kind, ("optics", "mtf"), Optics, "mtf", "MTF on (all layers)")
         self.layers_lay.addWidget(self.mtf_field)
-        split = QSplitter(Qt.Orientation.Vertical)
+        self.split = split = QSplitter(Qt.Orientation.Vertical)
+        self._stack_height: int | None = 0  # None once the user has moved the divider
+        split.splitterMoved.connect(self._divider_moved)
         stack_box = QWidget()
         sb = QVBoxLayout(stack_box)
         sb.setContentsMargins(0, 0, 0, 0)
@@ -501,12 +494,12 @@ class StockPanel(QWidget):
             btns.addWidget(b)
         btns.addStretch(1)
         sb.addLayout(btns)
+        self.stack_box = stack_box
         split.addWidget(scrolled(stack_box))
         self.layer_editor = LayerEditor(doc, self)
         split.addWidget(scrolled(self.layer_editor))
-        split.setStretchFactor(0, 1)
-        split.setStretchFactor(1, 3)
-        split.setSizes([300, 700])
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
         self.layers_lay.addWidget(split, 1)
         self.tabs.addTab(layers_page, "Layers")
         self.overview = SpectralOverview(doc, self.kind)
@@ -519,76 +512,20 @@ class StockPanel(QWidget):
         pl.addWidget(self.props_form)
         self.base = BaseEditor(doc, self.kind)
         pl.addWidget(_group("Base", self.base))
-        self.format_editor = FilmFormatEditor(self.doc)
-        self.format_editor.set_image_hw(self._image_hw)
-        pl.addWidget(_group("Film format (session): sets the grain scale", self.format_editor))
+        self.format_editor: FilmFormatEditor | None = None
+        if kind == "stock":
+            self.format_editor = FilmFormatEditor(self.doc)
+            pl.addWidget(_group("Film format (session): sets the grain scale", self.format_editor))
         pl.addStretch(1)
-        self.props = props
         self.tabs.addTab(scrolled(props), "Stock && base")
         lay.addWidget(self.tabs, 1)
-        self._built_kind = self.kind
 
     # ------------------------------------------------------------ helpers
 
     def set_image_hw(self, hw: tuple[int, int] | None) -> None:
         """Full size of the loaded image, for the grain-scale readout."""
-        self._image_hw = hw
-        self.format_editor.set_image_hw(hw)
-
-    def _mtf_field(self) -> FieldEditor:
-        return FieldEditor(self.doc, self.kind, ("optics", "mtf"), Optics, "mtf", "MTF on (all layers)")
-
-    def _rebuild_for_kind(self) -> None:
-        """Recreate widgets bound to self.kind (film ↔ paper)."""
-        if self._built_kind == self.kind:
-            return
-        self._built_kind = self.kind
-        idx = self.tabs.currentIndex()
-        old_mtf, self.mtf_field = self.mtf_field, self._mtf_field()
-        self.layers_lay.replaceWidget(old_mtf, self.mtf_field)
-        self.mtf_field.show()
-        old_mtf.hide()
-        old_mtf.deleteLater()
-        for old, attr, maker, title, pos in (
-            (self.overview, "overview", lambda: SpectralOverview(self.doc, self.kind), "Spectral", 1),
-            (self.couplers, "couplers", lambda: CouplerMatrix(self.doc, self.kind), "Couplers", 2),
-        ):
-            new = maker()
-            self.tabs.removeTab(pos)
-            self.tabs.insertTab(pos, new, title)
-            old.deleteLater()
-            setattr(self, attr, new)
-        props = QWidget()
-        pl = QVBoxLayout(props)
-        self.props_form = ModelForm(self.doc, self.kind, Stock, (), include=("name", "group", "notes", "kind", "process_type", "box_iso"))
-        pl.addWidget(self.props_form)
-        self.base = BaseEditor(self.doc, self.kind)
-        pl.addWidget(_group("Base", self.base))
-        self.format_editor = FilmFormatEditor(self.doc)
-        self.format_editor.set_image_hw(self._image_hw)
-        pl.addWidget(_group("Film format (session): sets the grain scale", self.format_editor))
-        pl.addStretch(1)
-        self.tabs.removeTab(3)
-        self.tabs.insertTab(3, scrolled(props), "Stock && base")
-        self.props.deleteLater()
-        self.props = props
-        self.tabs.setCurrentIndex(idx)
-        self.layer_editor.key = None
-
-    def _is_print(self) -> bool:
-        out = self.doc.sres.parts.get("output")
-        return out is not None and out.data.get("mode") == "print"
-
-    def show_film(self) -> None:
-        self._show("stock")
-
-    def show_paper(self) -> None:
-        self._show("paper_stock")
-
-    def _show(self, kind: str) -> None:
-        if self.kind != kind:
-            self.kind = kind
-            self.refresh()
+        if self.format_editor is not None:
+            self.format_editor.set_image_hw(hw)
 
     @property
     def target(self):
@@ -646,24 +583,32 @@ class StockPanel(QWidget):
             if 0 <= j < len(ids):
                 self._move(lid, j)
 
+    def _divider_moved(self, *_) -> None:
+        self._stack_height = None
+
+    def _fit_stack(self) -> None:
+        """Room for all layers, up to half of the height."""
+        total = sum(self.split.sizes())
+        want = min(self.stack_box.minimumSizeHint().height() + 4, total // 2)
+        if self._stack_height is not None and total and want != self._stack_height:
+            self._stack_height = want
+            self.split.setSizes([want, total - want])
+
+    def showEvent(self, ev) -> None:  # noqa: N802
+        super().showEvent(ev)
+        QTimer.singleShot(0, self, self._fit_stack)  # the height is known after the layout
+
     # ------------------------------------------------------------ refresh
 
     def refresh(self) -> None:
-        if self.kind == "paper_stock" and not self._is_print():  # e.g. after Undo
-            self.kind = "stock"
-        self._rebuild_for_kind()
-        self.film_ref.setVisible(self.kind == "stock")
-        self.paper_bar.setVisible(self.kind == "paper_stock")
         t = self.target
         mode_txt = ""
         if t is not None:
             mode_txt = t.note
-            if self.kind == "paper_stock":
-                self.paper_title.setText(f"Editing paper: {t.get(('name',)) or t.get(('id',))}")
         if t is not None and t.get(("process_type",)) == "passthrough":
             mode_txt = f"No film simulation. {mode_txt}"
-        self.paper_note.setText(mode_txt)
-        self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors below")
+        self.note.setText(mode_txt)
+        self.invalid.setText("" if t is not None else "No valid stock: pick one, or fix the errors")
         self.tabs.setEnabled(t is not None)
         if t is None:
             return
@@ -671,7 +616,9 @@ class StockPanel(QWidget):
         self.stack.base_label = f"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm"
         self.stack.set_layers(layers, self.doc.library.curve_roots)
         self.layer_editor.sync(self.stack.current)
-        refresh_tree(self.film_ref)
+        self._fit_stack()
+        if self.film_ref is not None:
+            self.film_ref.refresh()
         self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()

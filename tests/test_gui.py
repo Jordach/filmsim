@@ -18,10 +18,12 @@ from filmsim.gui.main_window import (
     TAB_STOCK,
     MainWindow,
 )
+from filmsim.gui.panels.output import PAGE_PAPER
 from filmsim.gui.widgets import preset_browser as pb_mod
 from filmsim.gui.widgets.form import FieldEditor
 from filmsim.gui.widgets.preset_browser import ask_id as _real_ask_id
 from filmsim.presets import paths
+from filmsim.presets.issues import Issue
 from filmsim.presets.library import Library, PresetEntry, load_file
 from filmsim.presets.paths import Ident
 from filmsim.settings import spectral_grid
@@ -311,11 +313,11 @@ def test_output_print_mode_and_paper_stack(win):
     assert out["mode"] == "print" and out["scan"] is None and out["print"]["paper_stock"] == "endura-premier-style"
     assert not [i for i in win.doc.sres.issues if i.is_error]
     win.show_paper_stock()
-    sp = win.stock_panel
-    assert sp.kind == "paper_stock" and sp.stack.ids() == ["red", "green", "blue"]
+    sp = win.output_panel.paper_panel
+    assert sp.isVisible() and sp.stack.ids() == ["red", "green", "blue"]
     win.output_panel.scan_rb.setChecked(True)
     assert win.doc.sres.parts["output"].data["mode"] == "scan"
-    assert sp.kind == "stock"
+    assert not sp.isVisible() and win.output_panel.scan_box.isVisible()
 
 
 def test_preset_edit_of_builtin_saves_under_new_id(win, ids):
@@ -529,9 +531,8 @@ def test_mtf_switch_sits_above_the_layers(win):
         assert mtf() != before
     win.use_preset("output", "print-ra4-neutral")
     win.show_paper_stock()
-    assert sp.mtf_field.kind == "paper_stock" and sp.mtf_field.isVisible()
-    sp.show_film()
-    assert sp.mtf_field.kind == "stock" and sp.mtf_field.isVisible()
+    paper = win.output_panel.paper_panel
+    assert paper.mtf_field.kind == "paper_stock" and paper.mtf_field.isVisible() and sp.mtf_field.kind == "stock"
     win.renderer.timer.stop()
     win.renderer.wait()
 
@@ -696,9 +697,9 @@ def test_choosing_development_and_output_drops_their_edits_only(win):
 def test_choosing_a_film_leaves_the_paper_view(win):
     win.use_preset("output", "print-ra4-neutral")
     win.show_paper_stock()
-    assert win.stock_panel.kind == "paper_stock"
+    assert win.output_panel.paper_panel.isVisible()
     win.use_preset("stock", "generic-colour-reversal-100")
-    assert win.stock_panel.kind == "stock"
+    assert win.stock_panel.isVisible() and not win.output_panel.paper_panel.isVisible()
     assert field(win, "stock", ("box_iso",)).editor.spin.value() == 100
     win.renderer.timer.stop()
     win.renderer.wait()
@@ -928,37 +929,36 @@ def test_print_starts_on_paper_that_suits_the_film(win, film, paper):
     assert _output(win)["mode"] == "print" and _output(win)["print"]["paper_stock"] == paper and win.doc.sres.ok
 
 
-def test_the_stock_tab_is_the_films_and_papers_open_from_the_output_tab(win):
-    from PySide6.QtWidgets import QPushButton
-
-    sp = win.stock_panel
-    edit = next(b for b in win.output_panel.findChildren(QPushButton) if b.text().startswith("Edit paper"))
-
-    def open_paper():
-        ev(win, TAB_OUTPUT)
-        edit.click()
-        assert win.inspector.currentIndex() == TAB_STOCK and sp.kind == "paper_stock"
-        assert sp.paper_bar.isVisible() and not sp.film_ref.isVisible()
-        assert "Endura" in sp.paper_title.text() and sp.stack.ids() == ["red", "green", "blue"]
-
-    def is_film():
-        return sp.kind == "stock" and sp.film_ref.isVisible() and not sp.paper_bar.isVisible()
-
-    ev(win, TAB_STOCK)
-    assert is_film()
-    n = win.doc.undo_stack.count()
+def test_the_papers_layers_are_on_the_output_tab(win):
+    out, paper = win.output_panel, win.output_panel.paper_panel
+    ev(win, TAB_OUTPUT)
+    assert not out.pages.isTabVisible(PAGE_PAPER)  # a scan has no paper
+    n = win.doc.undo_stack.index()
     win.use_preset("output", "print-ra4-neutral")
-    open_paper()
-    sp.back_btn.click()
-    assert is_film() and _output(win)["mode"] == "print"
-    open_paper()
-    ev(win, TAB_DEV)  # leaving the tab ends the edit too
-    ev(win, TAB_STOCK)
-    assert is_film()
-    open_paper()
-    while win.doc.undo_stack.count() and win.doc.undo_stack.index() > n:
+    assert out.pages.isTabVisible(PAGE_PAPER)
+    out.pages.setCurrentIndex(PAGE_PAPER)
+    assert paper.stack.ids() == ["red", "green", "blue"] and paper.film_ref is None and paper.format_editor is None
+    path = ("layers", Ident("green"), "thickness_um")
+    paper.select_layer("green")
+    set_spin(field(win, "paper_stock", path), 7.0)
+    assert win.doc.sres.resolved.paper_stock.layers[1].thickness_um == 7.0
+    ev(win, TAB_STOCK)  # the film has its own editor
+    assert win.stock_panel.kind == "stock" and win.stock_panel.stack.ids()[0] == "blue"
+    ev(win, TAB_OUTPUT)
+    assert paper.isVisible()
+    while win.doc.undo_stack.index() > n:
         win.doc.undo_stack.undo()
-    assert _output(win)["mode"] == "scan" and is_film()
+    assert _output(win)["mode"] == "scan" and not out.pages.isTabVisible(PAGE_PAPER) and out.scan_box.isVisible()
+
+
+def test_jump_to_a_paper_layer(win):
+    win.use_preset("output", "print-ra4-neutral")
+    ev(win, TAB_STOCK)
+    win.jump_to(Issue("error", "x", "layers", idpath=("layers", Ident("green"), "thickness_um"), target="paper_stock"))
+    assert win.output_panel.paper_panel.isVisible() and win.output_panel.paper_panel.current_layer() == "green"
+    assert win.last_jump[2].kind == "paper_stock"
+    win.jump_to(Issue("error", "x", "print", idpath=("print", "source"), target="output"))
+    assert win.output_panel.print_box.isVisible()
 
 
 def test_preset_tabs_follow_the_inspector(win):
@@ -972,7 +972,7 @@ def test_passthrough_opens_in_every_panel(win):
     assert win.doc.sres.ok and win.doc.sres.resolved.stock.layers == []
     for i in range(win.inspector.count()):
         ev(win, i)
-    assert "No film" in win.stock_panel.paper_note.text()
+    assert "No film" in win.stock_panel.note.text()
     win.renderer.timer.stop()
     win.renderer.wait()
 

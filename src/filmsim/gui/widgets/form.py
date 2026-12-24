@@ -2,8 +2,8 @@
 
 Each :class:`FieldEditor` edits one scalar field at an id-path of an edit
 target.  Its editor comes from the schema metadata (type, hard and soft
-limits, step, unit, description).  It shows inherited values dimmed, local
-values in normal weight with a reset-to-parent button, provenance on hover,
+limits, step, unit, description).  Inherited values have a dimmed, italic
+label, local ones a normal label and a reset-to-parent button, provenance on hover,
 and a "no preview" marker for fields that no renderer uses yet.
 """
 
@@ -43,6 +43,23 @@ BIG = 1e9
 
 # where the name in the files would mislead; they keep it
 CHOICE_LABELS = {"analytic_preview": "Analytic", "monte_carlo": "Monte Carlo"}
+
+
+# labels, where the name in the files doesn't read well
+FIELD_LABELS = {
+    "r": "red", "g": "green", "b": "blue", "c": "cyan", "m": "magenta", "y": "yellow",
+    "k1": "distortion k1", "k2": "distortion k2", "mtf": "MTF", "box_iso": "box ISO", "base_rgb": "base RGB",
+    "contrast_scale": "contrast", "fog_scale": "fog", "time_scale": "time", "dir_scale": "DIR couplers",
+    "push_pull_stops": "push / pull", "filtration_cc": "filtration", "output_colourspace": "output colour space",
+}
+UNIT_SUFFIX = {"EV": "_ev", "µm": "_um", "mm": "_mm", "nm": "_nm", "K": "_k", "px": "_px", "stops": "_stops"}
+
+
+def field_label(key: str, unit: str | None = None) -> str:
+    """The unit is shown behind the value, so the label leaves it out."""
+    if key in FIELD_LABELS:
+        return FIELD_LABELS[key]
+    return key.removesuffix(UNIT_SUFFIX.get(unit or "", "\0")).replace("_", " ")
 
 
 class PreciseSpinBox(QDoubleSpinBox):
@@ -234,7 +251,7 @@ class FieldEditor(QWidget):
 
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 1, 0, 1)
-        self.name = QLabel(label or key.replace("_", " "))
+        self.name = QLabel(label or field_label(key, self.meta.unit))
         self.name.setFixedWidth(self.LABEL_WIDTH)
         self.name.setToolTip(self.meta.description)
         lay.addWidget(self.name)
@@ -361,7 +378,6 @@ class FieldEditor(QWidget):
         f = self.name.font()
         f.setItalic(inherited)
         self.name.setFont(f)
-        self.editor.setStyleSheet(style)
         src = t.provenance(self.path)
         tip = self.meta.description + ("\n\n" if self.meta.description else "") + f"from {src}"
         self.setToolTip(tip)
@@ -452,7 +468,7 @@ class ModelForm(QWidget):
                 self.editors[key] = ed
                 lay.addWidget(ed)
             elif recurse and isinstance(ann, type) and issubclass(ann, BaseModel):
-                box = QGroupBox(key.replace("_", " "))
+                box = QGroupBox(field_label(key))
                 bl = QVBoxLayout(box)
                 bl.setContentsMargins(6, 4, 6, 4)
                 sub = ModelForm(doc, kind, ann, (*prefix, key), recurse=True)

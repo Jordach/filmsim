@@ -1,6 +1,6 @@
 # Decisions log
 
-## Start here (state on 2026-12-23)
+## Start here (state on 2026-12-24)
 
 This section is the current picture: update it when something here changes. The rest of
 the file is the history, by phase. Where they disagree, this section wins.
@@ -22,6 +22,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   Closed by the user: what is left waits for data and goes to the correctness phase (To do).
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
+- **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts; see below.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -34,7 +35,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - After a schema change run `python -m filmsim.cli schema export` (a test checks it). After
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
-  `tests/test_gui.py`; `tests/test_colour.py tests/test_input_optics.py`;
+  `tests/test_gui.py`; `tests/test_window.py`; `tests/test_colour.py tests/test_input_optics.py`;
   `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; `tests/test_reversal.py`; `tests/test_printing.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
@@ -53,7 +54,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Phase 7, UI and UX polish** (next). Includes moving the paper layer editor from the Stock tab to the Output tab (user, 2026-12-23).
+- **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
+- **Manufacturing and development variation** (user's idea, 2026-12-24; for later): a checkbox that adds small random errors, as in real film and real darkrooms. Film stock values (strengths and so on)
+  vary by about ±2%, development time by up to ±30 s. To settle then: which values, and one draw per image or per roll. The draw must follow from a seed stored in the sidecar, so that an image always renders the same.
 - **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
   the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
@@ -169,6 +172,17 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Cancelling and quitting** (fixed 2026-12-23). A preview could still start just after the window closed, and Monte Carlo on the CPU looked for a cancel only between large steps (up to a
   minute with the test chart), so the program could go on running out of sight and a changed setting had to wait. Closing now stops everything, and the grain loop itself watches for a cancel.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
+- **Phase 7, first part** (built 2026-12-24 from the user's answers to a list of suggestions).
+  - *Paper editor:* Output › *Paper layers*, only there for a print. It is a second `StockPanel` for `paper_stock`; the Stock tab has no paper mode any more.
+  - *Thumbnails* (`gui/widgets/image_strip.py`) in place of the validation panel. The camera's previews, read in the background. Opening an image shows its folder.
+    Opening a folder opens no image, because that would write a sidecar, and a batch leaves images with a sidecar alone.
+  - *Problems:* a notice in the status bar opens the list in a window of its own.
+  - *Exposure and contrast* are always in view above the tabs. The contrast is the one under Input › tone, which belongs to the image; the development's can end up in a preset.
+  - *Presets:* one search over all tabs (id, name, group, developer), and a right-click menu in place of the buttons.
+  - *Labels:* the unit is no longer repeated in the label, and r, g, b, c, m, y are written out. Terms that cameras use stay (user). Files keep their names.
+  - *Inherited values* have a dimmed label only: with the value dimmed too they looked disabled.
+  - *Window layout* is kept in `config.json`. After a change to the panels, raise `LAYOUT_VERSION`.
+  - *Quicker edits:* each edit blocked the window for 0.2 to 0.4 s, because every preset was written out as text to see if it had changed. Now 0.01 to 0.05 s (`PresetEntry.dirty`).
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.
@@ -176,7 +190,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   From a scan, that changes the output to a print, in one undo step. The tabs follow the inspector's order: Film, Development, Output, Paper, Sessions (user).
 - **The Stock tab is the film's** (user, 2026-12-23: with passthrough there is no need for a paper mode there). Papers are chosen on the Output tab only, where *Print* starts on
   Multigrade for B&W film and on Endura for the rest. *Edit paper stock* there still opens the paper in the Stock tab's layer editor, with a heading and *Back to film*;
-  leaving the tab also goes back. That editor moves to the Output tab in Phase 7 (user).
+  leaving the tab also goes back. (Phase 7 moved that editor to the Output tab.)
 - **Passthrough** (user's idea, built 2026-12-23; `sim/passthrough.py`): the film `passthrough` and the development `passthrough-development` (ids are unique across types).
   - *Scanned*, the picture is what came in, bit for bit, plus the scan's own levels, blur and sharpening.
   - *Printed*, the paper gets a perfect negative of the picture, because a positive on negative paper would print as a negative. Gradient 0.6 (chosen, typical for a colour

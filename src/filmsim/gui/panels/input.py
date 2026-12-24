@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...presets import paths
-from ...schema.models import Input, Lens, Session
+from ...schema.models import Input, Lens, Session, Tone
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
@@ -28,7 +28,7 @@ IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.
 
 
 class InputPanel(QWidget):
-    def __init__(self, doc: Document, open_image: Callable[[str], object]):
+    def __init__(self, doc: Document, open_image: Callable[[str], object], open_folder: Callable[[], object]):
         super().__init__()
         self.doc = doc
         self.open_image_cb = open_image
@@ -37,6 +37,9 @@ class InputPanel(QWidget):
         row = QHBoxLayout()
         b = QPushButton("Open image / RAW")
         b.clicked.connect(self.open_image)
+        row.addWidget(b)
+        b = QPushButton("Open folder")
+        b.clicked.connect(lambda: open_folder())
         row.addWidget(b)
         row.addStretch(1)
         lay.addLayout(row)
@@ -51,7 +54,6 @@ class InputPanel(QWidget):
         self.status.setStyleSheet("color: #888;")
         lay.addWidget(self.status)
         after_lens = ("tone", "spectral_upsampling")
-        lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=("exposure_offset_ev",)))
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",),
@@ -98,6 +100,24 @@ class InputPanel(QWidget):
     def refresh(self) -> None:
         refresh_tree(self)
         self._show_image()
+
+
+class QuickBar(QWidget):
+    """Exposure and contrast, in view whichever tab is open: what changes from image to image."""
+
+    def __init__(self, doc: Document):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(9, 6, 9, 2)
+        lay.setSpacing(2)
+        self.exposure = FieldEditor(doc, "session", ("input", "exposure_offset_ev"), Input, "exposure_offset_ev")
+        self.contrast = FieldEditor(doc, "session", ("input", "tone", "contrast"), Tone, "contrast")
+        lay.addWidget(self.exposure)
+        lay.addWidget(self.contrast)
+
+    def refresh(self) -> None:
+        self.exposure.refresh()
+        self.contrast.refresh()
 
 
 class LensEditor(QGroupBox):

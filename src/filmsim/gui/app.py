@@ -1,8 +1,9 @@
-"""GUI entry point: ``filmsim-gui [image]``."""
+"""GUI entry point: ``filmsim-gui [image or folder]``."""
 
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,7 +16,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("filmsim")
     win = MainWindow()
     if len(argv) > 1:
-        win.open_image(argv[1])
+        path = Path(argv[1])
+        win.open_folder(path) if path.is_dir() else win.open_image(argv[1])
     win.show()
     return app.exec()
 
