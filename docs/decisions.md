@@ -615,6 +615,14 @@ Pictures stay within 0.00004 of the range, and tiles still give exactly the whol
 - Development counts finished tiles. Monte Carlo grain counts finished blocks within each layer, on the card and on the CPU, where a tile alone can take many minutes.
 - Opening a RAW and saving can't tell how far they are, so the bar stands still for up to 3.5 s there. The costs were measured on one computer: elsewhere the bar may move unevenly.
 
+### OpenCL, tried but not built in (user's question, 2026-12-24)
+
+`reports/OpenCL viability.md`, prototype in `tools/opencl_prototype/`. The app itself is unchanged. Portra 400, RTX 3090.
+
+- **It works for both kinds of grain.** Analytic, exposure to scan: 1.2 → 0.17 s at scale 0.5, 5.0 → 0.65 s at 1, at most 0.0002 of the range off. Monte Carlo, 40 MP: 53 s for the whole render.
+- **32-bit random numbers** are as fast as the 23-bit ones of "faster Monte Carlo grain", and practically no grain changes. Also true of the CUDA kernels: one line in `gpu_kernels._uniform`. Not changed yet, ask first.
+- **Not tested on an AMD or Intel card**, only on NVIDIA and with Intel's compiler on the CPU. Decide after that test.
+
 ### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)
 
 - **Faster Monte Carlo grain** is a preference (Performance page, off by default) with a note that a few grains change. It counts for the graphics card only, and the badge says "GPU, faster".
