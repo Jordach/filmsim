@@ -108,6 +108,26 @@ def test_opening_an_image_brings_its_folder(w, raws, tmp_path):
     assert names(w) == ["x.tif"]
 
 
+def test_the_status_bar_says_which_image_is_open(w, raws, tmp_path):
+    text = w.position_label.text
+    assert text() == ""
+    w.open_folder(raws)
+    assert text() == ""  # none is open yet
+    w.open_image(str(raws / "b.raf"))
+    assert text() == "raws/b.raf (2/3)" and w.position_label.toolTip() == str(raws / "b.raf")
+    w.step_image(1)
+    assert text() == "raws/c.raf (3/3)"
+    w.step_image(1)  # the end
+    assert text() == "raws/c.raf (3/3)"
+    w.close_image()
+    assert text() == "" and w.position_label.toolTip() == ""
+    folder = tmp_path / ("long" * 25)
+    folder.mkdir()
+    shutil.copy(raws / "a.raf", folder / "a.raf")
+    w.open_image(str(folder / "a.raf"))
+    assert text().endswith("a.raf (1/1)") and "…" in text()
+
+
 def drop(w, *paths):
     mime = QMimeData()
     mime.setUrls([QUrl.fromLocalFile(str(p)) for p in paths])

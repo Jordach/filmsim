@@ -140,6 +140,7 @@ def _key(p: Path) -> str:
 class ImageStrip(QWidget):
     open_requested = Signal(object)  # Path
     batch_requested = Signal(list)  # Paths
+    moved = Signal()  # another image is open, or the strip has other images
     copy_requested = Signal(list)  # Paths: give them the open image's settings
 
     def __init__(self, preset_look: Callable[[str], str | None] = lambda _pid: None) -> None:
@@ -215,6 +216,8 @@ class ImageStrip(QWidget):
         self.stack.setCurrentIndex(1 if images else 0)
         if current is not None and _key(current) in self._items:
             self.show_current(current)
+        else:
+            self.moved.emit()
 
     def show_current(self, image: Path | None) -> None:
         """Mark the open image.  One that isn't in the strip brings the RAW files of its folder."""
@@ -225,6 +228,7 @@ class ImageStrip(QWidget):
         if image is None:
             self.list.clearSelection()
             self.list.setCurrentItem(None)
+            self.moved.emit()
             return
         it = self._items.get(_key(image))
         if it is None:
@@ -238,6 +242,7 @@ class ImageStrip(QWidget):
             return
         self.list.setCurrentItem(it)
         self.list.scrollToItem(it)
+        self.moved.emit()
 
     def refresh_marks(self) -> None:
         """Read again, in the background, which images are adjusted."""
@@ -277,6 +282,19 @@ class ImageStrip(QWidget):
             pic = framed(pic, self.palette().highlight().color())
         it.setIcon(QIcon(marked(pic) if state == sidecar.ADJUSTED else pic))
         it.setToolTip("\n".join(x for x in (str(it.data(PATH)), "Open now" if is_open else "", STATE_TEXT.get(state or "")) if x))
+
+    @property
+    def current(self) -> Path | None:
+        return self._current
+
+    def position(self) -> tuple[str, str]:
+        """The open image as ("folder/file", "(1/10)").  Empty without one, or where it isn't in the strip."""
+        p = self._current
+        if p is None:
+            return "", ""
+        it = self._items.get(_key(p))
+        name = f"{p.parent.name}/{p.name}" if p.parent.name else p.name  # a drive has no name
+        return name, f"({self.list.row(it) + 1}/{self.list.count()})" if it is not None else ""
 
     def neighbour(self, step: int) -> Path | None:
         """The image ``step`` places from the open one, or None at the end."""

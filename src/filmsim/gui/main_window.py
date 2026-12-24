@@ -56,6 +56,7 @@ from .widgets.validation_panel import ValidationWindow
 
 TAB_INPUT, TAB_STOCK, TAB_DEV, TAB_OUTPUT, TAB_RENDER = range(5)
 AUTOSAVE_MS = 800
+POSITION_WIDTH = 400  # pixels for folder and file name in the status bar
 LAYOUT_VERSION = 2  # of the panels: a saved layout with another number is not used
 PREVIEW_TIP = "Shows if the preview is up to date. Press Enter or Tab after typing a value"
 IMAGE_EXTS = RAW_EXTS | {".tif", ".tiff", ".png", ".jpg", ".jpeg", sidecar.SUFFIX}
@@ -126,6 +127,9 @@ class MainWindow(QMainWindow):
         self.validation.activated.connect(self.jump_to)
 
         self._build_actions()
+        self.position_label = QLabel()
+        self.strip.moved.connect(self._show_position)
+        self.statusBar().addPermanentWidget(self.position_label)
         self.statusBar().addPermanentWidget(self.problems.notice)
         self.preview_label = QLabel()
         self.preview_label.setToolTip(PREVIEW_TIP)
@@ -383,6 +387,13 @@ class MainWindow(QMainWindow):
         self.docks["images"].show()
         cur = self.doc.session_entry.image
         self.strip.set_images(images, cur)
+
+    def _show_position(self) -> None:
+        name, place = self.strip.position()
+        lab = self.position_label
+        short = lab.fontMetrics().elidedText(name, Qt.TextElideMode.ElideMiddle, POSITION_WIDTH)  # a long name must not widen the window
+        lab.setText(f"{short} {place}".strip())
+        lab.setToolTip(str(self.strip.current or ""))
 
     def _open_from_strip(self, image: Path) -> None:
         if not self.open_image(str(image)):
