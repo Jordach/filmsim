@@ -9,6 +9,7 @@ An image that fails doesn't stop the others: it is listed in the report.
 
 from __future__ import annotations
 
+import copy
 import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
@@ -123,6 +124,37 @@ def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bo
         return Item(image, DONE)
 
     return _run(images, one, progress, cancel)
+
+
+def copy_settings(lib: Library, source: dict, images: list[Path]) -> Report:
+    """Give each image the settings of the sidecar data ``source``, apart from those of the Input tab.
+
+    An image without a sidecar gets the Input settings of the preset that ``source`` started from.
+    """
+    origin = source.get("based_on") or ""
+    if preset_problem(lib, origin):
+        origin = sidecar.DEFAULT_SESSION
+    fresh: list[dict] = []  # made when the first image needs it, the same for all
+
+    def one(image: Path) -> Item:
+        side = sidecar.sidecar_path(image)
+        if not image.is_file():
+            return Item(image, FAILED, "file not found")
+        if side.exists():
+            old = load_file(side)
+            if old.type is None:  # never overwrite edits we can't read
+                return Item(image, FAILED, f"cannot read {side.name}: {old.load_issues[0].message}")
+            data = old.data
+            if data.get("inherits"):  # hand-written: its Input settings may come from the preset
+                data = sidecar.freeze(data, lib)
+        else:
+            if not fresh:
+                fresh.append(sidecar.freeze(sidecar.blank(image, origin), lib))
+            data = sidecar.bind({**copy.deepcopy(fresh[0]), "name": image.name}, image)
+        lib.save(sidecar.new_sidecar(image, sidecar.with_look_of(data, source)))
+        return Item(image, DONE)
+
+    return _run(images, one, None, None)
 
 
 # ---------------------------------------------------------------- export

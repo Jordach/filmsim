@@ -11,6 +11,7 @@ from PySide6.QtCore import QByteArray, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QApplication,
     QComboBox,
     QDockWidget,
     QFileDialog,
@@ -105,6 +106,7 @@ class MainWindow(QMainWindow):
         self.strip = ImageStrip(lambda pid: sidecar.preset_look(self.library, pid))
         self.strip.open_requested.connect(self._open_from_strip)
         self.strip.batch_requested.connect(self._add_to_batch)
+        self.strip.copy_requested.connect(self.copy_settings)
         self.docks: dict[str, QDockWidget] = {}
         for name, title, w in (("presets", "Presets", self.browser), ("inspector", "Inspector", self.inspector), ("images", "Images", self.strip)):
             self.docks[name] = d = QDockWidget(title, self)
@@ -418,6 +420,35 @@ class MainWindow(QMainWindow):
         elif pending:  # never a question: nothing is lost
             self.statusBar().showMessage(f"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}", 8000)
         return True
+
+    def copy_settings(self, images: list[Path]) -> None:
+        """Give ``images`` the open image's settings, except those on the Input tab."""
+        self._finish_typing()
+        e = self.doc.session_entry
+        images = [p for p in images if e.image is None or not batch.same_file(p, e.image)]
+        if e.image is None or not images:
+            return
+        if self.doc.sres.resolved is None:
+            self.statusBar().showMessage("The settings have errors, nothing was copied", 10000)
+            return
+        if not self.save_sidecar():
+            return  # it says why
+        n = sum(sidecar.state(p)[0] == sidecar.ADJUSTED for p in images)
+        if n and QMessageBox.question(
+                self, "Copy settings",
+                f"{n} of the {len(images)} images {'has its' if n == 1 else 'have their'} own settings. "
+                "Everything except the Input tab will be replaced, and this can't be undone. Continue?") != QMessageBox.StandardButton.Yes:
+            return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            rep = batch.copy_settings(self.library, self.doc.session_entry.data, images)
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.strip.refresh_marks()
+        self.batch.refresh()
+        self.statusBar().showMessage(f"Settings of {e.image.name} copied: {rep.summary()}", 10000)
+        if failed := rep.of(batch.FAILED):
+            QMessageBox.warning(self, "Copy settings", "\n".join(f"{i.image.name}: {i.message}" for i in failed[:10]))
 
     def _start_preset(self) -> str:
         """Session preset for an image without a sidecar: the one in use."""

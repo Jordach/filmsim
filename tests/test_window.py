@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 
@@ -10,14 +11,14 @@ import pytest
 import tifffile
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QAction, QDropEvent, QImage
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from filmsim import batch, settings
 from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, TAB_STOCK, MainWindow
 from filmsim.gui.widgets import image_strip
 from filmsim.gui.widgets.form import FieldEditor, field_label
 from filmsim.presets import sidecar
-from filmsim.presets.library import Library, load_file
+from filmsim.presets.library import Library, load_file, new_entry
 from filmsim.presets.paths import Ident
 from test_gui import ev, no_dialogs, set_spin, win  # noqa: F401 - fixtures
 
@@ -420,3 +421,59 @@ def test_new_and_renamed_presets_are_named_as_typed(w, monkeypatch):
     assert w.library.get("my-film") is None and w.library.get("my-other-film").name == "my-other-film"
     w.browser.select("stock", "my-other-film")
     assert w.browser.derive().name == "my-derived-film"
+
+
+def test_copy_settings_except_the_input_tab(w, raws, qtbot, monkeypatch):
+    a, b, c = (raws / f"{n}.raf" for n in "abc")
+    read = lambda p: json.loads(sidecar.sidecar_path(p).read_text(encoding="utf-8"))  # noqa: E731
+    w.open_image(str(b))
+    set_spin(field(w, "exposure_offset_ev"), 2.0)
+    w.open_image(str(a))
+    set_spin(field(w, "exposure_offset_ev"), -1.0)
+    w.use_preset("stock", "gold-200-style")
+    w.stock_panel.variation._set("on", True, False)
+    w.doc.set_session_value(("render", "seed"), 4321)
+    lw = w.strip.list
+    entry = lambda i: next(x for x in w.strip.menu(lw.item(i)).actions() if x.text().startswith("Copy settings"))  # noqa: E731
+    assert not entry(0).isEnabled()  # onto itself
+    lw.selectAll()
+    act = entry(1)
+    assert act.isEnabled() and act.text() == "Copy settings of a.raf to 2 images"
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *x: asked.append(x[2]) or QMessageBox.StandardButton.No))
+    before = read(b)
+    act.trigger()
+    assert asked[0].startswith("1 of the 2 images has its") and read(b) == before and not sidecar.sidecar_path(c).exists()
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *_: QMessageBox.StandardButton.Yes))
+    act.trigger()
+    src = read(a)
+    for p, ev_ in ((b, 2.0), (c, 0.0)):
+        d = read(p)
+        assert d["input"]["exposure_offset_ev"] == ev_ and d["input"]["path"] == d["name"] == p.name and d["id"] != src["id"]
+        assert all(d[k] == src[k] for k in src if k not in ("id", "name", "input"))
+        assert d["film"]["stock"] == d["presets"]["stock"]["id"] == "gold-200-style" and d["film"]["stock_variation"]["on"] and d["render"]["seed"] == 4321
+    assert src["input"]["exposure_offset_ev"] == -1 and opened(w) == "a.raf"
+    qtbot.waitUntil(lambda: w.strip.state_of(c) == "adjusted", timeout=5000)
+    w.open_image(str(b))
+    s = w.doc.sres.resolved.session
+    assert s.film.stock == "gold-200-style" and s.input.exposure_offset_ev == 2 and not w.doc.dirty_entries()
+
+
+def test_copy_settings_keeps_files_it_cannot_read(w, raws):
+    sidecar.sidecar_path(raws / "b.raf").write_text("{ broken", encoding="utf-8")
+    w.open_image(str(raws / "a.raf"))
+    rep = batch.copy_settings(w.library, w.doc.session_entry.data, [raws / "b.raf", raws / "gone.raf", raws / "c.raf"])
+    assert [i.status for i in rep.items] == ["failed", "failed", "done"]
+    assert sidecar.sidecar_path(raws / "b.raf").read_text(encoding="utf-8") == "{ broken"
+
+
+def test_copy_settings_keeps_inherited_input_settings(w, raws):
+    look = copy.deepcopy(w.library.get("session-example").data)
+    look.update({"id": "bright"})
+    look["input"]["exposure_offset_ev"] = 1.5
+    w.library.add(new_entry(look))
+    b = raws / "b.raf"
+    sidecar.sidecar_path(b).write_text(json.dumps(sidecar.blank(b, "bright")), encoding="utf-8")
+    w.open_image(str(raws / "a.raf"))
+    assert batch.copy_settings(w.library, w.doc.session_entry.data, [b]).summary() == "1 done"
+    assert json.loads(sidecar.sidecar_path(b).read_text(encoding="utf-8"))["input"]["exposure_offset_ev"] == 1.5

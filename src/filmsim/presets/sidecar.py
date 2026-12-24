@@ -189,6 +189,13 @@ def rebase(data: dict, preset_id: str, lib: Library) -> dict:
     return from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib)
 
 
+def with_look_of(data: dict, source: dict) -> dict:
+    """The sidecar ``data`` with all settings of the sidecar ``source``, apart from those of the Input tab."""
+    out = {k: v for k, v in copy.deepcopy(source).items() if k not in KEPT}
+    out.update({k: copy.deepcopy(data[k]) for k in (*KEPT, "input") if k in data})
+    return out
+
+
 def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
     """Session preset data with the sidecar's look, without its image.
 

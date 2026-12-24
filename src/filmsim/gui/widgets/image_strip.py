@@ -128,6 +128,7 @@ def _key(p: Path) -> str:
 class ImageStrip(QWidget):
     open_requested = Signal(object)  # Path
     batch_requested = Signal(list)  # Paths
+    copy_requested = Signal(list)  # Paths: give them the open image's settings
 
     def __init__(self, preset_look: Callable[[str], str | None] = lambda _pid: None) -> None:
         """``preset_look``: ``sidecar.preset_look`` with the library."""
@@ -283,10 +284,24 @@ class ImageStrip(QWidget):
         it = self.list.itemAt(pos)
         if it is None:
             return
+        m = self.menu(it)
+        m.exec(self.list.viewport().mapToGlobal(pos))
+        m.deleteLater()
+
+    def menu(self, it: QListWidgetItem) -> QMenu:
         chosen = [i.data(PATH) for i in self.list.selectedItems()] if it.isSelected() else [it.data(PATH)]
         m = QMenu(self)
+        m.setToolTipsVisible(True)
         m.addAction("Open", lambda: self.open_requested.emit(it.data(PATH)))
         m.addAction(f"Add {len(chosen)} images to the batch" if len(chosen) > 1 else "Add to the batch", lambda: self.batch_requested.emit(chosen))
         m.addAction("Add all to the batch", lambda: self.batch_requested.emit(self.images()))
-        m.exec(self.list.viewport().mapToGlobal(pos))
-        m.deleteLater()
+        m.addSeparator()
+        m.addAction("Select all", self.list.selectAll)
+        others = [p for p in chosen if self._current is None or _key(p) != _key(self._current)]
+        text = "Copy settings to the selected images"
+        if self._current is not None and others:
+            text = f"Copy settings of {self._current.name} to {others[0].name if len(others) == 1 else f'{len(others)} images'}"
+        a = m.addAction(text, lambda: self.copy_requested.emit(others))
+        a.setEnabled(self._current is not None and bool(others))
+        a.setToolTip("All settings of the open image, except those on the Input tab")
+        return m
