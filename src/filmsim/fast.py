@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+from numba import njit, prange
 from numpy.polynomial import Polynomial
 from numpy.polynomial.chebyshev import Chebyshev
 
@@ -156,3 +156,54 @@ def two_part_lookup(x, knee, below, above, table, out):
         j = min(np.int32(at), np.int32(last))
         f = at - F(j)
         out[i] = table[j] + f * (table[j + 1] - table[j])
+
+
+BLOCK = 1024  # pixels searched together, small enough for the nearest cache
+BEYOND = F(3e38)
+
+
+@njit(fastmath=MATH, error_model="numpy")
+def search(xp, v, at):
+    """``at``: the last place in ``xp`` that is not beyond each of ``v``.  ``xp`` is filled up with ``BEYOND`` to a power of two, so
+    every pixel takes the same steps, and many go at once."""
+    at[:] = 0
+    step = xp.shape[0] // 2
+    while step > 0:
+        for i in range(v.shape[0]):
+            q = at[i] + np.int32(step)
+            at[i] = q if xp[q] <= v[i] else at[i]
+        step //= 2
+
+
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def _interp(x, xp, fp, slope, out):
+    """``xp``, ``fp``, ``slope``: from ``table``."""
+    for b in prange((x.shape[0] + BLOCK - 1) // BLOCK):
+        v, o = x[b * BLOCK : (b + 1) * BLOCK], out[b * BLOCK : (b + 1) * BLOCK]
+        at = np.empty(v.shape[0], np.int32)
+        search(xp, v, at)
+        for i in range(v.shape[0]):
+            j = at[i]
+            o[i] = fp[j] + slope[j] * (max(v[i], xp[0]) - xp[j])
+
+
+def interp(x, xp, fp) -> np.ndarray:
+    """``np.interp``, much faster and in single precision for pictures (two axes or more); curves and single values go there."""
+    if np.ndim(x) < 2:
+        return np.interp(x, xp, fp)
+    xs, fs, slope = table(xp, fp)
+    flat = np.ascontiguousarray(x, dtype=F).reshape(-1)
+    out = np.empty(flat.size, F)
+    _interp(flat, xs, fs, slope, out)
+    return out.reshape(np.shape(x))
+
+
+def table(xp, fp) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """For the search in ``_interp``: the places, filled up to a power of two, the values there and the slopes after them."""
+    n = len(xp)
+    full = 1 << max(1, (n - 1).bit_length())
+    xs, fs, slope = np.full(full, BEYOND, F), np.zeros(full, F), np.zeros(full, F)
+    xs[:n], fs[:n] = xp, fp
+    dx = np.diff(np.asarray(xp, np.float64))
+    slope[: n - 1] = np.divide(np.diff(np.asarray(fp, np.float64)), dx, out=np.zeros(n - 1), where=dx > 0)
+    return xs, fs, slope

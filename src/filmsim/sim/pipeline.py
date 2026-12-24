@@ -31,7 +31,7 @@ from .develop import (
 from .dye import channel_transmittance, cloud_kernels, convolve
 from .emulsion import LayerModel, build_layers, exposure_weights, light_above, neutral_phi
 from .fit import fit_layer
-from .grain import LN10, silver_grain, skewed
+from .grain import LN10, dye_grain, silver_grain, skewed
 from .rng import normal_field
 from .scan import GRADIENT_SPAN, ReferenceCurve
 
@@ -348,13 +348,15 @@ def analytic_dye(
     lam, lam2 = m.coverage(phis, cover)
     h, w = lam.shape
     ox, oy = origin_px
+    stats = None
     if m.clump is not None and explicit_needed(m.clump.radius, px_um):
         s = mc.clump_density(m.clump, h, w, px_um, (ox * px_um, oy * px_um), seed, stream)
         q = lam * s / LN10
         var = m.amount_variance(lam, lam2 * s, px_um * px_um)[0]
     else:
-        q = lam.astype(np.float64) / LN10
-        var = sum(m.amount_variance(lam, lam2, px_um * px_um))
+        q = lam / np.float32(LN10)
+        stats = m.picture_statistics(lam, lam2, cover, px_um)
+        var = sum(m.amount_variance(lam, lam2, px_um * px_um)) if stats is None else stats[0]
     kernels = cloud_kernels(m.cloud, px_um)
     if kernels is None:
         z = normal_field(h, w, ox, oy, seed, stream)
@@ -368,13 +370,20 @@ def analytic_dye(
         sd = np.pad(np.sqrt(var), r, mode="edge")
         white = sd * normal_field(h + 2 * r, w + 2 * r, ox - r, oy - r, seed, stream)
         num, var = convolve(white, far), np.maximum(convolve(sd * sd, far**2), 0.0)
-        if m.reach_span[1] > 1.1 * m.reach_span[0]:
-            cut = slice(d := r - near.shape[0] // 2, -d or None)
+        mixed = m.reach_span[1] > 1.1 * m.reach_span[0]
+        cut = slice(d := r - near.shape[0] // 2, -d or None)
+        if stats is not None:
+            out = np.empty((h, w), np.float32)
+            less = convolve(white[cut, cut], near) if mixed else np.zeros((1, 1), np.float32)
+            dye_grain(np.asarray(q, np.float32), var, stats[1], num, less, stats[2], np.float32((near * far[cut, cut]).sum()), out)
+            return out
+        if mixed:
             share = m.far_share(lam).astype(np.float32)
             both = float((near * far[cut, cut]).sum())
             num = (share * num + (1 - share) * convolve(white[cut, cut], near)) / np.sqrt(share**2 + (1 - share) ** 2 + 2 * share * (1 - share) * both)
         z = num / np.sqrt(np.maximum(var, 1e-30))
-    y = skewed(z, m.third_moment(lam, lam2, cover, px_um) / LN10**3 / np.maximum(var, 1e-30) ** 1.5)
+    v = np.maximum(var, 1e-20)  # in single precision its power of 1.5 has to stay above zero
+    y = skewed(z, m.third_moment(lam, lam2, cover, px_um) / LN10**3 / v / np.sqrt(v))
     return np.maximum(q + np.sqrt(var) * y, 0.0).astype(np.float32)
 
 

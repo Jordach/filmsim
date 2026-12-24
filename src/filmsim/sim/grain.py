@@ -45,7 +45,7 @@ from functools import cache
 import numpy as np
 from numba import njit, prange, vectorize
 
-from ..fast import LN2, MATH, exp2, log2
+from ..fast import BLOCK, LN2, MATH, exp2, interp, log2, search
 
 LN10 = math.log(10.0)
 N_NODES = 121  # quadrature nodes over the log-normal size distribution
@@ -363,7 +363,7 @@ def boolean_f(u: np.ndarray) -> np.ndarray:
     """F(u) = (1/π)∫(exp(u·g) − 1) d²ρ for unit discs (≈ u for small u)."""
     us, fs = _f_table()
     u = np.asarray(u, np.float64)
-    out = np.interp(u, us, fs)
+    out = interp(u, us, fs)
     big = u > us[-1]
     if np.any(big):  # beyond the table: dominated by g≈1 near ρ=0, grows ~e^u/u
         out = np.where(big, fs[-1] * np.exp(np.minimum(u - us[-1], 50.0)), out)
@@ -408,7 +408,7 @@ def boolean_skew(lam: np.ndarray, opacity: float = 1.0) -> np.ndarray:
     i = int(np.clip(np.searchsorted(_SKEW_OPACITY, opacity) - 1, 0, len(_SKEW_OPACITY) - 2))
     f = (opacity - _SKEW_OPACITY[i]) / (_SKEW_OPACITY[i + 1] - _SKEW_OPACITY[i])
     row = np.arcsinh(_SKEW[i]) * (1.0 - f) + np.arcsinh(_SKEW[i + 1]) * f  # spans many decades
-    return np.sinh(np.interp(lam, _SKEW_LAM, row))
+    return np.sinh(interp(lam, _SKEW_LAM, row))
 
 
 @cache
@@ -435,20 +435,24 @@ def aperture_third(radius_um: float, side_um: float) -> float:
     return 1.0 if ratio < 0.004 else min(1.0, _disc_in_square(ratio)[1])
 
 
+@njit(inline="always", fastmath=MATH, error_model="numpy")
+def _bend(z, g):
+    one, half = np.float32(1.0), np.float32(0.5)
+    a = min(abs(g), np.float32(8.0))
+    h = half * a * a + a * np.sqrt(one + np.float32(0.25) * a * a)
+    b = exp2(log2(one + h) * np.float32(1.0 / 3.0))
+    w = b + one / b - one  # e^(σ²) of the log-normal with this skewness
+    s2 = max(log2(max(w, one)) * LN2, np.float32(0.0))
+    sign = one if g > 0 else -one
+    bent = sign * (exp2((np.sqrt(s2) * sign * z - half * s2) / LN2) - one) / np.sqrt(max(w - one, np.float32(1e-9)))
+    # nearly even noise: the first term of the series
+    return bent if a >= np.float32(0.02) else z + g / np.float32(6.0) * (z * z - one)
+
+
 @njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
 def _skewed(z, skew, out):
-    one, half = np.float32(1.0), np.float32(0.5)
     for i in prange(z.shape[0]):
-        g = skew[i]
-        a = min(abs(g), np.float32(8.0))
-        h = half * a * a + a * np.sqrt(one + np.float32(0.25) * a * a)
-        b = exp2(log2(one + h) * np.float32(1.0 / 3.0))
-        w = b + one / b - one  # e^(σ²) of the log-normal with this skewness
-        s2 = max(log2(max(w, one)) * LN2, np.float32(0.0))
-        sign = one if g > 0 else -one
-        bent = sign * (exp2((np.sqrt(s2) * sign * z[i] - half * s2) / LN2) - one) / np.sqrt(max(w - one, np.float32(1e-9)))
-        # nearly even noise: the first term of the series
-        out[i] = bent if a >= np.float32(0.02) else z[i] + g / np.float32(6.0) * (z[i] * z[i] - one)
+        out[i] = _bend(z[i], skew[i])
 
 
 def skewed(z: np.ndarray, skew: np.ndarray) -> np.ndarray:
@@ -499,15 +503,20 @@ def coupler_supply(run_out: np.ndarray | float) -> np.ndarray | float:
     return -np.expm1(-x) / x
 
 
+@njit(inline="always", fastmath=MATH, error_model="numpy")
+def _supply(x, left):
+    """``coupler_supply`` for x > 0 and ``left`` = e^−x."""
+    one = np.float32(1.0)
+    few = one - x * (np.float32(1 / 2) - x * (np.float32(1 / 6) - x * (np.float32(1 / 24) - x * np.float32(1 / 120))))
+    many = (one - left) / x
+    return few if x < np.float32(0.2) else many
+
+
 @njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
 def _coupler_supply(run_out, out):
-    one = np.float32(1.0)
     for i in prange(run_out.size):
         x = max(run_out[i], np.float32(1e-6))
-        left = exp2(x * (-one / LN2))
-        few = one - x * (np.float32(1 / 2) - x * (np.float32(1 / 6) - x * (np.float32(1 / 24) - x * np.float32(1 / 120))))
-        many = (one - left) / x
-        out[i] = few if x < np.float32(0.2) else many
+        out[i] = _supply(x, exp2(x * (np.float32(-1.0) / LN2)))
 
 
 def covariance_integral(
@@ -560,3 +569,106 @@ def aperture_factor(m1: np.ndarray | float, m2: np.ndarray | float, side_um: flo
     p = max(side_um, 1e-9)
     f = 1.0 - (4.0 / math.pi) * np.asarray(m1) / p + np.asarray(m2) / (math.pi * p * p)
     return np.clip(f, 0.05, 1.0)
+
+
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def _add_coverage(phi, c, lo, per_unit, m1, m2, run_out, lam, lam2):
+    """Adds one population: ``_lut_lookup_single``, then ``_coupler_supply`` where ``run_out`` > 0 (per wanted coverage)."""
+    last = m1.shape[0] - 1
+    floor, scale, start_at = np.float32(10.0**lo), np.float32(math.log10(2.0) * per_unit), np.float32(lo * per_unit)
+    top = np.float32(last) - np.float32(1e-3)
+    for block in prange((phi.shape[0] + BLOCK - 1) // BLOCK):
+        start, end = block * BLOCK, min((block + 1) * BLOCK, phi.shape[0])
+        ph, cv, l1, l2 = phi[start:end], c[start:end], lam[start:end], lam2[start:end]
+        a, b = np.empty(end - start, np.float32), np.empty(end - start, np.float32)
+        x = np.empty(end - start, np.float32)
+        for i in range(end - start):
+            x[i] = min(max(log2(max(ph[i], floor)) * scale - start_at, np.float32(0.0)), top)
+        for i in range(end - start):  # reads all over the tables, so the compiler does it pixel by pixel: nothing else in here
+            j = np.int32(x[i])
+            f = x[i] - np.float32(j)
+            a[i] = m1[j] + (m1[j + 1] - m1[j]) * f
+            b[i] = m2[j] + (m2[j + 1] - m2[j]) * f
+        if run_out > np.float32(0.0):
+            for i in range(end - start):
+                r = max(run_out * a[i] * cv[i], np.float32(1e-6))
+                left = exp2(r * (np.float32(-1.0) / LN2))
+                a[i], b[i] = a[i] * _supply(r, left), b[i] * left * left
+        for i in range(end - start):  # apart from the rest, or the compiler rounds the last pixels of a strip differently
+            l1[i] += a[i]
+            l2[i] += b[i]
+
+
+def picture_coverage(phis, luts, run_outs, c: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(Λ, Λ2) of a layer over a picture in single precision, in one pass per population."""
+    c = np.ascontiguousarray(c)
+    lam, lam2 = np.zeros(c.shape, np.float32), np.zeros(c.shape, np.float32)
+    per_unit = (LUT_SIZE - 1) / (LUT_LOG_PHI[1] - LUT_LOG_PHI[0])
+    for phi, lut, r in zip(phis, luts, run_outs, strict=True):
+        _add_coverage(np.ascontiguousarray(phi).reshape(-1), c.reshape(-1), LUT_LOG_PHI[0], per_unit, lut.m1.astype(np.float32), lut.m2.astype(np.float32),
+                      np.float32(r), lam.reshape(-1), lam2.reshape(-1))
+    lam *= c
+    lam2 *= c * c
+    return lam, lam2
+
+
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def dye_statistics(lam, lam2, cover, covering, xs, tab, slope, lo, per, ap, var_scale, clump_scale, third_scale, var, third, share):
+    """For every pixel of a dye layer, in one pass: what ``amount_variance``, ``third_moment`` and ``far_share`` of the layer give.
+
+    ``tab``, ``slope``: over the coverage per covering factor ``xs`` (see ``fast.table``), the reach of the noise, the third moment,
+    the reach for that, and the far share.  ``ap``: how much of the noise and of its third moment a pixel sees, over the
+    reach, from ``lo`` on with ``per`` steps per µm.  ``cover``: the layer's covering factor at the pixel, which the third moment goes by.
+    """
+    tiny, one, zero = np.float32(1e-12), np.float32(1.0), np.float32(0.0)
+    top, first, per_covering = np.float32(ap.shape[1] - 1) - np.float32(1e-4), xs[0], one / covering
+    reach, moment, reach3, far = tab[0], tab[1], tab[2], tab[3]
+    d_reach, d_moment, d_reach3, d_far = slope[0], slope[1], slope[2], slope[3]
+    ap2, ap3 = ap[0], ap[1]
+    lo2, lo3, per2, per3 = lo[0], lo[1], per[0], per[1]
+    for b in prange((lam.shape[0] + BLOCK - 1) // BLOCK):
+        start, end = b * BLOCK, min((b + 1) * BLOCK, lam.shape[0])
+        n = end - start
+        l1, l2, cv = lam[start:end], lam2[start:end], cover[start:end]
+        v, t, s = var[start:end], third[start:end], share[start:end]
+        x, at, seen = np.empty(n, np.float32), np.empty(n, np.int32), np.empty(n, np.float32)
+        for i in range(n):
+            x[i] = max(l1[i] * per_covering, first)
+        search(xs, x, at)
+        for i in range(n):
+            k = at[i]
+            d = x[i] - xs[k]
+            seen[i] = min(max((reach[k] + d_reach[k] * d - lo2) * per2, zero), top)
+            s[i] = far[k] + d_far[k] * d
+        for i in range(n):
+            k = np.int32(seen[i])
+            v[i] = l2[i] * var_scale * (ap2[k] + (ap2[k + 1] - ap2[k]) * (seen[i] - np.float32(k))) + l1[i] * l1[i] * clump_scale
+        for i in range(n):
+            x[i] = max(max(l1[i], tiny) / max(cv[i], tiny), first)
+        search(xs, x, at)
+        for i in range(n):
+            k = at[i]
+            d = x[i] - xs[k]
+            seen[i] = min(max((reach3[k] + d_reach3[k] * d - lo3) * per3, zero), top)
+            t[i] = (moment[k] + d_moment[k] * d) * l2[i] * l2[i] / max(l1[i], tiny) * third_scale
+        for i in range(n):
+            k = np.int32(seen[i])
+            t[i] *= ap3[k] + (ap3[k + 1] - ap3[k]) * (seen[i] - np.float32(k))
+
+
+@njit(cache=True, parallel=True, fastmath=MATH, error_model="numpy")
+def dye_grain(amount, var, third, far, near, share, both, out):
+    """Mean dye amount and noise → the amount in every pixel.  ``far``, ``near``: noise that reaches far and less far, mixed by
+    ``share`` (``both``: how alike they are); without ``near``, ``far`` alone."""
+    one, zero = np.float32(1.0), np.float32(0.0)
+    mix = near.shape[0] > 1
+    for y in prange(out.shape[0]):
+        for x in range(out.shape[1]):
+            v = max(var[y, x], np.float32(1e-20))  # its power of 1.5 has to stay above zero
+            sd = np.sqrt(v)
+            z = far[y, x]
+            if mix:
+                f = share[y, x]
+                g = one - f
+                z = (f * z + g * near[y, x]) / np.sqrt(f * f + g * g + np.float32(2.0) * f * g * both)
+            out[y, x] = max(max(amount[y, x], zero) + sd * _bend(z / sd, third[y, x] / v / sd), zero)

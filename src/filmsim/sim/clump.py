@@ -36,6 +36,7 @@ from functools import cache
 
 import numpy as np
 
+from ..fast import interp
 from .grain import _disc_overlap
 
 LAM_MAX = 60.0  # coverage beyond which transmittance is 0 for any purpose
@@ -109,7 +110,7 @@ class ClumpModel:
         s = self.scale(self._k)  # (K,)
         x = np.minimum(grid[:, None] * s[None, :], LAM_MAX)
         tab = (g(x.ravel()).reshape(x.shape) * self._pk[None, :]).sum(axis=1)
-        return np.interp(np.minimum(np.asarray(lam, np.float64), LAM_MAX), grid, tab)
+        return interp(np.minimum(np.asarray(lam, np.float64), LAM_MAX), grid, tab)
 
     def beta(self, lam: np.ndarray) -> np.ndarray:
         a = -np.expm1(-self.f * np.asarray(lam, np.float64) / self.m)
@@ -118,7 +119,7 @@ class ClumpModel:
     def aperture_g(self, side_um: float):
         """G(β) = (1/A²)∫∫ (exp(β·L) − 1) over a square aperture of side ``side_um``."""
         betas, gs = _g_table(round(float(self.radius_eff), 6), round(float(side_um), 6), float(self.lp))
-        return lambda b: np.interp(np.asarray(b, np.float64), betas, gs)
+        return lambda b: interp(np.asarray(b, np.float64), betas, gs)
 
 
 @cache

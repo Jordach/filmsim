@@ -6,7 +6,9 @@ from numba import njit
 
 from filmsim import fast
 from filmsim.io.export import _codes
+from filmsim.presets.library import Library
 from filmsim.sim import dye, optics, rng
+from filmsim.sim.pipeline import prepare
 
 
 @njit
@@ -59,7 +61,6 @@ def test_light_through_tables_match_the_exponentials(layers):
 
 
 def test_halation_table_is_kept(monkeypatch):
-    from filmsim.presets.library import Library
 
     st = Library().resolve("portra-400-style").model
     f = np.linspace(0, 0.1, 500)
@@ -79,7 +80,6 @@ def _pattern(h, w, x0, y0, seed, stream):
 
 
 def test_picture_versions_of_the_grain_functions():
-    from filmsim.presets.library import Library
     from filmsim.sim import grain, pipeline
 
     lib = Library()
@@ -93,3 +93,51 @@ def test_picture_versions_of_the_grain_functions():
     a = rng.normal_field(40, 300, -7, 123, 5, 2)
     b = _pattern(40, 300, -7, 123, 5, 2)
     assert np.abs(a - b).max() < 2e-4 and np.abs(a - b).mean() < 2e-6  # the pattern of a seed stays
+
+
+@pytest.mark.parametrize("n", [2, 3, 64, 65, 71, 801])
+def test_interp_is_numpys(n):
+    rng = np.random.default_rng(n)
+    xp, fp = np.cumsum(rng.uniform(0.01, 1.0, n)), rng.uniform(-1.0, 1.0, n)
+    if n > 10:
+        xp[5] = xp[4]  # a step
+    x = np.r_[rng.uniform(xp[0] - 1, xp[-1] + 1, 5000 - n), xp].astype(np.float32).reshape(50, 100)
+    got = fast.interp(x, xp.astype(np.float32), fp)
+    assert got.dtype == np.float32 and np.allclose(got, np.interp(x, xp.astype(np.float32), fp), atol=2e-3 if n == 801 else 1e-4)
+    assert np.array_equal(got[7:9, 3:20], fast.interp(x[7:9, 3:20], xp.astype(np.float32), fp))  # as part of a picture
+    assert np.array_equal(fast.interp(x[0].astype(float), xp, fp), np.interp(x[0].astype(float), xp, fp))  # curves stay exact
+
+
+def test_picture_coverage_is_the_exact_one():
+    lib = Library()
+    fm = prepare(lib.resolve("portra-400-style").model, lib.resolve("c41-standard").model)
+    h = (8.0 / 400 * 2.0 ** np.linspace(-8, 8, 4000)).reshape(40, 100)
+    for m in fm.layers:
+        phis = [h * p.neutral_weight for p in m.pops]
+        local = np.full(h.shape, m.local, np.float32)
+        exact = m.coverage(phis, local)
+        quick = m.coverage([p.astype(np.float32) for p in phis], local)
+        for a, b in zip(quick, exact, strict=True):
+            assert a.dtype == np.float32 and np.allclose(a, b, rtol=1e-4, atol=1e-6 * b.max())
+
+
+@pytest.mark.parametrize("film,dev", [("portra-400-style", "c41-standard"), ("cinestill-800t-style", "c41-standard")])
+def test_dye_statistics_in_one_pass(film, dev):
+    """The same as the layer's own formulas, and the same for a part of the picture as for the whole."""
+    lib = Library()
+    fm = prepare(lib.resolve(film).model, lib.resolve(dev).model)
+    g = np.random.default_rng(2)
+    h = (8.0 / fm.stock.box_iso * 2.0 ** g.uniform(-6, 6, (90, 1100))).astype(np.float32)
+    cut = (slice(7, 80), slice(33, 1050))
+    for m in fm.layers:
+        phis = [(h * p.neutral_weight).astype(np.float32) for p in m.pops]
+        cover = (m.local * g.uniform(0.5, 1.0, h.shape)).astype(np.float32)
+        lam, lam2 = m.coverage(phis, cover)
+        var, third, share = m.picture_statistics(lam, lam2, cover, 6.0)
+        exact = [a.reshape(-1).astype(np.float64) for a in (lam, lam2, cover)]  # one axis: double precision
+        want = sum(m.amount_variance(exact[0], exact[1], 36.0)), m.third_moment(*exact, 6.0) / np.log(10.0) ** 3, m.far_share(exact[0])
+        for a, b in zip((var, third, share), want, strict=True):
+            assert np.allclose(a.reshape(-1), b, rtol=2e-3, atol=1e-4 * np.abs(b).max())
+        part = m.coverage([p[cut] for p in phis], cover[cut])
+        for a, b in zip((lam, lam2, var, third, share), (*part, *m.picture_statistics(*part, cover[cut], 6.0)), strict=True):
+            assert np.array_equal(a[cut], b)

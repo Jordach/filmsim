@@ -39,6 +39,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import spectral
+from ..fast import interp, table
 from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, Stock
 from ..settings import SpectralGrid, spectral_grid
 from . import colour, infrared, upsample
@@ -56,6 +57,8 @@ from .grain import (
     boolean_skew,
     coupler_supply,
     covariance_integral,
+    dye_statistics,
+    picture_coverage,
     pixel_variance,
 )
 from .optics import return_share
@@ -178,12 +181,12 @@ class LayerModel:
             return 0.0
         c = self.covering if self.by_rate else np.maximum(cover, 1e-12)
         lam = np.maximum(lam, 1e-12)
-        third = np.interp(lam / c, self.third_lam, self.third) * np.square(lam2, dtype=np.float64) / lam
+        third = interp(lam / c, self.third_lam, self.third) * np.square(_exact(lam2)) / lam
         if not self.is_dye:
-            third = third * (np.interp(lam, self.kappa_lam, self.skew_gain) if self.kappa_lam.size > 1 else 1.0)
+            third = third * (interp(lam, self.kappa_lam, self.skew_gain) if self.kappa_lam.size > 1 else 1.0)
         if self.is_dye:
             r = np.linspace(self.third_reach.min(), self.third_reach.max(), 9)
-            part = np.interp(np.interp(lam / c, self.third_lam, self.third_reach), r, [aperture_third(v, side_um) for v in r])
+            part = interp(interp(lam / c, self.third_lam, self.third_reach), r, [aperture_third(v, side_um) for v in r])
         else:
             part = aperture_third(self.third_radius, side_um)
         return third * part / side_um**4
@@ -195,7 +198,7 @@ class LayerModel:
         inside = 1.0
         if side_um is not None:  # the rest is the pixel-to-pixel noise
             inside -= min(1.0, cloud_aperture(self.cloud, side_um) * math.pi * self.cloud**2 / side_um**2)
-        return (np.interp(amount, self.cloud_q, self.cloud_amount) * inside).astype(np.float32)
+        return (interp(amount, self.cloud_q, self.cloud_amount) * inside).astype(np.float32)
 
     def _build_kappa(self) -> None:
         """κ(Λ) along the neutral axis: exact covariance integral / a_eff·F(Λ)."""
@@ -232,12 +235,12 @@ class LayerModel:
         """Finite-pixel correction of the grain-level variance (1 for large pixels)."""
         if self.kappa_lam.size <= 1:
             return 1.0
-        m1 = np.interp(lam, self.kappa_lam, self.kappa_m1)
-        m2 = np.interp(lam, self.kappa_lam, self.kappa_m2)
+        m1 = interp(lam, self.kappa_lam, self.kappa_m1)
+        m2 = interp(lam, self.kappa_lam, self.kappa_m2)
         return aperture_factor(m1, m2, side_um)
 
     def _kappa(self, lam: np.ndarray) -> np.ndarray | float:
-        return np.interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
+        return interp(lam, self.kappa_lam, self.kappa) if self.kappa_lam.size > 1 else 1.0
 
     def local_g(self, x: np.ndarray) -> np.ndarray:
         """Grain variance density without a_eff/A: e^{−2ox}·F(o²x)·κ(x) at local coverage x."""
@@ -277,23 +280,44 @@ class LayerModel:
         if self.reach.size < 2:
             return cloud_aperture(self.cloud, side)
         r = np.linspace(self.reach.min(), self.reach.max(), 9)
-        return np.interp(np.interp(lam / max(self.covering, 1e-12), self.third_lam, self.reach), r, [cloud_aperture(v, side) for v in r])
+        return interp(interp(lam / max(self.covering, 1e-12), self.third_lam, self.reach), r, [cloud_aperture(v, side) for v in r])
 
     def far_share(self, lam: np.ndarray) -> np.ndarray:
         """0 where the noise reaches as little as anywhere on the tone scale, 1 where it reaches furthest."""
         lo, hi = self.reach_span
-        return np.interp(lam / max(self.covering, 1e-12), self.third_lam, (self.reach - lo) / max(hi - lo, 1e-9))
+        return interp(lam / max(self.covering, 1e-12), self.third_lam, (self.reach - lo) / max(hi - lo, 1e-9))
 
     def amount_variance(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
         """(grain, clump) variance of the mean dye amount over a square aperture."""
         side = math.sqrt(max(area_px, 1e-12))
-        lam64 = np.asarray(lam, np.float64)
-        grain = np.asarray(lam2, np.float64) * self._dye_aperture(lam64, side) / max(area_px, 1e-12)
+        lam64 = _exact(lam)
+        grain = _exact(lam2) * self._dye_aperture(lam64, side) / max(area_px, 1e-12)
         clump = np.zeros_like(lam64)
         if self.clump is not None:
             cl = self.clump
             clump = (cl.f * lam64) ** 2 / (cl.lp * area_px) * cloud_aperture(cl.radius_eff, side)
         return grain / LN10**2, clump / LN10**2
+
+    def picture_statistics(self, lam: np.ndarray, lam2: np.ndarray, cover: np.ndarray, side: float) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+        """(variance, third moment, both of the dye amount in a pixel, ``far_share``) of a dye layer over a picture, in one pass.
+
+        None where the layer has no such tables: then ``amount_variance`` and the others have to do."""
+        if self.reach.size < 2 or self.third_lam.size < 2 or self.by_rate or np.shape(cover) != lam.shape:
+            return None
+        lo, hi = self.reach_span
+        rows = [self.reach, self.third, self.third_reach, (self.reach - lo) / max(hi - lo, 1e-9)]
+        parts = [table(self.third_lam, r) for r in rows]
+        spans = [(float(r.min()), float(r.max())) for r in (self.reach, self.third_reach)]
+        ap = np.array([[f(v, side) for v in np.linspace(*s, 9)] for f, s in zip((cloud_aperture, aperture_third), spans, strict=True)], np.float32)
+        area, cl = side * side, self.clump
+        clump = cl.f**2 / (cl.lp * area) * cloud_aperture(cl.radius_eff, side) / LN10**2 if cl is not None else 0.0
+        out = [np.empty(lam.shape, np.float32) for _ in range(3)]
+        dye_statistics(*(np.ascontiguousarray(a, np.float32).reshape(-1) for a in (lam, lam2, cover)), np.float32(max(self.covering, 1e-12)),
+                       parts[0][0], np.stack([p[1] for p in parts]), np.stack([p[2] for p in parts]),
+                       np.array([s[0] for s in spans], np.float32), np.array([8.0 / max(s[1] - s[0], 1e-9) for s in spans], np.float32),
+                       ap, np.float32(1.0 / area / LN10**2), np.float32(clump), np.float32(1.0 / side**4 / LN10**3),
+                       *(o.reshape(-1) for o in out))
+        return tuple(out)
 
     def variance_parts(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
         """(grain-level, clump-level) variance over a square aperture of ``area_px`` µm²."""
@@ -331,13 +355,15 @@ class LayerModel:
         """Factor on the covering factor that makes the layer follow a published curve."""
         if self.match is None:
             return 1.0
-        return np.interp(fraction, self.match.fraction, self.match.factor).astype(np.float32)
+        return interp(fraction, self.match.fraction, self.match.factor).astype(np.float32)
 
     def coverage(self, phis: Sequence[np.ndarray], local: np.ndarray | float) -> tuple[np.ndarray, np.ndarray]:
         """(Λ, Λ2) for per-population photon densities and a field of the covering factor (``by_rate``: of the activity)."""
         lam = 0.0
         lam2 = 0.0
         c = np.asarray(self.covering if self.by_rate else local, np.float32)
+        if not self.by_rate and c.ndim == 2 and all(p.dtype == np.float32 and p.shape == c.shape for p in phis):
+            return picture_coverage(phis, self.luts, [self.run_out(p, 1.0) if self.limited(p) else 0.0 for p in self.pops], c)
         for p, lut, phi in zip(self.pops, self.luts, phis, strict=True):
             m1, m2 = lut(phi, local) if self.by_rate else lut(phi)
             if self.limited(p):
@@ -346,6 +372,12 @@ class LayerModel:
             lam = lam + m1
             lam2 = lam2 + m2
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
+
+
+def _exact(a: np.ndarray) -> np.ndarray:
+    """In double precision, apart from pictures, which stay in single."""
+    a = np.asarray(a)
+    return a if a.ndim >= 2 and a.dtype == np.float32 else a.astype(np.float64)
 
 
 def covering_factor(
