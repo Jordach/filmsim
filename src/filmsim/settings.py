@@ -118,6 +118,24 @@ def save_window(state: dict) -> None:
     _save({"window": state})
 
 
+def last_folder() -> str:
+    """Where an image or folder was last opened; empty if there is none, or it is gone."""
+    d = _config().get("last_folder")
+    try:
+        return d if isinstance(d, str) and d and Path(d).is_dir() else ""
+    except OSError:
+        return ""
+
+
+def remember_folder(folder: str | Path) -> None:
+    """Nothing depends on it, so a file that can't be written is no error."""
+    if str(folder) != _config().get("last_folder"):
+        try:
+            _save({"last_folder": str(folder)})
+        except (OSError, ValueError):
+            pass
+
+
 def _save(parts: dict) -> None:
     """Keeps whatever else is in the file."""
     path = _config_path()

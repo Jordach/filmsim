@@ -9,6 +9,7 @@ import pytest
 import tifffile
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QAction, QDropEvent, QImage
+from PySide6.QtWidgets import QFileDialog
 
 from filmsim import settings
 from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, TAB_STOCK, MainWindow
@@ -311,3 +312,32 @@ def test_variation_is_kept_with_the_image(w, raws):
     w.open_image(str(raws / "a.raf"))
     v = w.doc.sres.resolved.session.film.stock_variation
     assert v.on and v.seed == 99
+
+
+def test_open_dialogs_start_in_the_last_folder(w, raws, tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", staticmethod(lambda _p, _t, d, *_: asked.append(d) or ("", "")))
+    monkeypatch.setattr(QFileDialog, "getOpenFileNames", staticmethod(lambda _p, _t, d, *_: asked.append(d) or ([], "")))
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", staticmethod(lambda _p, _t, d, *_: asked.append(d) or ""))
+
+    def ask():
+        asked.clear()
+        w.input_panel.open_image()
+        w.ask_folder()
+        w.batch._ask_images()
+        w.batch._ask_folder()
+        return set(asked)
+
+    assert ask() == {""}
+    w.open_folder(raws)
+    assert ask() == {str(raws)}
+    other = tmp_path / "other"
+    other.mkdir()
+    shutil.copy(raws / "a.raf", other / "x.tif")
+    w.open_image(str(other / "x.tif"))
+    w.close_image()
+    assert ask() == {str(other)}
+    settings.save_window({})  # other settings leave it alone
+    assert settings.last_folder() == str(other)
+    shutil.rmtree(other)  # e.g. a drive that isn't connected
+    assert ask() == {""}

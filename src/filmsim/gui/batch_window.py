@@ -225,13 +225,15 @@ class BatchWindow(QDialog):
         self._set_enabled()
 
     def _ask_images(self) -> None:
-        files, _ = QFileDialog.getOpenFileNames(self, "Add images", "", IMAGE_FILTER)
+        files, _ = QFileDialog.getOpenFileNames(self, "Add images", settings.last_folder(), IMAGE_FILTER)
         if files:
+            settings.remember_folder(Path(files[0]).parent)
             self.add(files)
 
     def _ask_folder(self) -> None:
-        d = QFileDialog.getExistingDirectory(self, "Add the RAW files from a folder")
+        d = QFileDialog.getExistingDirectory(self, "Add the RAW files from a folder", settings.last_folder())
         if d:
+            settings.remember_folder(Path(d))
             self.add([d])
 
     def _ask_target(self) -> None:

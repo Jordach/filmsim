@@ -310,8 +310,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ images and their sidecars
 
     def ask_folder(self) -> None:
-        image = self.doc.session_entry.image
-        d = QFileDialog.getExistingDirectory(self, "Open folder", str(image.parent) if image else "")
+        d = QFileDialog.getExistingDirectory(self, "Open folder", settings.last_folder())
         if d:
             self.open_folder(d)
 
@@ -325,6 +324,7 @@ class MainWindow(QMainWindow):
         if not images:
             self.statusBar().showMessage(f"No RAW files in {folder}", 10000)
             return False
+        settings.remember_folder(images[0].parent)
         self._show_strip(images)
         return True
 
@@ -411,6 +411,7 @@ class MainWindow(QMainWindow):
         self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)
         self.save_sidecar()  # even if never edited: later preset changes must not reach this image
         self.strip.show_current(image)
+        settings.remember_folder(image.parent)
         if moved:  # the edits made before opening belong to the image now
             if cur.saved_text is not None:
                 cur.data = jsonio.loads(cur.saved_text)

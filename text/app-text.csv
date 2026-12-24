@@ -299,11 +299,11 @@ app,gui/batch_window.py line 124,Replace existing pictures,,t451f370d
 app,gui/batch_window.py line 170,Grain as set for each image,,t015e33c1
 app,gui/batch_window.py line 170,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
 app,gui/batch_window.py line 186,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
-app,gui/batch_window.py line 233,Add the RAW files from a folder,,t73a0a3ee
-app,gui/batch_window.py line 257,could not write its settings,,t2ebe5ade
-app,gui/batch_window.py line 265,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
-app,gui/batch_window.py line 283,Exporting {len(images)} images,,ta5d3cb7e
-app,gui/batch_window.py line 314,"A batch export is still running, stop exporting and close now?",,tf165a8bd
+app,gui/batch_window.py line 234,Add the RAW files from a folder,,t73a0a3ee
+app,gui/batch_window.py line 259,could not write its settings,,t2ebe5ade
+app,gui/batch_window.py line 267,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
+app,gui/batch_window.py line 285,Exporting {len(images)} images,,ta5d3cb7e
+app,gui/batch_window.py line 316,"A batch export is still running, stop exporting and close now?",,tf165a8bd
 app,gui/document.py line 182,"Reset {preset_id}, can be undone",,t4d12cc9c
 app,gui/document.py line 188,"Set {'.'.join(map(str, path))}",,td76d105a
 app,gui/document.py line 219,"Loaded {preset_id}, edits to the previous {kind} preset were dropped; can be undone",,t8d53715b
@@ -340,8 +340,8 @@ app,gui/main_window.py line 262,Save the changes as a new preset with 'Save over
 app,gui/main_window.py line 265,Save overrides as preset,,t77b135f8
 app,gui/main_window.py line 269,"Make a session preset from everything set for this image, to use on other images",,t44298318
 app,gui/main_window.py line 307,filmsim — {title}{(' *' if dirty else '')},,tcae54cf5
-app,gui/main_window.py line 323,Could not read {folder}: {ex},,t39b9784e
-app,gui/main_window.py line 326,No RAW files in {folder},,tc6aaf3a2
+app,gui/main_window.py line 322,Could not read {folder}: {ex},,t39b9784e
+app,gui/main_window.py line 325,No RAW files in {folder},,tc6aaf3a2
 app,gui/main_window.py line 337,No images in what was dropped,,t796fefe9
 app,gui/main_window.py line 385,File not found: {image},,t0390c393
 app,gui/main_window.py line 397,"Cannot read the edits in {path}:
@@ -349,35 +349,35 @@ app,gui/main_window.py line 397,"Cannot read the edits in {path}:
 app,gui/main_window.py line 399,"
 
 The image was not opened; fix, move or delete that file first",,t5a9216fe
-app,gui/main_window.py line 419,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
-app,gui/main_window.py line 454,Could not save {e.path}: {ex},,t41acc56f
-app,gui/main_window.py line 461,Edits not saved,,t5e41971e
-app,gui/main_window.py line 461,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 494,Export full size,,tfc341620
-app,gui/main_window.py line 506,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 506,a few minutes,,ta2895197
-app,gui/main_window.py line 506,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 507,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 583,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 595,Print on {paper},,ta21b6400
-app,gui/main_window.py line 603,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 617,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 621,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 634,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 639,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 655,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 697,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 420,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
+app,gui/main_window.py line 455,Could not save {e.path}: {ex},,t41acc56f
+app,gui/main_window.py line 462,Edits not saved,,t5e41971e
+app,gui/main_window.py line 462,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
+app,gui/main_window.py line 495,Export full size,,tfc341620
+app,gui/main_window.py line 507,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 507,a few minutes,,ta2895197
+app,gui/main_window.py line 507,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 508,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 584,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 596,Print on {paper},,ta21b6400
+app,gui/main_window.py line 604,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 618,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 622,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 635,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 640,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 656,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 698,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 702,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 749,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 758,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 765,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 772,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 785,"The overrides have errors:
+app,gui/main_window.py line 703,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 750,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 759,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 766,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 773,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 786,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 798,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 870,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 799,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 871,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -387,8 +387,8 @@ app,gui/panels/development.py line 49,"Developed {variation.describe_time(stock,
 app,gui/panels/development.py line 67,No valid stock selected,,t7948e93e
 app,gui/panels/development.py line 69,{lid} (not in stock!),,ta1b719ba
 app,gui/panels/development.py line 85,". Any developer still works, by the general model",,t29a5bf4b
-app,gui/panels/input.py line 38,Open image / RAW,,t9dfc2f36
-app,gui/panels/input.py line 66,camera SSF file,,t21c064e3
+app,gui/panels/input.py line 39,Open image / RAW,,t9dfc2f36
+app,gui/panels/input.py line 67,camera SSF file,,t21c064e3
 app,gui/panels/input.py line 86,", started from {origin}",,t23173baf
 app,gui/panels/input.py line 86,"{e.image}
 All settings are in {e.path.name}",,t94c86e65
@@ -740,7 +740,7 @@ message,render/physical.py line 309,a metal plate can't be printed; shown as if 
 message,render/physical.py line 320,scanned as ordinary C-41 film,,tbdc7903b
 message,render/physical.py line 342,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
-message,settings.py line 126,{path} doesn't hold settings,,tbf4cbcdf
+message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 290,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb

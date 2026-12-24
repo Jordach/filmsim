@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ... import settings
 from ...presets import paths
 from ...schema.models import Input, Lens, Session, Tone
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
@@ -72,8 +73,7 @@ class InputPanel(QWidget):
         self._show_image()
 
     def open_image(self) -> None:
-        image = self.doc.session_entry.image
-        fn, _ = QFileDialog.getOpenFileName(self, "Open image", str(image.parent) if image else "", IMAGE_FILTER)
+        fn, _ = QFileDialog.getOpenFileName(self, "Open image", settings.last_folder(), IMAGE_FILTER)
         if fn:
             self.open_image_cb(fn)
 
