@@ -518,15 +518,15 @@ app,gui/widgets/form.py line 451,FieldEditor { background: #ffe08a; },,t39eff65c
 app,gui/widgets/image_strip.py line 47,Not opened yet,,t4be9f9e6
 app,gui/widgets/image_strip.py line 48,"Opened, not adjusted",,tb266af94
 app,gui/widgets/image_strip.py line 50,The settings file can't be read,,ta7a47fe7
-app,gui/widgets/image_strip.py line 139,"Open an image (Ctrl+O) or a folder (Ctrl+Shift+O), or drop one on the window",,te0f9cf5e
-app,gui/widgets/image_strip.py line 152,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
-app,gui/widgets/image_strip.py line 157,"Click to open, Ctrl or Shift to select several. Dot = adjusted",,t3bfbcb05
-app,gui/widgets/image_strip.py line 296,Add to the batch,,ta7dc408e
-app,gui/widgets/image_strip.py line 296,Add {len(chosen)} images to the batch,,t44f8ba68
-app,gui/widgets/image_strip.py line 297,Add all to the batch,,t77608177
-app,gui/widgets/image_strip.py line 301,Copy settings to the selected images,,tf3fa13cb
-app,gui/widgets/image_strip.py line 303,Copy settings of {self._current.name} to {(others[0].name if len(others) == 1 else f'{len(others)} images')},,ted48d713
-app,gui/widgets/image_strip.py line 306,"All settings of the open image, except those on the Input tab",,tcb996403
+app,gui/widgets/image_strip.py line 150,"Open an image (Ctrl+O) or a folder (Ctrl+Shift+O), or drop one on the window",,te0f9cf5e
+app,gui/widgets/image_strip.py line 163,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
+app,gui/widgets/image_strip.py line 168,"Double-click to open, Ctrl or Shift to select several. Frame = open, dot = adjusted",,t5b9f45dd
+app,gui/widgets/image_strip.py line 309,Add to the batch,,ta7dc408e
+app,gui/widgets/image_strip.py line 309,Add {len(chosen)} images to the batch,,t44f8ba68
+app,gui/widgets/image_strip.py line 310,Add all to the batch,,t77608177
+app,gui/widgets/image_strip.py line 314,Copy settings to the selected images,,tf3fa13cb
+app,gui/widgets/image_strip.py line 316,Copy settings of {self._current.name} to {(others[0].name if len(others) == 1 else f'{len(others)} images')},,ted48d713
+app,gui/widgets/image_strip.py line 319,"All settings of the open image, except those on the Input tab",,tcb996403
 app,gui/widgets/layer_stack.py line 165,{lay.get('id')} · {role},,t0d729c78
 app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,t9fade792
 app,gui/widgets/population_table.py line 90,"

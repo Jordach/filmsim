@@ -75,7 +75,7 @@ def test_click_and_step_through_the_images(w, raws):
     w.open_folder(raws)
     lw = w.strip.list
     lw.setCurrentItem(lw.item(1))
-    lw.itemClicked.emit(lw.item(1))
+    lw.itemActivated.emit(lw.item(1))
     assert opened(w) == "b.raf" and (raws / "b.raf.rdv").exists()
     w.step_image(1)
     assert opened(w) == "c.raf" and lw.currentRow() == 2
@@ -93,7 +93,6 @@ def test_ctrl_click_selects_without_opening(w, raws):
     lw = w.strip.list
     lw.item(0).setSelected(True)
     lw.item(1).setSelected(True)
-    lw.itemClicked.emit(lw.item(1))
     assert opened(w) is None
     w.strip.batch_requested.emit(w.strip.images()[:2])
     assert [p.name for p in w.batch.images()] == ["a.raf", "b.raf"]
@@ -477,3 +476,22 @@ def test_copy_settings_keeps_inherited_input_settings(w, raws):
     w.open_image(str(raws / "a.raf"))
     assert batch.copy_settings(w.library, w.doc.session_entry.data, [b]).summary() == "1 done"
     assert json.loads(sidecar.sidecar_path(b).read_text(encoding="utf-8"))["input"]["exposure_offset_ev"] == 1.5
+
+
+def test_a_click_selects_and_a_double_click_opens(w, raws, qtbot):
+    w.open_image(str(raws / "a.raf"))
+    lw = w.strip.list
+    tip = lambda i: lw.item(i).toolTip()  # noqa: E731
+    assert "Open now" in tip(0) and "Open now" not in tip(1)
+    at = lambda i: lw.visualItemRect(lw.item(i)).center()  # noqa: E731
+    left = Qt.MouseButton.LeftButton
+    qtbot.mouseClick(lw.viewport(), left, pos=at(1))
+    assert opened(w) == "a.raf" and [i.text() for i in lw.selectedItems()] == ["b.raf"]
+    assert not sidecar.sidecar_path(raws / "b.raf").exists() and "Open now" in tip(0)
+    qtbot.mouseDClick(lw.viewport(), left, pos=at(1))
+    assert opened(w) == "b.raf" and "Open now" in tip(1) and "Open now" not in tip(0)
+    qtbot.mouseClick(lw.viewport(), left, pos=at(2))
+    qtbot.keyClick(lw, Qt.Key.Key_Return)
+    assert opened(w) == "c.raf"
+    w.close_image()
+    assert not any("Open now" in tip(i) for i in range(3))

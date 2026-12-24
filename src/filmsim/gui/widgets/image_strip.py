@@ -81,6 +81,17 @@ def thumbnail(path: Path) -> QImage | None:
     return QImage(t.data.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888).copy().transformed(QTransform().rotate(turn))
 
 
+def framed(pic: QPixmap, colour: QColor) -> QPixmap:
+    out = QPixmap(pic)
+    p = QPainter(out)
+    p.setPen(QPen(QColor(255, 255, 255), 8))  # the white line shows on a selected thumbnail
+    p.drawRect(out.rect())
+    p.setPen(QPen(colour, 5))
+    p.drawRect(out.rect())
+    p.end()
+    return out
+
+
 def marked(pic: QPixmap) -> QPixmap:
     """With a dot in the corner."""
     out = QPixmap(pic)
@@ -154,8 +165,8 @@ class ImageStrip(QWidget):
         self.list.setGridSize(QSize(THUMB.width() + 12, THUMB.height() + text + 14))
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.list.setMinimumHeight(THUMB.height() + text + 36)
-        self.list.setToolTip("Click to open, Ctrl or Shift to select several. Dot = adjusted")
-        self.list.itemClicked.connect(self._clicked)
+        self.list.setToolTip("Double-click to open, Ctrl or Shift to select several. Frame = open, dot = adjusted")
+        self.list.itemActivated.connect(lambda it: self.open_requested.emit(it.data(PATH)))  # double click or Enter
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
         self.stack.addWidget(self.list)
@@ -201,7 +212,10 @@ class ImageStrip(QWidget):
 
     def show_current(self, image: Path | None) -> None:
         """Mark the open image.  One that isn't in the strip brings the RAW files of its folder."""
-        self._current = image
+        before, self._current = self._current, image
+        for p in (before, image):
+            if p is not None and _key(p) in self._items:
+                self._show(_key(p))
         if image is None:
             self.list.clearSelection()
             self.list.setCurrentItem(None)
@@ -252,8 +266,11 @@ class ImageStrip(QWidget):
     def _show(self, k: str) -> None:
         it, state = self._items[k], self._states.get(k)
         pic = self._pics.get(k, self._blank)
+        is_open = self._current is not None and _key(self._current) == k
+        if is_open:
+            pic = framed(pic, self.palette().highlight().color())
         it.setIcon(QIcon(marked(pic) if state == sidecar.ADJUSTED else pic))
-        it.setToolTip("\n".join(x for x in (str(it.data(PATH)), STATE_TEXT.get(state or "")) if x))
+        it.setToolTip("\n".join(x for x in (str(it.data(PATH)), "Open now" if is_open else "", STATE_TEXT.get(state or "")) if x))
 
     def neighbour(self, step: int) -> Path | None:
         """The image ``step`` places from the open one, or None at the end."""
@@ -275,10 +292,6 @@ class ImageStrip(QWidget):
         self.pool.waitForDone(5000)
 
     # ------------------------------------------------------------ mouse
-
-    def _clicked(self, it: QListWidgetItem) -> None:
-        if len(self.list.selectedItems()) == 1 and it.isSelected():  # else: selecting several
-            self.open_requested.emit(it.data(PATH))
 
     def _menu(self, pos) -> None:
         it = self.list.itemAt(pos)

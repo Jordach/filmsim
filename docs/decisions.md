@@ -192,6 +192,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Kept* in the session (`film.stock_variation`, `film.development_variation`), so choosing another film keeps the seed and a batch under one preset shares it, like one roll.
   - *Set up for the film as specified:* the scanner's reference curve, the enlarger's filters, target curves and published curves all use the film without the differences. Otherwise each would take them out again.
   - *Size,* mean over the test chart, 12 seeds, of 255 levels: Portra 400's film seed shifts the colours by 4 on average (9 at most), the development seed the brightness by 3 (6 at most). Velvia 50 about half of that.
+- **Thumbnails work as in a file manager** (user, 2026-12-24): a click selects, a double click or Enter opens. A frame shows which image is open, because the selection no longer does.
 - **Copy settings between images** (user, 2026-12-24): the right-click menu of the thumbnails gives the selected images all settings of the open image, except those on the Input tab. Variation and render seeds
   are copied too. An image that was never opened gets the Input settings of the preset the open image started from. It asks first if any of them was adjusted, because only the open image has undo.
 - **Exports are named after the image** (user, 2026-12-24): `DSCF0437.RAF` gives `DSCF0437.jpg`, in batches and as the suggestion of the single export.

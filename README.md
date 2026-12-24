@@ -107,7 +107,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   changes your images. *Save as session preset* makes
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
-- **Thumbnails (bottom):** *File → Open folder…*, or drop a folder or images on the window. Click a thumbnail to open it, or step with
+- **Thumbnails (bottom):** *File → Open folder…*, or drop a folder or images on the window. Double-click a thumbnail to open it (it gets a frame), or step with
   Space and Shift+Space. An orange dot marks images you have adjusted, the tooltip says if an image was opened. The thumbnails are the camera's previews, without the film.
   Select several with Ctrl or Shift and right-click to add them to the batch.
 - **Copy settings:** open the image to copy from, select others in the strip (Ctrl+A for all), then right-click → *Copy settings of …*. The Input tab's settings aren't copied.
