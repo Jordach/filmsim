@@ -56,7 +56,12 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Manufacturing and development variation** (user's idea, 2026-12-24; for later): a checkbox that adds small random errors, as in real film and real darkrooms. Film stock values (strengths and so on)
-  vary by about ±2%, development time by up to ±30 s. To settle then: which values, and one draw per image or per roll. The draw must follow from a seed stored in the sidecar, so that an image always renders the same.
+  vary by about ±2%, development time by up to ±30 s.
+  - *Seeds* (user, 2026-12-24): one on the Stock tab and one on the Development tab, for a random generator. The same seed always gives the same variation.
+  - *Distribution* (user): Gaussian, as a number from 0 to 1 mapped to the smallest and largest change of each value. So most variations are small and the limits are rare.
+  - *Proposed, not confirmed:* 0.5 is no change, and the limits are at 3 standard deviations, cut off there because a Gaussian has no ends. Each value draws from the seed and its own name
+    (layer and field), so adding a layer doesn't change the others. The seeds are kept in the sidecar and in session presets: a batch under one preset then shares them, like one roll developed together.
+  - *Open:* which values vary.
 - **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
   the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
