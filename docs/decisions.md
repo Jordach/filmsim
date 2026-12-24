@@ -872,7 +872,7 @@ under "Start here".
   overlap more, so the covering factor is re-solved through this to keep
   `max_density`. If every grain is clumped (f = 1), D-max is capped at
   m/ln 10 and a note says so.
-- **Rendering.** Clumps with R ≥ px/8 are placed one by one at hashed film
+- **Rendering.** Clumps with R ≥ px/3 (px/8 until Phase 8: with 1.25 µm clumps that took 8 s instead of 1 s at 0.5×, for the same grain) are placed one by one at hashed film
   positions, shared with Monte Carlo (the same clump sits at the same place
   in both modes, at every scale and ROI). They are rasterised by area at a
   third of R, and the grains inside them are handled statistically. Smaller

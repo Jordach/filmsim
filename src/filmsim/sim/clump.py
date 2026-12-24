@@ -139,6 +139,7 @@ def explicit_needed(radius_um: float, px_um: float) -> bool:
     """Clumps large enough, relative to the pixel, to be placed one by one.
 
     Smaller clumps average out within a pixel: the pixel statistics are then
-    exact and neighbouring pixels almost uncorrelated.
+    exact and neighbouring pixels almost uncorrelated.  Placing them gives the
+    same grain, and takes longer the smaller they are against the pixel.
     """
-    return radius_um * 8.0 >= px_um
+    return radius_um * 3.0 >= px_um

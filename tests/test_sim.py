@@ -476,6 +476,23 @@ def test_explicit_clumps_only_when_visible():
 
     assert explicit_needed(4.0, 8.9)  # 135 at full size
     assert not explicit_needed(4.0, 71.0)  # the default preview
+    assert not explicit_needed(1.25, 4.6)  # the B&W stocks, at full size
+
+
+@pytest.mark.parametrize("ev", [-2, 1])
+def test_small_clumps_need_no_placing(lib, monkeypatch, ev):
+    from filmsim.sim import pipeline
+
+    fm = pipeline.prepare(lib.resolve("tri-x-400-style").model, lib.resolve("d76-standard").model, lib.curve_roots)
+    assert fm.layers[0].clump.radius == 1.25
+    phis = [[np.full((384, 384), 8 / fm.stock.box_iso * 2.0**ev * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
+    found = []
+    for placed in (True, False):
+        monkeypatch.setattr(pipeline, "explicit_needed", lambda r, px, placed=placed: placed)
+        d = -np.log10(pipeline.transmittance(fm, phis, 4.66, (0, 0), 1)[0]).astype(float)
+        x = (d - d.mean()) / d.std()
+        found.append((d.mean(), d.std() * 10, (x**3).mean() / 10, (x[:, 1:] * x[:, :-1]).mean()))
+    assert found[0] == pytest.approx(found[1], abs=0.01)
 
 
 def test_calibration_reports_clumps(lib):
