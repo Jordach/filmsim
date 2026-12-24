@@ -14,6 +14,8 @@ copied or renamed along with (or onto) another image.
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,7 @@ from pydantic import ValidationError
 
 from ..schema.models import PRESET_TYPES, SCHEMA_VERSION
 from ..settings import spectral_grid
+from . import jsonio
 from .library import Library, PresetEntry, new_entry
 from .migrate import migrate
 from .session import COPY_TYPES, SessionResolution, merged_overrides, resolve_session
@@ -159,6 +162,13 @@ def freeze(data: dict, lib: Library) -> dict:
     return out
 
 
+def from_preset(data: dict, lib: Library) -> dict:
+    """``freeze`` for settings that come straight from a preset: remembers them as the start."""
+    out = freeze(data, lib)
+    out["start"] = fingerprint(out)
+    return out
+
+
 def bind(data: dict, image: Path) -> dict:
     """Point session data at ``image``."""
     data["id"] = image_id(image)
@@ -176,7 +186,7 @@ def blank(image: Path, preset_id: str) -> dict:
 def rebase(data: dict, preset_id: str, lib: Library) -> dict:
     """The sidecar with ``preset_id`` applied afresh: only what identifies the image stays."""
     out = {k: copy.deepcopy(data[k]) for k in KEPT if k in data}
-    return freeze({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib)
+    return from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib)
 
 
 def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
@@ -186,10 +196,65 @@ def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
     library's version (``own_copies``) stay, or the look would change.
     """
     out = copy.deepcopy(data)
-    out.update({"id": preset_id, "name": preset_id, "notes": "", "based_on": None})
+    out.update({"id": preset_id, "name": preset_id, "notes": "", "based_on": None, "start": None})
     out.setdefault("input", {})["path"] = None
     out["presets"] = {k: v for k, v in (out.get("presets") or {}).items() if k in own_copies}
     return out
+
+
+# ---------------------------------------------------------------- adjusted or not
+
+UNOPENED, OPENED, ADJUSTED, UNREADABLE = "unopened", "opened", "adjusted", "unreadable"
+
+
+def _numbers(v: Any) -> Any:
+    """1.0 as 1: files and sliders write either."""
+    if isinstance(v, dict):
+        return {k: _numbers(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_numbers(x) for x in v]
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
+def fingerprint(data: dict) -> str:
+    """Of everything that makes the picture: not the names, the image's path or the preview's size."""
+    d = {k: v for k, v in data.items() if k not in (*LABELS, "type", "based_on", "start")}
+    for part, key in (("input", "path"), ("render", "preview_scale")):
+        if isinstance(d.get(part), dict):
+            d[part] = {k: v for k, v in d[part].items() if k != key}
+    return hashlib.blake2b(json.dumps(_numbers(d), sort_keys=True).encode(), digest_size=12).hexdigest()
+
+
+def _old_look(data: dict) -> str | None:
+    """For sidecars from before ``start``: without the presets' copies, because the presets have changed since."""
+    try:
+        full = PRESET_TYPES["session"].model_validate(data).model_dump(mode="json", by_alias=True)
+    except ValidationError:
+        return None
+    return fingerprint({**full, "presets": None})
+
+
+def state(image: Path) -> tuple[str, tuple[str, str | None] | None]:
+    """(state, None).  For an older sidecar also (its preset, its look), to compare with ``preset_look``."""
+    try:
+        data = jsonio.loads(sidecar_path(image).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return UNOPENED, None
+    except (OSError, ValueError):
+        return UNREADABLE, None
+    if not isinstance(data, dict):
+        return UNREADABLE, None
+    if isinstance(data.get("start"), str):
+        return (OPENED if fingerprint(data) == data["start"] else ADJUSTED), None
+    return ADJUSTED, (str(data.get("based_on") or ""), _old_look(data))
+
+
+def preset_look(lib: Library, preset_id: str) -> str | None:
+    """What an older sidecar looks like if nothing was adjusted after ``preset_id``."""
+    e = lib.get(preset_id)
+    if e is None or e.type != "session":
+        return None
+    return _old_look(freeze(blank(Path("x"), preset_id), lib))
 
 
 # ---------------------------------------------------------------- entries

@@ -661,6 +661,7 @@ class Session(Base):
     overrides: Overrides = F(default_factory=Overrides)
     render: Render = F(default_factory=Render)
     based_on: str | None = F(None, desc="The session preset these settings were copied from")
+    start: str | None = F(None, desc="Fingerprint of the settings as copied, shows whether the image was adjusted since")
     presets: PresetCopies = F(default_factory=PresetCopies, desc="Copies of the presets in use, later preset changes don't affect the image's changes")
 
 

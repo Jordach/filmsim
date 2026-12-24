@@ -108,7 +108,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   a preset from an image, and double-clicking a session preset applies it to the
   open image. *File → Close image* goes back to editing the session preset.
 - **Thumbnails (bottom):** *File → Open folder…*, or drop a folder or images on the window. Click a thumbnail to open it, or step with
-  Space and Shift+Space. Bold names have their own settings. The thumbnails are the camera's previews, without the film.
+  Space and Shift+Space. An orange dot marks images you have adjusted, the tooltip says if an image was opened. The thumbnails are the camera's previews, without the film.
   Select several with Ctrl or Shift and right-click to add them to the batch.
 - **Variation:** *manufacturing variation* on the Stock tab and *development variation* on the Development tab add small random differences, as between two real
   rolls. The same seed always gives the same differences. Seeds are kept with the image and in session presets, so a batch under one preset is like one roll.

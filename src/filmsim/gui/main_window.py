@@ -108,7 +108,7 @@ class MainWindow(QMainWindow):
         right.setMinimumWidth(560)
         self.browser = PresetBrowser(self.doc)
         self.browser.activated.connect(self.use_preset)
-        self.strip = ImageStrip()
+        self.strip = ImageStrip(lambda pid: sidecar.preset_look(self.library, pid))
         self.strip.open_requested.connect(self._open_from_strip)
         self.strip.batch_requested.connect(self._add_to_batch)
         self.docks: dict[str, QDockWidget] = {}
@@ -405,7 +405,8 @@ class MainWindow(QMainWindow):
             data = sidecar.blank(image, self._start_preset())
             if moved:
                 data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
-            new = sidecar.new_sidecar(image, sidecar.freeze(data, self.library))
+            make = sidecar.freeze if moved else sidecar.from_preset  # moved: the edits are already in
+            new = sidecar.new_sidecar(image, make(data, self.library))
         sidecar.add_unique(self.library, new)
         self._switch_session(new.id)
         self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)
@@ -454,6 +455,7 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as ex:
             self.statusBar().showMessage(f"Could not save {e.path}: {ex}", 10000)
             return False
+        self.strip.refresh_mark(e.image)
         return True
 
     def _leave_image(self) -> bool:

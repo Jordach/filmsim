@@ -116,7 +116,7 @@ def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bo
                 return Item(image, FAILED, f"cannot read {side.name}: {old.load_issues[0].message}")
             data = sidecar.rebase(old.data, preset_id, lib)
         else:
-            data = sidecar.freeze(sidecar.blank(image, preset_id), lib)
+            data = sidecar.from_preset(sidecar.blank(image, preset_id), lib)
         lib.save(sidecar.new_sidecar(image, data))
         return Item(image, DONE)
 

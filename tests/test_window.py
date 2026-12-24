@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 
 import numpy as np
@@ -11,12 +12,12 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QAction, QDropEvent, QImage
 from PySide6.QtWidgets import QFileDialog
 
-from filmsim import settings
+from filmsim import batch, settings
 from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, TAB_STOCK, MainWindow
 from filmsim.gui.widgets import image_strip
 from filmsim.gui.widgets.form import field_label
 from filmsim.presets import sidecar
-from filmsim.presets.library import Library
+from filmsim.presets.library import Library, load_file
 from filmsim.presets.paths import Ident
 from test_gui import ev, no_dialogs, set_spin, win  # noqa: F401 - fixtures
 
@@ -75,7 +76,6 @@ def test_click_and_step_through_the_images(w, raws):
     lw.setCurrentItem(lw.item(1))
     lw.itemClicked.emit(lw.item(1))
     assert opened(w) == "b.raf" and (raws / "b.raf.rdv").exists()
-    assert lw.item(1).font().bold() and not lw.item(0).font().bold()
     w.step_image(1)
     assert opened(w) == "c.raf" and lw.currentRow() == 2
     w.step_image(1)  # the end
@@ -341,3 +341,58 @@ def test_open_dialogs_start_in_the_last_folder(w, raws, tmp_path, monkeypatch):
     assert settings.last_folder() == str(other)
     shutil.rmtree(other)  # e.g. a drive that isn't connected
     assert ask() == {""}
+
+
+def test_only_adjusted_images_are_marked(w, raws, qtbot):
+    a, b, c = (raws / f"{n}.raf" for n in "abc")
+    w.open_folder(raws)
+    settled = lambda *want: qtbot.waitUntil(lambda: [w.strip.state_of(p) for p in (a, b, c)] == list(want), timeout=5000)  # noqa: E731
+    settled("unopened", "unopened", "unopened")
+    w.open_image(str(a))
+    settled("opened", "unopened", "unopened")
+    set_spin(w.quick.exposure, 1.0)
+    w.save_sidecar()
+    settled("adjusted", "unopened", "unopened")
+    dot = lambda i: w.strip.list.item(i).icon().pixmap(150, 100).toImage()  # noqa: E731
+    assert dot(0) != dot(1) and "Adjusted" in w.strip.list.item(0).toolTip()
+    w.doc.undo_stack.undo()
+    w.doc.set_session_value(("render", "preview_scale"), 0.25)  # not part of the picture
+    w.save_sidecar()
+    settled("opened", "unopened", "unopened")
+    set_spin(w.quick.exposure, 1.0)
+    w.open_image(str(b))
+    w.open_folder(raws)  # read again from the files
+    settled("adjusted", "opened", "unopened")
+    w.doc.apply_session("session-bw-example")  # another preset is a new start
+    w.save_sidecar()
+    settled("adjusted", "opened", "unopened")
+    sidecar.sidecar_path(c).write_text("{ broken", encoding="utf-8")
+    w.strip.refresh_marks()
+    settled("adjusted", "opened", "unreadable")
+
+
+def test_a_changed_preset_marks_nothing_and_a_batch_starts_afresh(tmp_path):
+    lib = Library()
+    p = lib.get("session-example")
+    img = tmp_path / "a.tif"
+    img.write_bytes(b"x")
+    batch.apply_preset(lib, [img], "session-example")
+    p.data["input"]["exposure_offset_ev"] = 2.0
+    assert sidecar.state(img)[0] == "opened"
+    e = load_file(sidecar.sidecar_path(img))
+    e.data["input"]["tone"]["contrast"] = 1.5
+    lib.save(e)
+    assert sidecar.state(img)[0] == "adjusted"
+    batch.apply_preset(lib, [img], "session-example", overwrite=True)
+    assert sidecar.state(img)[0] == "opened"
+
+
+def test_older_sidecars_are_compared_with_their_preset(w, raws, qtbot):
+    for n, ev_ in (("a", 0.0), ("b", 1.0)):
+        image = raws / f"{n}.raf"
+        d = sidecar.freeze(sidecar.blank(image, "session-example"), w.library)
+        d["input"]["exposure_offset_ev"] = ev_
+        del d["start"], d["film"]["stock_variation"]  # newer than the file
+        sidecar.sidecar_path(image).write_text(json.dumps(d), encoding="utf-8")
+    w.open_folder(raws)
+    qtbot.waitUntil(lambda: [w.strip.state_of(p) for p in w.strip.images()] == ["opened", "adjusted", "unopened"], timeout=5000)

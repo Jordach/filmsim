@@ -281,6 +281,7 @@ tooltip,Render.preview_scale,"Preview size, 1 = full resolution, values above 0.
 tooltip,Render.grain,"Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used in previews and exports",,tcfd46012
 tooltip,Session.output,Output preset id,,tb46e740b
 tooltip,Session.based_on,The session preset these settings were copied from,,td5a16ae4
+tooltip,Session.start,"Fingerprint of the settings as copied, shows whether the image was adjusted since",,t16081573
 tooltip,Session.presets,"Copies of the presets in use, later preset changes don't affect the image's changes",,ta3f61ab9
 tooltip,schema/partial.py line 113,Delete this entry from the inherited array,,tfbdda899
 tooltip,schema/partial.py line 135,identity array of non-model {item!r},,t0029bde6
@@ -349,35 +350,35 @@ app,gui/main_window.py line 397,"Cannot read the edits in {path}:
 app,gui/main_window.py line 399,"
 
 The image was not opened; fix, move or delete that file first",,t5a9216fe
-app,gui/main_window.py line 420,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
-app,gui/main_window.py line 455,Could not save {e.path}: {ex},,t41acc56f
-app,gui/main_window.py line 462,Edits not saved,,t5e41971e
-app,gui/main_window.py line 462,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 495,Export full size,,tfc341620
-app,gui/main_window.py line 507,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 507,a few minutes,,ta2895197
-app,gui/main_window.py line 507,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 508,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 584,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 596,Print on {paper},,ta21b6400
-app,gui/main_window.py line 604,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 618,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 622,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 635,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 640,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 656,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 698,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 421,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
+app,gui/main_window.py line 456,Could not save {e.path}: {ex},,t41acc56f
+app,gui/main_window.py line 464,Edits not saved,,t5e41971e
+app,gui/main_window.py line 464,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
+app,gui/main_window.py line 497,Export full size,,tfc341620
+app,gui/main_window.py line 509,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 509,a few minutes,,ta2895197
+app,gui/main_window.py line 509,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 510,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 586,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 598,Print on {paper},,ta21b6400
+app,gui/main_window.py line 606,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 620,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 624,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 637,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 642,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 658,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 700,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 703,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 750,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 759,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 766,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 773,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 786,"The overrides have errors:
+app,gui/main_window.py line 705,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 752,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 761,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 768,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 775,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 788,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 799,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 871,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 801,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 873,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -514,12 +515,15 @@ app,gui/widgets/form.py line 150,⊘ no preview,,t42cae09a
 app,gui/widgets/form.py line 275,Set a value (unchecked = null),,t03328ed3
 app,gui/widgets/form.py line 289,Reset to parent value,,t74202f0d
 app,gui/widgets/form.py line 451,FieldEditor { background: #ffe08a; },,t39eff65c
-app,gui/widgets/image_strip.py line 93,"Open an image or a folder, or drop one on the window",,tbf70f9a2
-app,gui/widgets/image_strip.py line 106,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
-app,gui/widgets/image_strip.py line 111,"Click to open, Ctrl or Shift to select several. Bold = has its own settings (.rdv)",,t409afa11
-app,gui/widgets/image_strip.py line 213,Add to the batch,,ta7dc408e
-app,gui/widgets/image_strip.py line 213,Add {len(chosen)} images to the batch,,t44f8ba68
-app,gui/widgets/image_strip.py line 214,Add all to the batch,,t77608177
+app,gui/widgets/image_strip.py line 46,Not opened yet,,t4be9f9e6
+app,gui/widgets/image_strip.py line 47,"Opened, not adjusted",,tb266af94
+app,gui/widgets/image_strip.py line 49,The settings file can't be read,,ta7a47fe7
+app,gui/widgets/image_strip.py line 137,"Open an image or a folder, or drop one on the window",,tbf70f9a2
+app,gui/widgets/image_strip.py line 150,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
+app,gui/widgets/image_strip.py line 155,"Click to open, Ctrl or Shift to select several. Dot = adjusted",,t3bfbcb05
+app,gui/widgets/image_strip.py line 288,Add to the batch,,ta7dc408e
+app,gui/widgets/image_strip.py line 288,Add {len(chosen)} images to the batch,,t44f8ba68
+app,gui/widgets/image_strip.py line 289,Add all to the batch,,t77608177
 app,gui/widgets/layer_stack.py line 165,{lay.get('id')} · {role},,t0d729c78
 app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,t9fade792
 app,gui/widgets/population_table.py line 90,"

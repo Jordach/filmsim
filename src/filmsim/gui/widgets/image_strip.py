@@ -7,11 +7,22 @@ background.  They don't show the film.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 import rawpy
-from PySide6.QtCore import QBuffer, QByteArray, QObject, QRunnable, QSize, Qt, QThreadPool, Signal
-from PySide6.QtGui import QIcon, QImage, QImageReader, QPixmap, QTransform
+from PySide6.QtCore import (
+    QBuffer,
+    QByteArray,
+    QObject,
+    QPointF,
+    QRunnable,
+    QSize,
+    Qt,
+    QThreadPool,
+    Signal,
+)
+from PySide6.QtGui import QColor, QIcon, QImage, QImageReader, QPainter, QPen, QPixmap, QTransform
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QLabel,
@@ -30,6 +41,13 @@ from ...render.interface import CancelToken
 THUMB = QSize(150, 100)
 THREADS = 2  # the preview needs the rest
 PATH = Qt.ItemDataRole.UserRole
+MARK = QColor(255, 150, 0)
+STATE_TEXT = {
+    sidecar.UNOPENED: "Not opened yet",
+    sidecar.OPENED: "Opened, not adjusted",
+    sidecar.ADJUSTED: "Adjusted",
+    sidecar.UNREADABLE: "The settings file can't be read",
+}
 TURNS = {3: 180, 5: 270, 6: 90}  # LibRaw's flip → degrees clockwise
 
 
@@ -62,8 +80,31 @@ def thumbnail(path: Path) -> QImage | None:
     return QImage(t.data.tobytes(), w, h, 3 * w, QImage.Format.Format_RGB888).copy().transformed(QTransform().rotate(turn))
 
 
+def marked(pic: QPixmap) -> QPixmap:
+    """With a dot in the corner."""
+    out = QPixmap(pic)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QPen(QColor(255, 255, 255), 2))
+    p.setBrush(MARK)
+    p.drawEllipse(QPointF(out.width() - 12, 12), 6, 6)
+    p.end()
+    return out
+
+
 class _Signals(QObject):
     done = Signal(object, object, object)  # token, path, QImage
+    state = Signal(object, object, int, object)  # token, path, number of the request, sidecar.state()
+
+
+class _StateJob(QRunnable):
+    def __init__(self, path: Path, token: CancelToken, number: int, signals: _Signals):
+        super().__init__()
+        self.path, self.token, self.number, self.signals = path, token, number, signals
+
+    def run(self) -> None:
+        if not self.token.cancelled:
+            self.signals.state.emit(self.token, self.path, self.number, sidecar.state(self.path))
 
 
 class _ThumbJob(QRunnable):
@@ -87,8 +128,11 @@ class ImageStrip(QWidget):
     open_requested = Signal(object)  # Path
     batch_requested = Signal(list)  # Paths
 
-    def __init__(self) -> None:
+    def __init__(self, preset_look: Callable[[str], str | None] = lambda _pid: None) -> None:
+        """``preset_look``: ``sidecar.preset_look`` with the library."""
         super().__init__()
+        self.preset_look = preset_look
+        self._looks: dict[str, str | None] = {}
         self.stack = QStackedLayout(self)
         self.hint = QLabel("Open an image or a folder, or drop one on the window")
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -108,19 +152,22 @@ class ImageStrip(QWidget):
         self.list.setGridSize(QSize(THUMB.width() + 12, THUMB.height() + text + 14))
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.list.setMinimumHeight(THUMB.height() + text + 36)
-        self.list.setToolTip("Click to open, Ctrl or Shift to select several. Bold = has its own settings (.rdv)")
+        self.list.setToolTip("Click to open, Ctrl or Shift to select several. Dot = adjusted")
         self.list.itemClicked.connect(self._clicked)
         self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._menu)
         self.stack.addWidget(self.list)
-        blank = QPixmap(THUMB)
-        blank.fill(Qt.GlobalColor.darkGray)
-        self._blank = QIcon(blank)
+        self._blank = QPixmap(THUMB)
+        self._blank.fill(Qt.GlobalColor.darkGray)
+        self._pics: dict[str, QPixmap] = {}
+        self._states: dict[str, str] = {}
+        self._asked: dict[str, int] = {}  # the latest request for an image: older answers don't count
         self._current: Path | None = None
         self._items: dict[str, QListWidgetItem] = {}
         self._token = CancelToken()
         self._signals = _Signals()
         self._signals.done.connect(self._thumb)
+        self._signals.state.connect(self._state)
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(THREADS)
 
@@ -136,16 +183,17 @@ class ImageStrip(QWidget):
         self.pool.clear()
         self._token = CancelToken()
         self.list.clear()
-        self._items = {}
+        self._items, self._pics, self._states = {}, {}, {}
         for p in images:
-            it = QListWidgetItem(self._blank, p.name)
+            it = QListWidgetItem(QIcon(self._blank), p.name)
             it.setData(PATH, p)
-            it.setToolTip(str(p))
             self.list.addItem(it)
             self._items[_key(p)] = it
+            self._show(_key(p))
+        self.refresh_marks()  # before the pictures, which take longer
+        for p in images:
             self.pool.start(_ThumbJob(p, self._token, self._signals))
         self.stack.setCurrentIndex(1 if images else 0)
-        self.refresh_marks()
         if current is not None and _key(current) in self._items:
             self.show_current(current)
 
@@ -168,16 +216,42 @@ class ImageStrip(QWidget):
             return
         self.list.setCurrentItem(it)
         self.list.scrollToItem(it)
-        self._mark(it)
 
     def refresh_marks(self) -> None:
-        for it in self._items.values():
-            self._mark(it)
+        """Read again, in the background, which images are adjusted."""
+        self._looks.clear()  # presets may have changed
+        for k, it in self._items.items():
+            self._asked[k] = self._asked.get(k, 0) + 1
+            self.pool.start(_StateJob(it.data(PATH), self._token, self._asked[k], self._signals))
 
-    def _mark(self, it: QListWidgetItem) -> None:
-        f = it.font()
-        f.setBold(sidecar.sidecar_path(it.data(PATH)).exists())
-        it.setFont(f)
+    def refresh_mark(self, image: Path) -> None:
+        """One image, at once."""
+        k = _key(image)
+        if k in self._items:
+            self._asked[k] = self._asked.get(k, 0) + 1
+            self._state(self._token, image, self._asked[k], sidecar.state(image))
+
+    def state_of(self, image: Path) -> str | None:
+        return self._states.get(_key(image))
+
+    def _state(self, token: CancelToken, path: Path, number: int, found: tuple) -> None:
+        k = _key(path)
+        if token is not self._token or number != self._asked.get(k):
+            return
+        state, older = found
+        if older is not None and older[1] is not None:
+            if older[0] not in self._looks:
+                self._looks[older[0]] = self.preset_look(older[0])
+            if older[1] == self._looks[older[0]]:
+                state = sidecar.OPENED
+        self._states[k] = state
+        self._show(k)
+
+    def _show(self, k: str) -> None:
+        it, state = self._items[k], self._states.get(k)
+        pic = self._pics.get(k, self._blank)
+        it.setIcon(QIcon(marked(pic) if state == sidecar.ADJUSTED else pic))
+        it.setToolTip("\n".join(x for x in (str(it.data(PATH)), STATE_TEXT.get(state or "")) if x))
 
     def neighbour(self, step: int) -> Path | None:
         """The image ``step`` places from the open one, or None at the end."""
@@ -189,8 +263,9 @@ class ImageStrip(QWidget):
         return images[i] if 0 <= i < len(images) else None
 
     def _thumb(self, token: CancelToken, path: Path, img: QImage) -> None:
-        if token is self._token and (it := self._items.get(_key(path))) is not None:
-            it.setIcon(QIcon(QPixmap.fromImage(img)))
+        if token is self._token and _key(path) in self._items:
+            self._pics[_key(path)] = QPixmap.fromImage(img)
+            self._show(_key(path))
 
     def stop(self) -> None:
         self._token.cancel()

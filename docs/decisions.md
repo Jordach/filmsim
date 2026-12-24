@@ -189,6 +189,9 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Kept* in the session (`film.stock_variation`, `film.development_variation`), so choosing another film keeps the seed and a batch under one preset shares it, like one roll.
   - *Set up for the film as specified:* the scanner's reference curve, the enlarger's filters, target curves and published curves all use the film without the differences. Otherwise each would take them out again.
   - *Size,* mean over the test chart, 12 seeds, of 255 levels: Portra 400's film seed shifts the colours by 4 on average (9 at most), the development seed the brightness by 3 (6 at most). Velvia 50 about half of that.
+- **Thumbnails mark adjusted images** (user, 2026-12-24) with a dot; names in bold for any image with a sidecar said little, because opening writes one.
+  A sidecar keeps a fingerprint of the settings as copied from the preset (`start`), so later changes to the preset don't count. Names and the preview scale don't count either, and undoing everything takes the dot away.
+  Sidecars from before that are compared with their preset, without the copies of film, development and output.
 - **The open dialogs start in the last folder used** (user, 2026-12-24), also after a restart and for adding to a batch. Kept in `config.json` (`last_folder`).
 - **Shortcuts** (user, 2026-12-24): Ctrl+O image, Ctrl+Shift+O folder, Space next, Shift+Space previous. In a text field Space is typed; in a number field it steps, and what was typed is kept with the image it was typed for.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
