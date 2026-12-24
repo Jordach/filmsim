@@ -135,7 +135,21 @@ class PickJob(QRunnable):
             self.signals.picked.emit(path, None, f"Pick failed: {e}")
 
 
+STEPS = {"open": "Opening the image", "light": "Exposing the film", "grain": "Developing the grain", "scan": "Scanning", "print": "Printing", "save": "Saving"}
+
+
+def time_left(elapsed_s: float, share: float) -> str:
+    """"" while it is too early to tell."""
+    if elapsed_s < 3 or share < 0.01:
+        return ""
+    s = elapsed_s * (1 - share) / share
+    if s < 60:
+        return f", about {max(5, 5 * round(s / 5))} s left"
+    return f", about {round(s / 60)} min left" if s < 5400 else f", about {round(s / 3600)} hours left"
+
+
 class _ExportSignals(QObject):
+    progress = Signal(str, float)  # step (one of STEPS), share done
     done = Signal(str, str)  # path ("" on failure or cancel), message
 
 
@@ -164,6 +178,7 @@ class RenderController(QObject):
     rendered = Signal(object, str)  # DisplayImage, message
     blocked = Signal(str)
     exported = Signal(str, str)  # path ("" on failure or cancel), message
+    export_progress = Signal(float, str)  # share done, what it is doing
     picked = Signal(object, str)  # gains | None, message
     state = Signal(str, str)  # "busy", "done", "blocked" or "failed"; text for the status bar
 
@@ -192,6 +207,8 @@ class RenderController(QObject):
         self.export_token: CancelToken | None = None
         self.export_signals = _ExportSignals()
         self.export_signals.done.connect(self._export_done)
+        self.export_signals.progress.connect(self._export_progress)
+        self._export_began = 0.0
 
     def schedule(self) -> None:
         if self._stopped:
@@ -255,7 +272,8 @@ class RenderController(QObject):
         if errs or sres.resolved is None:
             return f"Export blocked: {len(errs)} error(s), click the notice in the status bar"
         rs = copy.deepcopy(sres.resolved)
-        self.export_token = CancelToken()
+        self.export_token = CancelToken(self.export_signals.progress.emit)
+        self._export_began = time.monotonic()
         self.export_pool.start(ExportJob(rs, self._image_key(rs), self.doc.library.curve_roots,
                                          out_path, self.export_token, self.export_signals))
         return None
@@ -263,6 +281,9 @@ class RenderController(QObject):
     def cancel_export(self) -> None:
         if self.export_token is not None:
             self.export_token.cancel()
+
+    def _export_progress(self, step: str, share: float) -> None:
+        self.export_progress.emit(share, STEPS[step] + time_left(time.monotonic() - self._export_began, share))
 
     def _export_done(self, path: str, msg: str) -> None:
         self.export_token = None

@@ -591,6 +591,13 @@ one and the same 1999 sheet.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
 
+### Progress of exports (user, 2026-12-24)
+
+- The export and batch windows show how far an export is, and what it is doing; the export window also about how long is left. `CancelToken` carries it, since it goes along with a render anyway: `plan` (steps and
+  their rough cost, in `batch.render_file`), `begin` and `advance`. Previews have no plan, so they report nothing.
+- Development counts finished tiles. Monte Carlo grain counts finished blocks within each layer, on the card and on the CPU, where a tile alone can take many minutes.
+- Opening a RAW and saving can't tell how far they are, so the bar stands still for up to 3.5 s there. The costs were measured on one computer: elsewhere the bar may move unevenly.
+
 ### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)
 
 - **Faster Monte Carlo grain** is a preference (Performance page, off by default) with a note that a few grains change. It counts for the graphics card only, and the badge says "GPU, faster".

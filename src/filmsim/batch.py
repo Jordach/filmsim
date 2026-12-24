@@ -195,11 +195,18 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     Returns the size (height, width), and why the result is only a placeholder, if it is.
     """
     from .render.physical import select_renderer
+    from .sim import gpu
 
     cancel = cancel or CancelToken()
     parallel.limit_here()
     if grain != "image":
         rs = replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
+    monte_carlo = rs.session.render.grain == "monte_carlo"
+    film_s = 2.0 * min(len(rs.stock.layers), 3)  # seconds at 40 MP, for the progress bar: only their proportions matter
+    grain_s = film_s if not monte_carlo else 5000.0 if not gpu.available() else 70.0 if gpu.fast() else 150.0
+    output = {"print": 5.0} if rs.output.mode == "print" else {"scan": 0.3}
+    cancel.plan(open=2.5, light=1.5, grain=grain_s, **output, save=2.5 if Path(out).suffix.lower() == ".png" else 0.4)
+    cancel.begin("open")
     src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
     img = src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
     del src
@@ -207,6 +214,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     renderer, why = select_renderer(rs, roots)
     res = renderer.render(rs, img, None, scale, cancel, with_before=False)
     cancel.check()
+    cancel.begin("save")
     out = Path(out)
     tmp = out.with_name(f".{out.stem}.part{out.suffix}")  # a failure leaves no half-written picture
     try:

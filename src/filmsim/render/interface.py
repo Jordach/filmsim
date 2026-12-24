@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -15,9 +16,49 @@ class Cancelled(Exception):
     pass
 
 
+REPORT_STEP = 0.001
+
+
 class CancelToken:
-    def __init__(self) -> None:
+    """Goes along with a render: stops it, and tells how far it is.
+
+    ``report`` gets the current step and the share of the whole job that is done, from any thread.
+    Nothing is reported before ``plan``, so previews needn't care.
+    """
+
+    def __init__(self, report: Callable[[str, float], None] | None = None) -> None:
         self._ev = threading.Event()
+        self._report = report
+        self._lock = threading.Lock()
+        self._plan: dict[str, tuple[float, float]] = {}
+        self._step, self._done, self._told = "", 0.0, 0.0
+
+    def plan(self, **cost: float) -> None:
+        """The steps of the job in order, and roughly how long each takes compared with the others."""
+        total, at, spans = sum(cost.values()), 0.0, {}
+        for step, c in cost.items():
+            spans[step] = at / total, c / total
+            at += c
+        with self._lock:
+            self._plan, self._step = spans, ""
+
+    def begin(self, step: str) -> None:
+        if self._report is not None and step in self._plan:
+            with self._lock:
+                self._step, self._done, self._told = step, 0.0, self._plan[step][0]
+                self._report(step, self._told)
+
+    def advance(self, share: float) -> None:
+        """Another ``share`` of the current step is done."""
+        if self._report is None or not self._step:
+            return
+        with self._lock:  # also around the report, so that they come in order
+            self._done = min(self._done + share, 1.0)
+            start, size = self._plan[self._step]
+            now = start + size * self._done
+            if now >= self._told + REPORT_STEP:
+                self._told = now
+                self._report(self._step, now)
 
     def cancel(self) -> None:
         self._ev.set()

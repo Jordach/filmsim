@@ -159,6 +159,52 @@ def test_export_can_be_cancelled(photos, tmp_path):
     assert rep.cancelled and len(rep.items) == 1 and len(list((tmp_path / "out").iterdir())) == 1
 
 
+@pytest.mark.parametrize("preset,grain,limit", [(BW, "analytic_preview", 400_000), (BW, "monte_carlo", 400_000), ("session-example", "monte_carlo", 1), (BW, "analytic_preview", 1)])
+def test_export_tells_how_far_it_is(photos, tmp_path, monkeypatch, preset, grain, limit):
+    from filmsim.render import tiles
+
+    for k in ("WHOLE_PX", "GRAIN_WHOLE_PX"):
+        monkeypatch.setattr(tiles, k, limit)
+    for k in ("TILE_PX", "GRAIN_TILE_PX"):
+        monkeypatch.setattr(tiles, k, 20)
+    lib, seen, ends = Library(), [], {}
+    batch.apply_preset(lib, names(photos)[:1], preset)
+    side = photos / "a.tif.rdv"
+    d = read(side)
+    d["film"]["format"] = {"label": "tiny", "width_mm": 0.18, "height_mm": 0.12}  # 3 µm pixels: few grains to draw
+    side.write_text(json.dumps(d), encoding="utf-8")
+    tok = CancelToken(lambda step, share: seen.append((step, share)))
+    real = tok.begin
+    monkeypatch.setattr(tok, "begin", lambda step: (ends.setdefault(tok._step, tok._done), real(step)))
+    assert batch.export(lib, names(photos)[:1], tmp_path / "out", cancel=tok, grain=grain).summary() == "1 done"
+    assert list(dict.fromkeys(s for s, _ in seen)) == ["open", "light", "grain", "scan", "save"]
+    shares = [x for _, x in seen]
+    assert np.diff(shares).min() > -1e-9 and shares[0] == 0 and shares[-1] < 1 + 1e-9
+    assert ends["grain"] == pytest.approx(1.0)  # every tile, layer and population counted once
+
+
+def test_progress_without_a_plan_or_a_listener():
+    seen = []
+    t = CancelToken(lambda *a: seen.append(a))
+    t.begin("grain")
+    t.advance(0.5)
+    assert not seen
+    CancelToken().advance(1.0)
+    t.plan(open=1, grain=3)
+    t.begin("grain")
+    t.advance(0.5)
+    t.advance(0.9)  # more than there is
+    assert seen == [("grain", 0.25), ("grain", 0.625), ("grain", 1.0)]
+
+
+def test_time_left():
+    from filmsim.gui.render_controller import time_left
+
+    assert time_left(1, 0.5) == "" and time_left(60, 0.001) == ""
+    assert time_left(10, 0.25) == ", about 30 s left" and time_left(60, 0.25) == ", about 3 min left"
+    assert time_left(3600, 0.25) == ", about 3 hours left"
+
+
 def test_cli(photos, tmp_path, capsys):
     files = [str(p) for p in names(photos)[:2]]
     assert main(["batch", "apply", BW, *files]) == 0

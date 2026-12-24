@@ -102,6 +102,16 @@ def test_blocks_and_windows_join_up(lib, on_gpu, monkeypatch):
     assert np.abs(part[20:50, 10:40] - whole[20:50, 10:40]).max() < 0.01
 
 
+def test_progress_adds_up_to_the_whole_layer(lib, on_gpu, monkeypatch):
+    monkeypatch.setattr(gpu, "SUBSAMPLES", 1 << 20)
+    args, kw = layer(lib, "portra-400-style", "c41-standard")
+    for on in ("1", "0"):
+        monkeypatch.setenv("FILMSIM_GPU", on)
+        got = []
+        mc.render_layer(*args, **kw, grown=got.append)
+        assert len(got) > 1 and sum(got) == pytest.approx(1.0)
+
+
 def test_threads_share_the_card(lib, on_gpu):
     jobs = [layer(lib, *f) for f in FILMS]
     alone = [mc.render_layer(*a, **k)[0] for a, k in jobs]

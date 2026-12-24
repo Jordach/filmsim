@@ -122,7 +122,7 @@ def _blocks(threads: int) -> int:
 
 
 def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate, px_um, origin_um, seed, layer, ss,
-                 cell_um, rmax_um, rtyp_um, clump, tpow, cloud, window, out, check=None) -> None:
+                 cell_um, rmax_um, rtyp_um, clump, tpow, cloud, window, out, check=None, grown=None) -> None:
     """As ``mc._render_tiles``, for the rows and columns in ``window``.  ``clump``: (λp, R, cell, grains per clump) or None."""
     global _buf
     kern, cuda, why = _load()
@@ -202,3 +202,5 @@ def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate, p
                 except BaseException:
                     _buf = None  # left half drawn
                     raise
+            if grown is not None:
+                grown(th * tw / ((rows.stop - rows.start) * (cols.stop - cols.start)))

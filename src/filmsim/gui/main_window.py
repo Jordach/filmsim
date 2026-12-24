@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QProgressBar,
     QProgressDialog,
     QScrollArea,
     QTabWidget,
@@ -137,6 +138,7 @@ class MainWindow(QMainWindow):
         self.renderer.state.connect(self._preview_state)
         self.act_refresh.triggered.connect(self.renderer.refresh)
         self.renderer.exported.connect(self._exported)
+        self.renderer.export_progress.connect(self._show_export_progress)
         self.renderer.picked.connect(self._picked)
         self.input_panel.wb.pick_requested.connect(self.preview.canvas.set_picking)
         self.preview.canvas.picked.connect(self.renderer.pick_neutral)
@@ -538,7 +540,11 @@ class MainWindow(QMainWindow):
         self._last_export_dir = str(Path(path).parent)
         grain = self.render_panel.export_grain()
         slow = ", Monte Carlo grain takes " + ("a few minutes" if gpu.available() else "hours at full size without the GPU (see Edit > Preferences)") if grain == "monte_carlo" else ""
-        dlg = QProgressDialog(f"Rendering {Path(path).name} at full size{slow}", "Cancel", 0, 0, self)
+        self._export_text = f"Rendering {Path(path).name} at full size{slow}"
+        dlg = QProgressDialog(f"{self._export_text}\n", "Cancel", 0, 0, self)
+        self._export_bar = QProgressBar()
+        self._export_bar.setRange(0, 1000)
+        dlg.setBar(self._export_bar)
         dlg.setWindowTitle("Export")
         dlg.setWindowModality(Qt.WindowModality.WindowModal)
         dlg.setMinimumDuration(300)
@@ -551,6 +557,11 @@ class MainWindow(QMainWindow):
         self.batch.refresh()
         self.batch.show()
         self.batch.raise_()
+
+    def _show_export_progress(self, share: float, doing: str) -> None:
+        if self._export_progress is not None and not self._export_progress.wasCanceled():
+            self._export_bar.setValue(round(1000 * share))  # not through the dialog: that handles other events meanwhile
+            self._export_progress.setLabelText(f"{self._export_text}\n{doing}")
 
     def _exported(self, path: str, msg: str) -> None:
         if self._export_progress is not None:

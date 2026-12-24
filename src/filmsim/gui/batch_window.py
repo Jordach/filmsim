@@ -33,6 +33,7 @@ from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
+from .render_controller import STEPS
 from .widgets.form import CHOICE_LABELS
 from .widgets.image_strip import IMAGE_FILTER
 
@@ -46,6 +47,7 @@ CONFIRM_TEXT = {sidecar.UNOPENED: "not opened yet", sidecar.OPENED: "opened, not
 
 class _Signals(QObject):
     progress = Signal(int, int, object)  # finished, total, batch.Item
+    step = Signal(str, float)  # what the current image is at, share of it that is done
     done = Signal(object, str)  # Report | None, error
 
 
@@ -169,6 +171,8 @@ class BatchWindow(QDialog):
         self.token: CancelToken | None = None
         self.signals = _Signals()
         self.signals.progress.connect(self._progress)
+        self.signals.step.connect(self._step)
+        self._finished = 0
         self.signals.done.connect(self._done)
         self.refresh()
 
@@ -302,8 +306,9 @@ class BatchWindow(QDialog):
         self.main.save_sidecar()  # the open image's latest edits
         self._clear_results()
         images = self.images()
-        self.token = CancelToken()
-        self.bar.setRange(0, len(images))
+        self.token = CancelToken(self.signals.step.emit)
+        self._finished = 0
+        self.bar.setRange(0, 1000 * len(images))
         self.bar.setValue(0)
         for w in (self.bar, self.cancel_btn):
             w.setVisible(True)
@@ -320,8 +325,14 @@ class BatchWindow(QDialog):
             self.status.setText("Cancelling…")
 
     def _progress(self, n: int, total: int, item: batch.Item) -> None:
-        self.bar.setValue(n)
+        self._finished = n
+        self.bar.setValue(1000 * n)
         self._show(item)
+
+    def _step(self, step: str, share: float) -> None:
+        self.bar.setValue(round(1000 * (self._finished + share)))
+        if self.token is not None and not self.token.cancelled:
+            self.status.setText(f"Exporting image {self._finished + 1} of {self.bar.maximum() // 1000}: {STEPS[step]}")
 
     def _done(self, rep: batch.Report | None, error: str) -> None:
         self.token = None

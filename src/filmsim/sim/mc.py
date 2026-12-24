@@ -150,7 +150,7 @@ def _render_tiles(
     phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate,
     px_um, ox_um, oy_um, seed, layer, ss, tile_px, cell_um, rmax_um,
     clumped, lp, crad, ccell, mu_off, tpow, cloud,
-    todo, out, stop,
+    todo, out, stop, finished,
 ):
     P = phi.shape[0]
     H, W = cover.shape
@@ -239,6 +239,7 @@ def _render_tiles(
                         else:
                             s += tpow[buf[row, xx * ss + b2]]  # τ^(grains covering)
                 out[py0 + yy, px0 + xx] = s * inv
+        finished[nth] = 1
 
 
 def plan(px_um: float, min_radius_um: float, w: int, h: int, quality: float = 1.0) -> tuple[int, int, float]:
@@ -255,6 +256,15 @@ def plan(px_um: float, min_radius_um: float, w: int, h: int, quality: float = 1.
     return ss, tile, px_um / ss
 
 
+def grains(pops) -> float:
+    return float(sum(p.per_um2 for p in pops))
+
+
+def share_of(grown: Callable[[float], None] | None, share: float) -> Callable[[float], None] | None:
+    """For a part of the work, which counts from 0 to 1 itself."""
+    return None if grown is None else lambda s: grown(s * share)
+
+
 def render_layer(
     layer_model,
     phis: list[np.ndarray],
@@ -267,6 +277,7 @@ def render_layer(
     quality: float = 1.0,
     typical: float | None = None,
     window: tuple[slice, slice] | None = None,
+    grown: Callable[[float], None] | None = None,
 ) -> tuple[np.ndarray, dict]:
     """Monte Carlo transmittance of a silver layer, or mean dye amount of a dye layer.  Returns (field, info).
 
@@ -274,6 +285,7 @@ def render_layer(
     ``typical``: covering factor that the cells and sub-samples are laid out for.  It must not depend on the
     picture, or two parts of a frame would get different grains (None: the median of ``cover``).
     ``window``: rows and columns that are needed; the rest may be left empty.
+    ``grown``: is told each share of the layer that is done.
     """
     dye = layer_model.is_dye
     pops = layer_model.pops
@@ -282,7 +294,8 @@ def render_layer(
         total, info = np.zeros((h, w), np.float32), {}
         for j, (p, phi) in enumerate(zip(pops, phis, strict=True)):
             alone = replace(layer_model, pops=[replace(p, dye_limit=0.0)])
-            q, one = render_layer(alone, [phi], cover, px_um, origin_um, seed, layer_index + POPULATION_STREAMS * (j + 1), check, quality, typical, window)
+            q, one = render_layer(alone, [phi], cover, px_um, origin_um, seed, layer_index + POPULATION_STREAMS * (j + 1), check, quality, typical, window,
+                                  share_of(grown, grains([p]) / grains(pops)))
             if layer_model.limited(p):
                 # the couplers run out with the dye expected here: with that of each pixel, tones would depend on the pixel size
                 want = replace(alone, luts=[layer_model.luts[j]]).coverage([phi], cover)[0]
@@ -343,39 +356,50 @@ def render_layer(
             gpu.render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate, float(px_um),
                              (float(origin_um[0]), float(origin_um[1])), int(seed), int(layer_index), int(ss), float(cell), float(rmax), float(rtyp),
                              (lp, crad, ccell, mu_off) if clumped else None, tpow, float(layer_model.cloud_radius) if dye else -1.0,
-                             (rows, cols), out, check)
+                             (rows, cols), out, check, grown)
             return out, info | {"gpu": True, "fast": gpu.fast()}
         except gpu.device_errors() as e:  # out of memory, or the card was taken away: carry on without it
             LOG.warning("GPU failed, using the CPU: %s", e)
-    with _watching(check) as stop:
+    finished = np.zeros(len(todo), np.uint8)
+    with _watching(check, grown, finished) as stop:
         _render_tiles(
             phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate,
             float(px_um), float(origin_um[0]), float(origin_um[1]), int(seed), int(layer_index),
             int(ss), int(tile), float(cell), float(rmax),
             clumped, float(lp), float(crad), float(ccell), mu_off, tpow,
             float(layer_model.cloud_radius) if dye else -1.0,
-            todo, out, stop,
+            todo, out, stop, finished,
         )
     return out, info
 
 
 @contextmanager
-def _watching(check: Callable[[], None] | None):
+def _watching(check: Callable[[], None] | None, grown: Callable[[float], None] | None, finished: np.ndarray):
     """The address of a flag for the kernel. It goes up when ``check`` raises, which then comes out at the end.
 
     With large pixels a single tile can take a minute, so asking between calls would be too late.
+    ``grown`` is told how many tiles are ``finished``.
     """
     stop = np.zeros(1, np.int64)
-    if check is None:
+    if check is None and grown is None:
         yield stop.ctypes.data
         return
-    check()
-    done, raised = threading.Event(), []
+    if check is not None:
+        check()
+    done, raised, told = threading.Event(), [], 0
+
+    def tell():
+        nonlocal told
+        if grown is not None and (n := int(finished.sum())) > told:
+            grown((n - told) / len(finished))
+            told = n
 
     def watch():
         while not done.wait(WATCH_S):
             try:
-                check()
+                if check is not None:
+                    check()
+                tell()
             except BaseException as e:  # noqa: BLE001 - raised again below, in the thread that renders
                 raised.append(e)
                 stop[0] = 1
@@ -390,6 +414,7 @@ def _watching(check: Callable[[], None] | None):
         w.join()
     if raised:
         raise raised[0]
+    tell()
 
 
 # ------------------------------------------------------- explicit clumps (analytic)

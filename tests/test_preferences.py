@@ -311,8 +311,12 @@ def test_batch_uses_the_preferred_grain(win, qtbot, modes, tmp_path):
         win.batch.folder.setText(str(tmp_path / "out"))
         win.batch.replace_files.setChecked(True)
         win.batch.add([str(src)])
+        said = []
+        win.batch.signals.step.connect(lambda *_, said=said: said.append(win.batch.status.text()))
         win.batch.export()
+        assert win.batch.bar.maximum() == 1000
         qtbot.waitUntil(lambda: win.batch.token is None, timeout=60000)
+        assert said[0] == "Exporting image 1 of 1: Opening the image"
         assert "1 done" in win.batch.status.text() and modes[-1] == want
 
 

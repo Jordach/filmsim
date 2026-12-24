@@ -104,6 +104,7 @@ def _by_tile(hw: tuple[int, int], margin: int, cancel: CancelToken, one) -> np.n
     def work(tile):
         cancel.check()
         out[tile.inner] = one(tile.outer, tile.origin)[tile.keep]
+        cancel.advance(1.0 / len(todo))
 
     parallel.each(work, todo)
     return out
@@ -197,6 +198,7 @@ class PhysicalRenderer:
             t, amounts, info, n = kept[1]
         else:
             kept = image.developed = None  # frees it before the next one is made
+            cancel.begin("light")
             phis = exposure(fm, lin, h_white, up, scene)
             ret = returning_exposure(fm, lin, h_white, phis, up, scene) if lit.optics.halation else None
             phis = spread(phis, lit, px_um, cancel.check, ret)
@@ -221,6 +223,8 @@ class PhysicalRenderer:
         # and as film that was loaded the right way round
         usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
         fm_normal = asked if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
+        if not via_scan:
+            cancel.begin("print" if printing else "scan")
         if via_scan:
             img, n = self._scan(Scan(), asked, fm_normal, t, scale, cancel)
             del t
@@ -256,18 +260,25 @@ class PhysicalRenderer:
         h, w = phis[0][0].shape
         monte_carlo = mode == "monte_carlo"
         todo = list(tiles(h, w, develop_margin(fm, px_um), monte_carlo))
+        cancel.begin("grain")
         info: dict = {}
         whole: list[np.ndarray] = []
         lock = threading.Lock()
 
         def one(tile):
             cancel.check()
+            rows, cols = tile.inner
+            part_of_all = (rows.stop - rows.start) * (cols.stop - cols.start) / (h * w)
+
+            def grown(share):
+                cancel.advance(share * part_of_all)
+
             part = _cut(phis, tile.outer)
             at = (origin[0] + tile.origin[0], origin[1] + tile.origin[1])
             if layers:
-                pt, pa, pi = develop_layers(fm, part, px_um, at, seed, mode, cancel.check, quality, window=tile.keep)
+                pt, pa, pi = develop_layers(fm, part, px_um, at, seed, mode, cancel.check, quality, window=tile.keep, grown=grown)
             else:
-                pt, pi = transmittance(fm, part, px_um, at, seed, mode, cancel.check, quality, tile.keep)
+                pt, pi = transmittance(fm, part, px_um, at, seed, mode, cancel.check, quality, tile.keep, grown)
                 pa = []
             with lock:
                 if not whole:  # now their shapes are known
@@ -287,6 +298,7 @@ class PhysicalRenderer:
 
     def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel) -> DisplayImage:
         """No film and no developer: the picture itself, or a print from a perfect negative of it."""
+        cancel.begin("print" if rs.output.mode == "print" else "scan")
         lin = film_in.lin * np.float32(2.0**rs.session.input.exposure_offset_ev)
         if rs.output.mode == "print":
             img, notes = self._print_picture(rs, lin, px_um, origin, full_hw, scale, cancel)

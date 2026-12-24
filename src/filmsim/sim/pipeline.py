@@ -388,10 +388,11 @@ def transmittance(
     check: Callable[[], None] | None = None,
     quality: float = 1.0,
     window: tuple[slice, slice] | None = None,
+    grown: Callable[[float], None] | None = None,
 ) -> tuple[np.ndarray, dict]:
     """Total film transmittance: H×W for silver-only film, H×W×3 (scanner RGB) with dyes."""
     t, amounts, info = develop_layers(fm, phis, px_um, origin_px, seed, mode, check, quality,
-                                      start=1.0 if fm.is_colour else 10.0 ** -fm.base_density, window=window)
+                                      start=1.0 if fm.is_colour else 10.0 ** -fm.base_density, window=window, grown=grown)
     if fm.is_colour:
         out = np.empty((*t.shape, 3), np.float32)
         cut = window or (slice(None), slice(None))  # the edges of a tile are thrown away
@@ -412,10 +413,12 @@ def develop_layers(
     start: float = 1.0,
     stream: int = 0,
     window: tuple[slice, slice] | None = None,
+    grown: Callable[[float], None] | None = None,
 ) -> tuple[np.ndarray, list[np.ndarray], dict]:
     """(silver transmittance × ``start``, dye amount per dye layer, info), without base and filters.
 
     ``window``: rows and columns that are needed.  The rest may be left empty.
+    ``grown``: is told each share of the grain that is done.
     """
     covers = covering(fm, phis, px_um)
     h, w = phis[0][0].shape if phis and phis[0] else (0, 0)
@@ -423,6 +426,7 @@ def develop_layers(
     info: dict = {}
     amounts = []
     typical = typical_covering(fm) if mode == "monte_carlo" else []
+    grains = [mc.grains(m.pops) for m in fm.layers]  # how long a layer takes
     for li, (m, ph, cv) in enumerate(zip(fm.layers, phis, covers, strict=True)):
         if check is not None:
             check()
@@ -430,13 +434,16 @@ def develop_layers(
             if m.is_dye:
                 amounts.append(np.zeros((h, w), np.float32))
             continue
+        part = mc.share_of(grown, grains[li] / (sum(grains) or 1.0))
         if mode == "monte_carlo":
             origin_um = (origin_px[0] * px_um, origin_px[1] * px_um)
-            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, stream + li, check, quality, typical[li], window)
+            tl, info[m.id] = mc.render_layer(m, ph, cv, px_um, origin_um, seed, stream + li, check, quality, typical[li], window, part)
         elif m.is_dye:
             tl = analytic_dye(m, ph, cv, px_um, origin_px, seed, stream + li)
         else:
             tl = analytic_layer(m, ph, cv, px_um, origin_px, seed, stream + li)
+        if mode != "monte_carlo" and part is not None:
+            part(1.0)
         if m.is_dye:
             amounts.append(tl)
         else:
