@@ -55,7 +55,7 @@ def _config() -> dict:
 @dataclass(frozen=True)
 class Performance:
     threads: int = 0  # processor threads to use; 0: all
-    gpu: bool = True  # Monte Carlo grain on the graphics card, if it can
+    gpu: bool = True  # use the graphics card, if it can be
 
 
 @dataclass(frozen=True)

@@ -64,7 +64,7 @@ class PerformancePage(QWidget):
         self.threads.setToolTip("1 switches threading/multiple CPU cores off")
         form.addRow("CPU threads", self.threads)
         form.addRow(_note("More threads will typically decrease export times, fewer threads save battery"))
-        self.gpu = QCheckBox("Use the graphics card for Monte Carlo grain")
+        self.gpu = QCheckBox("Use the graphics card")
         form.addRow("GPU", self.gpu)
         self.gpu_status = _note("Looking for a GPU")
         self.gpu_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -82,7 +82,7 @@ class PerformancePage(QWidget):
     def _found(self, ok: bool, text: str) -> None:
         if self._forced is not None:
             text += f"\nSwitched {'on' if self._forced else 'off'} by the environment variable FILMSIM_GPU"
-        self.gpu_status.setText(text if ok else f"{text}\nMonte Carlo grain uses the CPU")
+        self.gpu_status.setText(text if ok else f"{text}\nEverything uses the CPU")
 
     def show_values(self, p: settings.Performance) -> None:
         self.threads.setValue(min(p.threads, self.threads.maximum()))

@@ -1,0 +1,55 @@
+# Installing filmsim
+
+## Windows, with the package
+
+1. Unzip `filmsim-…-windows.zip` into a folder of your own, for example `C:\Users\you\filmsim`. Nothing else needs to be installed.
+2. Start `filmsim-gui.exe`. Windows may warn that the publisher is unknown, because the program isn't signed: *More info*, then *Run anyway*.
+3. The first pictures take a while (up to a minute), because parts of the program are compiled for your processor. This happens once.
+
+`filmsim.exe` in the same folder is the command line program, for example `filmsim.exe batch export photos\ -o exported\`.
+
+To update, unzip the new version into a new folder. Your presets are kept elsewhere (*Presets → Open my presets folder*), and the
+settings of your photos lie beside them as `.rdv` files, so both stay.
+
+## Windows, from source
+
+Needs Python 3.11 or newer, from python.org or Anaconda. In the project's folder:
+
+```sh
+python -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\filmsim-gui
+```
+
+`-e` is needed: the built-in presets are read from the project's folder. For working on the program, install `-e ".[dev]"`, which adds the tests.
+
+## Linux, from source (not tried yet)
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/filmsim render session-example --input photo.RAF -o out.png
+```
+
+- **Without a screen**, the command line program works by itself. The window's tests need `QT_QPA_PLATFORM=offscreen`, which the tests set, and
+  some system libraries: on Debian and Ubuntu `libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1`.
+- **Graphics card:** the driver's OpenCL part has to be installed. Its `.icd` file must be in `/etc/OpenCL/vendors`; `clinfo -l` shows what is found.
+  NVIDIA's comes with the driver, on Debian and Ubuntu perhaps as a package of its own (`nvidia-opencl-icd`). Intel: `intel-opencl-icd`. AMD: ROCm's OpenCL.
+- To see whether everything works: `.venv/bin/python -m pytest tests/test_gpu.py tests/test_gpu_film.py`. These compare the card with the CPU, and are
+  skipped if no card is found.
+
+## The graphics card
+
+Nothing to set up on Windows: OpenCL comes with the normal driver. *Edit › Preferences…* shows which card was found, and can switch it off.
+
+- Before a card is used, it has to draw a few pixels like the CPU does. If it doesn't, the CPU takes over.
+- With more than one card, the environment variable `FILMSIM_GPU_DEVICE` picks one by a part of its name, e.g. `FILMSIM_GPU_DEVICE=Radeon`.
+- Tried so far: NVIDIA RTX 3090. Not yet: AMD, Intel and Apple.
+
+## Making the Windows package
+
+```sh
+python tools/package_windows.py
+```
+
+This takes about two minutes and needs the internet for the parts it is made of. The zip is put into a new folder in `dist/`.

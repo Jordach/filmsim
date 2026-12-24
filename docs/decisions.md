@@ -37,7 +37,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   changing a built-in preset, change `tools/make_builtin_presets.py` too if it is made there.
 - The tests take about 35 s when these groups run at the same time: `tests/test_sim.py`;
   `tests/test_gui.py`; `tests/test_window.py`; `tests/test_colour.py tests/test_input_optics.py`;
-  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; `tests/test_reversal.py`; `tests/test_printing.py`; everything else. Then `ruff check src tests tools`.
+  `tests/test_sidecar.py`; `tests/test_batch.py tests/test_white_balance.py tests/test_published.py`; `tests/test_film_stocks.py`; `tests/test_reversal.py`; `tests/test_printing.py`; `tests/test_gpu.py tests/test_gpu_film.py`; everything else. Then `ruff check src tests tools`.
 - Test RAFs are in the folder named in `CLAUDE.md`. Opening an image writes a sidecar beside
   it, so copy a RAF to a temporary folder first.
 
@@ -56,12 +56,13 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### To do
 
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
-  Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. Perhaps a quick
-  small draft first (Portra 400: 0.2 s at 0.125, 0.45 s at 0.25, 1.2 s at 0.5). For batches: overlap the steps. Graphics cards: OpenCL only (user, 2026-12-24), the analytic render is
-  next; keep card code apart, behind `sim/gpu.py`.
+  Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. No quick draft while
+  a slider moves: not needed since the analytic render is on the card (user, 2026-12-24).
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
-- **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
-  foliage, and a test against real pairs of colour and infrared pictures.
+- **B&W films of ISO 400 stay as grainy as they are** (user, 2026-12-24): HP5+ is naturally chunky however well it is exposed and developed.
+- **Infrared, what is left** (skipped for now, user, 2026-12-24)**:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
+  foliage, and a test against real pairs of colour and infrared pictures. RAWs from converted cameras do hold infrared: mixed into R, G and B, or nearly alone behind a 720 or
+  850 nm filter. Such a RAW could expose the infrared films directly, instead of the estimate.
 - **Ilford's spectrograms:** SFX 200's only fits its own filter factors when it is *not* divided by the 2850 K lamp. HP5 Plus, FP4 Plus, Pan F Plus and Delta 3200 are divided.
   A No. 25 filter then costs 3.5 to 4.3 stops, undivided 2.1 to 2.9; Kodak's absolute charts give 3.4. Neither is clearly right, so they were left alone.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
@@ -163,7 +164,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Dye tables* (`dye.light_through`): a layer's transmittance at each wavelength depends on its dye amount alone, so it is looked up and multiplied instead of worked out with an exponential
     per pixel and wavelength. That was over half the work. Film scans and paper share it. At most 0.000007 of the picture's range off.
   - *The input is kept* (lens, denoise, tone; up to 12 MP) while only film, development or output change.
-  - *Not on the GPU:* it wasn't needed for this, and this way it works on every computer. Monte Carlo keeps its larger tiles, one by one, since each already uses every core or the card.
+  - *Not on the GPU* (it is now, see "OpenCL instead of CUDA"): it wasn't needed for this, and this way it works on every computer. Monte Carlo keeps its larger tiles, one by one, since each already uses every core or the card.
 - **Preferences** (user, 2026-12-23; *Edit › Preferences…*, `gui/preferences.py`). For what belongs to the computer and isn't part of a picture's look; kept in `config.json` in the user's data
   folder, never in presets or sidecars. *Performance*: number of CPU threads (default all; 1 is no threading) and the GPU for Monte Carlo grain, with the card's name or
   why it can't be used. They count at once, also for exports, batches and the command line. `FILMSIM_GPU` goes before the preference. LibRaw's own threads can't be limited.
@@ -626,9 +627,23 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
 - **"Faster Monte Carlo grain" is gone.** Random numbers are the first 32 bits of the CPU's, not 23: as fast, and hardly a grain moves. An old `fast_grain` in `config.json` is ignored.
 - **Self-test:** a card is used only if it draws twelve known pixels of silver and twelve of dye as the CPU does. Then launches grow until they take 0.2 s, so slow cards stay below Windows' limit of 2 s.
 - **Which card:** one with memory of its own before one that shares the computer's, then the one with the most memory. `FILMSIM_GPU_DEVICE` picks another by name.
-- **Tested on** an RTX 3090 and with Intel's OpenCL on the CPU. Not on an AMD, Intel or Apple graphics card. On macOS, the `pip` package may not find Apple's driver: PyOpenCL's documentation names the conda
+- **Tested on** an RTX 3090 and with Intel's OpenCL on the CPU. Not on an AMD, Intel or Apple graphics card; Intel and Apple are left for now (user, 2026-12-24). On macOS, the `pip` package may not find Apple's driver: PyOpenCL's documentation names the conda
   package `ocl_icd_wrapper_apple` for that. Apple has called OpenCL deprecated since macOS 10.14.
-- **To do: the analytic render.** The prototype covers scans of colour negative film (`tools/opencl_prototype/analytic.py`: 1.2 → 0.17 s at scale 0.5). Left: slide and B&W film, prints, infrared, strips for small cards.
+- **Built: the analytic render** (`sim/gpu_film.py`, `sim/film.cl`; 2026-12-24): exposure, light spread, development with grain, clumps, scan and print, for negatives, slides, cross-processing, B&W and paper.
+  Everything per film (tables, kernels, scanner and enlarger settings) comes from the CPU's own functions; only the work per pixel is written twice. So a change to a formula per pixel has to be made in both,
+  and `tests/test_gpu_film.py` compares them: 80 renders, at pixels of 1, 5 and 60 µm.
+  - Seconds after an edit, 40 MP RAF, RTX 3090, CPU → card: at 0.5 Portra 400 1.21 → 0.21, Velvia 50 1.44 → 0.22, Tri-X 0.62 → 0.07, a print of Portra 2.2 → 0.6; at 1 Portra 5.3 → 0.83, Tri-X 2.6 → 0.37.
+    The pictures differ by 0.0000002 of the range on average, by 0.0003 at most.
+  - *On the CPU still:* opening and saving, lens, denoise and tone, and the exposure of films that see infrared (all else of those is on the card).
+  - *Each step takes pictures from either memory.* What doesn't fit on the card is done in strips, the light spread on the CPU. If the card fails, the step or the whole render goes to the CPU.
+    The first render checks a small wedge against the CPU; if that is off, the card only does Monte Carlo.
+  - Monte Carlo exports use the card for exposure and scan too.
+- **The enlarger's neutral filters are kept** per film, paper and light: the search took half a second per print.
+- **Batches overlap** (user, 2026-12-24; `batch.export`): one picture renders while the next is opened and the last one saved; with a card two RAWs are opened and two PNGs packed side by side. Results are still
+  told in order. Seconds per 40 MP picture with the user's own settings: JPEG 7.3 on the CPU before, 3.9 with the card one by one, 2.2 overlapped; PNG 6.3 → 2.9. Opening RAWs is now what takes longest.
+- **LibRaw's X-Trans decode isn't repeatable:** two decodes of one RAF differ in about 1 pixel in 3000, by up to 0.06 in a few. So two exports of a RAF are not the same file. The render itself repeats exactly.
+- **Windows package** (user, 2026-12-24; `tools/package_windows.py`, `packaging/`): PyInstaller, one folder with `filmsim-gui.exe` and `filmsim.exe`, 128 MB as a zip, not signed. The app's code is in it as `.py` files, since numba
+  only keeps compiled loops for those; the first render on a computer compiles them (17 s here). Instructions: `docs/install.md`. The user tests Linux on a machine without a screen.
 - The old CUDA code is kept in `tools/opencl_prototype/` to compare with.
 
 ### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)

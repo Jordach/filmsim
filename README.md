@@ -37,16 +37,18 @@ What can't be simulated, such as a stock without an emulsion layer, uses the **p
 [`docs/decisions.md`](docs/decisions.md) for the decisions and open
 questions.
 
-## Setup (Windows, Anaconda Python 3.11+)
+## Setup
+
+See [`docs/install.md`](docs/install.md): the Windows package, or from source on Windows and Linux. In short, from source:
 
 ```sh
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-Monte Carlo grain uses the graphics card through OpenCL, which comes with the normal driver. Only NVIDIA
-cards have been tried so far. Without a usable card it takes hours on the CPU. With more than one card,
-`FILMSIM_GPU_DEVICE` picks one by a part of its name.
+Renders use the graphics card through OpenCL, which comes with the card's normal driver. Only NVIDIA cards have been
+tried so far. Without a usable card everything runs on the CPU: a full-size export then takes about 7 s instead of 2 to 3 s,
+and Monte Carlo grain takes hours instead of a minute.
 
 *Edit › Preferences…* sets how many CPU threads are used, whether the graphics card is, and
 the export defaults: format, folder, JPEG quality and PNG compression.

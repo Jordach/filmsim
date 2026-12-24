@@ -21,7 +21,7 @@ dependencies = [
   "pillow>=10",
   "tifffile>=2024.1.1",
   "numba>=0.60",
-  "pyopencl>=2024.1",  # Monte Carlo grain on the graphics card; the card's driver does the rest
+  "pyopencl>=2024.1",  # renders on the graphics card; the card's driver does the rest
 ]
 
 [project.optional-dependencies]

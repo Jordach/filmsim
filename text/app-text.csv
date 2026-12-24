@@ -303,32 +303,32 @@ app,gui/batch_window.py line 44,can't be read,,t91232837
 app,gui/batch_window.py line 45,"adjusted, these adjustments will be lost",,tf5f041e8
 app,gui/batch_window.py line 45,not opened yet,,tdab03072
 app,gui/batch_window.py line 45,"opened, not adjusted",,t5222d794
-app,gui/batch_window.py line 67,Export failed: {e},,t34dbde10
-app,gui/batch_window.py line 73,{n} image{('' if n == 1 else 's')} will {what}:,,t4debb5f3
-app,gui/batch_window.py line 77,"{kept} will be left as {('it is' if kept == 1 else 'they are')}, adjusted or with a settings file that can't be read.",,t1adac8a8
-app,gui/batch_window.py line 78,This can't be undone. Continue?,,t54f1a132
-app,gui/batch_window.py line 95,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
-app,gui/batch_window.py line 98,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
-app,gui/batch_window.py line 111,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
-app,gui/batch_window.py line 115,1. Give every image in the list a preset,,te9315772
-app,gui/batch_window.py line 119,Also replace adjusted images,,t4911dce2
-app,gui/batch_window.py line 120,"Off = images you have adjusted keep their settings.
+app,gui/batch_window.py line 69,Export failed: {e},,t34dbde10
+app,gui/batch_window.py line 75,{n} image{('' if n == 1 else 's')} will {what}:,,t4debb5f3
+app,gui/batch_window.py line 79,"{kept} will be left as {('it is' if kept == 1 else 'they are')}, adjusted or with a settings file that can't be read.",,t1adac8a8
+app,gui/batch_window.py line 80,This can't be undone. Continue?,,t54f1a132
+app,gui/batch_window.py line 97,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
+app,gui/batch_window.py line 100,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
+app,gui/batch_window.py line 113,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
+app,gui/batch_window.py line 117,1. Give every image in the list a preset,,te9315772
+app,gui/batch_window.py line 121,Also replace adjusted images,,t4911dce2
+app,gui/batch_window.py line 122,"Off = images you have adjusted keep their settings.
 On = their adjustments are lost",,t441ffb84
-app,gui/batch_window.py line 127,"2. Export at full size, each image with its own settings",,td48680b8
-app,gui/batch_window.py line 131,The target folder for the exported pictures,,t54b76169
-app,gui/batch_window.py line 143,Replace existing pictures,,t451f370d
-app,gui/batch_window.py line 191,Grain as set for each image,,t015e33c1
-app,gui/batch_window.py line 191,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
-app,gui/batch_window.py line 207,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
-app,gui/batch_window.py line 256,Add the RAW files from a folder,,t73a0a3ee
-app,gui/batch_window.py line 278,"The open image could not be saved, nothing was changed",,ta30c6ba4
-app,gui/batch_window.py line 281,get the preset {preset},,t86925451
-app,gui/batch_window.py line 282,"Cancelled, nothing was changed",,tcc12562d
-app,gui/batch_window.py line 288,could not write its settings,,t2ebe5ade
-app,gui/batch_window.py line 296,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
-app,gui/batch_window.py line 315,Exporting {len(images)} images,,ta5d3cb7e
-app,gui/batch_window.py line 335,Exporting image {self._finished + 1} of {self.bar.maximum() // 1000}: {STEPS[step]},,t392b9f48
-app,gui/batch_window.py line 352,"A batch export is still running, stop exporting and close now?",,tf165a8bd
+app,gui/batch_window.py line 129,"2. Export at full size, each image with its own settings",,td48680b8
+app,gui/batch_window.py line 133,The target folder for the exported pictures,,t54b76169
+app,gui/batch_window.py line 145,Replace existing pictures,,t451f370d
+app,gui/batch_window.py line 194,Grain as set for each image,,t015e33c1
+app,gui/batch_window.py line 194,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
+app,gui/batch_window.py line 210,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
+app,gui/batch_window.py line 259,Add the RAW files from a folder,,t73a0a3ee
+app,gui/batch_window.py line 281,"The open image could not be saved, nothing was changed",,ta30c6ba4
+app,gui/batch_window.py line 284,get the preset {preset},,t86925451
+app,gui/batch_window.py line 285,"Cancelled, nothing was changed",,tcc12562d
+app,gui/batch_window.py line 291,could not write its settings,,t2ebe5ade
+app,gui/batch_window.py line 299,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
+app,gui/batch_window.py line 318,Exporting {len(images)} images,,ta5d3cb7e
+app,gui/batch_window.py line 340,Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]},,tf44d9b1f
+app,gui/batch_window.py line 357,"A batch export is still running, stop exporting and close now?",,tf165a8bd
 app,gui/document.py line 182,"Reset {preset_id}, can be undone",,t4d12cc9c
 app,gui/document.py line 188,"Set {'.'.join(map(str, path))}",,td76d105a
 app,gui/document.py line 219,"Loaded {preset_id}, edits to the previous {kind} preset were dropped; can be undone",,t8d53715b
@@ -479,14 +479,14 @@ app,gui/panels/stock.py line 621,"base · {t.get(('base', 'material'), '')} · {
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
-app,gui/preferences.py line 67,Use the graphics card for Monte Carlo grain,,tecd48074
+app,gui/preferences.py line 67,Use the graphics card,,tca940c42
 app,gui/preferences.py line 69,Looking for a GPU,,te8a8edbd
 app,gui/preferences.py line 72,"Analytic grain always uses the CPU, these settings don't change the picture settings",,t52492238
 app,gui/preferences.py line 77,Decided by the environment variable FILMSIM_GPU,,tbf1c9911
 app,gui/preferences.py line 84,"
 Switched {('on' if self._forced else 'off')} by the environment variable FILMSIM_GPU",,tb2a0d7b9
 app,gui/preferences.py line 85,"{text}
-Monte Carlo grain uses the CPU",,t0e75d837
+Everything uses the CPU",,t3bcd05ae
 app,gui/preferences.py line 104,Beside the image,,tbbbabda4
 app,gui/preferences.py line 113,Defaults for the export and batch windows,,t84d164ed
 app,gui/preferences.py line 116,As set for each image,,td9466960
@@ -609,21 +609,21 @@ app,gui/widgets/validation_panel.py line 22,{n} {what}{('' if n == 1 else 's')},
 app,gui/widgets/validation_panel.py line 50,"{_count(n_err, 'error')}, saving and rendering are blocked",,t5660bb5e
 app,gui/widgets/validation_panel.py line 51,"{_count(n_warn, 'warning')}, nothing is blocked",,t72dc9d50
 app,gui/widgets/validation_panel.py line 83,Show the list of problems,,t1266734f
-message,batch.py line 97,{preset_id!r} is not a session preset,,tfd2f83a1
-message,batch.py line 99,{preset_id!r} has errors: {errs[0].message},,t1f02723c
-message,batch.py line 122,file not found,,tc03dd6a4
-message,batch.py line 124,unsupported file type {image.suffix!r},,t5296d9c3
-message,batch.py line 126,"adjusted, keeps its settings",,ta7e865e3
-message,batch.py line 130,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
-message,batch.py line 181,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
-message,batch.py line 187,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
-message,batch.py line 224,cannot write {out.name}: {e},,t257f9018
-message,batch.py line 254,unsupported export format {ext!r},,ta193b7f4
-message,batch.py line 263,no settings yet: apply a preset first,,tfb6a9333
-message,batch.py line 272,the export would replace the image itself,,t6d85fbf9
-message,batch.py line 274,"{out.name} is a picture from the camera, choose another folder",,t7d47b709
-message,batch.py line 276,{out.name} already exists,,tad3c049f
-message,batch.py line 278," (placeholder render, not a simulation: {why})",,tc362756b
+message,batch.py line 101,{preset_id!r} is not a session preset,,tfd2f83a1
+message,batch.py line 103,{preset_id!r} has errors: {errs[0].message},,t1f02723c
+message,batch.py line 126,file not found,,tc03dd6a4
+message,batch.py line 128,unsupported file type {image.suffix!r},,t5296d9c3
+message,batch.py line 130,"adjusted, keeps its settings",,ta7e865e3
+message,batch.py line 134,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
+message,batch.py line 185,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
+message,batch.py line 191,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
+message,batch.py line 253,cannot write {out.name}: {e},,t257f9018
+message,batch.py line 289,unsupported export format {ext!r},,ta193b7f4
+message,batch.py line 302,no settings yet: apply a preset first,,tfb6a9333
+message,batch.py line 311,the export would replace the image itself,,t6d85fbf9
+message,batch.py line 313,"{out.name} is a picture from the camera, choose another folder",,t7d47b709
+message,batch.py line 315,{out.name} already exists,,tad3c049f
+message,batch.py line 383," (placeholder render, not a simulation: {why})",,tc362756b
 message,cli.py line 120,no preset file or id {ref!r},,t900dd655
 message,cli.py line 145,render blocked by errors,,t20c72f0f
 message,cli.py line 171,PLACEHOLDER RENDER ({why}): not a simulation,,t1598a6ea
@@ -681,12 +681,12 @@ message,cli.py line 345,log H step of the printed curve,,t15e89bce
 message,io/export.py line 46,"unsupported export format {ext!r}: use .png, .jpg or .tif",,t6c81866d
 message,io/export.py line 62,cannot write {p.name}: {e},,ta462e397
 message,io/raf.py line 66,{e}{2 * cnt}i,,t14127a15
-message,io/raw.py line 100,file not found: {p},,t2192e899
-message,io/raw.py line 106,unsupported file type {ext!r},,t50d3775d
-message,io/raw.py line 142,"That spot is overexposed, please pick a darker one",,t63e5bf62
-message,io/raw.py line 145,"That spot is too dark, please pick a brighter one",,ta35a00f3
-message,io/raw.py line 165,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
-message,io/raw.py line 220,cannot decode RAW {self.path.name}: {e},,t89550ae3
+message,io/raw.py line 110,file not found: {p},,t2192e899
+message,io/raw.py line 116,unsupported file type {ext!r},,t50d3775d
+message,io/raw.py line 152,"That spot is overexposed, please pick a darker one",,t63e5bf62
+message,io/raw.py line 155,"That spot is too dark, please pick a brighter one",,ta35a00f3
+message,io/raw.py line 175,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
+message,io/raw.py line 230,cannot decode RAW {self.path.name}: {e},,t89550ae3
 message,presets/issues.py line 28,{self.severity.upper():7} {tgt}{where}{self.path}: {self.message},,t35b86c69
 message,presets/jsonio.py line 30,"{msg} (line {line}, column {col})",,t577d52a3
 message,presets/jsonio.py line 138,NaN/Infinity cannot be saved as JSON,,tac16f6f9
@@ -759,30 +759,33 @@ message,presets/validate.py line 348,"{ref!r} is a {e.type}, not a {want}",,t30a
 message,presets/validate.py line 351,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
 message,presets/validate.py line 353,custom_wb multipliers must be above 0,,tfbd2ae74
 message,presets/validate.py line 355,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
-message,render/physical.py line 61,the paper has no emulsion layer,,tf7194a5f
-message,render/physical.py line 63,no scan settings,,t64623fdc
-message,render/physical.py line 66,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 164,No. {stock.lens_filter} filter,,t9cc57474
-message,render/physical.py line 169,this film sees almost nothing through the filter,,t69c4a7b3
-message,render/physical.py line 171,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
-message,render/physical.py line 174,infrared is estimated from colour,,t2dc47386
-message,render/physical.py line 178,", without halation",,t0d11c5a0
-message,render/physical.py line 178,exposed through the base,,t63991848
-message,render/physical.py line 182,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 188,light from outside the region is not included,,t1603905d
-message,render/physical.py line 216,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 231,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 239,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 241,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 243,Monte Carlo grain,,tda77a321
-message,render/physical.py line 247,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 305,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 308,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 350,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 352,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 354,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 365,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 387,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 64,the paper has no emulsion layer,,tf7194a5f
+message,render/physical.py line 66,no scan settings,,t64623fdc
+message,render/physical.py line 69,stock has no emulsion layer,,t65dfffde
+message,render/physical.py line 108,"graphics card failed, using the CPU: %s",,t4f69ea38
+message,render/physical.py line 140,"graphics card failed, starting again on the CPU: %s",,t84041848
+message,render/physical.py line 191,No. {stock.lens_filter} filter,,t9cc57474
+message,render/physical.py line 196,this film sees almost nothing through the filter,,t69c4a7b3
+message,render/physical.py line 198,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
+message,render/physical.py line 201,infrared is estimated from colour,,t2dc47386
+message,render/physical.py line 205,", without halation",,t0d11c5a0
+message,render/physical.py line 205,exposed through the base,,t63991848
+message,render/physical.py line 209,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 215,light from outside the region is not included,,t1603905d
+message,render/physical.py line 220,its driver gives another picture than the CPU,,t53717dfd
+message,render/physical.py line 267,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 282,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 290,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 292,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 294,Monte Carlo grain,,tda77a321
+message,render/physical.py line 298,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 356,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 359,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 404,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 406,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 408,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 419,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 445,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
@@ -794,6 +797,9 @@ message,sim/gpu.py line 54,The package pyopencl isn't installed: pip install pyo
 message,sim/gpu.py line 60,No usable graphics card or driver found.,,te41a2e10
 message,sim/gpu.py line 67,"{name} can't be used, its driver draws other grains than the CPU.",,t93090f21
 message,sim/gpu.py line 69,{name}: {type(e).__name__}: {e},,t37ab27c3
+message,sim/gpu.py line 138,Only Monte Carlo grain uses %s: %s,,tdf136916
+message,sim/gpu_film.py line 527,more layers than the card's kernels are made for,,tad8213bf
+message,sim/gpu_film.py line 567,no kernel for {type(view).__name__},,t0c1df0fb
 message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
@@ -806,8 +812,8 @@ message,sim/pipeline.py line 530,no scan profile: a channel doesn't respond,,t37
 message,sim/pipeline.py line 535,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
-message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441
-message,sim/printing.py line 265,contrast filters are for B&W paper,,tb0189801
+message,sim/printing.py line 275,no filters give a neutral grey with this film and paper,,ta2628441
+message,sim/printing.py line 280,contrast filters are for B&W paper,,tb0189801
 message,sim/published.py line 58,{film} has no published development curves,,ta92d4669
 message,sim/published.py line 61,Published curves work only for B&W negatives with one emulsion layer,,t3d590bc5
 message,sim/published.py line 63,"The published curves are for a negative, not for reversal processing",,tf4552cf2
@@ -819,7 +825,7 @@ message,sim/published.py line 90,"; outside that, the general model takes over",
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
 message,sim/reciprocity.py line 41,no reciprocity data for this film,,tfd10b59d
 message,sim/reciprocity.py line 46,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
-message,sim/scan.py line 138,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
+message,sim/scan.py line 145,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
 message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
 message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58
 message,sim/upsample.py line 319,the channels can't be told apart,,t25c23d49

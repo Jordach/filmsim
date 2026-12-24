@@ -1,0 +1,18 @@
+# Used by tools/package_windows.py: two programs, filmsim-gui.exe and filmsim.exe, that share one folder.
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
+here = Path(SPECPATH)
+common = dict(
+    datas=[(str(here.parent / "presets"), "presets"), (str(here.parent / "LICENSE"), "."), *collect_data_files("filmsim", includes=["**/*.csv", "**/*.cl"])],
+    hiddenimports=collect_submodules("filmsim"),
+    hookspath=[str(here / "hooks")],
+    excludes=["tkinter", "matplotlib", "IPython", "pytest", "numba_cuda", "PyQt5", "PyQt6"],
+)
+parts = []
+for name, script, console in (("filmsim-gui", "gui.py", False), ("filmsim", "cli.py", True)):
+    a = Analysis([str(here / script)], **common)
+    exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name=name, console=console, upx=False)
+    parts += [exe, a.binaries, a.datas]
+COLLECT(*parts, name="filmsim", upx=False)
