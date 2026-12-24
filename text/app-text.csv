@@ -1,7 +1,7 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",,acros-100-ii-style
 preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",,astia-100f-style
-preset notes,stocks: cinestill-800t-style,"WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800, uses the ECN-2 curves",,cinestill-800t-style
+preset notes,stocks: cinestill-800t-style,"WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",,cinestill-800t-style
 preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Crystal Archive AF3-198E (2012); contrast and speed are taken from Endura Premier",,crystal-archive-style
 preset notes,stocks: cyanotype-paper,"Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",,cyanotype-paper
 preset notes,stocks: daguerreotype-plate,"Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",,daguerreotype-plate
@@ -96,7 +96,7 @@ preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 
 preset notes,development: hc110-standard,"Kodak HC-110 dilution B, 20 °C",,hc110-standard
 preset notes,development: ilfotec-ddx-standard,"Ilford ILFOTEC DD-X 1+4, 20 °C",,ilfotec-ddx-standard
 preset notes,development: ilfotec-hc-standard,"Ilford ILFOTEC HC 1+31, 20 °C",,ilfotec-hc-standard
-preset notes,development: instant-negative,For the negative of Polaroid 55,,instant-negative
+preset notes,development: instant-negative,For the negatives of Polaroid 55 and 665,,instant-negative
 preset notes,development: instant-print,For the prints of the Polaroid films,,instant-print
 preset notes,development: k14-standard,Kodachrome,,k14-standard
 preset notes,development: microfine-standard,"Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",,microfine-standard
@@ -507,24 +507,25 @@ app,gui/widgets/preset_browser.py line 46,Preset id (kebab-case):,,tec894110
 app,gui/widgets/preset_browser.py line 51,"Use lowercase letters, digits and single hyphens, e.g. my-stock-400",,te03faee1
 app,gui/widgets/preset_browser.py line 55,"is a built-in preset, which can't be replaced/modified",,tb8f1d4ad
 app,gui/widgets/preset_browser.py line 56,"{text!r} {what}, please choose another id",,t1fbf5f6f
-app,gui/widgets/preset_browser.py line 85,New preset of this type,,t01d57e4c
-app,gui/widgets/preset_browser.py line 86,Copy the selected preset,,t3e58b01b
-app,gui/widgets/preset_browser.py line 87,New preset based on the selected one,,tc33be863
-app,gui/widgets/preset_browser.py line 88,Rename (user presets only),,t5a9fc1c4
-app,gui/widgets/preset_browser.py line 89,Delete (user presets only),,t259d36c6
-app,gui/widgets/preset_browser.py line 101,Import a preset file,,t60428617
-app,gui/widgets/preset_browser.py line 102,Export the selected preset file,,tdac0af79
-app,gui/widgets/preset_browser.py line 103,Reveal in file manager,,t4c370012
-app,gui/widgets/preset_browser.py line 123,Double-click to use. Double-click again to reset. 🔒 built-in · ⚠ replaces a built-in · ● unsaved,,te76d0558
-app,gui/widgets/preset_browser.py line 185,  —  {' / '.join(devs)},,t1c03ecf0
-app,gui/widgets/preset_browser.py line 191,(not saved yet),,tb79b0ae7
-app,gui/widgets/preset_browser.py line 193,Shadows built-in {e.shadows.path},,t48a7eef2
-app,gui/widgets/preset_browser.py line 267,Derive from {e.id},,tfdbcbdb4
-app,gui/widgets/preset_browser.py line 291,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
-app,gui/widgets/preset_browser.py line 320,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
-app,gui/widgets/preset_browser.py line 323,Cannot delete the session preset already in use,,t1e15240b
-app,gui/widgets/preset_browser.py line 340,Import: id exists,,tacff257b
-app,gui/widgets/preset_browser.py line 354,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
+app,gui/widgets/preset_browser.py line 74,{('Colour' if colour else 'B&W')} {('print' if d.get('reversal') else 'negative')},,t786fe28c
+app,gui/widgets/preset_browser.py line 91,New preset of this type,,t01d57e4c
+app,gui/widgets/preset_browser.py line 92,Copy the selected preset,,t3e58b01b
+app,gui/widgets/preset_browser.py line 93,New preset based on the selected one,,tc33be863
+app,gui/widgets/preset_browser.py line 94,Rename (user presets only),,t5a9fc1c4
+app,gui/widgets/preset_browser.py line 95,Delete (user presets only),,t259d36c6
+app,gui/widgets/preset_browser.py line 107,Import a preset file,,t60428617
+app,gui/widgets/preset_browser.py line 108,Export the selected preset file,,tdac0af79
+app,gui/widgets/preset_browser.py line 109,Reveal in file manager,,t4c370012
+app,gui/widgets/preset_browser.py line 129,Double-click to use. Double-click again to reset. 🔒 built-in · ⚠ replaces a built-in · ● unsaved,,te76d0558
+app,gui/widgets/preset_browser.py line 191,  |  {' / '.join(devs)},,tb7853fe9
+app,gui/widgets/preset_browser.py line 197,(not saved yet),,tb79b0ae7
+app,gui/widgets/preset_browser.py line 199,Shadows built-in {e.shadows.path},,t48a7eef2
+app,gui/widgets/preset_browser.py line 273,Derive from {e.id},,tfdbcbdb4
+app,gui/widgets/preset_browser.py line 297,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
+app,gui/widgets/preset_browser.py line 326,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
+app,gui/widgets/preset_browser.py line 329,Cannot delete the session preset already in use,,t1e15240b
+app,gui/widgets/preset_browser.py line 346,Import: id exists,,tacff257b
+app,gui/widgets/preset_browser.py line 360,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
 app,gui/widgets/preview.py line 56,No image yet,,tffb949fb
 app,gui/widgets/preview.py line 258,Fit to window,,ta95440af
 app,gui/widgets/preview.py line 259,One preview pixel per screen pixel,,t3b5e18c2

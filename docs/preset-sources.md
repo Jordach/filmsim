@@ -396,7 +396,7 @@ Ilford ILFOTEC HC, 1+31, 20 °C, for the film's normal time: 6½ min for hp5-plu
 
 ### instant-negative
 
-Polaroid's reagent, for the negative of T-55, 20 to 25 s at 21 °C. It follows the one published curve; other times would follow the general model. Chemistry values are zero, because nothing is published.
+Polaroid's reagent, for the negatives of T-55 (20 to 25 s) and T-665 (30 s), at 21 °C. It follows the one published curve; other times would follow the general model. Chemistry values are zero, because nothing is published.
 
 ### instant-print
 

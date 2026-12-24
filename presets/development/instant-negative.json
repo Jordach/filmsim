@@ -4,7 +4,7 @@
   "id": "instant-negative",
   "name": "Polaroid, negative",
   "group": "Instant film",
-  "notes": "For the negative of Polaroid 55",
+  "notes": "For the negatives of Polaroid 55 and 665",
   "inherits": null,
   "process": "Instant",
   "match_published": true,

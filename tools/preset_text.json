@@ -7,7 +7,7 @@
   ]
  },
  "cinestill-800t-style": {
-  "notes": "WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800, uses the ECN-2 curves",
+  "notes": "WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
   "developers": [
    "c41-standard"
   ]
@@ -433,7 +433,7 @@
   "notes": "For the prints of the Polaroid films"
  },
  "instant-negative": {
-  "notes": "For the negative of Polaroid 55"
+  "notes": "For the negatives of Polaroid 55 and 665"
  },
  "royal-gold-400-style": {
   "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",

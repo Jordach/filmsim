@@ -59,13 +59,19 @@ def ask_id(parent, title: str, default: str, lib) -> str | None:
 
 
 def developers(lib, preset_id: str) -> list[str]:
-    """Names of a stock's developers, the preferred one first.  A stock that doesn't say takes its parent's."""
-    seen = set()
+    """Names of a stock's developers, the preferred one first.  A stock that doesn't say takes its parent's.
+
+    Polaroid's reagent is the same for all, so those stocks say what comes out instead: a print or a negative.
+    """
+    stock_id, seen = preset_id, set()
     while preset_id not in seen and (e := lib.get(preset_id)) is not None:
         seen.add(preset_id)
         ids = e.data.get("developers")
         if isinstance(ids, list):
             found = [lib.resolve(p).data for p in ids if (d := lib.get(p)) is not None and d.type == "development"]
+            if any(d.get("process") == "Instant" for d in found):
+                colour = str(lib.resolve(stock_id).data.get("process_type", "")).startswith("colour")
+                return [f"{'Colour' if colour else 'B&W'} {'print' if d.get('reversal') else 'negative'}" for d in found]
             return list(dict.fromkeys((d.get("developer") or {}).get("name") or d.get("process") or d["id"] for d in found))
         preset_id = e.inherits or ""
     return []
@@ -180,10 +186,10 @@ class PresetBrowser(QWidget):
                 devs = developers(self.lib, e.id) if e.type == "stock" else []
                 named = e.name != e.id
                 if named and not (devs and e.builtin):  # a built-in stock's name only repeats its id
-                    text += f"  —  {e.name}"
+                    text += f"  |  {e.name}"
                 if devs:
-                    text += f"  —  {' / '.join(devs)}"
-                if e.inherits:
+                    text += f"  |  {' / '.join(devs)}"
+                if e.inherits and not e.builtin:  # what a built-in preset is made from is in its description
                     text += f"   ⟵ {e.inherits}"
                 it = QListWidgetItem(text)
                 it.setData(Qt.ItemDataRole.UserRole, e.id)
