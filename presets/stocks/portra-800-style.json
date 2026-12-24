@@ -11,8 +11,8 @@
   "developers": ["c41-standard"],
   "box_iso": 800,
   "base": {
-    "material": "triacetate",
-    "thickness_um": 125,
+    "material": "polyester (ESTAR)",
+    "thickness_um": 100,
     "base_density": 0.303,
     "antihalation": { "type": "dyed_base", "strength": 0.9 },
     "halation": { "mode": "derived", "back_reflectance": 0.04 }
@@ -294,5 +294,11 @@
       { "from": "red", "to": "red", "strength": 0.0824, "spread_um": 30.0, "runs_out_at": 0.3001 }
     ]
   },
-  "scan_profile": { "mode": "dyes" }
+  "scan_profile": { "mode": "dyes" },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0],
+      [1, 0]
+    ]
+  }
 }

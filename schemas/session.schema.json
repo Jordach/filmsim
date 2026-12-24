@@ -137,6 +137,25 @@
           "description": "Development preset id",
           "title": "Development"
         },
+        "exposure_time_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the film is exposed, long exposures lose speed and can shift colour (reciprocity failure), blank = no loss",
+          "soft_max": 1000,
+          "soft_min": 0.0001,
+          "step": 1,
+          "title": "Exposure Time S",
+          "unit": "s"
+        },
         "stock_variation": {
           "anyOf": [
             {

@@ -129,7 +129,7 @@ def test_an_image_keeps_the_cameras_curves(tmp_path):
 
 def test_without_a_file_or_a_raw_it_says_that_smooth_is_used(tmp_path):
     lib = Library()
-    smooth = picture(lib, session(lib), None)
+    smooth = picture(lib, session(lib, spectral_upsampling="smooth"), None)
     d = session(lib, spectral_upsampling="camera_ssf", camera_spectral_sensitivity="nowhere.csv")
     out = picture(lib, d, matrix())
     assert "using smooth" in out.note and np.array_equal(out.data, smooth.data)

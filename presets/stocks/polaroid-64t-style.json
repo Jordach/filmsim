@@ -11,7 +11,7 @@
   "developers": ["instant-print"],
   "box_iso": 64,
   "balance": "tungsten",
-  "daylight_filter_ev": [0.45, -1.85],
+  "daylight_filter_ev": [0.51, -1.51],
   "base": {
     "material": "rc_paper",
     "thickness_um": 220,

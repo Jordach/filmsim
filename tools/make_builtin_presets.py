@@ -185,7 +185,7 @@ def dev(pid, name, process, exhaustion=0.2, spread=40, solvent=0.0, reversal=Fal
 
 presets["development/c41-standard"] = dev("c41-standard", "C-41 standard", "C-41")
 presets["development/c41-push-1"] = {**env("development", "c41-push-1", "C-41 push +1", "c41-standard"),
-                                     "push_pull_stops": 1, "time_scale": 1.3}
+                                     "push_pull_stops": 1, "time_scale": 1.154}
 presets["development/c41-cross-process"] = {**env("development", "c41-cross-process", "C-41 for slide film (cross-processing)", "c41-standard")}
 presets["development/e6-standard"] = dev("e6-standard", "E-6 standard", "E-6", reversal=True, developer="E-6")
 presets["development/k14-standard"] = dev("k14-standard", "K-14 standard", "K-14", reversal=True, developer="K-14")
@@ -257,7 +257,7 @@ presets["sessions/session-example"] = {
     **env("session", "session-example", "Example session"),
     "input": {"path": "photos/DSC01234.ARW", "exposure_offset_ev": 0.0, "white_balance": "none",
               "noise": {"denoise_strength": 0.0}, "highlights": {"reconstruction": "none"},
-              "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
+              "camera_spectral_sensitivity": None, "spectral_upsampling": "jakob_hanika"},
     "film": {"stock": "generic-colour-neg-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
              "development": "c41-standard"},
     "output": "scan-neutral",
@@ -269,7 +269,7 @@ presets["sessions/session-bw-example"] = {
     **env("session", "session-bw-example", "B&W example session"),
     "input": {"path": None, "exposure_offset_ev": 0.0, "white_balance": "none",
               "noise": {"denoise_strength": 0.0}, "highlights": {"reconstruction": "none"},
-              "camera_spectral_sensitivity": None, "spectral_upsampling": "smooth"},
+              "camera_spectral_sensitivity": None, "spectral_upsampling": "jakob_hanika"},
     "film": {"stock": "generic-bw-pan-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
              "development": "bw-standard"},
     "output": "scan-neutral",

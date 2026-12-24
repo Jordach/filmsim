@@ -207,6 +207,7 @@ class Dye(Base):
 
 class DerivedMTF(Base):
     mode: Literal["derived"] = "derived"
+    scatter_um: float | None = F(None, unit="µm", gt=0, le=200, soft=(4, 40), step=0.5, desc="Spread of light in this layer, higher is softer, blank = from the depth of the layer")
 
 
 class SampledMTF(Base):
@@ -340,6 +341,11 @@ class PublishedDevelopment(Base):
     curves: list[DevelopmentCurve] = F([], desc="One curve per development time")
 
 
+class Reciprocity(Base):
+    points: list[tuple[float, float]] = F([], desc="Speed lost in long and very short exposures, as [seconds, stops] pairs")
+    layers: dict[str, list[tuple[float, float]]] = F({}, desc="The same for single layers that lose more or less, by layer id")
+
+
 class Envelope(Base):
     schema_version: int = F(SCHEMA_VERSION, ge=1, desc="File format version")
     id: str = F(..., pattern=PRESET_ID_PATTERN, desc="Unique kebab-case id (like-this-example-here)")
@@ -370,6 +376,7 @@ class Stock(Base):
     couplers: Couplers = F(default_factory=Couplers)
     scan_profile: ScanProfile | None = F(
         None, desc="Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile")
+    reciprocity: Reciprocity = F(default_factory=Reciprocity, desc="Speed lost in long and very short exposures")
     published_development: list[PublishedDevelopment] = F(
         [], desc="Development curves from the datasheet, used when match_published is on")
 
@@ -573,7 +580,7 @@ class Input(Base):
     camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue")
     camera_ssf_curves: CameraCurves | None = F(None, desc="The curves from the camera SSF file, kept with the image")
     spectral_upsampling: Literal["smooth", "placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
-        "smooth",
+        "jakob_hanika",
         desc="How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
     )
 
@@ -620,6 +627,7 @@ class Film(Base):
     stock: str = F(..., desc="Stock preset id")
     format: FilmFormat = F(default_factory=FilmFormat)
     development: str = F(..., desc="Development preset id")
+    exposure_time_s: float | None = F(None, unit="s", gt=0, le=100000, soft=(0.0001, 1000), step=1, desc="How long the film is exposed, long exposures lose speed and can shift colour (reciprocity failure), blank = no loss")
     stock_variation: Variation = F(default_factory=Variation, desc="Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers")
     development_variation: Variation = F(default_factory=Variation, desc="Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%")
 

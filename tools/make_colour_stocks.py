@@ -252,22 +252,23 @@ class Film:
     name: str
     box_iso: float
     sheet: str
-    mtf_from: str | None = None  # the film whose edge effect stands in when the sheet has no MTF chart
+    mtf_from: str | None = None  # the film whose edge effect and light scatter stand in when the sheet has no MTF chart
     maker: str = "Kodak"
     year: int = 2016
     base_um: float = 125
+    material: str = "triacetate"
     process: str = "c41-standard"
     balance: str = "daylight"
     at_box_speed: bool = False  # Fujifilm draws all its charts over the same exposures, so films of ISO 100 and 800 look equally fast: taken as relative
 
 
 # Tungsten films: red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
-DAYLIGHT_FILTER = {"vision3-500t": [0.9, -1.5], "vision3-200t": [0.9, -1.5], "t64": [0.85, -1.5], "ektachrome-64t": [1.4, -2.1], "polaroid-64t": [0.45, -1.85]}
+DAYLIGHT_FILTER = {"vision3-500t": [0.97, -1.29], "vision3-200t": [0.98, -1.33], "t64": [0.93, -1.39], "ektachrome-64t": [1.46, -1.88], "polaroid-64t": [0.51, -1.51]}
 
 FILMS = {
     "portra-400": Film("portra-400-style", "Portra 400 style", 400, "E-4050"),
     "portra-160": Film("portra-160-style", "Portra 160 style", 160, "E-4051"),
-    "portra-800": Film("portra-800-style", "Portra 800 style", 800, "E-4040", year=2025),
+    "portra-800": Film("portra-800-style", "Portra 800 style", 800, "E-4040", year=2025, base_um=100, material="polyester (ESTAR)"),
     "ektar-100": Film("ektar-100-style", "Ektar 100 style", 100, "E-4046"),
     "gold-200": Film("gold-200-style", "Gold 200 style", 200, "E-7022", mtf_from="portra-400"),
     "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122, at_box_speed=True),
@@ -339,7 +340,10 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             coupler = {"spectral_density": sampled(mask / peak), "density": round(peak, 4)}
             dye = dye + mask / f["max_density"]
         mtf = {"mode": "derived"}
-        if "mtf" in data["charts"]:
+        if film.mtf_from:  # scatters light like that film
+            other = json.loads((ROOT / f"presets/stocks/{FILMS[film.mtf_from].id}.json").read_text(encoding="utf-8"))
+            mtf = next(lay["mtf"] for lay in other["layers"] if lay["id"] == LAYERS[like])
+        elif "mtf" in data["charts"]:
             x, y = mtf_curve(data, c)
             # the couplers and the dye clouds make their own part of it
             light = y / 100 / disc_mtf(radius, x) / np.array(fit["edge"][like])
@@ -364,7 +368,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
         **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": DAYLIGHT_FILTER[name]}),
-        "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
+        "base": {"material": film.material, "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "ecn2-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [

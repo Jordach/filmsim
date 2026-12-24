@@ -69,7 +69,7 @@ def new_preset(type_name: str, pid: str, name: str = "") -> dict:
         d.update({
             "input": {"path": None, "exposure_offset_ev": 0.0, "white_balance": "none", "custom_wb": None,
                       "noise": {"denoise_strength": 0.0}, "highlights": {"reconstruction": "none"},
-                      "camera_spectral_sensitivity": None, "spectral_upsampling": "placeholder"},
+                      "camera_spectral_sensitivity": None, "spectral_upsampling": "jakob_hanika"},
             "film": {"stock": "generic-colour-neg-400", "format": {"label": "135", "width_mm": 36, "height_mm": 24},
                      "development": "c41-standard"},
             "output": "scan-neutral",

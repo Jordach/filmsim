@@ -13,7 +13,7 @@
     "noise": { "denoise_strength": 0.0 },
     "highlights": { "reconstruction": "none" },
     "camera_spectral_sensitivity": null,
-    "spectral_upsampling": "smooth"
+    "spectral_upsampling": "jakob_hanika"
   },
   "film": {
     "stock": "generic-colour-neg-400",

@@ -73,6 +73,25 @@
           "title": "Development",
           "type": "string"
         },
+        "exposure_time_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long the film is exposed, long exposures lose speed and can shift colour (reciprocity failure), blank = no loss",
+          "soft_max": 1000,
+          "soft_min": 0.0001,
+          "step": 1,
+          "title": "Exposure Time S",
+          "unit": "s"
+        },
         "stock_variation": {
           "$ref": "#/$defs/Variation",
           "description": "Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers"
@@ -301,7 +320,7 @@
           "description": "The curves from the camera SSF file, kept with the image"
         },
         "spectral_upsampling": {
-          "default": "smooth",
+          "default": "jakob_hanika",
           "description": "How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
           "enum": [
             "smooth",

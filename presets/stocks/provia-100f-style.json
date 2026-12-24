@@ -281,5 +281,24 @@
       { "from": "red", "to": "red", "strength": 0.5257, "spread_um": 30.0 }
     ]
   },
-  "scan_profile": { "mode": "dyes" }
+  "scan_profile": { "mode": "dyes" },
+  "reciprocity": {
+    "points": [
+      [0.00025, 0],
+      [128, 0],
+      [240, 0.33]
+    ],
+    "layers": {
+      "red": [
+        [0.00025, 0.0],
+        [128, 0.0],
+        [240, 0.25]
+      ],
+      "blue": [
+        [0.00025, 0.0],
+        [128, 0.0],
+        [240, 0.25]
+      ]
+    }
+  }
 }

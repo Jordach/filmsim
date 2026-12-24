@@ -185,6 +185,25 @@
           "default": "derived",
           "title": "Mode",
           "type": "string"
+        },
+        "scatter_um": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 200,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Spread of light in this layer, higher is softer, blank = from the depth of the layer",
+          "soft_max": 40,
+          "soft_min": 4,
+          "step": 0.5,
+          "title": "Scatter Um",
+          "unit": "µm"
         }
       },
       "title": "DerivedMTF",
@@ -1287,6 +1306,54 @@
       "title": "PublishedDevelopment",
       "type": "object"
     },
+    "Reciprocity": {
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "default": [],
+          "description": "Speed lost in long and very short exposures, as [seconds, stops] pairs",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "layers": {
+          "additionalProperties": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "default": {},
+          "description": "The same for single layers that lose more or less, by layer id",
+          "title": "Layers",
+          "type": "object"
+        }
+      },
+      "title": "Reciprocity",
+      "type": "object"
+    },
     "SampledCurve": {
       "additionalProperties": false,
       "properties": {
@@ -1631,6 +1698,10 @@
       "default": null,
       "description": "Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile",
       "title": "Scan Profile"
+    },
+    "reciprocity": {
+      "$ref": "#/$defs/Reciprocity",
+      "description": "Speed lost in long and very short exposures"
     },
     "published_development": {
       "default": [],

@@ -11,7 +11,7 @@
   "developers": ["ecn2-standard"],
   "box_iso": 200,
   "balance": "tungsten",
-  "daylight_filter_ev": [0.9, -1.5],
+  "daylight_filter_ev": [0.98, -1.33],
   "base": {
     "material": "triacetate",
     "thickness_um": 125,
@@ -296,5 +296,11 @@
       { "from": "red", "to": "red", "strength": 0.0184, "spread_um": 30.0, "runs_out_at": 0.5292 }
     ]
   },
-  "scan_profile": { "mode": "dyes" }
+  "scan_profile": { "mode": "dyes" },
+  "reciprocity": {
+    "points": [
+      [0.001, 0],
+      [1, 0]
+    ]
+  }
 }

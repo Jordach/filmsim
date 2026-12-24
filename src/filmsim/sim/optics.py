@@ -8,14 +8,14 @@ developed.  Grain itself is never blurred.
 layer is softer the deeper it lies.  Frieser's form
 ``M(f) = 1 / (1 + (π K f / 2.3)²)``, with K = ``SCATTER`` × the depth of the
 layer's lower face below the film surface (every layer above counts, spacers
-included).  A single 10 µm emulsion reaches 50% near 49 cycles/mm, typical of
+included), or a layer's own ``scatter_um``.  A single 10 µm emulsion reaches 50% near 49 cycles/mm, typical of
 a fast B&W film.  **Sampled** uses the given points.
 
 **Halation, derived.**  Light that passes the emulsion enters the base as
 diffuse (Lambertian) light, reflects off the back, and lands at
 ``r = 2 t tan θ``.  Beyond the critical angle the back reflects everything,
-which makes the classic ring at about 1.8 × the base thickness.  Below it,
-``back_reflectance`` applies.  Antihalation of strength s:
+which makes the classic ring at about 1.8 × the base thickness (1.5 × for polyester).  Below it,
+Fresnel's reflectance for unpolarised light applies, scaled to ``back_reflectance`` straight on.  Antihalation of strength s:
 
 * ``dyed_base``: absorbs on the way, ``(1 − s)^(1/cos θ)``;
 * ``remjet``: an index-matched black backing, so there is no total
@@ -53,7 +53,7 @@ import numpy as np
 from .. import parallel
 from ..schema.models import EmulsionLayer, Stock
 
-BASE_INDEX = 1.5
+BASE_INDEX = {"acetate": 1.5, "polyester": 1.64}
 EMULSION_TRANSMITTANCE = 0.3  # share of the light that reaches the base
 SCATTER = 1.5  # Frieser K per µm of depth
 MAX_PAD_PX = 1500
@@ -70,17 +70,31 @@ def j0(x: np.ndarray) -> np.ndarray:
     return np.where(x <= 3.0, small, amp * np.cos(ph) / np.sqrt(np.maximum(x, 3.0)))
 
 
+def base_index(stock: Stock) -> float:
+    name = stock.base.material.lower()
+    return BASE_INDEX["polyester" if any(k in name for k in ("polyester", "estar", "pet")) else "acetate"]
+
+
+def fresnel(theta: np.ndarray, n: float) -> np.ndarray:
+    """Reflectance inside the base (index n) at its border with air, unpolarised, 1 beyond the critical angle."""
+    c, s = np.cos(theta), n * np.sin(theta)
+    out = np.sqrt(np.maximum(1.0 - s * s, 0.0))
+    r = 0.5 * (((n * c - out) / (n * c + out)) ** 2 + ((c - n * out) / (c + n * out)) ** 2)
+    return np.where(s >= 1.0, 1.0, r)
+
+
 def halation_rays(stock: Stock) -> tuple[np.ndarray, np.ndarray]:
     """Derived halation: landing radii (µm) and the share of light arriving there."""
     base = stock.base
     th = (np.arange(600) + 0.5) / 600 * math.radians(86.0)
     w = 2 * np.sin(th) * np.cos(th) * (th[1] - th[0])  # Lambertian
     s = 0.0 if base.antihalation.type == "none" else base.antihalation.strength
-    refl = np.full_like(th, base.halation.back_reflectance)
+    n = base_index(stock)
+    refl = np.minimum(fresnel(th, n) * base.halation.back_reflectance / ((n - 1.0) / (n + 1.0)) ** 2, 1.0)
     if base.antihalation.type == "remjet":
-        refl *= 1.0 - s
+        refl = np.full_like(th, base.halation.back_reflectance * (1.0 - s))
     else:
-        refl[np.sin(th) > 1.0 / BASE_INDEX] = 1.0
+        refl[np.sin(th) > 1.0 / n] = 1.0
         refl *= (1.0 - s) ** (1.0 / np.cos(th))
     reach = 1.0 if stock.optics.light_path else EMULSION_TRANSMITTANCE
     return 2.0 * base.thickness_um * np.tan(th), reach * w * refl
@@ -145,7 +159,7 @@ def mtf(stock: Stock, layer: EmulsionLayer, f: np.ndarray) -> np.ndarray:
         m = np.interp(f, xs, ys)
         # past the last point: roll off as Frieser's curve does
         return np.maximum(np.where(f > xs[-1], ys[-1] * (xs[-1] / np.maximum(f, 1e-12)) ** 2, m), 0.0)
-    k = SCATTER * layer_depth(stock, layer.id)
+    k = layer.mtf.scatter_um or SCATTER * layer_depth(stock, layer.id)
     return 1.0 / (1.0 + (math.pi * k * f / 2.3) ** 2)
 
 

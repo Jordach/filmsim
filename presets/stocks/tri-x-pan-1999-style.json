@@ -14,7 +14,7 @@
     "material": "triacetate",
     "thickness_um": 125,
     "base_density": 0.262,
-    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "antihalation": { "type": "dyed_base", "strength": 0.62 },
     "halation": { "mode": "derived", "back_reflectance": 0.04 }
   },
   "optics": { "halation": true, "mtf": true, "light_path": true },
@@ -95,6 +95,18 @@
   ],
   "couplers": {
     "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [1e-05, 1],
+      [0.0001, 0.5],
+      [0.001, 0],
+      [0.1, 0],
+      [1, 1],
+      [10, 2],
+      [100, 3],
+      [1200, 3.58]
+    ]
   },
   "published_development": [
     {

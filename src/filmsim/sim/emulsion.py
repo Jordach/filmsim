@@ -561,7 +561,7 @@ def build_layers(
         if not isinstance(lay, EmulsionLayer):
             continue
         above = all_above[lay.id]
-        ld = layer_development(dev, lay.id, cross_processed(stock, dev))
+        ld = layer_development(dev, lay.id, cross_processed(stock, dev), "paper" if stock.kind == "paper" else lay.dye.forms)
         pops_src = (fitted or {}).get(lay.id)
         # c0 from standard development; the development's covering scale on top
         std = LayerDevelopment(1.0, 1.0, 1.0, False)

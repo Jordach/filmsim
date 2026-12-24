@@ -29,6 +29,7 @@ from ...schema.models import (
     Dye,
     EmulsionLayer,
     ExplicitHalation,
+    Film,
     FilmBase,
     FilterLayer,
     Grain,
@@ -456,6 +457,7 @@ class StockPanel(QWidget):
             lay.addWidget(self.film_ref)
             self.variation = VariationRow(doc, "stock_variation", "manufacturing variation", lambda _seed: "")
             lay.addWidget(self.variation)
+            lay.addWidget(FieldEditor(doc, "session", ("film", "exposure_time_s"), Film, "exposure_time_s", "exposure time on film"))
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.note.setStyleSheet("color: #888;")

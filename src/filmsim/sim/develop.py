@@ -16,9 +16,12 @@ How each development control acts on the grain model
   - development threshold ``k_eff = k · t^−TIME_THRESHOLD_EXP``: longer
     development also develops grains with smaller latent images, which gives
     a speed gain;
-  - covering factor ``× t^TIME_COVERING_EXP``: developed silver grows, which
+  - covering factor ``× growth(t)`` (``GROWTH``): developed silver or dye grows, which
     gives more density and contrast and *coarser* grain, as with real
-    push processing;
+    push processing.  Silver: t^0.65, the middle of 20 published time series.  Dye: Kodak's
+    curves of Portra 800 pushed by one and two stops (3:45 and 4:15 instead of 3:15) get
+    21% and 34% steeper on average, magenta most and yellow least, hence the colour cast of pushed film.
+    Beyond the published times growth levels off;
   - fog probability ``× t^TIME_FOG_EXP``.
 * ``contrast_scale`` (× override): covering factor multiplier (developer
   activity).
@@ -59,13 +62,13 @@ How each development control acts on the grain model
   act on that rate.  Acting on the dye per grain, as in a negative film, they were so
   strong that density fell again in the highlights.)
 
-TODO(physics): calibrate these exponents against datasheet time/gamma
-families.  ``contrast_scale`` acts on covering power, not on the spread of
+``contrast_scale`` acts on covering power, not on the spread of
 thresholds: the user's choice, because the latter equals the input's contrast.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -73,7 +76,9 @@ import numpy as np
 from ..schema.models import Development
 
 TIME_THRESHOLD_EXP = 0.3
-TIME_COVERING_EXP = 0.5
+# What the layer forms → (exponent, up to this time, then towards this limit).  The limits are assumed
+GROWTH = {"silver": (0.65, 2.0, 1.85), "cyan": (1.2, 1.31, 1.7), "magenta": (1.3, 1.31, 1.8), "yellow": (1.0, 1.31, 1.6),
+          "paper": (0.5, 10.0, 10.0)}
 TIME_FOG_EXP = 1.5
 SOLVENT_AREA = 0.4
 SOLVENT_THRESHOLD = 0.5
@@ -96,8 +101,17 @@ def cross_processed(stock, dev: Development) -> bool:
     return stock.process_type == "colour_reversal" and not dev.reversal
 
 
-def layer_development(dev: Development, layer_id: str, cross: bool = False) -> LayerDevelopment:
-    """``cross``: slide film developed as a negative (``cross_processed``)."""
+def growth(t: float, forms: str) -> float:
+    """Density per grain at development time t, 1 at the normal time."""
+    e, known, limit = GROWTH.get(forms, GROWTH["cyan"])
+    if t <= known:
+        return t**e
+    at = known**e
+    return limit - (limit - at) * math.exp(-e * at / known * (t - known) / (limit - at))
+
+
+def layer_development(dev: Development, layer_id: str, cross: bool = False, forms: str = "silver") -> LayerDevelopment:
+    """``cross``: slide film developed as a negative (``cross_processed``).  ``forms``: a key of ``GROWTH``."""
     lo = dev.layer_overrides.get(layer_id)
     t = dev.time_scale * (lo.time_scale if lo is not None and lo.time_scale is not None else 1.0)
     contrast = dev.contrast_scale * (lo.contrast_scale if lo is not None and lo.contrast_scale is not None else 1.0)
@@ -114,7 +128,7 @@ def layer_development(dev: Development, layer_id: str, cross: bool = False) -> L
         )
     return LayerDevelopment(
         threshold_scale=t**-TIME_THRESHOLD_EXP * (1.0 + SOLVENT_THRESHOLD * s),
-        covering_scale=contrast * t**TIME_COVERING_EXP * (1.0 - SOLVENT_AREA * s),
+        covering_scale=contrast * growth(t, forms) * (1.0 - SOLVENT_AREA * s),
         fog_scale=fog * t**TIME_FOG_EXP,
         reversal=False,
     )

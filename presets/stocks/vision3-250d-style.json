@@ -300,5 +300,11 @@
       { "from": "red", "to": "red", "strength": 0.0482, "spread_um": 30.0, "runs_out_at": 0.4438 }
     ]
   },
-  "scan_profile": { "mode": "dyes" }
+  "scan_profile": { "mode": "dyes" },
+  "reciprocity": {
+    "points": [
+      [0.001, 0],
+      [1, 0]
+    ]
+  }
 }

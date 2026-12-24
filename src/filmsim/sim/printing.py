@@ -23,8 +23,8 @@ colours, follows from the two materials.
   lab does for each film and paper.  So a cast from the scene's light or an unusual development shows.
   At most two filters are used: three together would only be grey.
 * **Condenser or diffuser.**  Silver scatters light, and a condenser enlarger loses the
-  scattered part, so a silver negative acts denser: density × CALLIER_Q with no
-  ``diffusion``, × 1 with full diffusion.  Dyes don't scatter (Callier effect).
+  scattered part, so a silver negative acts denser (``condenser``): by about 40% in thin parts and 30% in
+  dense ones without ``diffusion``, by nothing with full diffusion.  Dyes don't scatter (Callier effect).
 * **Viewing.**  The eye is adapted to the paper's white in the viewing light (Bradford).
   ``flare`` is light from the room reflected by the surface, as a share of the white.
 
@@ -34,8 +34,7 @@ preview, also under a Monte Carlo negative.
 * **Reversal paper.**  With a reversal development the paper gives a positive of what it sees, so a slide
   prints directly.  Then more light makes the print lighter.
 
-TODO(physics): CALLIER_Q is a plausible single value (it depends on grain and
-density); lamps are blackbodies; the enlarger's lens is perfect.
+TODO(physics): the condenser's values are from films of 1926; lamps are blackbodies; the enlarger's lens is perfect.
 """
 
 from __future__ import annotations
@@ -57,7 +56,9 @@ from .pipeline import FilmModel, covering, develop_layers, mean_density
 from .positive import BRADFORD, LUMA
 
 LAMPS = {"A": 2856.0, "tungsten_3200K": 3200.0, "halogen": 3000.0, "D50": 5003.0, "D55": 5503.0, "D65": 6504.0}  # K; D: daylight, the others blackbodies
-CALLIER_Q = 1.2
+# In a condenser enlarger silver of diffuse density D acts as (c·D)^(1/m): Tuttle (Kodak), JOSA 1926, a fast negative and a fine-grained film
+CALLIER = {"fast": (1.37, 1.088), "fine": (1.31, 1.036)}
+FINE_GRAIN_ISO = 125
 FILTER_EDGES = (500.0, 590.0)  # nm: yellow | magenta | cyan
 EDGE_NM = 4.0
 MID_GREY = 0.18
@@ -74,6 +75,16 @@ Negative = FilmModel | PerfectNegative
 def densities(film: Negative, log_h: np.ndarray) -> list[np.ndarray]:
     """Per layer, for a neutral wedge."""
     return film.densities(log_h) if isinstance(film, PerfectNegative) else mean_density(film, log_h)[1]
+
+
+def condenser(silver: np.ndarray | float, stock, diffusion: float) -> np.ndarray:
+    """Silver's transmittance as the enlarger sees it: a condenser loses the light that the silver scatters."""
+    s = np.asarray(silver)
+    if diffusion >= 1.0 or np.ndim(s) == 0 and s == 1.0:
+        return s
+    c, m = CALLIER["fine" if stock.box_iso <= FINE_GRAIN_ISO else "fast"]
+    d = -np.log10(np.maximum(s, 1e-7))
+    return 10.0 ** -(d + (1.0 - diffusion) * np.maximum((c * d) ** (1.0 / m) - d, 0.0))
 
 
 def filter_transmittance(cc: np.ndarray) -> np.ndarray:
@@ -159,8 +170,7 @@ class Printer:
         if film.stock.optics.light_path and amounts and not isinstance(film, PerfectNegative):  # which has no dye clouds
             inside = [partial(m.amount_in_cloud, side_um=px_um) for m in film.layers if m.is_dye]
         got = _Stack.of(film).light(amounts, self._weights(cc) * 10.0 ** (self.log_e if log_e is None else log_e), inside)
-        q = 1.0 + (CALLIER_Q - 1.0) * (1.0 - self.enlarger.diffusion)
-        s = np.asarray(silver) ** q
+        s = condenser(silver, film.stock, self.enlarger.diffusion)
         planes = [(got[..., i] * s).astype(np.float32) for i in range(len(self._sens))]
         return [[planes[i] for i in row] for row in self._which]
 

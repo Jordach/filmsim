@@ -281,5 +281,11 @@
   "scan_profile": {
     "mode": "dyes",
     "neutral": [0.938, 1.0, 1.057]
+  },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0],
+      [1, 0]
+    ]
   }
 }

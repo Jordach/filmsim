@@ -227,9 +227,14 @@ class Film:
     # mean diameter (µm) and diameter ÷ thickness of the model's grains; the default is generic-bw-pan-400's
     geometry: tuple = ((1.14, 18.5), (0.4, 2.16), (0.37, 1.0))
     grains_per_clump: float = 450
+    base_um: float = 125
     start: dict = field(default_factory=lambda: {
         "log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423],
         "max_density": 2.8})
+
+
+# Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
+SCATTER = {"acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5}
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -243,12 +248,12 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
             for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), film.geometry, fit["log_sigma"], fit["per_um2"],
                                           fit["quantum_efficiency"], strict=True)]
     # above 100% are the developer's edge effects, which the development model makes itself
-    mtf = {"mode": "sampled", "points": [[f, min(round(r / 100, 3), 1.0)] for f, r in ch["mtf"]["curves"]["mtf"]]} if "mtf" in ch else {"mode": "derived"}
+    mtf = {"mode": "sampled", "points": [[f, min(round(r / 100, 3), 1.0)] for f, r in ch["mtf"]["curves"]["mtf"]]} if "mtf" in ch else {"mode": "derived"} | ({"scatter_um": SCATTER[key]} if (key := film.id.removesuffix("-style")) in SCATTER else {})
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name,
         "inherits": None, "kind": "film", "process_type": "bw_negative", "box_iso": film.box_iso,
-        "base": {"material": "triacetate", "thickness_um": 125, "base_density": fit["base_density"],
-                 "antihalation": {"type": "dyed_base", "strength": 0.7},
+        "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": fit["base_density"],
+                 "antihalation": {"type": "dyed_base", "strength": 0.62},
                  "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "optics": {"halation": True, "mtf": True, "light_path": True},
         "layers": [{
@@ -315,13 +320,13 @@ FILMS = {
     "plus-x-2002": Film("plus-x-2002-style", "Plus-X Pan 2002 style (35 mm)", 125,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0004],
                "max_density": 3.0}),
-    "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100,
+    "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),
-    "fomapan-200": Film("fomapan-200-style", "Fomapan 200 style (35 mm)", 200,
+    "fomapan-200": Film("fomapan-200-style", "Fomapan 200 style (35 mm)", 200, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.012, 0.004, 0.0003],
                "max_density": 3.2}),
-    "fomapan-400": Film("fomapan-400-style", "Fomapan 400 style (35 mm)", 400),
+    "fomapan-400": Film("fomapan-400-style", "Fomapan 400 style (35 mm)", 400, base_um=135),
 }
 
 

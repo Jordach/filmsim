@@ -23,7 +23,7 @@ from .. import parallel, spectral
 from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
-from ..sim import positive, upsample
+from ..sim import positive, reciprocity, upsample
 from ..sim.develop import cross_processed, exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
@@ -170,6 +170,9 @@ class PhysicalRenderer:
             notes.append("layer MTF")
         if roi is not None and (lit.optics.halation or stock.optics.mtf):
             notes.append("light from outside the region is not included")
+        phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
+        if n:
+            notes.append(n)
         cancel.check()
         del lin, ret  # large, and no longer needed
         film_in.lin = None

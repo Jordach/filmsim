@@ -159,7 +159,7 @@ def test_condenser_prints_silver_harder_but_not_dye(lib):
         d = reflection_density(p.wedge(fm, mid + STOP * np.array([-0.5, 0.5])))
         return d[0] - d[1]
 
-    assert contrast(bw, 0.0) / contrast(bw, 1.0) == pytest.approx(printing.CALLIER_Q, abs=0.06)
+    assert 1.15 < contrast(bw, 0.0) / contrast(bw, 1.0) < 1.35  # Kodak calls it 20% for T-Max 100
     assert contrast(printer, 0.0) == pytest.approx(contrast(printer, 1.0), rel=1e-3)
 
 

@@ -150,6 +150,7 @@ tooltip,Dye.spectral_density,"Spectral density of the dye, peak near 1, not used
 tooltip,Dye.grain_transmittance,Light that passes through one developed grain: 0 = opaque; applies to silver layers only,,tb0d71c62
 tooltip,Dye.cloud_radius_um,"Radius of the dye cloud around a grain, larger values are softer, does not apply to silver layers",,tc8dc2cb9
 tooltip,Dye.masking_coupler,Coloured masking coupler (orange mask),,tda9ef8bc
+tooltip,DerivedMTF.scatter_um,"Spread of light in this layer, higher is softer, blank = from the depth of the layer",,t37d37b0f
 tooltip,SampledMTF.points,"[cycles/mm, response] pairs, increasing in frequency",,t4064e475
 tooltip,EmulsionLayer.id,"Layer id, must be unique within the film stock",,t05f94aa4
 tooltip,EmulsionLayer.thickness_um,"Layer thickness, deeper and thicker layers are softer when MTF is derived",,t10455da4
@@ -182,6 +183,8 @@ tooltip,PublishedDevelopment.conditions,"Temperature, tank and so on",,t4b896516
 tooltip,PublishedDevelopment.source,Where the curves come from,,tfcf84d34
 tooltip,PublishedDevelopment.normal_minutes,The development time that time = 1 stands for,,t75713d33
 tooltip,PublishedDevelopment.curves,One curve per development time,,t2ae6a8a9
+tooltip,Reciprocity.points,"Speed lost in long and very short exposures, as [seconds, stops] pairs",,t8bcd5dc1
+tooltip,Reciprocity.layers,"The same for single layers that lose more or less, by layer id",,t8f842aba
 tooltip,Envelope.schema_version,File format version,,t9dea216c
 tooltip,Envelope.id,Unique kebab-case id (like-this-example-here),,ta69441a9
 tooltip,Envelope.inherits,Parent preset id of the same type,,taff99a01
@@ -194,6 +197,7 @@ tooltip,Stock.balance,"Light for which the film is balanced. tungsten: 3200 K, d
 tooltip,Stock.daylight_filter_ev,"Tungsten film: red and blue of the orange filter that makes a grey in daylight neutral, used by Daylight on tungsten film under Input",,t15f6613f
 tooltip,Stock.layers,"The layer stack index, where zero is the topmost layer where light enters the film stock first",,t7528a654
 tooltip,Stock.scan_profile,"Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile",,t4a2ac765
+tooltip,Stock.reciprocity,Speed lost in long and very short exposures,,t8dc399f6
 tooltip,Stock.published_development,"Development curves from the datasheet, used when match_published is on",,tb5d6de6c
 tooltip,Developer.name,"Developer and dilution, e.g. D-76 or D-76 1:1, used to find the published curves",,tb45c0ab4
 tooltip,Developer.exhaustion,"Local developer exhaustion, creates adjacency effects",,t2aabd2d0
@@ -260,13 +264,14 @@ tooltip,Input.daylight_filter,"Orange filter in front of a tungsten film, so tha
 tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
 tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
 tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
-tooltip,schema/models.py line 584,135 half frame,,te3d13a38
+tooltip,schema/models.py line 591,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Variation.on,Use the random differences,,t3a1e79a8
 tooltip,Variation.seed,The same seed always gives the same differences,,tb34719cb
 tooltip,Film.stock,Stock preset id,,tc0f220de
 tooltip,Film.development,Development preset id,,t8f3f0e1e
+tooltip,Film.exposure_time_s,"How long the film is exposed, long exposures lose speed and can shift colour (reciprocity failure), blank = no loss",,t799697c0
 tooltip,Film.stock_variation,"Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers",,t64582e05
 tooltip,Film.development_variation,"Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%",,t91af7a71
 tooltip,Overrides.stock,Partial stock merged over the referenced stock,,tc4b528b4
@@ -429,38 +434,39 @@ app,gui/panels/output.py line 128,No valid output preset,,t96690922
 app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. It needs a preview scale of 0.25 or more",,tde36c9a1
 app,gui/panels/render.py line 47," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 48,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
-app,gui/panels/stock.py line 85,Reset to parent,,t69fd60ba
-app,gui/panels/stock.py line 102,"from {t.provenance(self.path + ('mode',))}",,t213d3905
-app,gui/panels/stock.py line 108,{self.path[-1]} > {mode},,t9ec0b23f
-app,gui/panels/stock.py line 152,Select a layer:,,t3eae863e
-app,gui/panels/stock.py line 177,Response (characteristic curve),,t13b64588
-app,gui/panels/stock.py line 190,MTF (switched on above the layers),,tb3d744e8
-app,gui/panels/stock.py line 196,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
-app,gui/panels/stock.py line 226,log₁₀ H (lux·s),,t1bff0fd6
-app,gui/panels/stock.py line 261,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,tac4622b7
-app,gui/panels/stock.py line 263,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,t7b1ae204
-app,gui/panels/stock.py line 265,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,t00e02ca3
-app,gui/panels/stock.py line 282,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
-app,gui/panels/stock.py line 305,Toggle grain clumping,,t6faba818
-app,gui/panels/stock.py line 316,Dye spectral density,,t731f2726
-app,gui/panels/stock.py line 317,Masking coupler (orange mask),,ta601a6f7
-app,gui/panels/stock.py line 324,Mask spectral density,,t7671d0c7
-app,gui/panels/stock.py line 341,Toggle masking coupler,,t4684ef8e
-app,gui/panels/stock.py line 374,Population {pid} sensitised response,,t01d0f59c
-app,gui/panels/stock.py line 386,Population '{self.pid}' has its own spectral sensitivity,,taf632864
-app,gui/panels/stock.py line 399,Toggle population sensitivity,,t3322f030
-app,gui/panels/stock.py line 413,accurate light path,,tc8d58bd7
-app,gui/panels/stock.py line 414,exposed through the base (redscale),,t9183d6d1
-app,gui/panels/stock.py line 472,MTF on (all layers),,tbbfa5684
-app,gui/panels/stock.py line 521,Film format (session): sets the grain scale,,ta3c9c087
-app,gui/panels/stock.py line 523,Stock && base,,t7e0f02c8
-app,gui/panels/stock.py line 556,Add {role} layer,,t870314c9
-app,gui/panels/stock.py line 565,Duplicate layer {lid},,te981079d
-app,gui/panels/stock.py line 573,Delete layer {lid},,t38e1522b
-app,gui/panels/stock.py line 578,Move layer {lid},,tecf795e7
-app,gui/panels/stock.py line 612,No film simulation. {mode_txt},,tb7ac13d4
-app,gui/panels/stock.py line 614,"No valid stock: pick one, or fix the errors",,t877105cc
-app,gui/panels/stock.py line 619,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
+app,gui/panels/stock.py line 86,Reset to parent,,t69fd60ba
+app,gui/panels/stock.py line 103,"from {t.provenance(self.path + ('mode',))}",,t213d3905
+app,gui/panels/stock.py line 109,{self.path[-1]} > {mode},,t9ec0b23f
+app,gui/panels/stock.py line 153,Select a layer:,,t3eae863e
+app,gui/panels/stock.py line 178,Response (characteristic curve),,t13b64588
+app,gui/panels/stock.py line 191,MTF (switched on above the layers),,tb3d744e8
+app,gui/panels/stock.py line 197,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
+app,gui/panels/stock.py line 227,log₁₀ H (lux·s),,t1bff0fd6
+app,gui/panels/stock.py line 262,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,tac4622b7
+app,gui/panels/stock.py line 264,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,t7b1ae204
+app,gui/panels/stock.py line 266,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,t00e02ca3
+app,gui/panels/stock.py line 283,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
+app,gui/panels/stock.py line 306,Toggle grain clumping,,t6faba818
+app,gui/panels/stock.py line 317,Dye spectral density,,t731f2726
+app,gui/panels/stock.py line 318,Masking coupler (orange mask),,ta601a6f7
+app,gui/panels/stock.py line 325,Mask spectral density,,t7671d0c7
+app,gui/panels/stock.py line 342,Toggle masking coupler,,t4684ef8e
+app,gui/panels/stock.py line 375,Population {pid} sensitised response,,t01d0f59c
+app,gui/panels/stock.py line 387,Population '{self.pid}' has its own spectral sensitivity,,taf632864
+app,gui/panels/stock.py line 400,Toggle population sensitivity,,t3322f030
+app,gui/panels/stock.py line 414,accurate light path,,tc8d58bd7
+app,gui/panels/stock.py line 415,exposed through the base (redscale),,t9183d6d1
+app,gui/panels/stock.py line 460,exposure time on film,,td122ead0
+app,gui/panels/stock.py line 474,MTF on (all layers),,tbbfa5684
+app,gui/panels/stock.py line 523,Film format (session): sets the grain scale,,ta3c9c087
+app,gui/panels/stock.py line 525,Stock && base,,t7e0f02c8
+app,gui/panels/stock.py line 558,Add {role} layer,,t870314c9
+app,gui/panels/stock.py line 567,Duplicate layer {lid},,te981079d
+app,gui/panels/stock.py line 575,Delete layer {lid},,t38e1522b
+app,gui/panels/stock.py line 580,Move layer {lid},,tecf795e7
+app,gui/panels/stock.py line 614,No film simulation. {mode_txt},,tb7ac13d4
+app,gui/panels/stock.py line 616,"No valid stock: pick one, or fix the errors",,t877105cc
+app,gui/panels/stock.py line 621,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
@@ -744,25 +750,25 @@ message,render/physical.py line 160,", without halation",,t0d11c5a0
 message,render/physical.py line 160,exposed through the base,,t63991848
 message,render/physical.py line 166,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
 message,render/physical.py line 172,light from outside the region is not included,,t1603905d
-message,render/physical.py line 181,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 194,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 202,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 204,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 206,Monte Carlo grain,,tda77a321
-message,render/physical.py line 210,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 260,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 263,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 305,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 307,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 309,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 320,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 342,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 184,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 197,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 205,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 207,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 209,Monte Carlo grain,,tda77a321
+message,render/physical.py line 213,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 263,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 266,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 308,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 310,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 312,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 323,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 345,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
-message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
-message,sim/emulsion.py line 290,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 531,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/emulsion.py line 334,layer has no grains,,t1b7bb2e2
+message,sim/emulsion.py line 341,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
+message,sim/emulsion.py line 582,"the dye has no spectral density, so it is invisible",,tceba09db
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
@@ -773,14 +779,14 @@ message,sim/lens.py line 57,the file's lens profile is empty (manual or already 
 message,sim/mc.py line 334,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 110,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 116,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 432,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 435,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 445,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 450,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 441,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 444,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 454,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 459,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
-message,sim/printing.py line 245,no filters give a neutral grey with this film and paper,,ta2628441
-message,sim/printing.py line 250,contrast filters are for B&W paper,,tb0189801
+message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441
+message,sim/printing.py line 265,contrast filters are for B&W paper,,tb0189801
 message,sim/published.py line 58,{film} has no published development curves,,ta92d4669
 message,sim/published.py line 61,Published curves work only for B&W negatives with one emulsion layer,,t3d590bc5
 message,sim/published.py line 63,"The published curves are for a negative, not for reversal processing",,tf4552cf2
@@ -790,6 +796,8 @@ message,sim/published.py line 72,This development doesn't name its developer,,t7
 message,sim/published.py line 73,"{why}, so the film's {usable[0].developer} curves stand in. It has curves for {has}",,tf0ecad19
 message,sim/published.py line 90,"; outside that, the general model takes over",,t42a40de8
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
+message,sim/reciprocity.py line 41,no reciprocity data for this film,,tfd10b59d
+message,sim/reciprocity.py line 46,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
 message,sim/scan.py line 143,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
 message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
 message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58

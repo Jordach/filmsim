@@ -11,7 +11,7 @@
   "developers": ["e6-standard"],
   "box_iso": 64,
   "balance": "tungsten",
-  "daylight_filter_ev": [1.4, -2.1],
+  "daylight_filter_ev": [1.46, -1.88],
   "base": {
     "material": "triacetate",
     "thickness_um": 127,

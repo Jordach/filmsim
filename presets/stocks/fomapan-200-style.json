@@ -12,9 +12,9 @@
   "box_iso": 200,
   "base": {
     "material": "triacetate",
-    "thickness_um": 125,
+    "thickness_um": 135,
     "base_density": 0.075,
-    "antihalation": { "type": "dyed_base", "strength": 0.7 },
+    "antihalation": { "type": "dyed_base", "strength": 0.62 },
     "halation": { "mode": "derived", "back_reflectance": 0.04 }
   },
   "optics": { "halation": true, "mtf": true, "light_path": true },
@@ -93,6 +93,15 @@
   ],
   "couplers": {
     "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.001, 0],
+      [0.5, 0],
+      [1, 1.5],
+      [10, 3],
+      [100, 4]
+    ]
   },
   "published_development": [
     {
