@@ -189,6 +189,8 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Kept* in the session (`film.stock_variation`, `film.development_variation`), so choosing another film keeps the seed and a batch under one preset shares it, like one roll.
   - *Set up for the film as specified:* the scanner's reference curve, the enlarger's filters, target curves and published curves all use the film without the differences. Otherwise each would take them out again.
   - *Size,* mean over the test chart, 12 seeds, of 255 levels: Portra 400's film seed shifts the colours by 4 on average (9 at most), the development seed the brightness by 3 (6 at most). Velvia 50 about half of that.
+- **Exports are named after the image** (user, 2026-12-24): `DSCF0437.RAF` gives `DSCF0437.jpg`, in batches and as the suggestion of the single export.
+  A batch never replaces the camera's own JPEG of the same name (it has the camera's maker in its EXIF data, exports don't), and nothing replaces the image itself.
 - **Thumbnails mark adjusted images** (user, 2026-12-24) with a dot; names in bold for any image with a sidecar said little, because opening writes one.
   A sidecar keeps a fingerprint of the settings as copied from the preset (`start`), so later changes to the preset don't count. Names and the preview scale don't count either, and undoing everything takes the dot away.
   Sidecars from before that are compared with their preset, without the copies of film, development and output.
@@ -477,7 +479,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   `filmsim batch apply` / `batch export` and *File → Batch…* use it.
   - Applying a session preset writes each image its own complete `.rdv`. Existing ones stay
     unless replacing is asked for; one that can't be read is never replaced.
-  - Export renders each image with its own sidecar, as `<image>_<stock>.jpg`. An image without
+  - Export renders each image with its own sidecar, as `<image>.jpg` (user, 2026-12-24; it was `<image>_<stock>.jpg`). An image without
     a sidecar is skipped, not given a default look. Existing pictures stay unless asked.
   - A failing image doesn't stop the rest; failures are listed.
   - A folder counts only its RAW files, because its TIFFs and JPEGs are often exports.

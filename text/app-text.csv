@@ -355,30 +355,31 @@ app,gui/main_window.py line 456,Could not save {e.path}: {ex},,t41acc56f
 app,gui/main_window.py line 464,Edits not saved,,t5e41971e
 app,gui/main_window.py line 464,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
 app,gui/main_window.py line 497,Export full size,,tfc341620
-app,gui/main_window.py line 509,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 509,a few minutes,,ta2895197
-app,gui/main_window.py line 509,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 510,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 586,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 598,Print on {paper},,ta21b6400
-app,gui/main_window.py line 606,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 620,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 624,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 637,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 642,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 658,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 700,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 505,"The export would replace the image itself, choose another name",,teaf367bd
+app,gui/main_window.py line 513,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 513,a few minutes,,ta2895197
+app,gui/main_window.py line 513,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 514,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 590,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 602,Print on {paper},,ta21b6400
+app,gui/main_window.py line 610,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 624,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 628,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 641,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 646,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 662,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 704,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 705,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 752,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 761,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 768,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 775,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 788,"The overrides have errors:
+app,gui/main_window.py line 709,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 756,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 765,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 772,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 779,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 792,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 801,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 873,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 805,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 877,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -575,20 +576,21 @@ app,gui/widgets/validation_panel.py line 22,{n} {what}{('' if n == 1 else 's')},
 app,gui/widgets/validation_panel.py line 50,"{_count(n_err, 'error')}, saving and rendering are blocked",,t5660bb5e
 app,gui/widgets/validation_panel.py line 51,"{_count(n_warn, 'warning')}, nothing is blocked",,t72dc9d50
 app,gui/widgets/validation_panel.py line 83,Show the list of problems,,t1266734f
-message,batch.py line 94,{preset_id!r} is not a session preset,,tfd2f83a1
-message,batch.py line 96,{preset_id!r} has errors: {errs[0].message},,t1f02723c
-message,batch.py line 108,file not found,,tc03dd6a4
-message,batch.py line 110,unsupported file type {image.suffix!r},,t5296d9c3
-message,batch.py line 112,already has its own settings,,t87528b18
-message,batch.py line 116,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
-message,batch.py line 136,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
-message,batch.py line 142,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
-message,batch.py line 171,cannot write {out.name}: {e},,t257f9018
-message,batch.py line 182,unsupported export format {ext!r},,ta193b7f4
-message,batch.py line 191,no settings yet: apply a preset first,,tfb6a9333
-message,batch.py line 200,the export would replace the image itself,,t6d85fbf9
-message,batch.py line 202,{out.name} already exists,,tad3c049f
-message,batch.py line 204," (placeholder render, not a simulation: {why})",,tc362756b
+message,batch.py line 96,{preset_id!r} is not a session preset,,tfd2f83a1
+message,batch.py line 98,{preset_id!r} has errors: {errs[0].message},,t1f02723c
+message,batch.py line 110,file not found,,tc03dd6a4
+message,batch.py line 112,unsupported file type {image.suffix!r},,t5296d9c3
+message,batch.py line 114,already has its own settings,,t87528b18
+message,batch.py line 118,cannot read {side.name}: {old.load_issues[0].message},,tb0b08f20
+message,batch.py line 138,cannot read {side.name}: {e.load_issues[0].message},,t6e92f4de
+message,batch.py line 144,{side.name} has errors: {(errs[0].message if errs else 'incomplete settings')},,te9ee1610
+message,batch.py line 173,cannot write {out.name}: {e},,t257f9018
+message,batch.py line 203,unsupported export format {ext!r},,ta193b7f4
+message,batch.py line 212,no settings yet: apply a preset first,,tfb6a9333
+message,batch.py line 221,the export would replace the image itself,,t6d85fbf9
+message,batch.py line 223,"{out.name} is a picture from the camera, choose another folder",,t7d47b709
+message,batch.py line 225,{out.name} already exists,,tad3c049f
+message,batch.py line 227," (placeholder render, not a simulation: {why})",,tc362756b
 message,cli.py line 120,no preset file or id {ref!r},,t900dd655
 message,cli.py line 145,render blocked by errors,,t20c72f0f
 message,cli.py line 171,PLACEHOLDER RENDER ({why}): not a simulation,,t1598a6ea

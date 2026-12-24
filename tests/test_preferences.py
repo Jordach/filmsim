@@ -210,7 +210,7 @@ def test_export_window_starts_with_the_preferences(win, monkeypatch, tmp_path):
     change(monkeypatch, win, fill)
     assert not renders  # the picture has nothing to do with it
     win.export_image()
-    assert asked[-1][2].startswith(str(tmp_path / "test-chart_")) and asked[-1][2].endswith(".tif") and asked[-1][4].startswith("TIFF")
+    assert asked[-1][2] == str(tmp_path / "test-chart.tif") and asked[-1][4].startswith("TIFF")
     settings.save_preferences(Export(folder=str(tmp_path / "unplugged")))
     assert "unplugged" not in win._default_export_path()
 

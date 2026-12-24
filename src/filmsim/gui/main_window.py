@@ -480,15 +480,15 @@ class MainWindow(QMainWindow):
     def _default_export_path(self) -> str:
         s = self.doc.sres.session.data
         src = (s.get("input") or {}).get("path")
-        stock = (s.get("film") or {}).get("stock") or "render"
         x = settings.export()
         chosen = self._last_export_dir or (x.folder if Path(x.folder).is_dir() and x.folder else "")
         if src:
             p = Path(src)
             if not p.is_absolute() and self.doc.session_entry.path is not None:
                 p = self.doc.session_entry.path.parent / p
-            return str(Path(chosen or p.parent) / f"{p.stem}_{stock}.{x.format}")
-        return str(Path(chosen or Path.home()) / f"test-chart_{stock}.{x.format}")
+            out = Path(chosen or p.parent) / f"{p.stem}.{x.format}"
+            return str(out.with_stem(f"{p.stem}_2") if batch.same_file(out, p) else out)  # a JPEG or TIFF was opened
+        return str(Path(chosen or Path.home()) / f"test-chart.{x.format}")
 
     def export_image(self, path: str | None = None) -> None:
         """Ask for a file, then render at full size in the background and save it."""
@@ -500,6 +500,10 @@ class MainWindow(QMainWindow):
                 return
             if not Path(path).suffix:
                 path += "." + next((ext for ext, f in EXPORT_FILTERS.items() if f == flt), settings.export().format)
+        image = self.doc.session_entry.image
+        if image is not None and batch.same_file(Path(path), image):
+            QMessageBox.warning(self, "Export", "The export would replace the image itself, choose another name")
+            return
         err = self.renderer.export(path)
         if err:
             QMessageBox.warning(self, "Export", err)

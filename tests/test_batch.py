@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -92,7 +93,7 @@ def test_export_uses_each_images_own_settings(photos, tmp_path):
     assert seen == [(1, 3, "failed"), (2, 3, "done"), (3, 3, "done")]
     assert rep.of("failed")[0].image == photos / "c.tif" and rep.of("failed")[0].message
     files = sorted(p.name for p in out.iterdir())
-    assert files == ["a_generic-bw-pan-400.png", "b_generic-bw-pan-400.png"]  # and no leftovers
+    assert files == ["a.png", "b.png"]  # and no leftovers
     a, b = (np.asarray(Image.open(out / f)).mean() for f in files)
     assert b > a + 40
     # existing pictures stay unless asked
@@ -110,8 +111,44 @@ def test_export_needs_settings_and_keeps_same_names_apart(photos, tmp_path):
     batch.apply_preset(lib, [photos / "a.tif", other / "a.tif"], BW)
     rep = batch.export(lib, [photos / "a.tif", other / "a.tif", photos / "b.tif"], tmp_path / "out")
     assert [i.status for i in rep.items] == ["done", "done", "skipped"] and "apply a preset" in rep.items[2].message
-    assert len(list((tmp_path / "out").iterdir())) == 2
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["a.jpg", "a_2.jpg"]
     assert not (photos / "b.tif.rdv").exists()  # exporting writes no settings
+
+
+def test_export_never_replaces_the_cameras_picture_or_the_image(photos):
+    lib = Library()
+    batch.apply_preset(lib, names(photos)[:2], BW)
+    exif = Image.Exif()
+    exif[batch.MAKE] = "FUJIFILM"
+    Image.new("RGB", (8, 8)).save(photos / "a.jpg", exif=exif)  # beside the RAW
+    before = (photos / "a.jpg").read_bytes()
+    for over in (False, True):
+        rep = batch.export(lib, names(photos)[:2], photos, overwrite=over)
+        assert rep.items[0].status == "skipped" and "camera" in rep.items[0].message
+    assert rep.items[1].status == "done"  # an export of ours, replaced
+    assert (photos / "a.jpg").read_bytes() == before and not batch.from_camera(photos / "b.jpg")
+    source = (photos / "a.tif").read_bytes()
+    assert batch.export(lib, names(photos)[:1], photos, ".tif", overwrite=True).items[0].status == "failed"
+    assert (photos / "a.tif").read_bytes() == source
+
+
+def test_single_export_suggests_the_images_name(b, photos, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
+    from filmsim import settings
+
+    w = b.main
+    assert Path(w._default_export_path()).name == "test-chart.jpg"
+    w.open_image(str(photos / "a.tif"))
+    assert Path(w._default_export_path()) == photos / "a.jpg"
+    settings.save_preferences(settings.Export(format="tif"))
+    assert Path(w._default_export_path()) == photos / "a_2.tif"  # not the image itself
+    started = []
+    monkeypatch.setattr(w.renderer, "export", lambda p: started.append(p) or "stop here")
+    for chosen in ("a.tif", "my name.tif"):
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, c=chosen: (str(photos / c), "")))
+        w.export_image()
+    assert [Path(p).name for p in started] == ["my name.tif"]
 
 
 def test_export_can_be_cancelled(photos, tmp_path):
@@ -125,7 +162,7 @@ def test_cli(photos, tmp_path, capsys):
     files = [str(p) for p in names(photos)[:2]]
     assert main(["batch", "apply", BW, *files]) == 0
     assert main(["batch", "export", *files, "-o", str(tmp_path / "out"), "--format", "tif", "--scale", "0.5"]) == 0
-    assert tifffile.imread(tmp_path / "out" / "a_generic-bw-pan-400.tif").shape == (20, 30, 3)
+    assert tifffile.imread(tmp_path / "out" / "a.tif").shape == (20, 30, 3)
     capsys.readouterr()
     assert main(["batch", "export", str(photos / "gone.tif"), *files, "-o", str(tmp_path / "out2")]) == 1
     got = capsys.readouterr()

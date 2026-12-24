@@ -25,6 +25,8 @@ from .sim.white_balance import WhiteBalance
 
 DONE, SKIPPED, FAILED = "done", "skipped", "failed"
 
+MAKE = 271  # EXIF: who made the camera
+
 
 @dataclass
 class Item:
@@ -174,9 +176,28 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     return res.data.shape[:2], why
 
 
+def same_file(a: Path, b: Path) -> bool:
+    """Also through another spelling of the path.  Either may be missing."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def from_camera(picture: Path) -> bool:
+    """Was it taken by a camera (which says so in it), and not made here?  A RAW's JPEG has the name of its export."""
+    from PIL import Image
+
+    try:
+        with Image.open(picture) as im:
+            return bool(im.getexif().get(MAKE))
+    except (OSError, ValueError, SyntaxError):
+        return False
+
+
 def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jpg", scale: float = 1.0, overwrite: bool = False,
            progress: Progress | None = None, cancel: CancelToken | None = None, grain: str = "image") -> Report:
-    """Render every image with its own settings into ``folder``, as ``<image>_<stock><ext>``.  ``grain``: see ``render_file``."""
+    """Render every image with its own settings into ``folder``, named after the image.  ``grain``: see ``render_file``."""
     folder = Path(folder)
     if ext.lower() not in EXPORT_FORMATS:
         raise ValueError(f"unsupported export format {ext!r}")
@@ -189,15 +210,17 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
         rs = image_session(image, lib)
         if rs is None:
             return Item(image, SKIPPED, "no settings yet: apply a preset first")
-        out = folder / f"{image.stem}_{rs.session.film.stock}{ext}"
+        out = folder / f"{image.stem}{ext}"
         if os.path.normcase(out) in written:  # e.g. a.RAF and a.TIF, or two folders
             n = 2
             while os.path.normcase(c := out.with_stem(f"{out.stem}_{n}")) in written:
                 n += 1
             out = c
         written.add(os.path.normcase(out))
-        if os.path.normcase(out) == os.path.normcase(image):
+        if same_file(out, image):
             return Item(image, FAILED, "the export would replace the image itself")
+        if out.exists() and from_camera(out):  # even if asked to replace: that is meant for exports
+            return Item(image, SKIPPED, f"{out.name} is a picture from the camera, choose another folder")
         if out.exists() and not overwrite:
             return Item(image, SKIPPED, f"{out.name} already exists")
         _, why = render_file(rs, image, out, lib.curve_roots, scale, cancel, grain)
