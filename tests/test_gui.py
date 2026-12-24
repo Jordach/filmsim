@@ -678,6 +678,26 @@ def test_focal_length_is_offered_from_the_file(win):
     win.renderer.wait()
 
 
+def test_using_the_files_focal_length_turns_correction_on(win):
+    ev(win, TAB_INPUT)
+    win.renderer.timer.stop()
+    win.renderer.wait()
+    lens = win.input_panel.lens
+    now = lambda: win.doc.sres.session.data["input"].get("lens", {})  # noqa: E731
+    lens.set_file_lens(33.0, "HELIOS BOOST")
+    assert now().get("correction", "none") == "none"
+    lens.use_btn.click()
+    assert now()["correction"] == "manual" and now()["focal_length_mm"] == 33
+    assert field(win, "session", ("input", "lens", "correction")).editor.currentText() == "manual"
+    win.doc.undo_stack.undo()  # one step for both
+    assert now().get("correction", "none") == "none" and now().get("focal_length_mm") is None
+    win.doc.set_session_value(("input", "lens", "correction"), "embedded", merge=False)
+    lens.use_btn.click()
+    assert now()["correction"] == "embedded" and now()["focal_length_mm"] == 33  # a choice already made stays
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
 def test_choosing_the_same_session_resets_it(win):
     sid = win.doc.session_id
     win.doc.set_session_value(("input", "exposure_offset_ev"), 1.5, merge=False)

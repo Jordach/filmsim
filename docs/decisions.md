@@ -1101,6 +1101,7 @@ under "Start here".
   the radius is in focal lengths, on a sensor `sensor_width_mm` wide (default
   23.5, Fujifilm X). Blank keeps the corner-relative radius, so older sessions
   render the same. The file's focal length is offered, never applied by itself.
+  Its *Use* button also changes the correction from `none` to `manual`, the only mode that uses it; `embedded` stays.
   The hard limits on k1 and k2 are wider, because long lenses need large values
   in these units; above 30% at the corner the render says to check them. Not
   supported: k3, tangential terms (p1, p2) and an off-centre optical axis.

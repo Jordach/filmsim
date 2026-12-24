@@ -62,7 +62,7 @@ class InputPanel(QWidget):
 class LensEditor(QGroupBox):
     """Lens correction, with the focal length recorded in the opened file on offer."""
 
-    PATH = ("input", "lens", "focal_length_mm")
+    PATH = ("input", "lens")
 
     def __init__(self, doc: Document):
         super().__init__("lens")
@@ -77,7 +77,7 @@ class LensEditor(QGroupBox):
         self.info.setWordWrap(True)
         row.addWidget(self.info, 1)
         self.use_btn = QPushButton()
-        self.use_btn.setToolTip("Set the focal length to the one in metadata")
+        self.use_btn.setToolTip("Set the focal length to the one in metadata, and turn on manual correction if correction is none")
         self.use_btn.clicked.connect(self._use)
         row.addWidget(self.use_btn)
         lay.addLayout(row)
@@ -96,8 +96,16 @@ class LensEditor(QGroupBox):
             ed.refresh()
 
     def _use(self) -> None:
-        if self.focal is not None:
-            self.doc.set_session_value(self.PATH, self.focal, "Focal length from file", merge=False)
+        if self.focal is None:
+            return
+        off = paths.get(self.doc.sres.session.data, (*self.PATH, "correction"), "none") == "none"  # maybe inherited
+
+        def fn(d: dict) -> None:
+            paths.set_(d, (*self.PATH, "focal_length_mm"), self.focal)
+            if off:  # only manual correction uses the focal length
+                paths.set_(d, (*self.PATH, "correction"), "manual")
+
+        self.doc.edit(self.doc.session_entry, "Focal length from file", fn)
 
 
 class WhiteBalanceEditor(QGroupBox):
