@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from ...presets import paths
 from ...schema.models import Input, Lens
+from ...sim.lens import usable
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
@@ -77,15 +78,17 @@ class LensEditor(QGroupBox):
         self.info.setWordWrap(True)
         row.addWidget(self.info, 1)
         self.use_btn = QPushButton()
-        self.use_btn.setToolTip("Set the focal length to the one in metadata, and turn on manual correction if correction is none")
+        self.use_btn.setToolTip("Set the focal length to the one in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual")
         self.use_btn.clicked.connect(self._use)
         row.addWidget(self.use_btn)
         lay.addLayout(row)
         self.focal: float | None = None
+        self.profiled = False
         self.set_file_lens(None, "")
 
-    def set_file_lens(self, focal: float | None, name: str) -> None:
+    def set_file_lens(self, focal: float | None, name: str, profile=None) -> None:
         self.focal = focal
+        self.profiled = usable(profile)
         known = focal is not None
         self.info.setText(f"File: {name or 'unnamed lens'}, {focal:g} mm" if known else "No focal length in metadata")
         self.use_btn.setText(f"Use {focal:g} mm" if known else "")
@@ -102,8 +105,8 @@ class LensEditor(QGroupBox):
 
         def fn(d: dict) -> None:
             paths.set_(d, (*self.PATH, "focal_length_mm"), self.focal)
-            if off:  # only manual correction uses the focal length
-                paths.set_(d, (*self.PATH, "correction"), "manual")
+            if off:
+                paths.set_(d, (*self.PATH, "correction"), "embedded" if self.profiled else "manual")
 
         self.doc.edit(self.doc.session_entry, "Focal length from file", fn)
 

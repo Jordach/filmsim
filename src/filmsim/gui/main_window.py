@@ -584,7 +584,7 @@ class MainWindow(QMainWindow):
         img = self.renderer.current_image()
         self.stock_panel.set_image_hw(img.full_hw if img is not None else None)
         self.input_panel.wb.set_filter(img)
-        self.input_panel.lens.set_file_lens(*((img.focal_length_mm, img.lens_name) if img is not None else (None, "")))
+        self.input_panel.lens.set_file_lens(*((img.focal_length_mm, img.lens_name, img.lens_profile) if img is not None else (None, "")))
 
     def _picked(self, gains, msg: str) -> None:
         if gains is None:

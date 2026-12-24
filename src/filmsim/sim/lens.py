@@ -37,6 +37,11 @@ def corner_radius(lens: Lens, h: int, w: int) -> float:
     return lens.sensor_width_mm * math.hypot(h, w) / max(h, w) / 2.0 / lens.focal_length_mm
 
 
+def usable(profile) -> bool:
+    """Whether a file's embedded profile corrects anything: it is empty for manual or already corrected lenses."""
+    return profile is not None and not np.allclose(np.asarray(profile[1], float), 1.0, atol=1e-6)
+
+
 def factor_fn(lens: Lens, profile, hw: tuple[int, int] = (2, 3)) -> tuple[object, str]:
     """(f(r²) or None for no correction, note), r = 1 at the corner of an image of shape ``hw``."""
     if lens.correction == "manual":
@@ -52,9 +57,9 @@ def factor_fn(lens: Lens, profile, hw: tuple[int, int] = (2, 3)) -> tuple[object
     if lens.correction == "embedded":
         if profile is None:
             return None, "no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected"
-        r, f = (np.asarray(v, float) for v in profile)
-        if np.allclose(f, 1.0, atol=1e-6):
+        if not usable(profile):
             return None, "the file's lens profile is empty (manual or already corrected lens): nothing to correct"
+        r, f = (np.asarray(v, float) for v in profile)
         # f is even in r and f(0) = 1: a polynomial in r² without constant term
         deg = min(5, len(r))
         a = np.stack([r ** (2 * k) for k in range(1, deg + 1)], axis=1)

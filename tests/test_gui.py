@@ -691,9 +691,19 @@ def test_using_the_files_focal_length_turns_correction_on(win):
     assert field(win, "session", ("input", "lens", "correction")).editor.currentText() == "manual"
     win.doc.undo_stack.undo()  # one step for both
     assert now().get("correction", "none") == "none" and now().get("focal_length_mm") is None
-    win.doc.set_session_value(("input", "lens", "correction"), "embedded", merge=False)
+    r = np.array([0.5, 1.0])
+    lens.set_file_lens(33.0, "HELIOS BOOST", (r, np.ones(2)))  # an empty profile
     lens.use_btn.click()
-    assert now()["correction"] == "embedded" and now()["focal_length_mm"] == 33  # a choice already made stays
+    assert now()["correction"] == "manual"
+    lens.set_file_lens(23.0, "XF23mm", (r, np.array([0.99, 0.96])))
+    lens.use_btn.click()
+    assert now()["correction"] == "manual" and now()["focal_length_mm"] == 23  # a choice already made stays
+    win.doc.set_session_value(("input", "lens", "correction"), "none", merge=False)
+    lens.use_btn.click()
+    assert now()["correction"] == "embedded"
+    lens.set_file_lens(33.0, "HELIOS BOOST")
+    lens.use_btn.click()
+    assert now()["correction"] == "embedded" and now()["focal_length_mm"] == 33
     win.renderer.timer.stop()
     win.renderer.wait()
 
