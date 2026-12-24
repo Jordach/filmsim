@@ -39,7 +39,7 @@ def test_sheet_agrees_with_itself(name):
     fuji = cs.FILMS[name].maker == "Fujifilm"  # 1.0 above D-min, and only relative between the layers
     diff = []
     g = spectral_grid()
-    energy = colour.illuminant_photons(g) / g.wavelengths if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
+    energy = colour.daylight(5503.0, g) if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
     erg = 1e3 * energy / (683 * (energy * colour.cmf(g)[1]).sum())  # erg/cm² per nm step for 1 lux·s
     for i, c in enumerate(cs.RGB):
         a, b = cs.curve(d["charts"]["log_sensitivity"]["curves"][c])

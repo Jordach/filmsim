@@ -13,7 +13,7 @@ The dyes are the stock's own, so the profile is worked out and not fitted.  It i
 tabulated over the channels' densities above clear film.  Colours outside sRGB
 come out negative and are clipped by the scan.
 
-The light box is a 5000 K blackbody (ISO 3664 asks for D50, and so do Fujifilm's
+The light box is CIE daylight D50 (ISO 3664 asks for it, and so do Fujifilm's
 sheets), and the eye is taken to be adapted to clear film on it (Bradford).
 
 **What is grey.**  Film makers balance a slide film so that a grey scale has equal
@@ -49,7 +49,7 @@ from .densitometry import status_a
 if TYPE_CHECKING:
     from .pipeline import FilmModel
 
-LIGHT_BOX_K = 5000.0
+LIGHT_BOX_K = 5003.0  # D50
 AMOUNTS = (-2.0, 8.0)  # dye amounts looked at
 LUMA = np.array([0.2126, 0.7152, 0.0722])
 BRADFORD = np.array([[0.8951, 0.2664, -0.1614], [-0.7502, 1.7135, 0.0367], [0.0389, -0.0685, 1.0296]])
@@ -188,7 +188,7 @@ def _light_box(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | None, str
     if not np.isfinite(q).all():
         return None, "no scan profile: the dyes can't be told apart"
     white = (colour.cmf() * colour.illuminant()).sum(axis=1)  # the white of the app's sRGB
-    light = (colour.cmf() * colour.blackbody(LIGHT_BOX_K)).T
+    light = (colour.cmf() * colour.daylight(LIGHT_BOX_K)).T
     clear = BRADFORD @ (10.0 ** -film_spectrum(fm, q[:1]) @ light)[0]
 
     def cones(amounts: np.ndarray) -> np.ndarray:

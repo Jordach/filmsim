@@ -10,9 +10,9 @@
   146.8
  ],
  "quantum_efficiency": [
-  0.1695,
-  0.01041,
-  1e-07
+  0.1896,
+  0.01164,
+  1.118e-07
  ],
  "max_density": 2.6,
  "fog_probability": 0.005664,

@@ -41,7 +41,7 @@
             "mean_diameter_um": 0.3,
             "log_sigma": 0.35,
             "per_um2": 25.0,
-            "quantum_efficiency": 4.646e-06,
+            "quantum_efficiency": 5.315e-06,
             "hits_to_develop": 2
           }
         ]

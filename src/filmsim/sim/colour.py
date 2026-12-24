@@ -4,11 +4,8 @@
   Wyman, Sloan & Shirley, "Simple Analytic Approximations to the CIE XYZ Color
   Matching Functions", JCGT 2(2), 2013.  Analytic, so no tabulated CIE data is
   bundled (MIT licence, see docs/decisions.md).
-* The scene illuminant is a 6504 K blackbody standing in for CIE D65.
-  TODO(physics): use real D65 (CIE S0/S1/S2 daylight basis) once a
-  licence-compatible table is chosen.  Blackbody 6504 K lacks D65's UV/blue
-  structure, which slightly changes how much light the native-blue response
-  sees.
+* The scene illuminant is CIE daylight D65, from the CIE's three measured components
+  S0, S1 and S2 (``daylight``).  Lamps are blackbodies.
 * sRGB primaries, with the white point taken from that illuminant so that
   RGB (1, 1, 1) maps exactly to the illuminant's spectrum.
 """
@@ -27,7 +24,36 @@ K_BOLTZMANN = 1.380649e-23  # J/K
 KM = 683.0  # lm/W, maximum luminous efficacy
 
 SRGB_PRIMARIES = ((0.64, 0.33), (0.30, 0.60), (0.15, 0.06))
-ILLUMINANT_CCT = 6504.0
+ILLUMINANT_CCT = 6504.0  # D65
+DAYLIGHT_FROM_K = 4000.0  # the CIE's daylight formula starts here
+# CIE daylight components S0, S1, S2 (CIE 015), 380 to 780 nm in steps of 5
+DAYLIGHT_NM = np.arange(380.0, 781.0, 5.0)
+DAYLIGHT = np.array([
+    [
+     63.4, 64.6, 65.8, 80.3, 94.8, 99.8, 104.8, 105.35, 105.9, 101.35, 96.8, 105.35, 113.9, 119.75, 125.6, 125.55,
+     125.5, 123.4, 121.3, 121.3, 121.3, 117.4, 113.5, 113.3, 113.1, 111.95, 110.8, 108.65, 106.5, 107.65, 108.8, 107.05,
+     105.3, 104.85, 104.4, 102.2, 100, 98, 96, 95.55, 95.1, 92.1, 89.1, 89.8, 90.5, 90.4, 90.3, 89.35,
+     88.4, 86.2, 84, 84.55, 85.1, 83.5, 81.9, 82.25, 82.6, 83.75, 84.9, 83.1, 81.3, 76.6, 71.9, 73.1,
+     74.3, 75.35, 76.4, 69.85, 63.3, 67.5, 71.7, 74.35, 77, 71.1, 65.2, 56.45, 47.7, 58.15, 68.6, 66.8,
+     65,
+    ],
+    [
+     38.5, 36.75, 35, 39.2, 43.4, 44.85, 46.3, 45.1, 43.9, 40.5, 37.1, 36.9, 36.7, 36.3, 35.9, 34.25,
+     32.6, 30.25, 27.9, 26.1, 24.3, 22.2, 20.1, 18.15, 16.2, 14.7, 13.2, 10.9, 8.6, 7.35, 6.1, 5.15,
+     4.2, 3.05, 1.9, 0.95, 0, -0.8, -1.6, -2.55, -3.5, -3.5, -3.5, -4.65, -5.8, -6.5, -7.2, -7.9,
+     -8.6, -9.05, -9.5, -10.2, -10.9, -10.8, -10.7, -11.35, -12, -13, -14, -13.8, -13.6, -12.8, -12, -12.65,
+     -13.3, -13.1, -12.9, -11.75, -10.6, -11.1, -11.6, -11.9, -12.2, -11.2, -10.2, -9, -7.8, -9.5, -11.2, -10.8,
+     -10.4,
+    ],
+    [
+     3, 2.1, 1.2, 0.05, -1.1, -0.8, -0.5, -0.6, -0.7, -0.95, -1.2, -1.9, -2.6, -2.75, -2.9, -2.85,
+     -2.8, -2.7, -2.6, -2.6, -2.6, -2.2, -1.8, -1.65, -1.5, -1.4, -1.3, -1.25, -1.2, -1.1, -1, -0.75,
+     -0.5, -0.4, -0.3, -0.15, 0, 0.1, 0.2, 0.35, 0.5, 1.3, 2.1, 2.65, 3.2, 3.65, 4.1, 4.4,
+     4.7, 4.9, 5.1, 5.9, 6.7, 7, 7.3, 7.95, 8.6, 9.2, 9.8, 10, 10.2, 9.25, 8.3, 8.95,
+     9.6, 9.05, 8.5, 7.75, 7, 7.3, 7.6, 7.8, 8, 7.35, 6.7, 5.95, 5.2, 6.3, 7.4, 7.1,
+     6.8,
+    ],
+])
 
 
 def _lobe(wl: np.ndarray, mu: float, s1: float, s2: float) -> np.ndarray:
@@ -54,8 +80,21 @@ def blackbody(cct: float, grid: SpectralGrid | None = None) -> np.ndarray:
     return planck(wl) / planck(560e-9)
 
 
+def daylight(cct: float, grid: SpectralGrid | None = None) -> np.ndarray:
+    """Relative energy of CIE daylight of this temperature (4000 to 25000 K; D50 is 5003 K), 1 at 560 nm."""
+    t = 1000.0 / cct
+    if cct <= 7000.0:
+        x = -4.6070 * t**3 + 2.9678 * t**2 + 0.09911 * t + 0.244063
+    else:
+        x = -2.0064 * t**3 + 1.9018 * t**2 + 0.24748 * t + 0.237040
+    y = -3.0 * x * x + 2.870 * x - 0.275
+    m = 0.0241 + 0.2562 * x - 0.7341 * y
+    m1, m2 = round((-1.3515 - 1.7703 * x + 5.9114 * y) / m, 3), round((0.0300 - 31.4424 * x + 30.0717 * y) / m, 3)
+    return np.interp((grid or spectral_grid()).wavelengths, DAYLIGHT_NM, DAYLIGHT[0] + m1 * DAYLIGHT[1] + m2 * DAYLIGHT[2]) / 100.0
+
+
 def illuminant(grid: SpectralGrid | None = None) -> np.ndarray:
-    return blackbody(ILLUMINANT_CCT, grid)
+    return daylight(ILLUMINANT_CCT, grid)
 
 
 def rgb_to_xyz_matrix(white_xyz: np.ndarray, primaries=SRGB_PRIMARIES) -> np.ndarray:

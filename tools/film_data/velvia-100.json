@@ -4,10 +4,10 @@
  "process": "E-6 / CR-56",
  "granularity": {
   "rms_x1000": 8,
-  "net_density": 1.0,
+  "gross_density": 1.0,
   "aperture_um": 48
  },
- "notes": "The sensitivity chart gives no scale in lux·s, so only the layers' relation to each other is used. One MTF curve stands for the whole film. The dye chart shows each dye on its own, at a peak of 1. The sheet's granularity is for a gross density of 1.0, not net; the difference (D-min 0.13) is ignored. ",
+ "notes": "The sensitivity chart gives no scale in lux·s, so only the layers' relation to each other is used. One MTF curve stands for the whole film. The dye chart shows each dye on its own, at a peak of 1. ",
  "charts": {
   "tone": {
    "axes": "log H (lux·s, daylight) → Status A density",

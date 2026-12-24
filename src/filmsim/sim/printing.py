@@ -56,7 +56,7 @@ from .passthrough import PerfectNegative
 from .pipeline import FilmModel, covering, develop_layers, mean_density
 from .positive import BRADFORD, LUMA
 
-LAMPS = {"A": 2856.0, "tungsten_3200K": 3200.0, "halogen": 3000.0, "D50": 5000.0, "D55": 5500.0, "D65": 6504.0}  # K
+LAMPS = {"A": 2856.0, "tungsten_3200K": 3200.0, "halogen": 3000.0, "D50": 5003.0, "D55": 5503.0, "D65": 6504.0}  # K; D: daylight, the others blackbodies
 CALLIER_Q = 1.2
 FILTER_EDGES = (500.0, 590.0)  # nm: yellow | magenta | cyan
 EDGE_NM = 4.0
@@ -83,9 +83,14 @@ def filter_transmittance(cc: np.ndarray) -> np.ndarray:
     return 10.0 ** (-(cc[0] * hi + cc[1] * lo * (1.0 - hi) + cc[2] * (1.0 - lo)) / 100.0)
 
 
+def lamp(name: str) -> np.ndarray:
+    """Relative energy of a light by its name, on the grid."""
+    return (colour.daylight if name.startswith("D") else colour.blackbody)(LAMPS[name])
+
+
 def lamp_photons(name: str) -> np.ndarray:
     """Photons/µm² per grid bin for 1 lux·s of an enlarger lamp."""
-    return colour.photons(colour.blackbody(LAMPS[name]))
+    return colour.photons(lamp(name))
 
 
 @dataclass
@@ -132,7 +137,7 @@ class Printer:
                     self._sens.append(p.sens)
                 row.append(i)
             self._which.append(row)
-        seen = colour.cmf() * colour.blackbody(LAMPS[self.viewing.illuminant])
+        seen = colour.cmf() * lamp(self.viewing.illuminant)
         self._eye = np.eye(3) @ seen
         # adapt to the paper's own white, which becomes white of the app's sRGB: unexposed paper, or in reversal fully exposed paper
         white = (colour.cmf() * colour.illuminant()).sum(axis=1)

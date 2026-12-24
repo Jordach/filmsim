@@ -42,7 +42,7 @@
             "mean_diameter_um": 1.14,
             "log_sigma": 0.1816,
             "per_um2": 17.67,
-            "quantum_efficiency": 0.04251,
+            "quantum_efficiency": 0.04609,
             "hits_to_develop": 4,
             "aspect_ratio": 18.5
           },
@@ -51,7 +51,7 @@
             "mean_diameter_um": 0.4,
             "log_sigma": 0.7239,
             "per_um2": 109.4,
-            "quantum_efficiency": 0.006824,
+            "quantum_efficiency": 0.007399,
             "hits_to_develop": 4,
             "aspect_ratio": 2.16
           },
@@ -60,7 +60,7 @@
             "mean_diameter_um": 0.37,
             "log_sigma": 0.7023,
             "per_um2": 89.11,
-            "quantum_efficiency": 0.0001335,
+            "quantum_efficiency": 0.0001447,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }

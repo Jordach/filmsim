@@ -42,7 +42,7 @@
             "mean_diameter_um": 0.42,
             "log_sigma": 0.04368,
             "per_um2": 5.338,
-            "quantum_efficiency": 0.01457,
+            "quantum_efficiency": 0.01708,
             "hits_to_develop": 12,
             "sensitivity": {
               "native_blue": 0.0,
@@ -59,7 +59,7 @@
             "mean_diameter_um": 0.42,
             "log_sigma": 0.03775,
             "per_um2": 6.657,
-            "quantum_efficiency": 0.01457,
+            "quantum_efficiency": 0.01708,
             "hits_to_develop": 12,
             "sensitivity": {
               "native_blue": 0.0,
@@ -76,7 +76,7 @@
             "mean_diameter_um": 0.42,
             "log_sigma": 0.03,
             "per_um2": 6.379,
-            "quantum_efficiency": 0.01457,
+            "quantum_efficiency": 0.01708,
             "hits_to_develop": 12,
             "sensitivity": {
               "native_blue": 0.0,
@@ -93,7 +93,7 @@
             "mean_diameter_um": 0.42,
             "log_sigma": 0.141,
             "per_um2": 5.626,
-            "quantum_efficiency": 0.01457,
+            "quantum_efficiency": 0.01708,
             "hits_to_develop": 12,
             "sensitivity": {
               "native_blue": 0.0,

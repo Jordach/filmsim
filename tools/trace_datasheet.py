@@ -263,8 +263,8 @@ SHEETS = {
     },
     "velvia-100": {
         "film": "Fujichrome Velvia 100 Professional [RVP100]", "source": "Fujifilm product information bulletin for Velvia 100 [RVP100]", "process": "E-6 / CR-56",
-        "granularity": {"rms_x1000": 8, "net_density": 1.0, "aperture_um": 48},
-        "notes": SLIDE_NOTES + "The sheet's granularity is for a gross density of 1.0, not net; the difference (D-min 0.13) is ignored. ",
+        "granularity": {"rms_x1000": 8, "gross_density": 1.0, "aperture_um": 48},
+        "notes": SLIDE_NOTES,
         "charts": {
             "tone": A_TONE | {"page": 8, "x_ticks": ticks(107.6, 151.6, 194.8, 238.3, 281.8, values=(-3, -2, -1, 0, 1)),
                               "y_ticks": ticks(347.5, 304.6, 261.1, 217.7, 174.2, values=(0, 1, 2, 3, 4)), "curves": {163: "R", 162: "G", 164: "B"}},
