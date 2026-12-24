@@ -23,7 +23,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
-- **Phase 8, simulation correctness, is built except infrared film** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
+- **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -55,6 +55,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
+- **Faster previews and exports**: researched, not built; ranked list in `reports/Render and export speed options.md`. Graphics cards: NVIDIA only for now (user, 2026-12-24).
+  OpenCL (all makers' cards) or PyTorch may follow later, so keep new card code apart from the rest, behind `sim/gpu.py`. Still for the user to decide: whether Monte Carlo grain may change
+  slightly for a given seed (single-precision random numbers, about 2.2 times faster).
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures.
