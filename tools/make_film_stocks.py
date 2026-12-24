@@ -250,6 +250,7 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
         "base": {"material": "triacetate", "thickness_um": 125, "base_density": fit["base_density"],
                  "antihalation": {"type": "dyed_base", "strength": 0.7},
                  "halation": {"mode": "derived", "back_reflectance": 0.04}},
+        "optics": {"halation": True, "mtf": True, "light_path": True},
         "layers": [{
             "id": "emulsion", "role": "emulsion", "label": "Panchromatic emulsion", "thickness_um": 10.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": {

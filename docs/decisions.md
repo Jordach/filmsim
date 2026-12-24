@@ -192,6 +192,15 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Kept* in the session (`film.stock_variation`, `film.development_variation`), so choosing another film keeps the seed and a batch under one preset shares it, like one roll.
   - *Set up for the film as specified:* the scanner's reference curve, the enlarger's filters, target curves and published curves all use the film without the differences. Otherwise each would take them out again.
   - *Size,* mean over the test chart, 12 seeds, of 255 levels: Portra 400's film seed shifts the colours by 4 on average (9 at most), the development seed the brightness by 3 (6 at most). Velvia 50 about half of that.
+- **Films from datasheets have MTF, halation and the accurate light path on** (user, 2026-12-24): 66 presets with the experiments made from them. Off for generic films, plates without a datasheet, and papers,
+  whose sheets have no MTF or halation (see *Print optics* under To do). Images made before keep their own copies.
+  - *Halation:* 0.1 / 0.7 / 0.8% (blue, green, red) with a dyed base, about 0 with remjet. B&W films get 4.5%; it was 1.8% without the light path, which took 30% of the light to reach the base. Now it follows
+    from the layer's absorption, 40% assumed. No sheet gives either, nor the strength of the antihalation (0.7 and 0.9): for the correctness phase.
+  - *MTF without a chart on the sheet,* so derived from the thickness (10 um, 50% at 49 cycles/mm): Acros II, Delta 3200, FP4 Plus, HP5 Plus, Pan F Plus, Neopan 400 and 1600, the T-55 and T-665 negatives, Gold 200, Royal Gold 400.
+    Probably too soft for the fine-grained ones (Pan F Plus, Acros).
+  - *Polaroid prints* use the geometry of a film on its base, which isn't theirs.
+  - *Size:* mean levels of the test chart move by up to 0.2 of 255, Polaroid 669 by 1.8. About 0.45 s more for a preview at 0.5 from a 40 MP RAF.
+- **Saving waits for readers:** Windows can't replace a file that is open elsewhere, and the thumbnails' marks are read in the background, so a save could fail. It now tries again for up to 1 s (`library.patiently`).
 - **Thumbnails work as in a file manager** (user, 2026-12-24): a click selects, a double click or Enter opens. A frame shows which image is open, because the selection no longer does.
 - **Copy settings between images** (user, 2026-12-24): the right-click menu of the thumbnails gives the selected images all settings of the open image, except those on the Input tab. Variation and render seeds
   are copied too. An image that was never opened gets the Input settings of the preset the open image started from. It asks first if any of them was adjusted, because only the open image has undo.

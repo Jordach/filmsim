@@ -406,3 +406,27 @@ def test_child_sessions_drop_overrides_meant_for_another_stock(make_lib):
     r = resolve_session(make_lib(parent, {**kid, "film": {"stock": "generic-colour-reversal-100"}}, with_builtins=True), "c")
     assert r.parts["stock"].chain[0][0] == "generic-colour-reversal-100"
     assert r.parts["development"].data["time_scale"] == 2.0
+
+
+def test_saving_waits_for_whatever_is_reading_the_file(tmp_path):
+    """Windows can't replace an open file, and the thumbnails' marks are read in the background."""
+    import threading
+    import time
+
+    from filmsim.presets.library import write_atomic
+
+    f = tmp_path / "a.tif.rdv"
+    f.write_text("old", encoding="utf-8")
+    opened = threading.Event()
+
+    def reader():
+        with f.open(encoding="utf-8"):
+            opened.set()
+            time.sleep(0.2)
+
+    t = threading.Thread(target=reader)
+    t.start()
+    opened.wait()
+    write_atomic(f, "new")
+    t.join()
+    assert f.read_text(encoding="utf-8") == "new" and [p.name for p in tmp_path.iterdir()] == ["a.tif.rdv"]

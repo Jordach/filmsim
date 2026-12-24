@@ -11,9 +11,11 @@ import copy
 import marshal
 import os
 import tempfile
-from collections.abc import Iterable
+import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeVar
 
 from ..schema.models import PRESET_TYPES, SCHEMA_VERSION, TYPE_DIRS
 from . import jsonio
@@ -21,6 +23,8 @@ from .issues import Issue
 from .migrate import MigrationError, migrate
 from .resolve import Resolution, merge_chain, validate_model
 from .search_paths import SearchRoot, default_roots
+
+T = TypeVar("T")
 
 
 @dataclass(eq=False)
@@ -257,13 +261,26 @@ class Library:
         return path
 
 
+def patiently(fn: Callable[[], T], seconds: float = 1.0) -> T:
+    """Windows refuses to replace a file while anything has it open, and to open one that is being replaced:
+    the thumbnails' background reading, a virus scanner, a backup.  That takes milliseconds, so try again."""
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            return fn()
+        except PermissionError:
+            if time.monotonic() >= end:
+                raise
+            time.sleep(0.01)
+
+
 def write_atomic(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-        os.replace(tmp, path)
+        patiently(lambda: os.replace(tmp, path))
     except BaseException:
         try:
             os.unlink(tmp)
@@ -276,7 +293,7 @@ def load_file(path: Path, root: SearchRoot | None = None, expected_type: str | N
     """Load one preset file.  Never raises: problems become load issues."""
     stem = path.stem
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        text = patiently(lambda: path.read_text(encoding="utf-8-sig"))
     except OSError as e:
         return PresetEntry(stem, None, {}, path, root, None, [Issue("error", f"cannot read: {e}", "$", (), stem, scope="file")])
     try:

@@ -12,7 +12,7 @@ the editor GUI, plus a physical **film simulation**:
 - lens distortion correction (the profile embedded in Fujifilm RAFs, or manual),
   clipped-highlight reconstruction, brightness, contrast, gamma, saturation and hue before the film;
 - spectral exposure from linear RAW;
-- optional halation and layer MTF, switched by the stock preset (off by default);
+- optional halation and layer MTF, switched by the stock preset (on for films made from a datasheet);
 - Boolean-model silver grain from log-normal populations with a Poisson
   hit threshold, rendered analytically (preview) or by Monte Carlo (every
   grain);

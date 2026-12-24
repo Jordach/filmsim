@@ -1,6 +1,6 @@
 """Light spread inside the film: per-layer MTF and halation (optional).
 
-Both are switched by the stock's ``optics`` flags and are off by default.
+Both are switched by the stock's ``optics`` flags: on for the films made from a datasheet, otherwise off by default.
 They act on the *exposure* (photons per µm² of film), before any grain is
 developed.  Grain itself is never blurred.
 

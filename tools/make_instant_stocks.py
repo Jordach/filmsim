@@ -171,7 +171,8 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "base": {**({"material": "rc_paper", "thickness_um": 220} if is_print(name) else {"material": "triacetate", "thickness_um": 125}), "base_density": round(float(tone(name, data)[1][-1].mean()), 3),
                  "antihalation": {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers, "couplers": {"dir": []},
-        **({"optics": {"light_path": True}, "scan_profile": {"mode": "dyes"}} if film.colour else {}),
+        "optics": {"halation": True, "mtf": True, "light_path": True},
+        **({"scan_profile": {"mode": "dyes"}} if film.colour else {}),
     }
 
 

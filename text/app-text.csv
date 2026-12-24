@@ -661,26 +661,26 @@ message,presets/jsonio.py line 30,"{msg} (line {line}, column {col})",,t577d52a3
 message,presets/jsonio.py line 138,NaN/Infinity cannot be saved as JSON,,tac16f6f9
 message,presets/jsonio.py line 151,"{json.dumps(k, ensure_ascii=False)}: {_inline(x)}",,tdeee55fa
 message,presets/jsonio.py line 165,"{pad1}{json.dumps(k, ensure_ascii=False)}: {_fmt(x, indent + 1)}",,te29e0f12
-message,presets/library.py line 119,duplicate id {entry.id!r} (also in {existing.path}),,tbdc16449
-message,presets/library.py line 125,user preset shadows built-in {entry.id!r},,t6f665ffa
-message,presets/library.py line 139,id {entry.id!r} already exists,,tb9dfd5a9
-message,presets/library.py line 177,unknown preset id {preset_id!r},,t236837a3
-message,presets/library.py line 181,inheritance cycle: {cyc},,tabc47511
-message,presets/library.py line 190,inherits unknown preset {parent_id!r},,t01bcc94b
-message,presets/library.py line 196,"inherits {parent_id!r} of type {parent.type!r}, expected {cur.type!r}",,t92115d23
-message,presets/library.py line 235,no writable preset directory,,t07eb58d5
-message,presets/library.py line 241,{entry.id!r} is a built-in preset (read-only),,tbb4c28a4
-message,presets/library.py line 244,{entry.id!r} is the id of a built-in preset: choose another id,,teb1454d4
-message,presets/library.py line 248,{path} is in the built-in preset folder (read-only),,ta08ea156
-message,presets/library.py line 281,cannot read: {e},,t33c4cc06
-message,presets/library.py line 285,invalid JSON: {e},,tf5cf16c7
-message,presets/library.py line 291,not a filmsim sidecar file,,t205adba4
-message,presets/library.py line 296,preset copy: {e},,tca32b024
-message,presets/library.py line 312,a preset must be a JSON object,,te3482338
-message,presets/library.py line 316,missing string 'id',,t27216272
-message,presets/library.py line 318,unknown type {t!r},,t609149eb
-message,presets/library.py line 324,type {t!r} file is in the {TYPE_DIRS[expected_type]}/ folder,,t1293b55b
-message,presets/library.py line 326,file name {path.name!r} does not match id {pid!r},,t384d7ad7
+message,presets/library.py line 123,duplicate id {entry.id!r} (also in {existing.path}),,tbdc16449
+message,presets/library.py line 129,user preset shadows built-in {entry.id!r},,t6f665ffa
+message,presets/library.py line 143,id {entry.id!r} already exists,,tb9dfd5a9
+message,presets/library.py line 181,unknown preset id {preset_id!r},,t236837a3
+message,presets/library.py line 185,inheritance cycle: {cyc},,tabc47511
+message,presets/library.py line 194,inherits unknown preset {parent_id!r},,t01bcc94b
+message,presets/library.py line 200,"inherits {parent_id!r} of type {parent.type!r}, expected {cur.type!r}",,t92115d23
+message,presets/library.py line 239,no writable preset directory,,t07eb58d5
+message,presets/library.py line 245,{entry.id!r} is a built-in preset (read-only),,tbb4c28a4
+message,presets/library.py line 248,{entry.id!r} is the id of a built-in preset: choose another id,,teb1454d4
+message,presets/library.py line 252,{path} is in the built-in preset folder (read-only),,ta08ea156
+message,presets/library.py line 298,cannot read: {e},,t33c4cc06
+message,presets/library.py line 302,invalid JSON: {e},,tf5cf16c7
+message,presets/library.py line 308,not a filmsim sidecar file,,t205adba4
+message,presets/library.py line 313,preset copy: {e},,tca32b024
+message,presets/library.py line 329,a preset must be a JSON object,,te3482338
+message,presets/library.py line 333,missing string 'id',,t27216272
+message,presets/library.py line 335,unknown type {t!r},,t609149eb
+message,presets/library.py line 341,type {t!r} file is in the {TYPE_DIRS[expected_type]}/ folder,,t1293b55b
+message,presets/library.py line 343,file name {path.name!r} does not match id {pid!r},,t384d7ad7
 message,presets/migrate.py line 35,schema_version must be an integer,,ta26f9c0b
 message,presets/migrate.py line 37,schema_version {v} is newer than this app supports ({SCHEMA_VERSION}),,ta21558ab
 message,presets/migrate.py line 42,no migration from schema_version {v},,t087ba5ad

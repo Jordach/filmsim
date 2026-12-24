@@ -19,7 +19,7 @@
     "antihalation": { "type": "remjet", "strength": 0.99 },
     "halation": { "mode": "derived", "back_reflectance": 0.04 }
   },
-  "optics": { "light_path": true },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
   "layers": [
     {
       "id": "blue",

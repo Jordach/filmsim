@@ -25,7 +25,7 @@ from pydantic import ValidationError
 from ..schema.models import PRESET_TYPES, SCHEMA_VERSION
 from ..settings import spectral_grid
 from . import jsonio
-from .library import Library, PresetEntry, new_entry
+from .library import Library, PresetEntry, new_entry, patiently
 from .migrate import migrate
 from .session import COPY_TYPES, SessionResolution, merged_overrides, resolve_session
 
@@ -244,7 +244,7 @@ def _old_look(data: dict) -> str | None:
 def state(image: Path) -> tuple[str, tuple[str, str | None] | None]:
     """(state, None).  For an older sidecar also (its preset, its look), to compare with ``preset_look``."""
     try:
-        data = jsonio.loads(sidecar_path(image).read_text(encoding="utf-8"))
+        data = jsonio.loads(patiently(lambda: sidecar_path(image).read_text(encoding="utf-8")))
     except FileNotFoundError:
         return UNOPENED, None
     except (OSError, ValueError):

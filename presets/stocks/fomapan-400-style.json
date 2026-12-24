@@ -17,6 +17,7 @@
     "antihalation": { "type": "dyed_base", "strength": 0.7 },
     "halation": { "mode": "derived", "back_reflectance": 0.04 }
   },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
   "layers": [
     {
       "id": "emulsion",

@@ -371,7 +371,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
             | {"runs_out_at": round(fit["runs_out_at"][src], 4)}
             for to in "BGR" for src, share in shares(data)[to].items()]},
-        "optics": {"light_path": True},
+        "optics": {"halation": True, "mtf": True, "light_path": True},
         "scan_profile": {"mode": "dyes"},
     }
 

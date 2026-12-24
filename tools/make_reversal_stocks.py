@@ -186,7 +186,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "couplers": {"dir": [
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
             for to in "BGR" for src, share in SHARES[to].items()]},
-        "optics": {"light_path": True},
+        "optics": {"halation": True, "mtf": True, "light_path": True},
         "scan_profile": {"mode": "dyes"} | ({"neutral": neutral(data)} if neutral(data) else {}),
     }
 
