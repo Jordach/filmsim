@@ -263,8 +263,12 @@ tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = 
 tooltip,schema/models.py line 584,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
+tooltip,Variation.on,Use the random differences,,t3a1e79a8
+tooltip,Variation.seed,The same seed always gives the same differences,,tb34719cb
 tooltip,Film.stock,Stock preset id,,tc0f220de
 tooltip,Film.development,Development preset id,,t8f3f0e1e
+tooltip,Film.stock_variation,"Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers",,t64582e05
+tooltip,Film.development_variation,"Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%",,t91af7a71
 tooltip,Overrides.stock,Partial stock merged over the referenced stock,,tc4b528b4
 tooltip,Overrides.development,Partial development merged over the referenced development,,t40a7c505
 tooltip,Overrides.output,Partial output merged over the referenced output,,td166f40d
@@ -313,74 +317,76 @@ app,gui/document.py line 354,. The preset has changed since this copy was made; 
 app,gui/document.py line 355,. The preset no longer exists; current settings remain unchanged,,t78546646
 app,gui/document.py line 417,Set {self.kind} {_fmt_path(path)},,t2e636a4f
 app,gui/document.py line 424,Reset {_fmt_path(path)} to parent,,t336b2e83
-app,gui/main_window.py line 127,Shows if the preview is up to date. Press Enter or Tab after typing a value,,t6de28da3
-app,gui/main_window.py line 200,Close the image and edit its session preset,,t3ecd1117
-app,gui/main_window.py line 202,New session preset,,t50f6c79d
-app,gui/main_window.py line 203,Open session preset,,t2271f678
-app,gui/main_window.py line 204,Export at full size,,t228ca7a1
-app,gui/main_window.py line 205,Save and render the current settings at full resolution,,t9fddfcc6
-app,gui/main_window.py line 210,Save as session preset,,td56faf3c
-app,gui/main_window.py line 228,Fit to window,,tbd74b6e8
-app,gui/main_window.py line 228,Preview @ 100%,,t54a9249b
-app,gui/main_window.py line 229,Preview @ 200%,,tf3651cda
-app,gui/main_window.py line 234,"{btn.toolTip()}
+app,gui/main_window.py line 129,Shows if the preview is up to date. Press Enter or Tab after typing a value,,t6de28da3
+app,gui/main_window.py line 203,Close the image and edit its session preset,,t3ecd1117
+app,gui/main_window.py line 205,New session preset,,t50f6c79d
+app,gui/main_window.py line 206,Open session preset,,t2271f678
+app,gui/main_window.py line 207,Export at full size,,t228ca7a1
+app,gui/main_window.py line 208,Save and render the current settings at full resolution,,t9fddfcc6
+app,gui/main_window.py line 213,Save as session preset,,td56faf3c
+app,gui/main_window.py line 231,Fit to window,,tbd74b6e8
+app,gui/main_window.py line 231,Preview @ 100%,,t54a9249b
+app,gui/main_window.py line 232,Preview @ 200%,,tf3651cda
+app,gui/main_window.py line 237,"{btn.toolTip()}
 Shortcut: {key}",,t0a672a02
-app,gui/main_window.py line 240,"Render the preview again, reading the image from disk (F5)",,t93f5307e
-app,gui/main_window.py line 246,Save overrides as new preset,,tdcf9a6eb
-app,gui/main_window.py line 247,Reload presets from disk,,t7f37a68b
-app,gui/main_window.py line 248,Open my presets folder,,te7d4394f
-app,gui/main_window.py line 256, Edits to stock / development / output go to: ,,t5fd038b0
-app,gui/main_window.py line 258,The preset file,,tad4c436b
-app,gui/main_window.py line 258,This image / session,,tc83bdf51
-app,gui/main_window.py line 259,Save the changes as a new preset with 'Save overrides as new preset',,t9d1a1739
-app,gui/main_window.py line 262,Save overrides as preset,,t77b135f8
-app,gui/main_window.py line 266,"Make a session preset from everything set for this image, to use on other images",,t44298318
-app,gui/main_window.py line 304,filmsim — {title}{(' *' if dirty else '')},,tcae54cf5
-app,gui/main_window.py line 320,Could not read {folder}: {ex},,t39b9784e
-app,gui/main_window.py line 323,No RAW files in {folder},,tc6aaf3a2
-app,gui/main_window.py line 334,No images in what was dropped,,t796fefe9
-app,gui/main_window.py line 373,File not found: {image},,t0390c393
-app,gui/main_window.py line 385,"Cannot read the edits in {path}:
+app,gui/main_window.py line 243,"Render the preview again, reading the image from disk (F5)",,t93f5307e
+app,gui/main_window.py line 249,Save overrides as new preset,,tdcf9a6eb
+app,gui/main_window.py line 250,Reload presets from disk,,t7f37a68b
+app,gui/main_window.py line 251,Open my presets folder,,te7d4394f
+app,gui/main_window.py line 259, Edits to stock / development / output go to: ,,t5fd038b0
+app,gui/main_window.py line 261,The preset file,,tad4c436b
+app,gui/main_window.py line 261,This image / session,,tc83bdf51
+app,gui/main_window.py line 262,Save the changes as a new preset with 'Save overrides as new preset',,t9d1a1739
+app,gui/main_window.py line 265,Save overrides as preset,,t77b135f8
+app,gui/main_window.py line 269,"Make a session preset from everything set for this image, to use on other images",,t44298318
+app,gui/main_window.py line 307,filmsim — {title}{(' *' if dirty else '')},,tcae54cf5
+app,gui/main_window.py line 323,Could not read {folder}: {ex},,t39b9784e
+app,gui/main_window.py line 326,No RAW files in {folder},,tc6aaf3a2
+app,gui/main_window.py line 337,No images in what was dropped,,t796fefe9
+app,gui/main_window.py line 385,File not found: {image},,t0390c393
+app,gui/main_window.py line 397,"Cannot read the edits in {path}:
 ",,t164cc8ca
-app,gui/main_window.py line 387,"
+app,gui/main_window.py line 399,"
 
 The image was not opened; fix, move or delete that file first",,t5a9216fe
-app,gui/main_window.py line 407,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
-app,gui/main_window.py line 442,Could not save {e.path}: {ex},,t41acc56f
-app,gui/main_window.py line 449,Edits not saved,,t5e41971e
-app,gui/main_window.py line 449,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 482,Export full size,,tfc341620
-app,gui/main_window.py line 494,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 494,a few minutes,,ta2895197
-app,gui/main_window.py line 494,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 495,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 571,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 583,Print on {paper},,ta21b6400
-app,gui/main_window.py line 591,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 605,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 609,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 622,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 627,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 643,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 685,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 419,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
+app,gui/main_window.py line 454,Could not save {e.path}: {ex},,t41acc56f
+app,gui/main_window.py line 461,Edits not saved,,t5e41971e
+app,gui/main_window.py line 461,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
+app,gui/main_window.py line 494,Export full size,,tfc341620
+app,gui/main_window.py line 506,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 506,a few minutes,,ta2895197
+app,gui/main_window.py line 506,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 507,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 583,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 595,Print on {paper},,ta21b6400
+app,gui/main_window.py line 603,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 617,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 621,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 634,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 639,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 655,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 697,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 690,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 737,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 746,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 753,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 760,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 773,"The overrides have errors:
+app,gui/main_window.py line 702,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 749,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 758,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 765,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 772,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 785,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 786,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 858,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 798,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 870,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
-app,gui/panels/development.py line 25,match published curves,,t405f7d84
-app,gui/panels/development.py line 34,Per-layer overrides (layers of the current stock),,taac330be
-app,gui/panels/development.py line 56,No valid stock selected,,t7948e93e
-app,gui/panels/development.py line 58,{lid} (not in stock!),,ta1b719ba
-app,gui/panels/development.py line 74,". Any developer still works, by the general model",,t29a5bf4b
+app,gui/panels/development.py line 28,match published curves,,t405f7d84
+app,gui/panels/development.py line 37,Per-layer overrides (layers of the current stock),,taac330be
+app,gui/panels/development.py line 48,Nothing to vary without a development,,tc549c952
+app,gui/panels/development.py line 49,"Developed {variation.describe_time(stock, dev, seed)}",,t05f1bb5b
+app,gui/panels/development.py line 67,No valid stock selected,,t7948e93e
+app,gui/panels/development.py line 69,{lid} (not in stock!),,ta1b719ba
+app,gui/panels/development.py line 85,". Any developer still works, by the general model",,t29a5bf4b
 app,gui/panels/input.py line 38,Open image / RAW,,t9dfc2f36
 app,gui/panels/input.py line 66,camera SSF file,,t21c064e3
 app,gui/panels/input.py line 86,", started from {origin}",,t23173baf
@@ -412,38 +418,38 @@ app,gui/panels/output.py line 128,No valid output preset,,t96690922
 app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. It needs a preview scale of 0.25 or more",,tde36c9a1
 app,gui/panels/render.py line 47," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 48,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
-app,gui/panels/stock.py line 84,Reset to parent,,t69fd60ba
-app,gui/panels/stock.py line 101,"from {t.provenance(self.path + ('mode',))}",,t213d3905
-app,gui/panels/stock.py line 107,{self.path[-1]} > {mode},,t9ec0b23f
-app,gui/panels/stock.py line 151,Select a layer:,,t3eae863e
-app,gui/panels/stock.py line 176,Response (characteristic curve),,t13b64588
-app,gui/panels/stock.py line 189,MTF (switched on above the layers),,tb3d744e8
-app,gui/panels/stock.py line 195,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
-app,gui/panels/stock.py line 225,log₁₀ H (lux·s),,t1bff0fd6
-app,gui/panels/stock.py line 260,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,tac4622b7
-app,gui/panels/stock.py line 262,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,t7b1ae204
-app,gui/panels/stock.py line 264,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,t00e02ca3
-app,gui/panels/stock.py line 281,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
-app,gui/panels/stock.py line 304,Toggle grain clumping,,t6faba818
-app,gui/panels/stock.py line 315,Dye spectral density,,t731f2726
-app,gui/panels/stock.py line 316,Masking coupler (orange mask),,ta601a6f7
-app,gui/panels/stock.py line 323,Mask spectral density,,t7671d0c7
-app,gui/panels/stock.py line 340,Toggle masking coupler,,t4684ef8e
-app,gui/panels/stock.py line 373,Population {pid} sensitised response,,t01d0f59c
-app,gui/panels/stock.py line 385,Population '{self.pid}' has its own spectral sensitivity,,taf632864
-app,gui/panels/stock.py line 398,Toggle population sensitivity,,t3322f030
-app,gui/panels/stock.py line 412,accurate light path,,tc8d58bd7
-app,gui/panels/stock.py line 413,exposed through the base (redscale),,t9183d6d1
-app,gui/panels/stock.py line 469,MTF on (all layers),,tbbfa5684
-app,gui/panels/stock.py line 518,Film format (session): sets the grain scale,,ta3c9c087
-app,gui/panels/stock.py line 520,Stock && base,,t7e0f02c8
-app,gui/panels/stock.py line 553,Add {role} layer,,t870314c9
-app,gui/panels/stock.py line 562,Duplicate layer {lid},,te981079d
-app,gui/panels/stock.py line 570,Delete layer {lid},,t38e1522b
-app,gui/panels/stock.py line 575,Move layer {lid},,tecf795e7
-app,gui/panels/stock.py line 609,No film simulation. {mode_txt},,tb7ac13d4
-app,gui/panels/stock.py line 611,"No valid stock: pick one, or fix the errors",,t877105cc
-app,gui/panels/stock.py line 616,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
+app,gui/panels/stock.py line 85,Reset to parent,,t69fd60ba
+app,gui/panels/stock.py line 102,"from {t.provenance(self.path + ('mode',))}",,t213d3905
+app,gui/panels/stock.py line 108,{self.path[-1]} > {mode},,t9ec0b23f
+app,gui/panels/stock.py line 152,Select a layer:,,t3eae863e
+app,gui/panels/stock.py line 177,Response (characteristic curve),,t13b64588
+app,gui/panels/stock.py line 190,MTF (switched on above the layers),,tb3d744e8
+app,gui/panels/stock.py line 196,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
+app,gui/panels/stock.py line 226,log₁₀ H (lux·s),,t1bff0fd6
+app,gui/panels/stock.py line 261,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,tac4622b7
+app,gui/panels/stock.py line 263,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,t7b1ae204
+app,gui/panels/stock.py line 265,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,t00e02ca3
+app,gui/panels/stock.py line 282,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
+app,gui/panels/stock.py line 305,Toggle grain clumping,,t6faba818
+app,gui/panels/stock.py line 316,Dye spectral density,,t731f2726
+app,gui/panels/stock.py line 317,Masking coupler (orange mask),,ta601a6f7
+app,gui/panels/stock.py line 324,Mask spectral density,,t7671d0c7
+app,gui/panels/stock.py line 341,Toggle masking coupler,,t4684ef8e
+app,gui/panels/stock.py line 374,Population {pid} sensitised response,,t01d0f59c
+app,gui/panels/stock.py line 386,Population '{self.pid}' has its own spectral sensitivity,,taf632864
+app,gui/panels/stock.py line 399,Toggle population sensitivity,,t3322f030
+app,gui/panels/stock.py line 413,accurate light path,,tc8d58bd7
+app,gui/panels/stock.py line 414,exposed through the base (redscale),,t9183d6d1
+app,gui/panels/stock.py line 472,MTF on (all layers),,tbbfa5684
+app,gui/panels/stock.py line 521,Film format (session): sets the grain scale,,ta3c9c087
+app,gui/panels/stock.py line 523,Stock && base,,t7e0f02c8
+app,gui/panels/stock.py line 556,Add {role} layer,,t870314c9
+app,gui/panels/stock.py line 565,Duplicate layer {lid},,te981079d
+app,gui/panels/stock.py line 573,Delete layer {lid},,t38e1522b
+app,gui/panels/stock.py line 578,Move layer {lid},,tecf795e7
+app,gui/panels/stock.py line 612,No film simulation. {mode_txt},,tb7ac13d4
+app,gui/panels/stock.py line 614,"No valid stock: pick one, or fix the errors",,t877105cc
+app,gui/panels/stock.py line 619,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
@@ -504,10 +510,10 @@ app,gui/widgets/film_format.py line 83,Film format {keys[i]},,tfd2dcc0f
 app,gui/widgets/form.py line 40,Not used by the preview,,tda2514b4
 app,gui/widgets/form.py line 53,output colour space,,t14466eac
 app,gui/widgets/form.py line 53,push / pull,,t8b2139d8
-app,gui/widgets/form.py line 136,⊘ no preview,,t42cae09a
-app,gui/widgets/form.py line 261,Set a value (unchecked = null),,t03328ed3
-app,gui/widgets/form.py line 275,Reset to parent value,,t74202f0d
-app,gui/widgets/form.py line 437,FieldEditor { background: #ffe08a; },,t39eff65c
+app,gui/widgets/form.py line 150,⊘ no preview,,t42cae09a
+app,gui/widgets/form.py line 275,Set a value (unchecked = null),,t03328ed3
+app,gui/widgets/form.py line 289,Reset to parent value,,t74202f0d
+app,gui/widgets/form.py line 451,FieldEditor { background: #ffe08a; },,t39eff65c
 app,gui/widgets/image_strip.py line 93,"Open an image or a folder, or drop one on the window",,tbf70f9a2
 app,gui/widgets/image_strip.py line 106,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
 app,gui/widgets/image_strip.py line 111,"Click to open, Ctrl or Shift to select several. Bold = has its own settings (.rdv)",,t409afa11
@@ -516,9 +522,9 @@ app,gui/widgets/image_strip.py line 213,Add {len(chosen)} images to the batch,,t
 app,gui/widgets/image_strip.py line 214,Add all to the batch,,t77608177
 app,gui/widgets/layer_stack.py line 165,{lay.get('id')} · {role},,t0d729c78
 app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,t9fade792
-app,gui/widgets/population_table.py line 91,"
+app,gui/widgets/population_table.py line 90,"
 per-population sensitivity set",,t6d61bd4a
-app,gui/widgets/population_table.py line 145,Remove population {pid},,t91936d1a
+app,gui/widgets/population_table.py line 144,Remove population {pid},,t91936d1a
 app,gui/widgets/preset_browser.py line 46,Preset id (kebab-case):,,tec894110
 app,gui/widgets/preset_browser.py line 51,"Use lowercase letters, digits and single hyphens, e.g. my-stock-400",,te03faee1
 app,gui/widgets/preset_browser.py line 55,"is a built-in preset, which can't be replaced/modified",,tb8f1d4ad
@@ -713,32 +719,32 @@ message,presets/validate.py line 344,"{ref!r} is a {e.type}, not a {want}",,t30a
 message,presets/validate.py line 347,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
 message,presets/validate.py line 349,custom_wb multipliers must be above 0,,tfbd2ae74
 message,presets/validate.py line 351,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
-message,render/physical.py line 57,the paper has no emulsion layer,,tf7194a5f
-message,render/physical.py line 59,no scan settings,,t64623fdc
-message,render/physical.py line 62,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 154,", without halation",,t0d11c5a0
-message,render/physical.py line 154,exposed through the base,,t63991848
-message,render/physical.py line 160,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 166,light from outside the region is not included,,t1603905d
-message,render/physical.py line 175,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 187,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 195,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 197,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 199,Monte Carlo grain,,tda77a321
-message,render/physical.py line 203,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 253,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 256,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 298,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 300,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 302,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 312,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 334,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 58,the paper has no emulsion layer,,tf7194a5f
+message,render/physical.py line 60,no scan settings,,t64623fdc
+message,render/physical.py line 63,stock has no emulsion layer,,t65dfffde
+message,render/physical.py line 160,", without halation",,t0d11c5a0
+message,render/physical.py line 160,exposed through the base,,t63991848
+message,render/physical.py line 166,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 172,light from outside the region is not included,,t1603905d
+message,render/physical.py line 181,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 194,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 202,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 204,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 206,Monte Carlo grain,,tda77a321
+message,render/physical.py line 210,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 260,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 263,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 305,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 307,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 309,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 320,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 342,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 126,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 290,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 529,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/emulsion.py line 531,"the dye has no spectral density, so it is invisible",,tceba09db
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
@@ -747,12 +753,12 @@ message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
 message,sim/mc.py line 334,"GPU failed, using the CPU: %s",,tf8ad52b7
-message,sim/pipeline.py line 94,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
-message,sim/pipeline.py line 100,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 415,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 418,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 428,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 433,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 110,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
+message,sim/pipeline.py line 116,development general model: {why},,t04a9b2ee
+message,sim/pipeline.py line 432,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 435,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 445,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 450,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 245,no filters give a neutral grey with this film and paper,,ta2628441
@@ -776,6 +782,9 @@ message,sim/upsample.py line 331,no camera SSF file,,te222f94e
 message,sim/upsample.py line 331,the image is not a RAW with a colour matrix,,t2c30a1a0
 message,sim/upsample.py line 334,spectra from the camera's sensitivities,,te18e0aa4
 message,sim/upsample.py line 337,"camera_ssf can't be used ({why}), using smooth",,t6e8e4768
+message,sim/variation.py line 94,"film variation, seed {film.stock_variation.seed}",,tc1de35d6
+message,sim/variation.py line 98,"developed {describe_time(stock, dev, seed)}",,ta3a82a8e
+message,sim/variation.py line 110,"{_clock(asked + time_error(stock, dev, seed))} instead of {_clock(asked)}",,tc44921ec
 message,sim/white_balance.py line 32,"Fluorescent, cool white",,t639bf486
 message,sim/white_balance.py line 134,"Daylight on tungsten film does nothing here, this film is balanced for daylight",,tc07a0ac7
 message,spectral.py line 44,cannot read {path}: {e},,taca0ac02

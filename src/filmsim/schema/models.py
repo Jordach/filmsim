@@ -611,10 +611,17 @@ class FilmFormat(Base):
     )
 
 
+class Variation(Base):
+    on: bool = F(False, desc="Use the random differences")
+    seed: int = F(1234, ge=0, desc="The same seed always gives the same differences")
+
+
 class Film(Base):
     stock: str = F(..., desc="Stock preset id")
     format: FilmFormat = F(default_factory=FilmFormat)
     development: str = F(..., desc="Development preset id")
+    stock_variation: Variation = F(default_factory=Variation, desc="Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers")
+    development_variation: Variation = F(default_factory=Variation, desc="Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%")
 
 
 class Overrides(Base):

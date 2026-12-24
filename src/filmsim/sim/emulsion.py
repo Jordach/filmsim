@@ -489,6 +489,7 @@ def build_layers(
     fitted: dict[str, list] | None = None,
     self_inhibition: dict[str, SelfInhibition] | None = None,
     published: PublishedDevelopment | None = None,
+    matches: dict[str, object] | None = None,
 ) -> list[LayerModel]:
     """One LayerModel per emulsion layer, top to bottom.
 
@@ -499,6 +500,7 @@ def build_layers(
     cancel the inhibition a uniform, fully developed area gets.  In reversal (and for slide film developed as a negative) it
     is the D-max of film that no light and no first developer has touched.
     ``published``: curves the (single) emulsion layer follows, from ``published.find``.
+    ``matches``: layer id → how it follows them, if that is already known.
     """
     grid = grid or spectral_grid()
     all_above = light_above(stock, grid, roots)
@@ -520,7 +522,7 @@ def build_layers(
             c0 *= math.exp(inhibition(1.0))
         matched = None
         if published is not None:
-            matched = match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
+            matched = matches.get(lay.id) if matches is not None else match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
             if matched is not None:
                 ld = matched.development
         pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id], stock.balance)

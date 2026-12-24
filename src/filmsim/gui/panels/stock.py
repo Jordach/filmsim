@@ -49,6 +49,7 @@ from ..widgets.layer_stack import LayerStackWidget
 from ..widgets.population_table import PopulationTable
 from ..widgets.spectral_editor import SpectralCurveEditor
 from ..widgets.spectral_overview import SpectralOverview
+from ..widgets.variation import VariationRow
 from .common import RefCombo, refresh_tree, scrolled
 
 DEFAULT_MTF = [[2, 1.02], [10, 0.95], [20, 0.8], [40, 0.5], [80, 0.2]]
@@ -453,6 +454,8 @@ class StockPanel(QWidget):
             self.film_ref = RefCombo(doc, "session", ("film", "stock"), "stock", "Film stock",
                                      accept=lambda e: not is_paper(doc.library, e.id))
             lay.addWidget(self.film_ref)
+            self.variation = VariationRow(doc, "stock_variation", "manufacturing variation", lambda _seed: "")
+            lay.addWidget(self.variation)
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.note.setStyleSheet("color: #888;")
@@ -619,6 +622,7 @@ class StockPanel(QWidget):
         self._fit_stack()
         if self.film_ref is not None:
             self.film_ref.refresh()
+            self.variation.refresh()
         self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()

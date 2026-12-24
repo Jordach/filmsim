@@ -136,6 +136,30 @@
           "default": null,
           "description": "Development preset id",
           "title": "Development"
+        },
+        "stock_variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialVariation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers"
+        },
+        "development_variation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialVariation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%"
         }
       },
       "title": "PartialFilm",
@@ -900,6 +924,40 @@
         }
       },
       "title": "PartialTone",
+      "type": "object"
+    },
+    "PartialVariation": {
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use the random differences",
+          "title": "On"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The same seed always gives the same differences",
+          "title": "Seed"
+        }
+      },
+      "title": "PartialVariation",
       "type": "object"
     }
   },

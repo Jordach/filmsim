@@ -11,7 +11,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QAction, QDropEvent, QImage
 
 from filmsim import settings
-from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, MainWindow
+from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, TAB_STOCK, MainWindow
 from filmsim.gui.widgets import image_strip
 from filmsim.gui.widgets.form import field_label
 from filmsim.presets import sidecar
@@ -250,3 +250,64 @@ def test_sidecar_suffix_can_be_dropped(w, raws):
     w.open_image(str(raws / "b.raf"))
     drop(w, sidecar.sidecar_path(raws / "a.raf"))
     assert opened(w) == "a.raf"
+
+
+def test_space_steps_through_the_images(w, raws, qtbot):
+    w.open_folder(raws)
+    w.activateWindow()
+    qtbot.keyClick(w, Qt.Key.Key_Space)
+    assert opened(w) == "a.raf"
+    qtbot.keyClick(w, Qt.Key.Key_Space)
+    assert opened(w) == "b.raf"
+    qtbot.keyClick(w, Qt.Key.Key_Space, Qt.KeyboardModifier.ShiftModifier)
+    assert opened(w) == "a.raf"
+
+
+def test_space_after_typing_a_number_keeps_it_with_its_image(w, raws, qtbot):
+    w.open_image(str(raws / "a.raf"))
+    spin = w.quick.exposure.editor.spin
+    spin.setFocus()
+    spin.selectAll()
+    qtbot.keyClicks(spin, "1.5")  # not confirmed with Enter
+    qtbot.keyClick(spin, Qt.Key.Key_Space)
+    assert opened(w) == "b.raf" and spin.value() == 0
+    qtbot.keyClick(spin, Qt.Key.Key_Space, Qt.KeyboardModifier.ShiftModifier)
+    assert opened(w) == "a.raf" and spin.value() == 1.5
+
+
+def test_space_is_typed_in_text(w, raws, qtbot):
+    w.open_image(str(raws / "a.raf"))
+    w.browser.search.setFocus()
+    qtbot.keyClicks(w.browser.search, "gold 200")
+    assert w.browser.search.text() == "gold 200" and opened(w) == "a.raf"
+
+
+def test_variation_rows(w):
+    film = lambda: w.doc.sres.resolved.session.film  # noqa: E731
+    ev(w, TAB_DEV)
+    row = w.dev_panel.variation
+    assert not row.on.isChecked() and not row.seed.isEnabled()
+    row.on.click()
+    row.seed.setValue(77)
+    assert film().development_variation.on and film().development_variation.seed == 77 and not film().stock_variation.on
+    assert "instead of 3:15" in row.info.text()
+    row.new_btn.click()
+    assert film().development_variation.seed != 77
+    ev(w, TAB_STOCK)
+    w.stock_panel.variation.on.click()
+    w.use_preset("stock", "gold-200-style")  # another film: the choice and its seed stay
+    assert film().stock_variation.on
+    w.doc.undo_stack.undo()
+    w.doc.undo_stack.undo()
+    assert not film().stock_variation.on and not w.stock_panel.variation.on.isChecked()
+
+
+def test_variation_is_kept_with_the_image(w, raws):
+    w.open_image(str(raws / "a.raf"))
+    w.stock_panel.variation._set("on", True, False)
+    w.stock_panel.variation._set("seed", 99, False)
+    w.open_image(str(raws / "b.raf"))
+    assert not w.doc.sres.resolved.session.film.stock_variation.on
+    w.open_image(str(raws / "a.raf"))
+    v = w.doc.sres.resolved.session.film.stock_variation
+    assert v.on and v.seed == 99

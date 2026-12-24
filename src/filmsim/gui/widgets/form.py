@@ -13,7 +13,7 @@ import types
 from typing import Any, Literal, Union, get_args, get_origin
 
 from pydantic import BaseModel
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -62,7 +62,21 @@ def field_label(key: str, unit: str | None = None) -> str:
     return key.removesuffix(UNIT_SUFFIX.get(unit or "", "\0")).replace("_", " ")
 
 
-class PreciseSpinBox(QDoubleSpinBox):
+class SpaceThrough:
+    """A number has no spaces, so the key is left to the window's shortcut (next image)."""
+
+    def event(self, ev) -> bool:
+        if ev.type() == QEvent.Type.ShortcutOverride and ev.key() == Qt.Key.Key_Space:
+            ev.ignore()
+            return False
+        return super().event(ev)
+
+
+class IntSpinBox(SpaceThrough, QSpinBox):
+    pass
+
+
+class PreciseSpinBox(SpaceThrough, QDoubleSpinBox):
     """A double spin box that never rounds values away.
 
     QDoubleSpinBox rounds every value to its ``decimals()``, so a quantum
@@ -158,7 +172,7 @@ class SpinSlider(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         self.spin: QSpinBox | QDoubleSpinBox
         if integer:
-            self.spin = QSpinBox()
+            self.spin = IntSpinBox()
             self.spin.setRange(int(meta.hard_min if meta.hard_min is not None else -10**9),
                                int(meta.hard_max if meta.hard_max is not None else 10**9))
             self.spin.setSingleStep(int(meta.step or 1))

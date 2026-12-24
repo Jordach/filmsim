@@ -5,9 +5,10 @@ from __future__ import annotations
 from PySide6.QtWidgets import QGroupBox, QLabel, QVBoxLayout, QWidget
 
 from ...schema.models import Development, LayerOverride
-from ...sim import published
+from ...sim import published, variation
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
+from ..widgets.variation import VariationRow
 from .common import RefCombo, refresh_tree
 
 
@@ -18,6 +19,8 @@ class DevelopmentPanel(QWidget):
         lay = QVBoxLayout(self)
         self.ref = RefCombo(doc, "session", ("film", "development"), "development", "Development")
         lay.addWidget(self.ref)
+        self.variation = VariationRow(doc, "development_variation", "development variation", self._describe_variation)
+        lay.addWidget(self.variation)
         self.note = QLabel()
         self.note.setStyleSheet("color: #888;")
         self.note.setWordWrap(True)
@@ -36,6 +39,14 @@ class DevelopmentPanel(QWidget):
         lay.addWidget(self.ov_box)
         lay.addStretch(1)
         self._ov_key: tuple = ()
+
+    def _describe_variation(self, seed: int) -> str:
+        stock, dev = (getattr(self.doc.sres.parts.get(k), "model", None) for k in ("stock", "development"))
+        if stock is None or dev is None:
+            return ""
+        if not variation.varies(dev):
+            return "Nothing to vary without a development"
+        return f"Developed {variation.describe_time(stock, dev, seed)}"
 
     def _rebuild_overrides(self) -> None:
         st = self.doc.sres.parts.get("stock")

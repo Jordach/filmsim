@@ -72,6 +72,14 @@
           "description": "Development preset id",
           "title": "Development",
           "type": "string"
+        },
+        "stock_variation": {
+          "$ref": "#/$defs/Variation",
+          "description": "Small manufacturing differences, up to ±2%: layer thickness, grain size and count, maximum density, couplers"
+        },
+        "development_variation": {
+          "$ref": "#/$defs/Variation",
+          "description": "Human error in development, up to ±30 s but at most 15% of the time, exhaustion and fog up to ±2%"
         }
       },
       "required": [
@@ -605,6 +613,26 @@
         }
       },
       "title": "Tone",
+      "type": "object"
+    },
+    "Variation": {
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "default": false,
+          "description": "Use the random differences",
+          "title": "On",
+          "type": "boolean"
+        },
+        "seed": {
+          "default": 1234,
+          "description": "The same seed always gives the same differences",
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "Variation",
       "type": "object"
     }
   },

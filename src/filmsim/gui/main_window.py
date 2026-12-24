@@ -10,10 +10,12 @@ from pathlib import Path
 from PySide6.QtCore import QByteArray, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QComboBox,
     QDockWidget,
     QFileDialog,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QMessageBox,
     QProgressDialog,
@@ -192,10 +194,11 @@ class MainWindow(QMainWindow):
     def _build_actions(self) -> None:
         m = self.menuBar()
         f = m.addMenu("&File")
-        f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+I"))
-        f.addAction("Open folder…", self.ask_folder, QKeySequence("Ctrl+Shift+I"))
-        f.addAction("Previous image", lambda: self.step_image(-1), QKeySequence("Alt+Left"))
-        f.addAction("Next image", lambda: self.step_image(1), QKeySequence("Alt+Right"))
+        f.addAction("Open image…", self.input_panel.open_image, QKeySequence("Ctrl+O"))
+        f.addAction("Open folder…", self.ask_folder, QKeySequence("Ctrl+Shift+O"))
+        for text, step, key in (("Next image", 1, "Space"), ("Previous image", -1, "Shift+Space")):
+            act = f.addAction(text, lambda step=step: self.step_image(step), QKeySequence(key))
+            act.setAutoRepeat(False)  # every image opened gets a sidecar: holding the key mustn't run through the folder
         self.act_close_image = f.addAction("Close image", self.close_image)
         self.act_close_image.setToolTip("Close the image and edit its session preset")
         f.addSeparator()
@@ -346,6 +349,14 @@ class MainWindow(QMainWindow):
         if not self.open_image(str(image)):
             self.strip.show_current(self.doc.session_entry.image)
 
+    def _finish_typing(self) -> None:
+        """A shortcut leaves the focus where it is: what was typed there belongs to the image that is still open."""
+        w = self.focusWidget()
+        if isinstance(w, QAbstractSpinBox):
+            w.interpretText()
+        elif isinstance(w, QLineEdit) and w is not self.browser.search:
+            w.clearFocus()
+
     def step_image(self, step: int) -> None:
         image = self.strip.neighbour(step)
         if image is not None:
@@ -365,6 +376,7 @@ class MainWindow(QMainWindow):
 
     def open_image(self, fn: str) -> bool:
         """Open an image with the edits in its sidecar, or start one from the current session preset."""
+        self._finish_typing()
         image = Path(os.path.abspath(fn))
         if sidecar.is_sidecar(image):
             image = sidecar.image_of(image)

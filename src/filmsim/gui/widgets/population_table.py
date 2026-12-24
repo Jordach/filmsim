@@ -8,7 +8,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QPushButton,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -20,7 +19,7 @@ from ...presets.paths import Ident, IdPath
 from ...schema.fields import field_meta
 from ...schema.models import Population
 from ..document import Document
-from .form import INHERITED_STYLE, PreciseSpinBox
+from .form import INHERITED_STYLE, IntSpinBox, PreciseSpinBox
 
 COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop", "aspect_ratio")
 HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits", "AR")
@@ -97,7 +96,7 @@ class PopulationTable(QWidget):
                 integer = key == "hits_to_develop"
                 if w is None or getattr(w, "_path", None) != path:
                     m = field_meta(Population, key)
-                    w = QSpinBox() if integer else PreciseSpinBox()
+                    w = IntSpinBox() if integer else PreciseSpinBox()
                     lo = m.hard_min if m.hard_min is not None else 0
                     if m.exclusive_min:
                         lo += (m.step or 0.001) / 100

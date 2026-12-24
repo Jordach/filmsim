@@ -22,7 +22,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   Closed by the user: what is left waits for data and goes to the correctness phase (To do).
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
-- **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts; see below.
+- **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -55,13 +55,6 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### To do
 
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
-- **Manufacturing and development variation** (user's idea, 2026-12-24; for later): a checkbox that adds small random errors, as in real film and real darkrooms. Film stock values (strengths and so on)
-  vary by about ±2%, development time by up to ±30 s.
-  - *Seeds* (user, 2026-12-24): one on the Stock tab and one on the Development tab, for a random generator. The same seed always gives the same variation.
-  - *Distribution* (user): Gaussian, as a number from 0 to 1 mapped to the smallest and largest change of each value. So most variations are small and the limits are rare.
-  - *Proposed, not confirmed:* 0.5 is no change, and the limits are at 3 standard deviations, cut off there because a Gaussian has no ends. Each value draws from the seed and its own name
-    (layer and field), so adding a layer doesn't change the others. The seeds are kept in the sidecar and in session presets: a batch under one preset then shares them, like one roll developed together.
-  - *Open:* which values vary.
 - **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
   the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
@@ -188,6 +181,15 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Inherited values* have a dimmed label only: with the value dimmed too they looked disabled.
   - *Window layout* is kept in `config.json`. After a change to the panels, raise `LAYOUT_VERSION`.
   - *Quicker edits:* each edit blocked the window for 0.2 to 0.4 s, because every preset was written out as text to see if it had changed. Now 0.01 to 0.05 s (`PresetEntry.dirty`).
+- **Manufacturing and development variation** (user's idea and design, built 2026-12-24; `sim/variation.py`). Off unless ticked; a checkbox and a seed on the Stock tab and on the Development tab.
+  - *Draws* (user): Gaussian, a number from 0 to 1 mapped to the smallest and largest change. 0.5 is no change, the ends are 3 standard deviations. Each value draws from the seed and its own name.
+  - *Film, ±2%:* layer thickness, grain size, grain count, maximum density, coupler strength. Not the sensitivities and dye colours, which are traced from datasheets. Papers don't vary.
+  - *Development:* time ±30 s, but at most 15% of the time (chosen, for C-41's 3:15 and instant film), exhaustion and fog ±2%. The normal time comes from the film's published curves, else from the process;
+    8 min is assumed where neither says.
+  - *Kept* in the session (`film.stock_variation`, `film.development_variation`), so choosing another film keeps the seed and a batch under one preset shares it, like one roll.
+  - *Set up for the film as specified:* the scanner's reference curve, the enlarger's filters, target curves and published curves all use the film without the differences. Otherwise each would take them out again.
+  - *Size,* mean over the test chart, 12 seeds, of 255 levels: Portra 400's film seed shifts the colours by 4 on average (9 at most), the development seed the brightness by 3 (6 at most). Velvia 50 about half of that.
+- **Shortcuts** (user, 2026-12-24): Ctrl+O image, Ctrl+Shift+O folder, Space next, Shift+Space previous. In a text field Space is typed; in a number field it steps, and what was typed is kept with the image it was typed for.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.

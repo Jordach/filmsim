@@ -40,6 +40,7 @@ from ..sim.pipeline import (
 )
 from ..sim.printing import Printer
 from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan
+from ..sim.variation import vary
 from ..sim.white_balance import daylight_filter
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
@@ -143,10 +144,15 @@ class PhysicalRenderer:
         if n:
             notes.append(n)
 
-        fm = prepare(stock, dev, self.curve_roots)
-        notes.extend(fm.notes)
+        # the scanner and enlarger are set up for the film as specified; what is exposed and developed may differ a little
+        asked = fm = prepare(stock, dev, self.curve_roots)
+        specified, specified_dev = stock, dev
+        stock, dev, varied = vary(s.film, stock, dev)
+        if varied:
+            fm = prepare(stock, dev, self.curve_roots, specified)
+        notes.extend([*asked.notes, *varied])
         cancel.check()
-        h_white = white_exposure(stock.box_iso, ev, exposure_scale(dev))
+        h_white = white_exposure(stock.box_iso, ev, exposure_scale(specified_dev))
         phis = exposure(fm, lin, h_white, up)
         lit = stock
         if stock.optics.through_base:
@@ -177,19 +183,20 @@ class PhysicalRenderer:
 
         # scanned as normally developed film: a reference with this development's own
         # time, contrast, fog and per-layer changes would cancel them
+        stock, dev = specified, specified_dev
         normal = normal_development(dev)
         # and as film that was loaded the right way round
         usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
-        fm_normal = fm if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
+        fm_normal = asked if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
         if via_scan:
-            img, n = self._scan(Scan(), fm, fm_normal, t, scale, cancel)
+            img, n = self._scan(Scan(), asked, fm_normal, t, scale, cancel)
             del t
             notes.extend([*n, "printed from a scan of the film"])
             img, n = self._print_picture(rs, srgb_to_linear(img), px_um, (ox, oy), image.full_hw, scale, cancel)
         elif printing:
-            img, n = self._print(rs, fm, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
+            img, n = self._print(rs, fm, asked, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
         else:
-            img, n = self._scan(sc, fm, fm_normal, t, scale, cancel)
+            img, n = self._scan(sc, asked, fm_normal, t, scale, cancel)
         notes.extend(n)
         if stock.process_type.endswith("_reversal") and not dev.reversal:
             notes.append("reversal stock developed as a negative")
@@ -261,10 +268,10 @@ class PhysicalRenderer:
         """Print from a perfect negative of a picture (linear sRGB)."""
         film = PerfectNegative(rs.stock)
         colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
-        return self._print(rs, film, film, None, lin, px_um, origin, full_hw, scale, cancel, lambda part: film.amounts(part, colour))
+        return self._print(rs, film, film, film, None, lin, px_um, origin, full_hw, scale, cancel, lambda part: film.amounts(part, colour))
 
-    def _print(self, rs, fm, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel, dyes=None) -> tuple[np.ndarray, list[str]]:
-        """``dyes``: makes the dye amounts from a part of ``amounts``, which is then a picture."""
+    def _print(self, rs, fm, asked, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel, dyes=None) -> tuple[np.ndarray, list[str]]:
+        """``asked``: the film as specified, for which the enlarger is set up.  ``dyes``: makes the dye amounts from a part of ``amounts``, which is then a picture."""
         pr = rs.output.print
         real_film = not isinstance(fm, PerfectNegative)
         push = rs.development.push_pull_stops if real_film else 0.0
@@ -275,7 +282,7 @@ class PhysicalRenderer:
         paper = prepare(paper_stock, rs.paper_development, self.curve_roots)
         cancel.check()
         p = Printer(paper, pr.enlarger, pr.viewing)
-        p.set_up(fm, fm_normal, push)
+        p.set_up(asked, fm_normal, push)
         cancel.check()
         paper_px = pr.enlarger.print_long_edge_mm * 1000.0 / max(full_hw) / scale
         blur = None
@@ -303,6 +310,7 @@ class PhysicalRenderer:
         return img, notes
 
     def _scan(self, sc, fm, fm_normal, t, scale, cancel) -> tuple[np.ndarray, list[str]]:
+        """``fm``: the film as specified, for which the scanner is set up."""
         dev, normal, notes = fm.development, fm_normal.development, []
         ref = reference_curve(fm_normal)
         cross = cross_processed(fm.stock, dev)

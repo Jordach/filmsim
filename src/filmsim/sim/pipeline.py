@@ -71,16 +71,29 @@ def clear_cache() -> None:
     _PREP_CACHE.clear()
 
 
-def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmModel:
-    """Build (and cache) the film model for a resolved stock + development."""
-    key = json.dumps([stock.model_dump(mode="json", by_alias=True), dev.model_dump(mode="json", by_alias=True), [str(r) for r in roots]])
+def _varied(fitted: list, specified: EmulsionLayer, actual: EmulsionLayer) -> list:
+    """Populations fitted to the specified layer, with the actual layer's differences."""
+    return [f.model_copy(update={k: getattr(f, k) * getattr(a, k) / getattr(s, k) for k in ("mean_diameter_um", "per_um2")})
+            for f, s, a in zip(fitted, specified.grain.populations, actual.grain.populations, strict=True)]
+
+
+def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = (), specified: Stock | None = None) -> FilmModel:
+    """Build (and cache) the film model for a resolved stock + development.
+
+    ``specified``: ``stock`` is this film with small differences (``variation.py``).
+    What is fitted to a curve is fitted for the film as specified, or the fit
+    would take the differences out again.
+    """
+    if specified is stock:
+        specified = None
+    key = json.dumps([stock.model_dump(mode="json", by_alias=True), specified and specified.model_dump(mode="json", by_alias=True), dev.model_dump(mode="json", by_alias=True), [str(r) for r in roots]])
     hit = _PREP_CACHE.get(key)
     if hit is not None:
         return hit
     grid = spectral_grid()
     notes: list[str] = []
     fitted: dict[str, list] = {}
-    above = light_above(stock, grid, roots)
+    above = light_above(specified or stock, grid, roots)  # for the fits
     kept = np.ones(grid.count)
     for lay in stock.layers:
         if lay.role == "filter":
@@ -88,7 +101,10 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
             if not lay.removed_in_processing:
                 kept = kept * t
         elif isinstance(lay, EmulsionLayer) and lay.response.mode == "target":
-            pops, rms = fit_layer(lay, above[lay.id], grid, roots)
+            as_specified = next(x for x in specified.layers if x.id == lay.id) if specified is not None else lay
+            pops, rms = fit_layer(as_specified, above[lay.id], grid, roots)
+            if specified is not None:
+                pops = _varied(pops, as_specified, lay)
             fitted[lay.id] = pops
             if math.isfinite(rms):
                 notes.append(f"{lay.id}: populations fitted to target (RMS ΔD {rms:.3f})")
@@ -98,7 +114,8 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = ()) -> FilmM
     if dev.match_published:
         pub, why = published.find(stock, dev)
         notes.append(f"development general model: {why}" if pub is None else " ".join(s for s in (why, published.describe(stock, dev, pub)) if s))
-    layers = build_layers(stock, dev, roots, grid, fitted, self_inhib, pub)
+    matches = {m.id: m.match for m in prepare(specified, dev, roots).layers} if pub is not None and specified is not None else None
+    layers = build_layers(stock, dev, roots, grid, fitted, self_inhib, pub, matches)
     for m in layers:
         notes.extend(f"{m.id}: {n}" for n in m.notes)
     # The B&W scan is monochrome, so a coloured filter counts by its visual density.
