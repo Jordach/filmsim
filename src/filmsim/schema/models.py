@@ -118,6 +118,10 @@ class Population(Base):
         None, ge=1, le=100, soft=(1, 20), step=0.5,
         desc="Grain diameter / thickness for this population: 1 = cubic, above 1 = tabular, blank = the layer's shape",
     )
+    dye_limit: float = F(
+        0.0, ge=0, le=50, soft=(0, 5), step=0.1,
+        desc="How far the dye couplers around these grains run out, makes grain finer in dense parts, 0 = never, colour films only",
+    )
     sensitivity: Sensitivity | None = F(
         None,
         desc="Spectral sensitivity of this population. Blank = use the layer's pre-existing sensitivity",

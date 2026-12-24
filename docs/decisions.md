@@ -23,6 +23,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
+- **Phase 8, simulation correctness, is built except infrared film** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
   not updated.
 
@@ -55,8 +56,9 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### To do
 
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
-- **Correctness phase, after Phase 7** (user, 2026-12-23): start with a deep research log, then check the model against it. Real measured constants are welcome in place of
-  the approximate ones (scanner bands, halation and MTF, D65, native blue; see Known gaps), and the infrared model (Aerochrome, HIE, SFX) belongs here too.
+- **Infrared film** (the rest of the correctness phase): Aerochrome or EIR, HIE, SFX and Aviphot. Curves, filters and a formula that estimates infrared from RGB are in
+  `research_notes/Film simulation physics correctness/infrared.md`. It needs the spectral grid to go to about 900 nm.
+- **Clumps in the B&W stocks** (needs the user's decision): see Phase 8.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
   The sheets are the makers' copyright: trace points, never commit the PDFs. These were opened by a script, which looked for the charts' names and vector drawing; nobody has looked at the charts yet.
   - *Used* (2026-12-23): the films in "The rest of the library" below.
@@ -68,7 +70,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **XP2 Super**: its sheet has a tone curve and a spectrogram, but it is a B&W film whose image is dye. The engine takes any film with dye for a colour film, so this needs a change there first.
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
-    softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.) The Callier factor (1.2) is assumed.
+    softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.)
   - *CineStill 800T in C-41* uses the tones Kodak published for ECN-2; there are no measurements of the difference.
     Kodak's ECN-2 Modules 7 and 7A (added by the user) confirm the process (3 min at 41.1 °C) and the layer order, but have no curves.
     Module 8 (added by the user) charts densities against developer time (2:20 to 3:40) and temperature (102 to 110 °F),
@@ -79,7 +81,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
-- **Upsampling methods `smits`, `jakob_hanika` and `camera_ssf`** (built 2026-12-23, `sim/upsample.py`). `smooth` stays the default. No field is marked "no preview" any more.
+- **Upsampling methods `smits`, `jakob_hanika` and `camera_ssf`** (built 2026-12-23, `sim/upsample.py`). `smooth` was the default until Phase 8. No field is marked "no preview" any more.
   - *The same for all:* greys are flat, so metering and neutral tones don't change, and exposure is proportional to the light, so exposure never shifts a colour. All are flat beyond 400 and 700 nm.
   - *Smits:* the seven spectra are solved for our light and observer, not taken from the paper's table, which is for other primaries.
   - *Jakob and Hanika:* fitted with the brightest channel at ½ and scaled, because their spectra depend on brightness. A table over the colours, within 0.0003 of a direct fit; about 1 s when first used.
@@ -584,12 +586,35 @@ one and the same 1999 sheet.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
 
+### Phase 8, simulation correctness (2026-12-24)
+
+Research: `reports/Film simulation physics correctness.md`, with notes on six topics in `research_notes/`. Existing images render differently after this, because
+sidecars store settings, not the engine.
+
+- **A faster way to grain than Monte Carlo.** Analytic grain now also has Monte Carlo's skewness and its correlation between neighbouring pixels, both worked out from the grains' sizes, not tuned.
+  Tests compare the two (`tests/test_grain_shape.py`). Other published methods were read and are slower or draw the same thing. Monte Carlo stays as the reference.
+  - *Big grains have big clouds.* One mean cloud size made the noise of single pixels 15 to 20% too strong. Reach now follows the grains that make the noise, tone by tone.
+- **Colour negative grain falls with density.** Kodak's charts for 500T and 250D show the most grain in the shadows, ours had the most in the highlights. The couplers around the fast grains run out:
+  each population has a `dye_limit`. Films without such a chart get the middle of those two. In Monte Carlo the couplers run out with the *expected* dye, or tones would depend on the pixel size.
+- **Dye clouds are smaller**: 1.4 to 1.8 µm in radius on Portra 400, it was 3 to 4. Measured in C-41 magenta layers: 1.1 to 1.75. Grain is sharper.
+- **Density of dye in clouds.** Dye in clouds takes less light than the same dye spread evenly. The renderer knew this, the fits and their tests didn't, so slides rendered 0.1 to 0.8 D too light in the blacks (by the older estimate, 0.6 by the present one)
+  (worst: Ektachrome 64T and 100D). `film_spectrum` in the tools now includes it, and all colour films were fitted again.
+- **Light:** the scene is CIE daylight D65, the light box D50, the sheets' daylight D55, instead of blackbodies.
+- **Reciprocity failure:** `stock.reciprocity` from the makers' tables, used when the image has an "exposure time on film". Empty means no loss. It isn't taken from the RAW: that is the camera's time, not the film's.
+- **Development time:** contrast grows as published, per kind of image (`GROWTH` in `sim/develop.py`). C-41 push 1 is 3:45, as Kodak says; it was 4:13.
+- **Halation** by Fresnel's formula for each base, with thickness and antihalation from the sheets. **Light scatter** of films without an MTF chart comes from a relative or a published figure (`scatter_um`).
+- **Condenser enlarger:** Kodak's curve of 1926 (Tuttle) in place of the factor 1.2.
+- **Spectra from RGB:** `jakob_hanika` is the default for new images. It comes closest to measured leaves. Sidecars keep their own value.
+- **Left alone, needs the user:** the B&W stocks' clumps, 4 µm in radius. Spectra measured on four films (Pan F, Plus-X, Tri-X, HPS) have no sign of them; a radius of 1 to 1.5 µm would fit, or none.
+- **Before distributing:** US patent 12705810 B2 covers a similar kind of analytic grain. A legal question, not looked into.
+
 ### Known gaps
 
-- The scanner's colour bands (660/545/450 nm) are plausible values, not a measured scanner.
-- Halation and MTF constants (30% and 1.5) are plausible, not measured.
-- Daylight is a 6504 K blackbody rather than real D65, and the native blue sensitivity is
-  an approximate curve. Both wait for data with a suitable licence.
+- The scanner's colour bands (660/545/450 nm) are plausible values, not a measured scanner. A Frontier's are near 630/537/464, in the notes, not used.
+- Halation follows from the base's refraction and thickness, but nobody has published measurements to compare with. The strength of colour film's antihalation layer (0.9) is assumed.
+- The native blue sensitivity is an approximate curve that reaches too far (half at 485 nm, a measured film has it at 447). Stocks made from datasheets don't use it.
+- Dye clouds were measured only in C-41 film. Those of slides are assumed.
+- No reciprocity data beyond 1 s for today's Portra, Ektar, Gold and Vision3.
 - `camera_ssf` has not been tried with a real camera's measurements.
 - Sidecars don't freeze a CSV curve chosen as an edit on the image itself, or the
   simulation: fixing the engine can change how old settings render.

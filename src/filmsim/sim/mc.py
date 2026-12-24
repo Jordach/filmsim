@@ -35,6 +35,7 @@ import math
 import threading
 from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import replace
 
 import numpy as np
 from llvmlite import ir
@@ -43,7 +44,7 @@ from numba.core.typing.templates import signature
 from numba.extending import intrinsic
 
 from . import gpu
-from .grain import SIZE_TAIL_SIGMAS, develop_probability, lognormal_mu
+from .grain import LN10, SIZE_TAIL_SIGMAS, coupler_supply, develop_probability, lognormal_mu
 from .rng import key, normal, poisson, uniform
 
 LOG = logging.getLogger(__name__)
@@ -70,6 +71,7 @@ def _bilinear(img, fy, fx):
 
 CLOUD_SUB = 0.4  # finer sub-samples for dye clouds than for opaque grains
 CLUMP_STREAM = 900_000
+POPULATION_STREAMS = 1000  # random streams of populations that are drawn on their own
 OFFSPRING_STREAM = 1_000_000
 OFFSPRING_STRIDE = 1 << 22  # RNG indices per clump (≤ 500k grains per population per clump)
 
@@ -276,6 +278,19 @@ def render_layer(
     dye = layer_model.is_dye
     pops = layer_model.pops
     h, w = cover.shape
+    if any(layer_model.limited(p) for p in pops):  # each population has couplers of its own
+        total, info = np.zeros((h, w), np.float32), {}
+        for j, (p, phi) in enumerate(zip(pops, phis, strict=True)):
+            alone = replace(layer_model, pops=[replace(p, dye_limit=0.0)])
+            q, one = render_layer(alone, [phi], cover, px_um, origin_um, seed, layer_index + POPULATION_STREAMS * (j + 1), check, quality, typical, window)
+            if layer_model.limited(p):
+                # the couplers run out with the dye expected here: with that of each pixel, tones would depend on the pixel size
+                want = replace(alone, luts=[layer_model.luts[j]]).coverage([phi], cover)[0]
+                x = layer_model.run_out(p, want)
+                q = want / LN10 * coupler_supply(x) + (q - want / LN10) * np.exp(-x)
+            total += q
+            info |= one | {"under_resolved": one["under_resolved"] or info.get("under_resolved", False)}
+        return total, info
     out = np.zeros((h, w), np.float32) if dye else np.ones((h, w), np.float32)
     if not pops:
         return out, {}

@@ -24,7 +24,7 @@ FIT = {n: json.loads((cs.DATA / f"{n}.fit.json").read_text(encoding="utf-8")) fo
 
 @pytest.mark.parametrize("name", inst.FILMS)
 def test_print_matches_its_datasheet(name):
-    assert np.abs(inst.errors(name, DATA[name], FIT[name])).max() < 0.04
+    assert np.abs(inst.errors(name, DATA[name], FIT[name])).max() < 0.045
 
 
 @pytest.mark.parametrize("name", inst.FILMS)

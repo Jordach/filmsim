@@ -21,8 +21,8 @@ from ...schema.models import Population
 from ..document import Document
 from .form import INHERITED_STYLE, IntSpinBox, PreciseSpinBox
 
-COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop", "aspect_ratio")
-HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits", "AR")
+COLUMNS = ("mean_diameter_um", "log_sigma", "per_um2", "quantum_efficiency", "hits_to_develop", "aspect_ratio", "dye_limit")
+HEADERS = ("id", "Ø µm", "log σ", "per µm²", "QE", "hits", "AR", "dye limit")
 OPTIONAL = {"aspect_ratio"}  # 0 in the spin box = not set (the layer's shape decides)
 
 

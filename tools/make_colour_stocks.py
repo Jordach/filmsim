@@ -42,7 +42,7 @@ from filmsim.sim import colour
 from filmsim.sim.calibrate import calibrate
 from filmsim.sim.emulsion import neutral_phi
 from filmsim.sim.fit import nelder_mead
-from filmsim.sim.grain import LN10
+from filmsim.sim.grain import LN10, coupler_supply
 from filmsim.sim.pipeline import clear_cache, covering, mean_density, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,7 +173,11 @@ def spectra(data: dict) -> dict:
 def dye_amounts(data: dict, sp: dict) -> tuple[np.ndarray, np.ndarray]:
     """(log H, N×3 amounts of the red, green and blue layers' dyes) that give the sheet's curves."""
     x, want = tone(data)
-    want = want - want[0]
+    return x, amounts_for(sp, want - want[0])
+
+
+def amounts_for(sp: dict, want: np.ndarray) -> np.ndarray:
+    """Dye, spread evenly, that gives these Status M densities above D-min."""
     clear = sp["base"] + sp["mask"]["G"] + sp["mask"]["R"]
     zero = status_m(clear)
     dyes = np.array([sp["dye"][c] for c in RGB])
@@ -183,14 +187,32 @@ def dye_amounts(data: dict, sp: dict) -> tuple[np.ndarray, np.ndarray]:
         f = status_m(clear + q @ dyes) - zero
         jac = np.stack([(status_m(clear + (q + step * np.eye(3)[i]) @ dyes) - zero - f) / step for i in range(3)], axis=2)
         q = q + np.linalg.solve(jac, (want - f)[..., None])[..., 0]
-    return x, np.maximum(q, 0.0)
+    return np.maximum(q, 0.0)
+
+
+def bunched(fm, x: np.ndarray, sp: dict) -> np.ndarray:
+    """What the dye of each colour looks like ÷ what there is: in clouds it takes less light than spread evenly."""
+    got = film_status_m(fm, x)
+    return look(amounts_for(sp, got - got[0]), fm, x)
+
+
+def look(seen: np.ndarray, fm, x: np.ndarray) -> np.ndarray:
+    q = mean_density(fm, x)[1]
+    out = np.ones_like(seen)
+    for i, c in enumerate(RGB):
+        there = q[fm.index(LAYERS[c])] + (q[fm.index(LAYERS["C"])] if c == "G" and LAYERS["C"] in [m.id for m in fm.layers] else 0.0)
+        there = there - there.min()
+        ok = np.flatnonzero(there > 0.05)
+        ok = ok[np.argsort(there[ok])]
+        out[:, i] = np.interp(there, there[ok], np.clip(seen[ok, i] / there[ok], 0.2, 1.1))
+    return out
 
 
 # ---------------------------------------------------------------- the stock
 
 ABSORPTANCE = {"B": 0.4, "G": 0.5, "R": 0.4, "C": 0.15}
 THICKNESS = {"B": 4.0, "G": 5.0, "R": 5.0, "C": 1.5}
-CLOUD_UM = {"B": 3.0, "G": 3.5, "R": 4.0, "C": 3.5}  # for Portra 400; finer-grained films have smaller ones
+CLOUD_UM = {"B": 1.4, "G": 1.6, "R": 1.8, "C": 1.6}  # for Portra 400: measured in magenta layers of C-41 film, 1.1 to 1.75 (US 6696230); finer-grained films have smaller ones
 GRAINS = {"B": ((1.2, 10.0), (0.6, 4.0), (0.35, 1.5)), "G": ((1.1, 12.0), (0.55, 4.0), (0.33, 1.5)),
           "R": ((1.15, 12.0), (0.55, 4.0), (0.33, 1.5))}  # (mean diameter µm, diameter ÷ thickness), as in the generic stock
 TURNS = 9
@@ -353,9 +375,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(sens[c])},
             "grain": {"shape": "tabular", "fog_probability": 0.0, "populations": [
                 {"id": i, "mean_diameter_um": round(d * finer, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
-                 "hits_to_develop": 4, "aspect_ratio": a}
-                for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), GRAINS[like], f["log_sigma"], f["per_um2"],
-                                              f["quantum_efficiency"], strict=True)]},
+                 "hits_to_develop": 4, "aspect_ratio": a, "dye_limit": k}
+                for i, (d, a), s, n, q, k in zip(("fast", "medium", "slow"), GRAINS[like], f["log_sigma"], f["per_um2"],
+                                                 f["quantum_efficiency"], f["dye_limit"], strict=True)]},
             "response": {"mode": "emergent"},
             "dye": {"forms": labels[c][1], "spectral_density": sampled(dye), "max_density": f["max_density"],
                     "cloud_radius_um": radius, "masking_coupler": coupler},
@@ -388,7 +410,18 @@ def development(name: str = "") -> Development:
     return Development.model_validate(json.loads((ROOT / f"presets/development/{process}.json").read_text(encoding="utf-8")))
 
 
-START = {"log_sigma": [0.5, 0.5, 0.5], "per_um2": [8.4, 25.0, 75.0], "quantum_efficiency": [0.08, 0.03, 0.007]}
+START = {"log_sigma": [0.6, 0.6, 0.5], "per_um2": [4.0, 15.0, 60.0], "quantum_efficiency": [0.12, 0.04, 0.008], "dye_limit": [2.0, 1.2, 0.4]}
+# Granularity of each channel in the shadows (net density 0.15) and at the top of the curve (1.9) ÷ at 1.0, from Kodak's
+# charts.  Films without such a chart get the middle of these two
+GRAIN_SHAPE = {"vision3-500t": {"R": (1.64, 0.86), "G": (1.90, 0.82), "B": (1.59, 0.51)},
+               "vision3-250d": {"R": (1.85, 0.80), "G": (1.67, 0.73), "B": (1.23, 0.46)}}
+
+
+def grain_shape(name: str, c: str) -> np.ndarray:
+    known = [GRAIN_SHAPE[name]] if name in GRAIN_SHAPE else GRAIN_SHAPE.values()
+    return np.mean([k[c] for k in known], axis=0)
+
+
 AREA = math.pi * 24.0**2
 
 
@@ -456,7 +489,7 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
     set_d_max()
     for c in RGB:
         speed = FILMS[name].box_iso / 400 / float(photon_sensitivities(data)[c].max())
-        fit["layers"][c]["quantum_efficiency"] = [q * speed for q in START["quantum_efficiency"]]
+        fit["layers"][c]["quantum_efficiency"] = [min(q * speed, 0.9) for q in START["quantum_efficiency"]]
     fourth_layer()
 
     ex = dev.developer.exhaustion
@@ -467,7 +500,10 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
         models = {c: fm.layers[fm.index(LAYERS[c])] for c in order(data)}
         h = 10.0**x
         frac = {c: np.asarray(m.developed_fraction([h * p.neutral_weight for p in m.pops]), float) for c, m in models.items()}
-        goal_amount = want.copy()  # of each colour's own layer
+        if turn:
+            even = want / bunched(fm, x, sp)
+            top = even[-1]
+        goal_amount = (even if turn else want).copy()  # of each colour's own layer
         if "C" in models:
             goal_amount[:, 1] -= mean_density(fm, x)[1][fm.index(LAYERS["C"])]
         for i, c in enumerate(RGB):
@@ -475,41 +511,50 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
             mine, f0 = tot * who[c].get(c, 0.0), fit["runs_out_at"]
             other = sum(tot * s * (1 - np.exp(-frac[k] / f0[k])) for k, s in who[c].items() if k != c)
             phi = [h * p.neutral_weight for p in m.pops]
-            start = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"]])
+            start = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"],
+                            *fit["layers"][c]["dye_limit"]])
             dmax = fit["layers"][c]["max_density"]
-            goal = goals[c]
+            goal, shape = goals[c], grain_shape(name, c)
 
             def run(p, m=m, phi=phi, other=other, mine=mine, f0=f0[c], dmax=dmax):
                 s, n, q = np.clip(np.exp(p[:3]), 0.2, 0.8), np.clip(np.exp(p[3:6]), 0.1, 500), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
+                k = np.clip(np.exp(p[9:12]), 0.01, 20.0)
                 pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, 0.0, o.weights, o.tail_blue, o.tail_red, o.thickness)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
-                cap = sum(o.per_um2 * o.mean_silver for o in pops)
+                each = [o.per_um2 * o.mean_silver for o in pops]
                 mom = [o.moments(f) for o, f in zip(pops, phi, strict=True)]
-                part = sum(a for a, _ in mom) / cap
-                cover = dmax * LN10 / cap * np.exp(ex * (1 - part) + mine * (np.exp(-part / f0) - math.exp(-1 / f0)) - other)
-                amount = part * cap * cover / LN10
-                sd = np.sqrt(sum(b for _, b in mom) * cover**2 / AREA) / LN10
-                return amount, sd, (s, n, q)
+                part = sum(a for a, _ in mom) / sum(each)
+                full = dmax * LN10 / sum(e * coupler_supply(v) for e, v in zip(each, k, strict=True))
+                more = np.exp(ex * (1 - part) + mine * (np.exp(-part / f0) - math.exp(-1 / f0)) - other)
+                out = [v * a / e * more for (a, _), e, v in zip(mom, each, k, strict=True)]  # how far the couplers run out
+                amount = sum(a * coupler_supply(o) for (a, _), o in zip(mom, out, strict=True)) * full * more / LN10
+                sd = np.sqrt(sum(b * np.exp(-2 * o) for (_, b), o in zip(mom, out, strict=True)) / AREA) * full * more / LN10
+                return amount, sd, (s, n, q, k)
 
-            def loss(p, i=i, goal=goal, goal_amount=goal_amount, start0=np.log(np.r_[START["log_sigma"], START["per_um2"]]), run=run):
+            def loss(p, i=i, goal=goal, goal_amount=goal_amount, start0=np.log(np.r_[START["log_sigma"], START["per_um2"]]), run=run, shape=shape):
                 amount, sd, _ = run(p)
-                grain = float(np.interp(1.0, amount, sd)) if amount[-1] > 1 else 1.0
+                if amount[-1] <= 1:
+                    return 10.0 + float(np.mean((amount - goal_amount[:, i]) ** 2))
+                rising = np.maximum.accumulate(amount)
+                grain = float(np.interp(1.0, rising, sd))
+                ends = np.interp([0.15, min(1.9, float(goal_amount[-1, i]))], rising, sd) / grain
                 return float(np.mean((amount - goal_amount[:, i]) ** 2) + (0.05 * math.log(grain / goal)) ** 2
+                             + ((0.02 * np.log(np.maximum(ends, 1e-3) / shape)) ** 2).sum()
                              + 1e-6 * float(((p[:6] - start0) ** 2).sum()))
 
             p = start
             for step in (0.4, 0.15) if turn == 0 else (0.1,):
-                p = nelder_mead(loss, p, step=step, iters=900, tol=1e-10)
+                p = nelder_mead(loss, p, step=step, iters=1500, tol=1e-10)
             if turn in FRESH:  # the search can get stuck at the limits of a population
                 first = START["quantum_efficiency"], FILMS[name].box_iso / 400 / float(photon_sensitivities(data)[c].max())
                 for scale in (0.5, 2.0):  # of the number of grains
-                    q0 = np.log(np.r_[START["log_sigma"], np.multiply(START["per_um2"], scale), np.multiply(first[0], first[1] / math.sqrt(scale))])
+                    q0 = np.log(np.r_[START["log_sigma"], np.multiply(START["per_um2"], scale), np.multiply(first[0], first[1] / math.sqrt(scale)), START["dye_limit"]])
                     for step in (0.4, 0.15, 0.1):
-                        q0 = nelder_mead(loss, q0, step=step, iters=900, tol=1e-10)
+                        q0 = nelder_mead(loss, q0, step=step, iters=1500, tol=1e-10)
                     p = min(p, q0, key=loss)
-            _, _, (s, n, q) = run(p)
+            _, _, (s, n, q, k) = run(p)
             fit["layers"][c] |= {k: [float(f"{v:.4g}") for v in a] for k, a in
-                                 (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q))}
+                                 (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q), ("dye_limit", k))}
         fourth_layer()
         clear_cache()
         made = calibrate(Stock.model_validate(stock(name, data, fit)), dev).channels
@@ -552,7 +597,10 @@ def film_spectrum(fm, amounts) -> np.ndarray:
     """N×wavelengths density on the engine's grid, for each layer's dye amounts."""
     d = np.broadcast_to(fm.fixed_density, (len(amounts[0]), spectral_grid().count)).copy()
     for m, q in zip(fm.layers, amounts, strict=True):
-        d += np.outer(q, m.spectra.dye) + np.outer(np.maximum(1 - q / m.max_density, 0), m.spectra.mask)
+        dye = np.outer(q, m.spectra.dye)
+        if fm.stock.optics.light_path:  # as the engine: dye in clouds takes less light than the same dye spread evenly
+            dye *= coupler_supply(np.clip(np.outer(m.amount_in_cloud(q), m.spectra.dye) * LN10, 0.0, 3.0))
+        d += dye + np.outer(np.maximum(1 - q / m.max_density, 0), m.spectra.mask)
     return d
 
 

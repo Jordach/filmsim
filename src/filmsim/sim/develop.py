@@ -94,6 +94,7 @@ class LayerDevelopment:
     reversal: bool
     activity: float = 1.0  # of the first developer (``by_rate`` only)
     by_rate: bool = False  # time and inhibition act on the rate of development: reversal, and slide film as a negative
+    dye_scale: float = 1.0  # × the dye that the couplers can form: growth was measured in dye, so it applies to that too
 
 
 def cross_processed(stock, dev: Development) -> bool:
@@ -131,6 +132,7 @@ def layer_development(dev: Development, layer_id: str, cross: bool = False, form
         covering_scale=contrast * growth(t, forms) * (1.0 - SOLVENT_AREA * s),
         fog_scale=fog * t**TIME_FOG_EXP,
         reversal=False,
+        dye_scale=contrast * growth(t, forms),
     )
 
 

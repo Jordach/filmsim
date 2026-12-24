@@ -133,6 +133,7 @@ tooltip,Population.per_um2,Grain density per µm² of film area,,tc516013c
 tooltip,Population.quantum_efficiency,Fraction of incident photons that produce a latent-image hit,,td588f299
 tooltip,Population.hits_to_develop,Photon hits needed for a grain to become developable,,t13a53b53
 tooltip,Population.aspect_ratio,"Grain diameter / thickness for this population: 1 = cubic, above 1 = tabular, blank = the layer's shape",,t69f6bf1c
+tooltip,Population.dye_limit,"How far the dye couplers around these grains run out, makes grain finer in dense parts, 0 = never, colour films only",,t174629e8
 tooltip,Population.sensitivity,Spectral sensitivity of this population. Blank = use the layer's pre-existing sensitivity,,t004ee7b4
 tooltip,Clumping.radius_um,Radius of a hard edged clump,,tcebc5968
 tooltip,Clumping.grains_per_clump,Average number of grains per clump,,t864dd7b2
@@ -264,7 +265,7 @@ tooltip,Input.daylight_filter,"Orange filter in front of a tungsten film, so tha
 tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
 tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
 tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
-tooltip,schema/models.py line 591,135 half frame,,te3d13a38
+tooltip,schema/models.py line 595,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Variation.on,Use the random differences,,t3a1e79a8
@@ -766,9 +767,9 @@ message,render/physical.py line 345,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
-message,sim/emulsion.py line 334,layer has no grains,,t1b7bb2e2
-message,sim/emulsion.py line 341,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 582,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/emulsion.py line 366,layer has no grains,,t1b7bb2e2
+message,sim/emulsion.py line 373,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
+message,sim/emulsion.py line 616,"the dye has no spectral density, so it is invisible",,tceba09db
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
@@ -776,13 +777,13 @@ message,sim/gpu.py line 90,"{(name.decode() if isinstance(name, bytes) else name
 message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
-message,sim/mc.py line 334,"GPU failed, using the CPU: %s",,tf8ad52b7
+message,sim/mc.py line 349,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 110,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 116,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 441,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 444,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 454,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 459,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 449,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 452,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 462,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 467,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441

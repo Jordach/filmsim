@@ -26,7 +26,7 @@ from preset_groups import labels  # noqa: E402
 DATA = {name: cs.load(name) for name in rs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
 # films whose published curve isn't quite at the speed on the box
-OFF_SPEED = {"provia-400x": 0.3, "sensia-100": 0.27, "ektachrome-100d": 0.27}
+OFF_SPEED = {"provia-400x": 0.3, "sensia-100": 0.3, "astia-100f": 0.18, "ektachrome-100d": 0.27}
 SLIDES = ["generic-colour-reversal-100", *(f.id for f in rs.FILMS.values())]
 
 

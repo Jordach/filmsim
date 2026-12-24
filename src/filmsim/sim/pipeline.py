@@ -310,12 +310,20 @@ def analytic_dye(
     if kernels is None:
         z = normal_field(h, w, ox, oy, seed, stream)
     else:
-        spread_k, noise_k = kernels
-        r = noise_k.shape[0] // 2
+        spread_k = kernels[0]
+        r = spread_k.shape[0] // 2
         q = np.maximum(convolve(np.pad(q, r, mode="edge"), spread_k), 0.0)
+        # big grains have big clouds and develop first: the noise reaches further in thin parts than in dense ones
+        near, far = (cloud_kernels(max(v, m.cloud), px_um)[1] for v in m.reach_span)
+        r = far.shape[0] // 2
         sd = np.pad(np.sqrt(var), r, mode="edge")
-        num = convolve(sd * normal_field(h + 2 * r, w + 2 * r, ox - r, oy - r, seed, stream), noise_k)
-        var = np.maximum(convolve(sd * sd, noise_k**2), 0.0)
+        white = sd * normal_field(h + 2 * r, w + 2 * r, ox - r, oy - r, seed, stream)
+        num, var = convolve(white, far), np.maximum(convolve(sd * sd, far**2), 0.0)
+        if m.reach_span[1] > 1.1 * m.reach_span[0]:
+            cut = slice(d := r - near.shape[0] // 2, -d or None)
+            share = m.far_share(lam).astype(np.float32)
+            both = float((near * far[cut, cut]).sum())
+            num = (share * num + (1 - share) * convolve(white[cut, cut], near)) / np.sqrt(share**2 + (1 - share) ** 2 + 2 * share * (1 - share) * both)
         z = num / np.sqrt(np.maximum(var, 1e-30))
     y = skewed(z, m.third_moment(lam, lam2, cover, px_um) / LN10**3 / np.maximum(var, 1e-30) ** 1.5)
     return np.maximum(q + np.sqrt(var) * y, 0.0).astype(np.float32)

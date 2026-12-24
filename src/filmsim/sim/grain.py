@@ -162,6 +162,7 @@ class PopulationModel:
     balanced_weight: float | None = None  # effective photons/µm² per lux·s of the light the film is balanced for; None: the scene illuminant
     sens: np.ndarray | None = None  # spectral sensitivity behind the layers above (for light that isn't a scene, as in printing)
     hal_sens: np.ndarray | None = None  # the same for light coming back from the base
+    dye_limit: float = 0.0  # dye that all these grains would form with couplers to spare ÷ the most that their couplers can form
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
     silver: np.ndarray = field(init=False)
@@ -463,6 +464,12 @@ def silver_grain(et: np.ndarray, rel_var: np.ndarray, third: np.ndarray, z: np.n
             for a, t in ((et, np.float64), (rel_var, np.float64), (third, np.float64), (z, np.float32))]
     _silver_grain(*flat, out)
     return out.reshape(et.shape)
+
+
+def coupler_supply(run_out: np.ndarray | float) -> np.ndarray | float:
+    """Share of the wanted dye that forms, (1 − e^−x) / x, where x is that dye ÷ the most the couplers can form."""
+    x = np.maximum(run_out, 1e-6)
+    return -np.expm1(-x) / x
 
 
 def covariance_integral(

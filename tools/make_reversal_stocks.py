@@ -51,12 +51,13 @@ from filmsim.sim import colour
 from filmsim.sim.densitometry import status_a
 from filmsim.sim.emulsion import neutral_phi
 from filmsim.sim.fit import nelder_mead
-from filmsim.sim.grain import LN10
+from filmsim.sim.grain import LN10, coupler_supply
 from filmsim.sim.pipeline import clear_cache, covering, mean_density, prepare
 
 DYE = {"R": "C", "G": "M", "B": "Y"}  # the layer that records a colour → its dye
 FOG = 0.005  # grains the first developer develops without light (assumed; pushing raises it, which lowers D-max)
-SIZE = 0.6  # grains and dye clouds against those of the ISO 400 negatives (assumed)
+SIZE = 0.6  # grains against those of the ISO 400 negatives (assumed)
+CLOUD_UM = {"B": 1.8, "G": 2.1, "R": 2.4}  # assumed: nobody has published those of slide film
 TURNS = 11
 LOG_H_SHIFT = {"Fujichrome T64 Professional [RTP]": 0.41}  # its chart would make it ISO 164 instead of 64
 FRESH = (2, 5)  # turns that also search from the start values
@@ -135,7 +136,11 @@ def base_density(data: dict) -> float:
 def dye_amounts(data: dict) -> tuple[np.ndarray, np.ndarray]:
     """(log H, N×3 amounts of the red, green and blue layers' dyes) that give the sheet's curves above D-min."""
     x, want = tone(data)
-    want = want - want[-1]
+    return x, amounts_for(data, want - want[-1])
+
+
+def amounts_for(data: dict, want: np.ndarray) -> np.ndarray:
+    """Dye, spread evenly, that gives these Status A densities above D-min."""
     spectra = np.array([dyes(data)[c] for c in RGB])
     q = want.copy()
     for _ in range(30):
@@ -143,7 +148,7 @@ def dye_amounts(data: dict) -> tuple[np.ndarray, np.ndarray]:
         f = status_a(q @ spectra)
         jac = np.stack([(status_a((q + step * e) @ spectra) - f) / step for e in np.eye(3)], axis=2)
         q = q + np.linalg.solve(jac, (want - f)[..., None])[..., 0]
-    return x, np.maximum(q, 0.0)
+    return np.maximum(q, 0.0)
 
 
 def development(name: str = "velvia-50") -> Development:
@@ -157,7 +162,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     layers = []
     for c in "BGR":
         f = fit["layers"][c]
-        radius = round(cs.CLOUD_UM[c] * SIZE, 2)
+        radius = CLOUD_UM[c]
         x, y = cs.mtf_curve(data, c)
         light = y / 100 / cs.disc_mtf(radius, x) / np.array(fit["edge"][c])  # the couplers and the dye clouds make their own part
         layers.append({
@@ -265,7 +270,8 @@ def errors(name: str, data: dict, fit: dict) -> np.ndarray:
 
 def fit_film(name: str, data: dict) -> dict:
     dev, target = development(name), cs.edge_effect(data)
-    x, want = (v[1::2] for v in dye_amounts(data))
+    x, even = (v[1::2] for v in dye_amounts(data))
+    want = even
     h, mid = 10.0**x, math.log10(8.0 / FILMS[name].box_iso)
     cycles = {c: cs.mtf_curve(data, c)[0] for c in RGB}  # an MTF chart may start later for one colour
     speed = {c: FILMS[name].box_iso / 400 / float(cs.photon_sensitivities(data)[c].max()) for c in RGB}
@@ -279,6 +285,14 @@ def fit_film(name: str, data: dict) -> dict:
     best = (math.inf, fit)
     for turn in range(TURNS):
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
+        if turn:  # dye in clouds takes less light than the same dye spread evenly
+            got = film_status_a(fm, x)
+            looks = cs.look(amounts_for(data, got - got[-1]), fm, x)
+            amounts = np.stack([mean_density(fm, x)[1][fm.index(LAYERS[c])] for c in RGB], axis=1)
+            # the search knows the loss at the dye's peak; what is left is how the densitometer's filters see it
+            rest = np.stack([looks[:, i] / coupler_supply(LN10 * fm.layers[fm.index(LAYERS[c])].amount_in_cloud(amounts[:, i]).astype(float))
+                             for i, c in enumerate(RGB)], axis=1)
+            want = even / rest
         models = {c: fm.layers[fm.index(LAYERS[c])] for c in RGB}
         share = {c: np.asarray(m.developed_fraction([h * p.neutral_weight for p in m.pops]), float) for c, m in models.items()}
         for i, c in enumerate(RGB):
@@ -287,7 +301,8 @@ def fit_film(name: str, data: dict) -> dict:
             other = sum(tot * s * (1 - share[k]) for k, s in SHARES[c].items() if k != c)
             dmax = fit["layers"][c]["max_density"]
 
-            def run(p, m=m, other=other, mine=mine, dmax=dmax):
+            def run(p, m=m, other=other, mine=mine):
+                dmax = math.exp(min(p[9], 3.0))
                 s, n, q = np.clip(np.exp(p[:3]), 0.15, 0.8), np.clip(np.exp(p[3:6]), 0.1, 2000), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
                 pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness, balanced_weight=o.balanced_weight)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
@@ -299,29 +314,32 @@ def fit_film(name: str, data: dict) -> dict:
                 left = [u**act for u in left]
                 amount = sum(o.per_um2 * (u * o.silver) @ o.w for o, u in zip(pops, left, strict=True)) * cover / LN10
                 var = sum(o.per_um2 * (u * o.silver**2) @ o.w for o, u in zip(pops, left, strict=True)) * cover**2 / AREA / LN10**2
-                return amount, np.sqrt(var), (s, n, q)
+                inside = sum(o.per_um2 * (u * o.silver * cover * o.silver / (math.pi * m.cloud_radius**2 + cover * o.silver)) @ o.w
+                             for o, u in zip(pops, left, strict=True)) * cover / LN10
+                seen = coupler_supply(inside / np.maximum(amount, 1e-9))
+                return amount * seen, np.sqrt(var) * seen, (s, n, q)
 
             start0 = np.log(np.r_[START["log_sigma"], START["per_um2"]])
 
-            def loss(p, i=i, run=run, start0=start0, goal=goal[c]):
+            def loss(p, i=i, run=run, start0=start0, goal=goal[c], want=want):
                 amount, sd, _ = run(p)
                 grain = float(np.interp(-1.0, -amount, sd))
                 return float(np.mean((amount - want[:, i]) ** 2) + (0.05 * math.log(grain / goal)) ** 2
                              + 1e-6 * float(((p[:6] - start0) ** 2).sum()))
 
-            p = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"]])
+            p = np.log([*fit["layers"][c]["log_sigma"], *fit["layers"][c]["per_um2"], *fit["layers"][c]["quantum_efficiency"], dmax])
             for step in (0.5, 0.2, 0.1) if turn == 0 else (0.1,):
-                p = nelder_mead(loss, p, step=step, iters=900, tol=1e-10)
+                p = nelder_mead(loss, p, step=step, iters=1200, tol=1e-10)
             if turn in FRESH:  # the search can get stuck with a population that has shrunk to nothing
                 for scale in (0.3, 1.0):  # of the number of grains
-                    q0 = np.log(np.r_[START["log_sigma"], np.multiply(START["per_um2"], scale), np.multiply(START["quantum_efficiency"], speed[c] / math.sqrt(scale))])
+                    q0 = np.log(np.r_[START["log_sigma"], np.multiply(START["per_um2"], scale), np.multiply(START["quantum_efficiency"], speed[c] / math.sqrt(scale)), dmax])
                     for step in (0.5, 0.2, 0.1):
                         q0 = nelder_mead(loss, q0, step=step, iters=900, tol=1e-10)
                     p = min(p, q0, key=loss)
-            amount, _, (s, n, q) = run(p)
+            _, _, (s, n, q) = run(p)
             fit["layers"][c] |= {k: [float(f"{v:.4g}") for v in a] for k, a in
                                  (("log_sigma", s), ("per_um2", n), ("quantum_efficiency", q))}
-            fit["layers"][c]["max_density"] = round(dmax * float(want[0, i] / amount[0]), 3)
+            fit["layers"][c]["max_density"] = round(math.exp(min(p[9], 3.0)), 3)
         clear_cache()
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
         gross = "gross_density" in data["granularity"]

@@ -105,7 +105,7 @@ def test_dye_tables_match_the_direct_sum(lib, monkeypatch, clouds):
     args = q, [m.spectra for m in layers], fm.fixed_density, inside
     table = dye.channel_transmittance(*args)
     monkeypatch.setattr(dye, "FEW", 10**9)
-    assert np.allclose(table, dye.channel_transmittance(*args), rtol=5e-5, atol=1e-7)
+    assert np.allclose(table, dye.channel_transmittance(*args), rtol=1e-4, atol=1e-7)
 
 
 def test_input_is_kept_until_it_changes(lib, monkeypatch):

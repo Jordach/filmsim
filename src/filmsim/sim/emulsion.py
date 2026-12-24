@@ -54,6 +54,7 @@ from .grain import (
     aperture_third,
     boolean_f,
     boolean_skew,
+    coupler_supply,
     covariance_integral,
     pixel_variance,
 )
@@ -96,6 +97,7 @@ class LayerModel:
     capacity: float  # Σ n·E[a]: coverage if every grain developed (covering factor 1)
     reversal: bool
     pops: list[PopulationModel]
+    full_covering: float = 0.0  # covering factor that gives max_density with every grain developed (``dye_limit`` refers to it)
     luts: list[MomentLUT | ReversalLUT] = field(default_factory=list)
     kappa_lam: np.ndarray = field(default_factory=lambda: np.zeros(1))
     kappa: np.ndarray = field(default_factory=lambda: np.ones(1))
@@ -106,12 +108,15 @@ class LayerModel:
     third_lam: np.ndarray = field(default_factory=lambda: np.zeros(0))  # coverage at covering factor 1
     third: np.ndarray = field(default_factory=lambda: np.zeros(0))  # Λ3·Λ/Λ2² of the developed grains there: 1 if they are all equal
     third_radius: float = 0.0  # µm, of a developed grain, as it counts in the variance
-    noise_radius: float = 0.0  # µm: disc with the reach of the grain noise at a middling exposure
+    noise_radius: float = 0.0  # µm: disc with the reach of the silver grain noise at a middling exposure
+    reach_span: tuple[float, float] = (0.0, 0.0)  # µm: the least and the most of ``reach``
     clump: ClumpModel | None = None
     opacity: float = 1.0  # 1 − grain transmittance
     spectra: DyeSpectra | None = None  # dye layers; None = silver
     cloud_radius: float = 0.0  # µm, from the preset
     cloud: float = 0.0  # µm, cloud radius including the developed grain
+    reach: np.ndarray = field(default_factory=lambda: np.zeros(0))  # µm: radius of the clouds as they count in the variance, along third_lam
+    third_reach: np.ndarray = field(default_factory=lambda: np.zeros(0))  # the same for the skewness
     cloud_q: np.ndarray = field(default_factory=lambda: np.zeros(0))
     cloud_amount: np.ndarray = field(default_factory=lambda: np.zeros(0))
     match: Match | None = None  # published curve this layer follows
@@ -129,9 +134,7 @@ class LayerModel:
 
     def build_luts(self) -> None:
         self.luts = [ReversalLUT.build(p, not self.reversal) if self.by_rate else MomentLUT.build(p) for p in self.pops]
-        if self.is_dye:
-            self._build_cloud_amount()
-        else:
+        if not self.is_dye:
             self._build_kappa()
         self._build_third()
 
@@ -140,22 +143,32 @@ class LayerModel:
         if not self.pops:
             return
         phis = neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91))
-        s1 = s2 = s3 = r1 = 0.0
+        s1 = s2 = s3 = r1 = r2 = r3 = x1 = 0.0
         for p, ph in zip(self.pops, phis, strict=True):
             n = p.per_um2 * p.w * p.p_develop(ph, self.reversal, self.activity)
             s = p.silver
-            s1, s2, s3 = s1 + n @ s, s2 + n @ s**2, s3 + n @ s**3
-            r1 = r1 + n @ (s**2 * np.sqrt(s / math.pi))  # as each size counts in the variance
+            x = self.run_out(p, (n @ s) * self.covering) if self.limited(p) else np.zeros(len(n))
+            e = np.exp(-x)
+            s1, s2, s3 = s1 + n @ s * coupler_supply(x), s2 + n @ s**2 * e**2, s3 + n @ s**3 * e**3
+            grain2 = self.covering * s / math.pi  # radius² of the developed grain, which its cloud surrounds
+            x1 = x1 + n @ (s * grain2 / np.maximum(self.cloud_radius**2 + grain2, 1e-12)) * coupler_supply(x) ** 2
+            r2 = r2 + n @ (s**2 * grain2) * e**2
+            r3 = r3 + n @ (s**3 * grain2) * e**3
+            r1 = r1 + n @ (s**2 * np.sqrt(s / math.pi)) * e**2  # as each size counts in the variance
         order = np.argsort(s1)
         order = order[s1[order] > 1e-6 * self.capacity]
         if not order.size:
             return
-        s1, s2, s3, r1 = s1[order], s2[order], s3[order], r1[order]
+        s1, s2, s3, r1, r2 = s1[order], s2[order], s3[order], r1[order], r2[order]
         self.third_lam = s1
         self.third = s3 * s1 / s2**2
         self.third_radius = float(np.interp(0.5 * s1[-1], s1, r1 / s2)) * math.sqrt(self.covering)
         if self.is_dye:
-            self.noise_radius = math.hypot(self.cloud_radius, self.third_radius)
+            self.reach = np.sqrt(self.cloud_radius**2 + r2 / s2)
+            self.third_reach = np.sqrt(self.cloud_radius**2 + r3[order] / s3)
+            self.reach_span = float(self.reach.min()), float(self.reach.max())
+            self.cloud_q = s1 * self.covering / LN10
+            self.cloud_amount = x1[order] / s1 / LN10
         elif self.kappa_lam.size > 1:  # mean distance in the covariance ÷ that of a single disc
             self.noise_radius = float(np.interp(0.5 * s1[-1] * self.covering, self.kappa_lam, self.kappa_m1)) / (128.0 / (45.0 * math.pi))
 
@@ -163,24 +176,17 @@ class LayerModel:
         """Third central moment over a square pixel: of −ln T for silver, of the coverage ``lam`` for dye.  Always the denser side."""
         if self.third_lam.size < 2:
             return 0.0
-        r = math.hypot(self.cloud_radius, self.third_radius) if self.is_dye else self.third_radius
         c = self.covering if self.by_rate else np.maximum(cover, 1e-12)
         lam = np.maximum(lam, 1e-12)
         third = np.interp(lam / c, self.third_lam, self.third) * np.square(lam2, dtype=np.float64) / lam
         if not self.is_dye:
             third = third * (np.interp(lam, self.kappa_lam, self.skew_gain) if self.kappa_lam.size > 1 else 1.0)
-        return third * aperture_third(r, side_um) / side_um**4
-
-    def _build_cloud_amount(self) -> None:
-        """Dye amount (density) at a point inside one cloud, against the layer's mean amount, along the neutral axis."""
-        if not self.pops or self.cloud <= 0:
-            return
-        lam, lam2 = self.coverage(neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91)), self.local)
-        ok = lam > 1e-6
-        q = lam[ok].astype(np.float64)
-        order = np.argsort(q)
-        self.cloud_q = q[order] / LN10
-        self.cloud_amount = (lam2[ok].astype(np.float64) / q)[order] / (LN10 * math.pi * self.cloud**2)
+        if self.is_dye:
+            r = np.linspace(self.third_reach.min(), self.third_reach.max(), 9)
+            part = np.interp(np.interp(lam / c, self.third_lam, self.third_reach), r, [aperture_third(v, side_um) for v in r])
+        else:
+            part = aperture_third(self.third_radius, side_um)
+        return third * part / side_um**4
 
     def amount_in_cloud(self, amount: np.ndarray, side_um: float | None = None) -> np.ndarray:
         """Density one cloud adds where it lies.  ``side_um``: only the part that varies inside a pixel of that size."""
@@ -266,11 +272,23 @@ class LayerModel:
         et = self.mean_t(np.asarray(lam, np.float64))
         return np.minimum(grain + clump, et * (1.0 - et))
 
+    def _dye_aperture(self, lam: np.ndarray, side: float) -> np.ndarray | float:
+        """``cloud_aperture`` for the clouds that make the noise: big grains have big ones, and develop first."""
+        if self.reach.size < 2:
+            return cloud_aperture(self.cloud, side)
+        r = np.linspace(self.reach.min(), self.reach.max(), 9)
+        return np.interp(np.interp(lam / max(self.covering, 1e-12), self.third_lam, self.reach), r, [cloud_aperture(v, side) for v in r])
+
+    def far_share(self, lam: np.ndarray) -> np.ndarray:
+        """0 where the noise reaches as little as anywhere on the tone scale, 1 where it reaches furthest."""
+        lo, hi = self.reach_span
+        return np.interp(lam / max(self.covering, 1e-12), self.third_lam, (self.reach - lo) / max(hi - lo, 1e-9))
+
     def amount_variance(self, lam: np.ndarray, lam2: np.ndarray, area_px: float) -> tuple[np.ndarray, np.ndarray]:
         """(grain, clump) variance of the mean dye amount over a square aperture."""
         side = math.sqrt(max(area_px, 1e-12))
         lam64 = np.asarray(lam, np.float64)
-        grain = np.asarray(lam2, np.float64) * cloud_aperture(self.cloud, side) / max(area_px, 1e-12)
+        grain = np.asarray(lam2, np.float64) * self._dye_aperture(lam64, side) / max(area_px, 1e-12)
         clump = np.zeros_like(lam64)
         if self.clump is not None:
             cl = self.clump
@@ -290,12 +308,23 @@ class LayerModel:
         clump = et * et * self.clump.aperture_g(side)(self.clump.beta(self.opacity * lam64))
         return grain, clump
 
+    def limited(self, p: PopulationModel) -> bool:
+        return self.is_dye and p.dye_limit > 0 and self.full_covering > 0
+
+    def run_out(self, p: PopulationModel, wanted: np.ndarray) -> np.ndarray:
+        """Dye that these grains would form with couplers to spare (as coverage) ÷ the most that their couplers can form.
+
+        The fast grains of a colour film lie among few couplers.  Where those are used up, more developed
+        grains add neither dye nor noise, so that the grain of a negative is finest in its dense parts.
+        """
+        return p.dye_limit / (self.full_covering * p.per_um2 * p.mean_silver) * wanted
+
     def developed_fraction(self, phis: Sequence[np.ndarray]) -> np.ndarray:
         """Share of the layer's silver developed (0..1), before inhibition.  Reversal: by the first developer."""
         if self.by_rate:
             image = sum(lut(phi, self.activity)[0] for lut, phi in zip(self.luts, phis, strict=True)) / max(self.capacity, 1e-12)
             return 1.0 - image if self.reversal else image
-        lam, _ = self.coverage(phis, 1.0)
+        lam = sum(lut(phi)[0] for lut, phi in zip(self.luts, phis, strict=True))
         return lam / max(self.capacity, 1e-12)
 
     def tone_factor(self, fraction: np.ndarray) -> np.ndarray | float:
@@ -308,11 +337,14 @@ class LayerModel:
         """(Λ, Λ2) for per-population photon densities and a field of the covering factor (``by_rate``: of the activity)."""
         lam = 0.0
         lam2 = 0.0
-        for lut, phi in zip(self.luts, phis, strict=True):
+        c = np.asarray(self.covering if self.by_rate else local, np.float32)
+        for p, lut, phi in zip(self.pops, self.luts, phis, strict=True):
             m1, m2 = lut(phi, local) if self.by_rate else lut(phi)
+            if self.limited(p):
+                x = self.run_out(p, m1 * c)
+                m1, m2 = m1 * coupler_supply(x), m2 * np.exp(-2.0 * x)
             lam = lam + m1
             lam2 = lam2 + m2
-        c = np.asarray(self.covering if self.by_rate else local, np.float32)
         return np.asarray(lam * c, np.float32), np.asarray(lam2 * c * c, np.float32)
 
 
@@ -329,7 +361,7 @@ def covering_factor(
     """
     if dye:
         clump, opacity = None, 1.0
-    cap = sum(p.per_um2 * p.mean_silver for p in pops) * max(opacity, 1e-6)
+    cap = sum(p.per_um2 * p.mean_silver * (coupler_supply(p.dye_limit) if dye else 1.0) for p in pops) * max(opacity, 1e-6)
     if cap <= 0:
         return 0.0, "layer has no grains"
     target = max_density * LN10
@@ -444,6 +476,7 @@ def population_models(
                 balanced_weight=None if light is None else float((light * s * filt_above).sum()),
                 sens=s * filt_above,
                 hal_sens=s * (filt_above if filt_return is None else filt_return),
+                dye_limit=p.dye_limit,
             )
         )
     return out
@@ -568,6 +601,7 @@ def build_layers(
         std_pops = population_models(lay, above, grid, roots, std, pops_src, balance=stock.balance)
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
+        full = c0  # max_density, before the room that is added for inhibition
         inhibition = (self_inhibition or {}).get(lay.id) or SelfInhibition()
         if not ld.by_rate:
             c0 *= math.exp(inhibition(1.0))
@@ -589,6 +623,7 @@ def build_layers(
             capacity=sum(p.per_um2 * p.mean_silver for p in pops),
             reversal=ld.reversal,
             pops=pops,
+            full_covering=full * ld.dye_scale,
             notes=[note] if note else [],
             clump=clump,
             opacity=layer_opacity(lay),

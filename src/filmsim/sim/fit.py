@@ -29,7 +29,7 @@ import numpy as np
 from ..settings import SpectralGrid
 from .develop import LayerDevelopment
 from .emulsion import clump_model, covering_factor, is_dye, layer_opacity, population_models
-from .grain import LN10
+from .grain import LN10, coupler_supply
 
 BOUNDS = {"d": (0.03, 6.0), "s": (0.02, 1.5), "n": (1e-3, 1e4)}
 _CACHE: dict[str, tuple[list, float]] = {}
@@ -81,7 +81,10 @@ def layer_curve(layer, pops, above, grid, roots, log_h: np.ndarray, fog_scale: f
     lam = 0.0
     h = 10.0**log_h
     for m in models:
-        lam = lam + m.moments(h * m.neutral_weight, reversal)[0]
+        one = m.moments(h * m.neutral_weight, reversal)[0]
+        if is_dye(layer) and m.dye_limit > 0:
+            one = one * coupler_supply(m.dye_limit * one / (m.per_um2 * m.mean_silver))
+        lam = lam + one
     lam = o * c0 * lam
     return (clump.lam_eff(lam) if clump is not None and not is_dye(layer) else lam) / LN10
 

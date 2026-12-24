@@ -1537,6 +1537,24 @@
           "step": 0.5,
           "title": "Aspect Ratio"
         },
+        "dye_limit": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far the dye couplers around these grains run out, makes grain finer in dense parts, 0 = never, colour films only",
+          "soft_max": 5,
+          "soft_min": 0,
+          "step": 0.1,
+          "title": "Dye Limit"
+        },
         "sensitivity": {
           "anyOf": [
             {

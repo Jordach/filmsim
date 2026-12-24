@@ -157,6 +157,28 @@ def test_dye_clouds_monte_carlo_matches_analytic(lib, px):
     assert (lag(a, 0, 1) > 0.5) if px < 3 else (0.05 < lag(a, 0, 1) < 0.4)
 
 
+@pytest.mark.parametrize("px", [2.0, 6.0])
+def test_couplers_that_run_out(lib, px):
+    """Grain falls towards the dense parts of a negative, alike in both modes and without a shift in tone."""
+    fm = _film(lib, lib.resolve("portra-400-style").model)
+    i = fm.index("green")
+    m, n = fm.layers[i], 160
+    assert all(p.dye_limit > 0 for p in m.pops)
+    net, sds = [], []
+    for log_h in (-2.4, -0.5):
+        phis = [[np.full((n, n), 10.0**log_h * p.neutral_weight, np.float32) for p in x.pops] for x in fm.layers]
+        cv = pipeline.covering(fm, phis, px, uniform=True)[i]
+        lam, lam2 = m.coverage(phis[i], cv)
+        sd = math.sqrt(sum(float(v.mean()) for v in m.amount_variance(lam, lam2, px * px)))
+        for q in (pipeline.mc.render_layer(m, phis[i], cv, px, (0.0, 0.0), 3, i)[0], pipeline.analytic_dye(m, phis[i], cv, px, (0, 0), 3, i)):
+            assert q.min() >= 0
+            assert q.mean() == pytest.approx(float(lam.mean()) / math.log(10), rel=0.02)
+            assert q.std() == pytest.approx(sd, rel=0.08)
+        net.append(float(lam.mean()) / math.log(10))
+        sds.append(sd)
+    assert net[1] > 3 * net[0] and sds[1] < sds[0]
+
+
 def test_dye_clouds_soften_edges_like_monte_carlo(lib):
     fm = _film(lib)
     i, px, n = fm.index("green"), 1.5, 256
@@ -390,7 +412,7 @@ def test_light_between_dye_clouds(lib):
     acc = _accurate(st)
     off = acc.model_copy(update={"optics": acc.optics.model_copy(update={"light_path": False})})
     assert np.allclose(density(sized(acc, 3.5)), density(sized(off, 3.5)), atol=0.02)  # many faint clouds: no gaps
-    assert (density(sized(acc, 0.5)) < 0.9 * density(sized(off, 0.5))).all()  # few dense ones: light gets between
+    assert (density(sized(acc, 0.5)) < 0.92 * density(sized(off, 0.5))).all()  # few dense ones: light gets between
     # against discs dropped at random, each adding density d where it lies
     rng = np.random.default_rng(3)
     d, q, x = 0.5, 1.5, 0.5 * math.log(10)

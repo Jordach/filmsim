@@ -61,7 +61,7 @@ def blur_margin(sigma_px: float) -> int:
 def develop_margin(fm: FilmModel, px_um: float) -> int:
     """How far development looks: inhibitors spread, and dye clouds reach into their neighbours."""
     m = max((blur_margin(s.spread_um / px_um) for s in fm.inhibition), default=0)
-    clouds = [lay.cloud / px_um for lay in fm.layers if lay.is_dye and lay.cloud / px_um >= MIN_CLOUD_PX / 2]
+    clouds = [max(lay.cloud, lay.reach_span[1]) / px_um for lay in fm.layers if lay.is_dye and max(lay.cloud, lay.reach_span[1]) / px_um >= MIN_CLOUD_PX / 2]
     grains = max((lay.clump.radius for lay in fm.layers if lay.clump is not None), default=0.0) * 2.0 + 10.0
     return m + max(math.ceil(2.0 * max(clouds, default=0.0)) + 1, math.ceil(grains / px_um) + 1)
 
