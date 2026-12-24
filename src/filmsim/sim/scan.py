@@ -107,76 +107,112 @@ def _hold_shift(log_light: np.ndarray) -> float:
     return float(np.log10((LUMA * 10.0 ** np.broadcast_to(log_light, 3)).sum() / LUMA.sum()))
 
 
+@dataclass
+class SetUp:
+    """What the scanner does to density d = −log10 T, worked out before it sees the picture.  Everything is per channel, length 3."""
+
+    invert: bool
+    offset: np.ndarray  # inverted: density of a metered mid-grey; otherwise that of clear film
+    slope: np.ndarray  # 1 ÷ gradient, denser → brighter: a negative becomes positive, a positive becomes negative
+    matrix: np.ndarray
+    shift: np.ndarray  # taken off the log10 exposures
+    clear: np.ndarray  # log10 exposure of clear film (base + fog, or the manual base), before ``shift``
+    gain: float  # on the light of a picture that isn't inverted
+    view: Callable[[np.ndarray], np.ndarray] | None
+    balance: bool
+    note: str = ""
+
+    def black(self, shift: np.ndarray) -> np.ndarray:
+        """Light of clear film, which becomes black.  Mid-grey stays 0.18."""
+        y = 0.18 * 10.0 ** (self.clear - shift)
+        return np.where(y < 0.9 * 0.18, y, 0.0)
+
+
+def set_up(ref: ReferenceCurve, sc: Scan, negative_hint: bool | None = None, held: np.ndarray | None = None,
+           profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None) -> SetUp:
+    """See ``scan``."""
+    gamma = ref.gamma
+    is_negative = bool(gamma.mean() > 0) if negative_hint is None else negative_hint
+    invert = sc.invert == "always" or (sc.invert == "auto" and is_negative)
+    moved = np.zeros(1)
+    if isinstance(sc.mask_removal, MaskManual):
+        moved = -np.log10(np.clip(np.asarray(sc.mask_removal.base_rgb, np.float32), 1e-4, 1.0)) - ref.d_clear
+    ones = np.ones(3)
+    if not invert:
+        gain = 1.0 if held is None else 10.0 ** -_hold_shift(ref.d_mid - held)
+        return SetUp(False, (ref.d_clear + moved) * ones, ones, np.eye(3), np.zeros(3), np.zeros(3), gain, view, sc.auto_balance)
+    g = np.maximum(np.abs(gamma), 0.05)
+    note = "stock curve is nearly flat; inversion uses γ = 0.05" if (np.abs(gamma) < 0.05).any() else ""
+    m = np.eye(3) if profile is None else np.asarray(profile, float)
+    shift = np.zeros(3)
+    if held is not None:
+        shift = shift + _hold_shift(m @ ((held - ref.d_mid) / g * ones))
+    return SetUp(True, (ref.d_mid + moved) * ones, 1.0 / g * ones, m, shift, m @ ((ref.d_clear - ref.d_mid) / g * ones), 1.0, None, sc.auto_balance, note)
+
+
 def scan(
     t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
     negative_hint: bool | None = None, held: np.ndarray | None = None,
     profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None,
-    mean_light: np.ndarray | None = None, measure: bool = False,
 ) -> tuple[np.ndarray, str]:
     """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
 
     ``held``: density per channel of the grey to hold at mid-grey, if any.
-    ``mean_light``: per channel, what ``auto_balance`` evens out, if ``t`` is only a part of the frame (None:
-    that of ``t``).  ``measure`` returns that instead of the picture: the mean log10 light of ``t``.
     ``view``: density above clear film → linear light, for a positive.
     """
-    gamma = ref.gamma
-    is_negative = bool(gamma.mean() > 0) if negative_hint is None else negative_hint
-    invert = sc.invert == "always" or (sc.invert == "auto" and is_negative)
-    note = ""
-    moved = np.zeros(1)
-    if isinstance(sc.mask_removal, MaskManual):
-        moved = -np.log10(np.clip(np.asarray(sc.mask_removal.base_rgb, np.float32), 1e-4, 1.0)) - ref.d_clear
+    su = set_up(ref, sc, negative_hint, held, profile, view)
+    return scan_by(su, t, sc, scale), su.note
 
+
+def scan_by(su: SetUp, t: np.ndarray, sc: Scan, scale: float, mean_light: np.ndarray | None = None, measure: bool = False) -> np.ndarray:
+    """The picture that a scanner with this set-up makes of ``t``.
+
+    ``mean_light``: per channel, what ``auto_balance`` evens out, if ``t`` is only a part of the frame (None:
+    that of ``t``).  ``measure`` returns that instead of the picture: the mean log10 light of ``t``.
+    """
     def density() -> np.ndarray:
         light = np.repeat(t[..., None], 3, axis=-1) if t.ndim == 2 else t
-        return -np.log10(np.maximum(light, 1e-7)) - moved.astype(np.float32)
+        return -np.log10(np.maximum(light, 1e-7)) - su.offset.astype(np.float32)
 
-    if invert:
-        g = np.maximum(np.abs(gamma), 0.05)
-        if (np.abs(gamma) < 0.05).any():
-            note = "stock curve is nearly flat; inversion uses γ = 0.05"
-        # denser → brighter: a negative becomes positive, a positive becomes negative
-        m = np.eye(3) if profile is None else np.asarray(profile, float)
-        shift = np.zeros(3)
-        if held is not None:
-            shift = shift + _hold_shift(m @ ((held - ref.d_mid) / g * np.ones(3)))
-        if sc.auto_balance:
+    if su.invert:
+        shift = su.shift
+        if su.balance:
             mean = mean_light
             if mean is None:
-                lg = (density() - ref.d_mid) / g @ m.T - shift
+                lg = density() * su.slope @ su.matrix.T - shift
                 mean = lg.reshape(-1, 3).mean(axis=0, dtype=np.float64)
             if measure:
-                return mean, note
+                return mean
             shift = shift + mean - mean.mean()
-        # black point: clear film (base + fog, or the manual base) is black, mid-grey stays 0.18
-        y_black = 0.18 * 10.0 ** (m @ ((ref.d_clear - ref.d_mid) / g * np.ones(3)) - shift)
-        y_black = np.where(y_black < 0.9 * 0.18, y_black, 0.0)
         lin = np.empty((*t.shape[:2], 3), np.float32)
-        each = [np.broadcast_to(v, 3).astype(np.float32) for v in (ref.d_mid + moved, 1.0 / g)]
-        fast.invert(np.ascontiguousarray(t, np.float32).reshape(-1, 3 if t.ndim == 3 else 1), *each, m.astype(np.float32),
-                    shift.astype(np.float32), y_black.astype(np.float32), np.float32(SHOULDER_START), lin.reshape(-1, 3))
+        fast.invert(np.ascontiguousarray(t, np.float32).reshape(-1, 3 if t.ndim == 3 else 1), su.offset.astype(np.float32), su.slope.astype(np.float32),
+                    su.matrix.astype(np.float32), shift.astype(np.float32), su.black(shift).astype(np.float32), np.float32(SHOULDER_START), lin.reshape(-1, 3))
     else:
-        above = density() - ref.d_clear.astype(np.float32)
-        lin = 10.0**-above if view is None else view(above)
-        if held is not None:
-            lin = lin * 10.0 ** -_hold_shift(ref.d_mid - held)
-        if sc.auto_balance:
+        above = density()
+        lin = 10.0**-above if su.view is None else su.view(above)
+        if su.gain != 1.0:
+            lin = lin * su.gain
+        if su.balance:
             lg = np.log10(np.maximum(lin, 1e-6))
             mean = lg.reshape(-1, 3).mean(axis=0, dtype=np.float64) if mean_light is None else mean_light
             if measure:
-                return mean, note
+                return mean
             lin = lin * (10.0 ** -(mean - mean.mean())).astype(lin.dtype)
-    return finish(lin, sc, scale), note
+    return finish(lin, sc, scale)
+
+
+def levels(sc: Scan) -> tuple[np.ndarray, np.ndarray, np.ndarray, bool]:
+    """Each channel's black point, range and 1 ÷ gamma, and whether they do nothing."""
+    chs = (sc.channels.r, sc.channels.g, sc.channels.b)
+    black, span, power = (np.array(v, np.float32) for v in ([c.black for c in chs], [c.white - c.black for c in chs], [1.0 / c.gamma for c in chs]))
+    plain = all((c.black, c.white, c.gamma) == (0.0, 1.0, 1.0) for c in chs)
+    return black, np.where(np.abs(span) > 1e-6, span, np.float32(1e-6)), power, plain
 
 
 def finish(lin: np.ndarray, sc: Scan, scale: float) -> np.ndarray:
     """Linear light → display sRGB with the scan's levels, blur and sharpening."""
     img = np.empty(lin.shape, np.float32)
-    chs = (sc.channels.r, sc.channels.g, sc.channels.b)
-    black, span, power = (np.array(v, np.float32) for v in ([c.black for c in chs], [c.white - c.black for c in chs], [1.0 / c.gamma for c in chs]))
-    plain = all((c.black, c.white, c.gamma) == (0.0, 1.0, 1.0) for c in chs)
-    fast.levels(np.ascontiguousarray(lin, np.float32).reshape(-1, 3), black, np.where(np.abs(span) > 1e-6, span, np.float32(1e-6)), power, plain, img.reshape(-1, 3))
+    fast.levels(np.ascontiguousarray(lin, np.float32).reshape(-1, 3), *levels(sc), img.reshape(-1, 3))
     if sc.blur_px > 0:
         img = gaussian_blur(img, sc.blur_px * scale)
     if sc.sharpen.amount > 0:

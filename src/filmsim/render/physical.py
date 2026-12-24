@@ -14,6 +14,7 @@ the PlaceholderRenderer, whose output keeps its PLACEHOLDER badge.  See
 
 from __future__ import annotations
 
+import logging
 import math
 import threading
 
@@ -26,6 +27,7 @@ from ..schema.models import EmulsionLayer, Scan
 from ..sim import gpu, positive, reciprocity, upsample
 from ..sim.develop import cross_processed, exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
+from ..sim.gpu_film import Plane, proves, to_host
 from ..sim.optics import halation_strength, spread
 from ..sim.passthrough import PerfectNegative
 from ..sim.pipeline import (
@@ -41,7 +43,7 @@ from ..sim.pipeline import (
     transmittance,
 )
 from ..sim.printing import Printer
-from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan
+from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan_by, set_up
 from ..sim.variation import vary
 from ..sim.white_balance import daylight_filter
 from .input_stage import KEEP_PX, film_input
@@ -49,6 +51,7 @@ from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
 from .tiles import develop_margin, scan_margin, spread_margin, tiles
 
+LOG = logging.getLogger(__name__)
 ENGINE_LABEL = "SIMULATION"
 FILTER_GAIN_LIMIT = 2.0**8
 
@@ -94,6 +97,18 @@ def _cut(phis, part) -> list[list[np.ndarray]]:
     return [[done.setdefault(id(p), p[part]) for p in layer] for layer in phis]
 
 
+def _on_either(card, on_card, on_cpu, *pictures):
+    """``on_card()`` where there is one.  If it fails, ``on_cpu()``, unless some of the ``pictures`` it needs are on the card: then the whole render starts again."""
+    if card is not None:
+        try:
+            return on_card()
+        except gpu.device_errors() as e:
+            if any(isinstance(p, Plane) for p in pictures):
+                raise
+            LOG.warning("graphics card failed, using the CPU: %s", e)
+    return on_cpu()
+
+
 def _by_tile(hw: tuple[int, int], margin: int, cancel: CancelToken, one) -> np.ndarray:
     """``one(rows and columns, (x, y) of their corner)`` → that part of the picture, put together."""
     todo = list(tiles(*hw, margin))
@@ -114,17 +129,29 @@ class PhysicalRenderer:
     def __init__(self, curve_roots=()):
         self.curve_roots = list(curve_roots)
 
-    def render(
+    def render(self, rs: ResolvedSession, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken, quality: float = 1.0,
+               with_before: bool = True) -> DisplayImage:
+        parallel.limit_here()
+        card = gpu.film()
+        if card is not None:
+            try:
+                return self._render(rs, image, roi, scale, cancel, quality, with_before, card)
+            except gpu.device_errors() as e:  # out of memory, or the card was taken away
+                LOG.warning("graphics card failed, starting again on the CPU: %s", e)
+                image.developed = None
+        return self._render(rs, image, roi, scale, cancel, quality, with_before, None)
+
+    def _render(
         self,
         rs: ResolvedSession,
         image: LinearImage,
         roi: Rect | None,
         scale: float,
         cancel: CancelToken,
-        quality: float = 1.0,
-        with_before: bool = True,
+        quality: float,
+        with_before: bool,
+        card,
     ) -> DisplayImage:
-        parallel.limit_here()
         s = rs.session
         stock, dev, sc = rs.stock, rs.development, rs.output.scan
         printing = rs.output.mode == "print"
@@ -138,7 +165,7 @@ class PhysicalRenderer:
         lin, clip, before = film_in.lin, film_in.clipped, film_in.before
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
-            return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel)
+            return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel, card)
         lin, n = daylight_filter(lin, s.input, stock)
         if n:
             notes.append(n)
@@ -187,26 +214,50 @@ class PhysicalRenderer:
         if roi is not None and (lit.optics.halation or stock.optics.mtf):
             notes.append("light from outside the region is not included")
 
+        if card is not None and not card.proven:
+            card.proven = proves(card, fm, up, lit, px_um)
+            if not card.proven:
+                gpu.refuse_film("its driver gives another picture than the CPU")
+                card = None
+        cancel.check()
+
         mode, layers = s.render.grain, printing and not via_scan
         h, w = image.full_hw
         key = None
         if roi is None and with_before and h * w * scale * scale <= KEEP_PX:
             key = (s.input.model_dump_json(), s.film.model_dump_json(), specified.model_dump_json(), specified_dev.model_dump_json(), str(self.curve_roots),
-                   scale, mode, s.render.seed, quality, layers, mode == "monte_carlo" and gpu.available())
+                   scale, mode, s.render.seed, quality, layers, gpu.available(), card is not None)
         kept = image.developed  # read once: another render may replace it
         if key is not None and kept is not None and kept[0] == key:
             t, amounts, info, n = kept[1]
         else:
             kept = image.developed = None  # frees it before the next one is made
             cancel.begin("light")
-            phis = exposure(fm, lin, h_white, up, scene)
-            ret = returning_exposure(fm, lin, h_white, phis, up, scene) if lit.optics.halation else None
-            phis = spread(phis, lit, px_um, cancel.check, ret)
+            def on_cpu():
+                direct = exposure(fm, lin, h_white, up, scene)
+                ret = returning_exposure(fm, lin, h_white, direct, up, scene) if lit.optics.halation else None
+                return spread(direct, lit, px_um, cancel.check, ret)
+
+            phis = None
+            if not fm.sees_infrared:
+                phis = _on_either(card, lambda: card.light(fm, lin, h_white, up, lit, px_um, cancel.check), lambda: None)
+            if phis is None:
+                phis = on_cpu()
             phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
             cancel.check()
-            del lin, ret  # large, and no longer needed
-            film_in.lin = None
-            t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=layers)
+            on_cpu = lin = film_in.lin = None  # large, and no longer needed
+            if card is not None and mode != "monte_carlo":
+                cancel.begin("grain")
+                t, amounts = card.develop(fm, phis, px_um, (ox, oy), s.render.seed, develop_margin(fm, px_um), layers, cancel.check, cancel.advance)
+                info = {"": {"gpu": True}}
+            else:
+                at_home: dict[int, np.ndarray] = {}  # populations that share an exposure keep sharing it
+                for p in (p for layer in phis for p in layer):
+                    if id(p) not in at_home:
+                        at_home[id(p)] = to_host(p)
+                phis = [[at_home[id(p)] for p in layer] for layer in phis]
+                del at_home
+                t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=layers)
             del phis
             if key is not None:  # nothing after this may write to them
                 image.developed = key, (t, amounts, info, n)
@@ -226,14 +277,14 @@ class PhysicalRenderer:
         if not via_scan:
             cancel.begin("print" if printing else "scan")
         if via_scan:
-            img, n = self._scan(Scan(), asked, fm_normal, t, scale, cancel)
+            img, n = self._scan(Scan(), asked, fm_normal, t, scale, cancel, card)
             del t
             notes.extend([*n, "printed from a scan of the film"])
-            img, n = self._print_picture(rs, srgb_to_linear(img), px_um, (ox, oy), image.full_hw, scale, cancel)
+            img, n = self._print_picture(rs, srgb_to_linear(img), px_um, (ox, oy), image.full_hw, scale, cancel, card)
         elif printing:
-            img, n = self._print(rs, fm, asked, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel)
+            img, n = self._print(rs, fm, asked, fm_normal, t, amounts, px_um, (ox, oy), image.full_hw, scale, cancel, card)
         else:
-            img, n = self._scan(sc, asked, fm_normal, t, scale, cancel)
+            img, n = self._scan(sc, asked, fm_normal, t, scale, cancel, card)
         notes.extend(n)
         if stock.process_type.endswith("_reversal") and not dev.reversal:
             notes.append("reversal stock developed as a negative")
@@ -296,12 +347,12 @@ class PhysicalRenderer:
             parallel.each(one, todo)
         return whole[0], whole[1:], info
 
-    def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel) -> DisplayImage:
+    def _passthrough(self, rs, film_in, px_um, origin, full_hw, scale, cancel, card) -> DisplayImage:
         """No film and no developer: the picture itself, or a print from a perfect negative of it."""
         cancel.begin("print" if rs.output.mode == "print" else "scan")
         lin = film_in.lin * np.float32(2.0**rs.session.input.exposure_offset_ev)
         if rs.output.mode == "print":
-            img, notes = self._print_picture(rs, lin, px_um, origin, full_hw, scale, cancel)
+            img, notes = self._print_picture(rs, lin, px_um, origin, full_hw, scale, cancel, card)
             head = f"{ENGINE_LABEL} · paper only, no film"
         else:
             img, notes = _by_tile(lin.shape[:2], scan_margin(rs.output.scan, scale), cancel, lambda c, _: finish(lin[c], rs.output.scan, scale)), []
@@ -309,14 +360,14 @@ class PhysicalRenderer:
         return DisplayImage(data=img, before=film_in.before, clipped=film_in.clipped, before_clipped=film_in.before_clipped, placeholder=False,
                             note="; ".join([head, *film_in.notes, *notes]))
 
-    def _print_picture(self, rs, lin, px_um, origin, full_hw, scale, cancel) -> tuple[np.ndarray, list[str]]:
+    def _print_picture(self, rs, lin, px_um, origin, full_hw, scale, cancel, card) -> tuple[np.ndarray, list[str]]:
         """Print from a perfect negative of a picture (linear sRGB)."""
         film = PerfectNegative(rs.stock)
         colour = len({lay.dye.forms for lay in rs.paper_stock.layers if isinstance(lay, EmulsionLayer)} - {"silver"}) >= 3
-        return self._print(rs, film, film, film, None, lin, px_um, origin, full_hw, scale, cancel, lambda part: film.amounts(part, colour))
+        return self._print(rs, film, film, film, None, lin, px_um, origin, full_hw, scale, cancel, card, colour)
 
-    def _print(self, rs, fm, asked, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel, dyes=None) -> tuple[np.ndarray, list[str]]:
-        """``asked``: the film as specified, for which the enlarger is set up.  ``dyes``: makes the dye amounts from a part of ``amounts``, which is then a picture."""
+    def _print(self, rs, fm, asked, fm_normal, silver, amounts, px_um, origin, full_hw, scale, cancel, card, colour=None) -> tuple[np.ndarray, list[str]]:
+        """``asked``: the film as specified, for which the enlarger is set up.  ``colour``: ``amounts`` is a picture, of which ``fm`` is a perfect negative, for colour paper or not."""
         pr = rs.output.print
         real_film = not isinstance(fm, PerfectNegative)
         push = rs.development.push_pull_stops if real_film else 0.0
@@ -330,7 +381,7 @@ class PhysicalRenderer:
         p.set_up(asked, fm_normal, push)
         cancel.check()
         paper_px = pr.enlarger.print_long_edge_mm * 1000.0 / max(full_hw) / scale
-        blur = None
+        blur, only_mtf, picture = None, None, colour is not None
         if paper_stock.optics.mtf:
             only_mtf = paper_stock.model_copy(update={"optics": paper_stock.optics.model_copy(update={"halation": False})})
 
@@ -338,13 +389,16 @@ class PhysicalRenderer:
                 return spread(phis, only_mtf, paper_px, cancel.check)
 
         def one(cut, at):
-            part = dyes(amounts[cut]) if dyes is not None else [a[cut] for a in amounts]
+            part = fm.amounts(amounts[cut], colour) if picture else [a[cut] for a in amounts]
             s = np.float32(1.0) if silver is None else silver[cut]
             lin = p.print(fm, s, part, px_um, paper_px, (origin[0] + at[0], origin[1] + at[1]), rs.session.render.seed, cancel.check, blur)
             return linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32))
 
         margin = develop_margin(paper, paper_px) + (spread_margin(paper_stock, paper_px) if blur is not None else 0)
-        img = _by_tile((amounts if dyes is not None else silver).shape[:2], margin, cancel, one)
+        inputs = [amounts] if picture else [silver, *amounts]
+        img = _on_either(card, lambda: card.print(p, fm, *((None, None, amounts) if picture else (silver, amounts, None)), bool(colour), px_um, paper_px, origin,
+                                                  rs.session.render.seed, margin, only_mtf, cancel.check, cancel.advance),
+                         lambda: _by_tile(inputs[0].shape[:2], margin, cancel, one), *inputs)
         notes = [p.describe(), *p.notes, *(f"paper {n}" for n in paper.notes)]
         if paper_stock.optics.halation:
             notes.append("halation in paper is not simulated")
@@ -354,7 +408,7 @@ class PhysicalRenderer:
             notes.append("a metal plate can't be printed; shown as if it was a glass plate")
         return img, notes
 
-    def _scan(self, sc, fm, fm_normal, t, scale, cancel) -> tuple[np.ndarray, list[str]]:
+    def _scan(self, sc, fm, fm_normal, t, scale, cancel, card) -> tuple[np.ndarray, list[str]]:
         """``fm``: the film as specified, for which the scanner is set up."""
         dev, normal, notes = fm.development, fm_normal.development, []
         ref = reference_curve(fm_normal)
@@ -365,17 +419,21 @@ class PhysicalRenderer:
             notes.append("scanned as ordinary C-41 film")
         profile, view, n = None, None, ""
         def every_tile(**how):
-            said, mean = [""], None
+            su = set_up(ref, sc, **how)
+            margin = scan_margin(sc, scale)
+            return _on_either(card, lambda: card.scan(su, t, sc, scale, margin, cancel.check), lambda: on_cpu(su, margin), t), su.note
+
+        def on_cpu(su, margin):
+            mean = None
             parts = list(tiles(*t.shape[:2], 0))
             if sc.auto_balance and len(parts) > 1:  # the whole frame's average, not each tile's
                 size = np.array([(p.inner[0].stop - p.inner[0].start) * (p.inner[1].stop - p.inner[1].start) for p in parts], float)
-                mean = size @ np.stack(parallel.each(lambda p: scan(t[p.inner], ref, sc, scale, measure=True, **how)[0], parts)) / size.sum()
+                mean = size @ np.stack(parallel.each(lambda p: scan_by(su, t[p.inner], sc, scale, measure=True), parts)) / size.sum()
 
             def one(cut, _):
-                img, said[0] = scan(t[cut], ref, sc, scale, mean_light=mean, **how)
-                return img
+                return scan_by(su, t[cut], sc, scale, mean)
 
-            return _by_tile(t.shape[:2], scan_margin(sc, scale), cancel, one), said[0]
+            return _by_tile(t.shape[:2], margin, cancel, one)
 
         held = None
         if sc.hold_mid_grey and (normal != dev or dev.push_pull_stops != 0):

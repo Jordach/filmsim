@@ -101,9 +101,7 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
     A layer's transmittance at each wavelength depends on its dye amount alone, so it comes from a table,
     and the layers' values are multiplied.  The tables only go below 0 when asked to, by the solver in ``positive.py``.
     """
-    size = np.abs(weights).max(axis=0)
-    k = np.flatnonzero(size > 1e-7 * size.max())
-    lit = weights[:, k] * 10.0 ** -fixed[k]
+    k, lit = _seen(fixed, weights)
     clouds = in_cloud or [None] * len(amounts)
     shape = np.shape(amounts[0])
     if len(shape) < 2 and np.size(amounts[0]) < FEW:  # pictures always use the tables, so that a small tile gets what the whole gets
@@ -112,14 +110,42 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
             t = t * _layer_light(np.asarray(a, np.float64).reshape(-1), s.dye[k], s.mask[k], s.max_density, cloud)
         return (t @ lit.T).astype(np.float32).reshape(*shape, len(weights))
     q = np.stack([np.asarray(a, np.float32).reshape(-1) for a in amounts])
+    lt = light_tables(spectra, fixed, weights, in_cloud, [(float(a.min()), float(a.max())) for a in q])
+    out = np.empty((q.shape[1], len(weights)), np.float32)
+    if len(lt.tables) == 3 and len(lt.lit) == 3:
+        _multiply_three(q, *(t.reshape(-1) for t in lt.tables), np.array([len(t) for t in lt.tables]), lt.per_unit, lt.first, lt.lit, out)
+    else:
+        _multiply(q, tuple(lt.tables), lt.per_unit, lt.first, lt.lit, out)
+    return out.reshape(*shape, len(weights))
+
+
+def _seen(fixed: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(the wavelengths that count, ``weights`` there behind ``fixed``)."""
+    size = np.abs(weights).max(axis=0)
+    k = np.flatnonzero(size > 1e-7 * size.max())
+    return k, weights[:, k] * 10.0 ** -fixed[k]
+
+
+@dataclass
+class LightTables:
+    tables: list[np.ndarray]  # per layer: dye amount × wavelength → transmittance
+    per_unit: np.ndarray  # entries per unit of dye amount
+    first: np.ndarray  # number of the first entry, 0 for no dye
+    lit: np.ndarray  # channel × wavelength
+
+
+def light_tables(spectra: list[DyeSpectra], fixed: np.ndarray, weights: np.ndarray, in_cloud: list[Callable] | None,
+                 spans: list[tuple[float, float]]) -> LightTables:
+    """For ``light_through``, with amounts in ``spans``."""
+    k, lit = _seen(fixed, weights)
     tables, per_unit, first = [], [], []
-    for a, s, cloud in zip(q, spectra, clouds, strict=True):
+    for (least, most), s, cloud in zip(spans, spectra, in_cloud or [None] * len(spectra), strict=True):
         full = max(s.max_density, 1e-6)
         n = max(math.ceil(full * STEPS), 1)  # full development, where the mask is used up, falls on an entry
         top = 1
-        while top * full <= float(a.max()):
+        while top * full <= most:
             top *= 2
-        below, least = 0, float(a.min())
+        below = 0
         while below * full < -least:
             below = max(2 * below, 1)
         nodes = np.arange(-below * n, top * n + 2) * (full / n)
@@ -127,15 +153,9 @@ def light_through(amounts: list[np.ndarray], spectra: list[DyeSpectra], fixed: n
                              None if cloud is None else np.asarray(cloud(nodes), np.float64).tobytes()))
         per_unit.append(n / full)
         first.append(-below * n)
-    out = np.empty((q.shape[1], len(weights)), np.float32)
     wide = np.zeros((len(lit), _padded(len(k))), np.float32)
     wide[:, : len(k)] = lit
-    scale = np.array(per_unit, np.float32), np.array(first, np.float32)
-    if len(tables) == 3 and len(lit) == 3:
-        _multiply_three(q, *(t.reshape(-1) for t in tables), np.array([len(t) for t in tables]), *scale, wide, out)
-    else:
-        _multiply(q, tuple(tables), *scale, wide, out)
-    return out.reshape(*shape, len(weights))
+    return LightTables(tables, np.array(per_unit, np.float32), np.array(first, np.float32), wide)
 
 
 def _layer_light(a: np.ndarray, dye: np.ndarray, mask: np.ndarray, max_density: float, cloud: Callable | None) -> np.ndarray:

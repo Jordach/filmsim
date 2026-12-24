@@ -1,4 +1,4 @@
-"""Monte Carlo grain on the graphics card, through OpenCL: NVIDIA, AMD, Intel and Apple.
+"""The graphics card, through OpenCL (NVIDIA, AMD, Intel and Apple), and Monte Carlo grain on it.  The analytic render is in ``gpu_film``.
 
 The picture is the CPU's to within rounding, so which of them made it is not stored with the
 image.  It can be switched off in the preferences; the environment variable ``FILMSIM_GPU``
@@ -115,6 +115,29 @@ def release() -> None:
         card.lock.release()
 
 
+def film():
+    """The analytic render on the card (``gpu_film.Film``), or None."""
+    if not available():
+        return None
+    card = _load()[0]
+    with _loading:
+        if card.film is None and not card.no_film:
+            from .gpu_film import Film
+
+            try:
+                card.film = Film(card)
+            except device_errors() as e:
+                refuse_film(f"{type(e).__name__}: {e}")
+    return card.film
+
+
+def refuse_film(why: str) -> None:
+    """Leave the analytic render to the CPU from now on."""
+    card = _load()[0]
+    card.film, card.no_film = None, True
+    LOG.warning("Only Monte Carlo grain uses %s: %s", card.name, why)
+
+
 def device_errors() -> tuple[type[Exception], ...]:
     """What a failing card or driver raises."""
     import pyopencl as cl
@@ -175,6 +198,7 @@ class Card:
         self.room = min(dev.max_mem_alloc_size // 4, dev.global_mem_size // 16)  # sub-samples that fit
         self.pace: dict[str, float] = {}  # writes per second
         self.buf, self.size = None, 0
+        self.film, self.no_film = None, False  # the analytic render, made when it is first used
 
     def drop(self) -> None:
         self.buf, self.size = None, 0
