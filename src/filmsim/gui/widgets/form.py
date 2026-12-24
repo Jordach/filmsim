@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 
 from ...presets.paths import IdPath
 from ...schema.fields import FieldMeta, meta_from_fieldinfo
+from .. import theme
 from ..document import Document
 
 NO_PREVIEW_TIP = "Not used by the preview"
@@ -152,7 +153,7 @@ def no_preview_label() -> QLabel:
     f = lab.font()
     f.setPointSizeF(max(6.0, f.pointSizeF() - 1.5))
     lab.setFont(f)
-    lab.setStyleSheet("color: #b07a00;")
+    lab.setStyleSheet(f"color: {theme.WARNING};")
     lab.setObjectName("noPreview")
     return lab
 
@@ -448,7 +449,7 @@ class FieldEditor(QWidget):
 
     def flash(self) -> None:
         self.setAutoFillBackground(True)
-        self.setStyleSheet("FieldEditor { background: #ffe08a; }")
+        self.setStyleSheet("FieldEditor { background: rgba(255, 190, 40, 130); }")
         self.editor.setFocus()
         QTimer.singleShot(1200, lambda: self.setStyleSheet(""))
 

@@ -133,6 +133,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Preview:** Ctrl+0 fits, Ctrl+1 and Ctrl+2 show it at 100% and 200%, F6 is before/after, F7 marks clipped areas.
 - **Histogram:** red, green and blue of the picture shown, below the presets. Drag its title to move it, for example below the settings on the right.
 - **Layout:** remembered when the window closes. *View* shows and hides the panels, and has *Reset layout*.
+- **Theme:** *View › Theme* is light, dark or the same as the system.
 - **Prints:** Output → *Print*, or the presets `print-ra4-neutral` and `print-bw-multigrade`. The enlarger finds the filters for a neutral
   grey itself; your own filtration comes on top (more yellow filter makes the print bluer, more magenta greener). For B&W, the
   contrast filter goes from 00 (soft) to 5 (hard). Paper holds only about five stops, so prints have more contrast than scans.

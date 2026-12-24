@@ -667,6 +667,10 @@ saving a JPEG 0.7 → 0.3, in Display P3 2.5 → 0.8; the window waited 0.43 for
 - **The halation table is kept** between renders, the screen picture is made in the render thread, and the clipping overlay only when it is shown.
 - **Development hardly gained** (5.8 → 5.6 at full size). The explanation first given here (threads blocked by temporary arrays) was mostly wrong, see "Faster development of colour film" above.
 
+### Dark theme (user request, 2026-12-24)
+- *View › Theme*: follow system (default), light or dark. It applies at once and is kept in `config.json` (`theme`), for the computer and not the image.
+- Qt draws it (`setColorScheme`). New widgets should take their colours from the palette, or use ones that can be read on both, such as `ERROR` and `WARNING` in `gui/theme.py`.
+
 ### Histogram (user request, 2026-12-24)
 - A panel below the presets, which can be moved to the right-hand column. It counts the 8-bit values of the picture on screen, after film, scan or print, in the render thread.
 - Full black and full white don't set its height, so clipped areas may run off the top instead of flattening the rest.

@@ -41,6 +41,7 @@ from ...schema.models import (
     Sensitivity,
     Stock,
 )
+from .. import theme
 from ..document import Document
 from ..widgets.coupler_matrix import CouplerMatrix
 from ..widgets.curve_editor import PointsEditor
@@ -463,7 +464,7 @@ class StockPanel(QWidget):
         self.note.setStyleSheet("color: #888;")
         lay.addWidget(self.note)
         self.invalid = QLabel()
-        self.invalid.setStyleSheet("color: #c0392b;")
+        self.invalid.setStyleSheet(f"color: {theme.ERROR};")
         lay.addWidget(self.invalid)
 
         self.tabs = QTabWidget()

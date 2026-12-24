@@ -118,6 +118,20 @@ def save_window(state: dict) -> None:
     _save({"window": state})
 
 
+THEMES = ("system", "light", "dark")
+
+
+def theme() -> str:
+    """Of the windows: one of THEMES."""
+    t = _config().get("theme")
+    return t if t in THEMES else "system"
+
+
+def save_theme(theme: str) -> None:
+    """As ``save_preferences``."""
+    _save({"theme": theme})
+
+
 def last_folder() -> str:
     """Where an image or folder was last opened; empty if there is none, or it is gone."""
     d = _config().get("last_folder")

@@ -7,8 +7,8 @@ import copy
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
+from PySide6.QtCore import QByteArray, QEvent, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -37,6 +37,7 @@ from ..presets.library import Library, PresetEntry, load_file, new_entry
 from ..presets.paths import Ident
 from ..presets.templates import new_preset
 from ..sim import gpu
+from . import theme
 from .batch_window import BatchWindow, confirm
 from .document import Document
 from .panels.common import scrolled
@@ -116,6 +117,7 @@ class MainWindow(QMainWindow):
             self.docks[name] = d = QDockWidget(title, self)
             d.setObjectName(name)
             d.setWidget(w)
+            d.topLevelChanged.connect(lambda _, d=d: QTimer.singleShot(0, d, lambda: theme.tint_buttons(d)))  # Qt sets them again
         self.setCorner(Qt.Corner.BottomRightCorner, Qt.DockWidgetArea.RightDockWidgetArea)
         self.reset_layout()
         self.setAcceptDrops(True)
@@ -162,6 +164,7 @@ class MainWindow(QMainWindow):
         self.doc.mode_changed.connect(lambda m: self.mode_combo.setCurrentIndex(0 if m == "override" else 1))
         self.on_changed()
         self._restore_layout()
+        QTimer.singleShot(0, self, self._new_colours)
 
     # ------------------------------------------------------------ layout
 
@@ -244,6 +247,16 @@ class MainWindow(QMainWindow):
             v.addAction(d.toggleViewAction())
         v.addAction("Problems", self.problems.open)
         v.addAction("Reset layout", self.reset_layout)
+        v.addSeparator()
+        themes = v.addMenu("Theme")
+        self.theme_acts = QActionGroup(self)  # one at a time
+        for name, text in theme.LABELS.items():
+            act = self.theme_acts.addAction(text)
+            act.setCheckable(True)
+            act.setData(name)
+            act.setChecked(name == settings.theme())
+            act.triggered.connect(lambda _=False, name=name: self.set_theme(name))
+            themes.addAction(act)
         self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5)")
         p = m.addMenu("&Presets")
         p.addAction("Find preset", self.find_preset, QKeySequence.StandardKey.Find)
@@ -274,6 +287,24 @@ class MainWindow(QMainWindow):
         ses.triggered.connect(self.save_session_as)
         tb.addAction(ses)
         self.addToolBar(tb)
+
+    def set_theme(self, name: str) -> None:
+        theme.apply(name)
+        try:
+            settings.save_theme(name)
+        except (OSError, ValueError) as e:
+            self.statusBar().showMessage(f"Could not save the theme: {e}", 10000)
+
+    def changeEvent(self, ev) -> None:  # noqa: N802
+        super().changeEvent(ev)
+        if ev.type() == QEvent.Type.PaletteChange and hasattr(self, "renderer"):  # not while the window is being made
+            QTimer.singleShot(0, self, self._new_colours)
+
+    def _new_colours(self) -> None:
+        self.browser.refresh()  # its grey entries keep the colour they were made with
+        self.strip.restyle()
+        for d in self.docks.values():
+            theme.tint_buttons(d)
 
     def open_preferences(self) -> None:
         dlg = PreferencesDialog(self)
@@ -601,7 +632,7 @@ class MainWindow(QMainWindow):
 
     def _preview_state(self, state: str, text: str) -> None:
         self.preview_label.setText(text)
-        self.preview_label.setStyleSheet({"busy": "color: #b07a00;", "done": ""}.get(state, "color: #c03030;"))
+        self.preview_label.setStyleSheet({"busy": f"color: {theme.WARNING};", "done": ""}.get(state, f"color: {theme.ERROR};"))
 
     def _blocked(self, msg: str) -> None:
         self.preview.canvas.set_message(msg)

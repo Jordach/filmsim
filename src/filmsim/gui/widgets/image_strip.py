@@ -43,6 +43,7 @@ THREADS = 2  # the preview needs the rest
 PATH = Qt.ItemDataRole.UserRole
 IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.dng *.srw *.tif *.tiff *.png *.jpg *.jpeg);;All files (*)"
 MARK = QColor(255, 150, 0)
+LIST_STYLE = "QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }"
 STATE_TEXT = {
     sidecar.UNOPENED: "Not opened yet",
     sidecar.OPENED: "Opened, not adjusted",
@@ -160,7 +161,7 @@ class ImageStrip(QWidget):
         self.list.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.setIconSize(THUMB)
-        self.list.setStyleSheet("QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }")
+        self.restyle()
         text = self.list.fontMetrics().height()
         self.list.setGridSize(QSize(THUMB.width() + 12, THUMB.height() + text + 14))
         self.list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
@@ -185,6 +186,11 @@ class ImageStrip(QWidget):
         self.pool.setMaxThreadCount(THREADS)
 
     # ------------------------------------------------------------ images
+
+    def restyle(self) -> None:
+        """Also after a change of theme: a style sheet keeps the colours it was set with."""
+        self.list.setStyleSheet("")
+        self.list.setStyleSheet(LIST_STYLE)
 
     def images(self) -> list[Path]:
         return [self.list.item(i).data(PATH) for i in range(self.list.count())]
