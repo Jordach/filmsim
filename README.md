@@ -112,7 +112,6 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   Select several with Ctrl or Shift and right-click to add them to the batch.
 - **Variation:** *manufacturing variation* on the Stock tab and *development variation* on the Development tab add small random differences, as between two real
   rolls. The same seed always gives the same differences. Seeds are kept with the image and in session presets, so a batch under one preset is like one roll.
-- **Exposure and contrast** stay in view above the inspector's tabs.
 - **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
   and exports them. Double-click an image in the list to open and correct it first.
 - **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as

@@ -45,7 +45,7 @@ class OutputPanel(QWidget):
         self.note.setStyleSheet("color: #888;")
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
-        lay.addWidget(ModelForm(doc, "output", Output, (), include=("name", "group", "notes")))
+        lay.addWidget(ModelForm(doc, "output", Output, (), include=("group",)))
         row = QHBoxLayout()
         self.scan_rb = QRadioButton("Scan")
         self.print_rb = QRadioButton("Print")

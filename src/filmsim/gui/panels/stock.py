@@ -511,7 +511,7 @@ class StockPanel(QWidget):
         self.tabs.addTab(self.couplers, "Couplers")
         props = QWidget()
         pl = QVBoxLayout(props)
-        self.props_form = ModelForm(doc, self.kind, Stock, (), include=("name", "group", "notes", "kind", "process_type", "box_iso"))
+        self.props_form = ModelForm(doc, self.kind, Stock, (), include=("group", "kind", "process_type", "box_iso"))
         pl.addWidget(self.props_form)
         self.base = BaseEditor(doc, self.kind)
         pl.addWidget(_group("Base", self.base))

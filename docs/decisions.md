@@ -175,7 +175,8 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Thumbnails* (`gui/widgets/image_strip.py`) in place of the validation panel. The camera's previews, read in the background. Opening an image shows its folder.
     Opening a folder opens no image, because that would write a sidecar, and a batch leaves images with a sidecar alone.
   - *Problems:* a notice in the status bar opens the list in a window of its own.
-  - *Exposure and contrast* are always in view above the tabs. The contrast is the one under Input › tone, which belongs to the image; the development's can end up in a preset.
+  - *Exposure and contrast* are only on the Input tab (user, 2026-12-24). A copy above the tabs was built and taken out again: contrast showed twice.
+  - *No name and notes fields* (user, 2026-12-24) on any tab. The files keep both. A preset's notes show when hovering it in the list. New and renamed presets take the typed id as name; *group* stays, it makes the headings.
   - *Presets:* one search over all tabs (id, name, group, developer), and a right-click menu in place of the buttons.
   - *Labels:* the unit is no longer repeated in the label, and r, g, b, c, m, y are written out. Terms that cameras use stay (user). Files keep their names.
   - *Inherited values* have a dimmed label only: with the value dimmed too they looked disabled.

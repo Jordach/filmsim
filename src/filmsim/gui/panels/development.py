@@ -31,7 +31,7 @@ class DevelopmentPanel(QWidget):
         self.match_note.setStyleSheet("color: #888;")
         self.match_note.setWordWrap(True)
         lay.addWidget(self.match_note)
-        self.form = ModelForm(doc, "development", Development, (), exclude=("schema_version", "type", "id", "inherits", "match_published",
+        self.form = ModelForm(doc, "development", Development, (), exclude=("schema_version", "type", "id", "name", "notes", "inherits", "match_published",
                                                                                  "layer_overrides"))
         lay.addWidget(self.form)
         self.ov_box = QGroupBox("Per-layer overrides (layers of the current stock)")

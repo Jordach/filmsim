@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QFileDialog
 from filmsim import batch, settings
 from filmsim.gui.main_window import TAB_DEV, TAB_INPUT, TAB_STOCK, MainWindow
 from filmsim.gui.widgets import image_strip
-from filmsim.gui.widgets.form import field_label
+from filmsim.gui.widgets.form import FieldEditor, field_label
 from filmsim.presets import sidecar
 from filmsim.presets.library import Library, load_file
 from filmsim.presets.paths import Ident
@@ -132,16 +132,27 @@ def test_thumbnail_of_a_broken_file_is_none(tmp_path):
         assert image_strip.thumbnail(tmp_path / n) is None
 
 
-def test_exposure_and_contrast_are_in_view_on_every_tab(w):
+def field(w, key):
+    """The Input tab's editor for ``key``; there must be exactly one in the window."""
+    ev(w, TAB_INPUT)
+    (ed,) = [e for e in w.inspector.findChildren(FieldEditor) if e.path[0] == "input" and e.path[-1] == key]
+    return ed
+
+
+def test_exposure_and_contrast_are_once_on_the_input_tab(w):
+    exposure, contrast = field(w, "exposure_offset_ev"), field(w, "contrast")
+    assert exposure.isVisible() and w.input_panel.isAncestorOf(exposure) and w.input_panel.isAncestorOf(contrast)
+    ev(w, TAB_DEV)
+    assert not exposure.isVisible() and not contrast.isVisible()
+
+
+def test_no_name_or_notes_fields_but_notes_on_hover(w):
     for i in range(w.inspector.count()):
         ev(w, i)
-        assert w.quick.exposure.isVisible() and w.quick.contrast.isVisible()
-    set_spin(w.quick.exposure, 1.5)
-    set_spin(w.quick.contrast, 1.2)
-    inp = w.doc.sres.resolved.session.input
-    assert inp.exposure_offset_ev == 1.5 and inp.tone.contrast == 1.2
-    w.doc.undo_stack.undo()
-    assert w.quick.contrast.editor.value() == 1
+    assert not [e.path for e in w.inspector.findChildren(FieldEditor) if e.path in (("name",), ("notes",))]  # the developer's name is a setting
+    lw = w.browser.lists["stock"]
+    tips = {lw.item(i).data(Qt.ItemDataRole.UserRole): lw.item(i).toolTip() for i in range(lw.count())}
+    assert "Daylight on tungsten film" in tips["cinestill-800t-style"]
 
 
 def test_problems_are_a_notice_and_a_window(w):
@@ -266,7 +277,7 @@ def test_space_steps_through_the_images(w, raws, qtbot):
 
 def test_space_after_typing_a_number_keeps_it_with_its_image(w, raws, qtbot):
     w.open_image(str(raws / "a.raf"))
-    spin = w.quick.exposure.editor.spin
+    spin = field(w, "exposure_offset_ev").editor.spin
     spin.setFocus()
     spin.selectAll()
     qtbot.keyClicks(spin, "1.5")  # not confirmed with Enter
@@ -350,7 +361,7 @@ def test_only_adjusted_images_are_marked(w, raws, qtbot):
     settled("unopened", "unopened", "unopened")
     w.open_image(str(a))
     settled("opened", "unopened", "unopened")
-    set_spin(w.quick.exposure, 1.0)
+    set_spin(field(w, "exposure_offset_ev"), 1.0)
     w.save_sidecar()
     settled("adjusted", "unopened", "unopened")
     dot = lambda i: w.strip.list.item(i).icon().pixmap(150, 100).toImage()  # noqa: E731
@@ -359,7 +370,7 @@ def test_only_adjusted_images_are_marked(w, raws, qtbot):
     w.doc.set_session_value(("render", "preview_scale"), 0.25)  # not part of the picture
     w.save_sidecar()
     settled("opened", "unopened", "unopened")
-    set_spin(w.quick.exposure, 1.0)
+    set_spin(field(w, "exposure_offset_ev"), 1.0)
     w.open_image(str(b))
     w.open_folder(raws)  # read again from the files
     settled("adjusted", "opened", "unopened")
@@ -396,3 +407,16 @@ def test_older_sidecars_are_compared_with_their_preset(w, raws, qtbot):
         sidecar.sidecar_path(image).write_text(json.dumps(d), encoding="utf-8")
     w.open_folder(raws)
     qtbot.waitUntil(lambda: [w.strip.state_of(p) for p in w.strip.images()] == ["opened", "adjusted", "unopened"], timeout=5000)
+
+
+def test_new_and_renamed_presets_are_named_as_typed(w, monkeypatch):
+    from filmsim.gui.widgets import preset_browser
+
+    typed = iter(["my-film", "my-other-film", "my-derived-film"])
+    monkeypatch.setattr(preset_browser, "ask_id", lambda *_: next(typed))
+    w.browser.select("stock", "gold-200-style")
+    assert w.browser.duplicate().name == "my-film"
+    w.browser.rename()
+    assert w.library.get("my-film") is None and w.library.get("my-other-film").name == "my-other-film"
+    w.browser.select("stock", "my-other-film")
+    assert w.browser.derive().name == "my-derived-film"

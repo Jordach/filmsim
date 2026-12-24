@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QToolBar,
     QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -40,7 +39,7 @@ from .batch_window import BatchWindow
 from .document import Document
 from .panels.common import scrolled
 from .panels.development import DevelopmentPanel
-from .panels.input import InputPanel, QuickBar
+from .panels.input import InputPanel
 from .panels.output import PAGE_PAPER, PAGE_SETTINGS, OutputPanel
 from .panels.render import RenderPanel
 from .panels.stock import StockPanel
@@ -99,20 +98,14 @@ class MainWindow(QMainWindow):
         for p, title in zip(self.panels, ("Input", "Stock", "Development", "Output", "Render"), strict=True):
             self.inspector.addTab(p if p in (self.stock_panel, self.output_panel) else scrolled(p), title)
         self.inspector.currentChanged.connect(lambda *_: self.refresh_current_panel())
-        self.quick = QuickBar(self.doc)
-        right = QWidget()
-        rl = QVBoxLayout(right)
-        rl.setContentsMargins(0, 0, 0, 0)
-        rl.addWidget(self.quick)
-        rl.addWidget(self.inspector, 1)
-        right.setMinimumWidth(560)
+        self.inspector.setMinimumWidth(560)
         self.browser = PresetBrowser(self.doc)
         self.browser.activated.connect(self.use_preset)
         self.strip = ImageStrip(lambda pid: sidecar.preset_look(self.library, pid))
         self.strip.open_requested.connect(self._open_from_strip)
         self.strip.batch_requested.connect(self._add_to_batch)
         self.docks: dict[str, QDockWidget] = {}
-        for name, title, w in (("presets", "Presets", self.browser), ("inspector", "Inspector", right), ("images", "Images", self.strip)):
+        for name, title, w in (("presets", "Presets", self.browser), ("inspector", "Inspector", self.inspector), ("images", "Images", self.strip)):
             self.docks[name] = d = QDockWidget(title, self)
             d.setObjectName(name)
             d.setWidget(w)
@@ -289,7 +282,6 @@ class MainWindow(QMainWindow):
 
     def on_changed(self) -> None:
         self.renderer.schedule()  # first: a fault in a panel must not leave an old preview
-        self.quick.refresh()
         self.refresh_current_panel()
         self.problems.set_issues(self.doc.sres.issues)
         self.browser.refresh()
@@ -779,11 +771,11 @@ class MainWindow(QMainWindow):
             pid = ask_id(self, f"Save this {kind} (from {parent!r}) as a new preset", self.library.unique_id(f"{parent}-custom"), self.library)
             if not pid:
                 continue
-            data = {"schema_version": 1, "type": kind, "id": pid, "name": f"{parent} (custom)", "notes": "",
+            data = {"schema_version": 1, "type": kind, "id": pid, "name": pid, "notes": "",
                     "inherits": parent, **copy.deepcopy(ov[kind])}
             if kind in own:  # the session's copy differs from the parent: save it whole
                 data = {**sidecar.snapshot(self.library.view([new_entry(copy.deepcopy(res.data))]), res.id),
-                        "id": pid, "name": f"{parent} (custom)", "notes": ""}
+                        "id": pid, "name": pid, "notes": ""}
             new = new_entry(data)
             self.library.add(new)
             errs = self.entry_errors(new)

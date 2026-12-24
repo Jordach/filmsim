@@ -194,6 +194,8 @@ class PresetBrowser(QWidget):
                 it = QListWidgetItem(text)
                 it.setData(Qt.ItemDataRole.UserRole, e.id)
                 tip = [e.name] if named else []
+                if e.data.get("notes"):
+                    tip.append(str(e.data["notes"]))
                 tip.append(str(e.path) if e.path else "(not saved yet)")
                 if e.shadows is not None:
                     tip.append(f"Shadows built-in {e.shadows.path}")
@@ -284,7 +286,7 @@ class PresetBrowser(QWidget):
             return None
         data = copy.deepcopy(e.data)
         data["id"] = pid
-        data["name"] = f"{e.name} (copy)"
+        data["name"] = pid
         return self._create(data)
 
     def derive(self, pid: str | None = None) -> PresetEntry | None:
@@ -294,7 +296,7 @@ class PresetBrowser(QWidget):
         pid = pid or ask_id(self, f"Derive from {e.id}", self.lib.unique_id(f"{e.id}-variant"), self.lib)
         if not pid:
             return None
-        return self._create(derived_preset(e.type or "stock", pid, e.id, f"{e.name} (derived)"))
+        return self._create(derived_preset(e.type or "stock", pid, e.id, pid))
 
     def rename(self) -> None:
         e = self.current_entry()
@@ -304,7 +306,7 @@ class PresetBrowser(QWidget):
         if not pid or pid == e.id:
             return
         old_id, old_path = e.id, e.path
-        e.data["id"] = pid
+        e.data["id"] = e.data["name"] = pid
         e.id = pid
         self.lib.entries.pop(old_id, None)
         self.lib.add(e)

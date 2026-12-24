@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from ... import settings
 from ...presets import paths
-from ...schema.models import Input, Lens, Session, Tone
+from ...schema.models import Input, Lens
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
@@ -34,7 +34,6 @@ class InputPanel(QWidget):
         self.doc = doc
         self.open_image_cb = open_image
         lay = QVBoxLayout(self)
-        lay.addWidget(ModelForm(doc, "session", Session, (), include=("name", "notes"), labels={"name": "name", "notes": "notes"}))
         row = QHBoxLayout()
         b = QPushButton("Open image / RAW")
         b.clicked.connect(self.open_image)
@@ -58,7 +57,7 @@ class InputPanel(QWidget):
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",),
-                                exclude=("path", "exposure_offset_ev", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", *after_lens)))
+                                exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", *after_lens)))
         self.lens = LensEditor(doc)
         lay.addWidget(self.lens)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=after_lens))
@@ -100,24 +99,6 @@ class InputPanel(QWidget):
     def refresh(self) -> None:
         refresh_tree(self)
         self._show_image()
-
-
-class QuickBar(QWidget):
-    """Exposure and contrast, in view whichever tab is open: what changes from image to image."""
-
-    def __init__(self, doc: Document):
-        super().__init__()
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(9, 6, 9, 2)
-        lay.setSpacing(2)
-        self.exposure = FieldEditor(doc, "session", ("input", "exposure_offset_ev"), Input, "exposure_offset_ev")
-        self.contrast = FieldEditor(doc, "session", ("input", "tone", "contrast"), Tone, "contrast")
-        lay.addWidget(self.exposure)
-        lay.addWidget(self.contrast)
-
-    def refresh(self) -> None:
-        self.exposure.refresh()
-        self.contrast.refresh()
 
 
 class LensEditor(QGroupBox):

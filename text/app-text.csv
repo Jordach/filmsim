@@ -318,68 +318,68 @@ app,gui/document.py line 354,. The preset has changed since this copy was made; 
 app,gui/document.py line 355,. The preset no longer exists; current settings remain unchanged,,t78546646
 app,gui/document.py line 417,Set {self.kind} {_fmt_path(path)},,t2e636a4f
 app,gui/document.py line 424,Reset {_fmt_path(path)} to parent,,t336b2e83
-app,gui/main_window.py line 129,Shows if the preview is up to date. Press Enter or Tab after typing a value,,t6de28da3
-app,gui/main_window.py line 203,Close the image and edit its session preset,,t3ecd1117
-app,gui/main_window.py line 205,New session preset,,t50f6c79d
-app,gui/main_window.py line 206,Open session preset,,t2271f678
-app,gui/main_window.py line 207,Export at full size,,t228ca7a1
-app,gui/main_window.py line 208,Save and render the current settings at full resolution,,t9fddfcc6
-app,gui/main_window.py line 213,Save as session preset,,td56faf3c
-app,gui/main_window.py line 231,Fit to window,,tbd74b6e8
-app,gui/main_window.py line 231,Preview @ 100%,,t54a9249b
-app,gui/main_window.py line 232,Preview @ 200%,,tf3651cda
-app,gui/main_window.py line 237,"{btn.toolTip()}
+app,gui/main_window.py line 122,Shows if the preview is up to date. Press Enter or Tab after typing a value,,t6de28da3
+app,gui/main_window.py line 196,Close the image and edit its session preset,,t3ecd1117
+app,gui/main_window.py line 198,New session preset,,t50f6c79d
+app,gui/main_window.py line 199,Open session preset,,t2271f678
+app,gui/main_window.py line 200,Export at full size,,t228ca7a1
+app,gui/main_window.py line 201,Save and render the current settings at full resolution,,t9fddfcc6
+app,gui/main_window.py line 206,Save as session preset,,td56faf3c
+app,gui/main_window.py line 224,Fit to window,,tbd74b6e8
+app,gui/main_window.py line 224,Preview @ 100%,,t54a9249b
+app,gui/main_window.py line 225,Preview @ 200%,,tf3651cda
+app,gui/main_window.py line 230,"{btn.toolTip()}
 Shortcut: {key}",,t0a672a02
-app,gui/main_window.py line 243,"Render the preview again, reading the image from disk (F5)",,t93f5307e
-app,gui/main_window.py line 249,Save overrides as new preset,,tdcf9a6eb
-app,gui/main_window.py line 250,Reload presets from disk,,t7f37a68b
-app,gui/main_window.py line 251,Open my presets folder,,te7d4394f
-app,gui/main_window.py line 259, Edits to stock / development / output go to: ,,t5fd038b0
-app,gui/main_window.py line 261,The preset file,,tad4c436b
-app,gui/main_window.py line 261,This image / session,,tc83bdf51
-app,gui/main_window.py line 262,Save the changes as a new preset with 'Save overrides as new preset',,t9d1a1739
-app,gui/main_window.py line 265,Save overrides as preset,,t77b135f8
-app,gui/main_window.py line 269,"Make a session preset from everything set for this image, to use on other images",,t44298318
-app,gui/main_window.py line 307,filmsim — {title}{(' *' if dirty else '')},,tcae54cf5
-app,gui/main_window.py line 322,Could not read {folder}: {ex},,t39b9784e
-app,gui/main_window.py line 325,No RAW files in {folder},,tc6aaf3a2
-app,gui/main_window.py line 337,No images in what was dropped,,t796fefe9
-app,gui/main_window.py line 385,File not found: {image},,t0390c393
-app,gui/main_window.py line 397,"Cannot read the edits in {path}:
+app,gui/main_window.py line 236,"Render the preview again, reading the image from disk (F5)",,t93f5307e
+app,gui/main_window.py line 242,Save overrides as new preset,,tdcf9a6eb
+app,gui/main_window.py line 243,Reload presets from disk,,t7f37a68b
+app,gui/main_window.py line 244,Open my presets folder,,te7d4394f
+app,gui/main_window.py line 252, Edits to stock / development / output go to: ,,t5fd038b0
+app,gui/main_window.py line 254,The preset file,,tad4c436b
+app,gui/main_window.py line 254,This image / session,,tc83bdf51
+app,gui/main_window.py line 255,Save the changes as a new preset with 'Save overrides as new preset',,t9d1a1739
+app,gui/main_window.py line 258,Save overrides as preset,,t77b135f8
+app,gui/main_window.py line 262,"Make a session preset from everything set for this image, to use on other images",,t44298318
+app,gui/main_window.py line 299,filmsim — {title}{(' *' if dirty else '')},,tcae54cf5
+app,gui/main_window.py line 314,Could not read {folder}: {ex},,t39b9784e
+app,gui/main_window.py line 317,No RAW files in {folder},,tc6aaf3a2
+app,gui/main_window.py line 329,No images in what was dropped,,t796fefe9
+app,gui/main_window.py line 377,File not found: {image},,t0390c393
+app,gui/main_window.py line 389,"Cannot read the edits in {path}:
 ",,t164cc8ca
-app,gui/main_window.py line 399,"
+app,gui/main_window.py line 391,"
 
 The image was not opened; fix, move or delete that file first",,t5a9216fe
-app,gui/main_window.py line 421,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
-app,gui/main_window.py line 456,Could not save {e.path}: {ex},,t41acc56f
-app,gui/main_window.py line 464,Edits not saved,,t5e41971e
-app,gui/main_window.py line 464,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 497,Export full size,,tfc341620
-app,gui/main_window.py line 505,"The export would replace the image itself, choose another name",,teaf367bd
-app,gui/main_window.py line 513,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 513,a few minutes,,ta2895197
-app,gui/main_window.py line 513,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
-app,gui/main_window.py line 514,Rendering {Path(path).name} at full size{slow},,te5ad2b70
-app,gui/main_window.py line 590,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 602,Print on {paper},,ta21b6400
-app,gui/main_window.py line 610,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 624,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 628,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 641,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 646,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 662,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 704,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 413,"Loaded {path.name}, your unsaved edits are still in session {cur.id!r}",,t58a5406b
+app,gui/main_window.py line 448,Could not save {e.path}: {ex},,t41acc56f
+app,gui/main_window.py line 456,Edits not saved,,t5e41971e
+app,gui/main_window.py line 456,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
+app,gui/main_window.py line 489,Export full size,,tfc341620
+app,gui/main_window.py line 497,"The export would replace the image itself, choose another name",,teaf367bd
+app,gui/main_window.py line 505,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 505,a few minutes,,ta2895197
+app,gui/main_window.py line 505,hours at full size without the GPU (see Edit > Preferences),,t5a2d444c
+app,gui/main_window.py line 506,Rendering {Path(path).name} at full size{slow},,te5ad2b70
+app,gui/main_window.py line 582,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 594,Print on {paper},,ta21b6400
+app,gui/main_window.py line 602,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 616,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 620,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 633,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 638,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 654,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 696,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 709,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 756,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 765,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 772,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 779,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 792,"The overrides have errors:
+app,gui/main_window.py line 701,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 748,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 757,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 764,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 771,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 784,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 805,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 877,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 797,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 869,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -389,32 +389,32 @@ app,gui/panels/development.py line 49,"Developed {variation.describe_time(stock,
 app,gui/panels/development.py line 67,No valid stock selected,,t7948e93e
 app,gui/panels/development.py line 69,{lid} (not in stock!),,ta1b719ba
 app,gui/panels/development.py line 85,". Any developer still works, by the general model",,t29a5bf4b
-app,gui/panels/input.py line 39,Open image / RAW,,t9dfc2f36
-app,gui/panels/input.py line 67,camera SSF file,,t21c064e3
-app,gui/panels/input.py line 86,", started from {origin}",,t23173baf
-app,gui/panels/input.py line 86,"{e.image}
+app,gui/panels/input.py line 38,Open image / RAW,,t9dfc2f36
+app,gui/panels/input.py line 66,camera SSF file,,t21c064e3
+app,gui/panels/input.py line 85,", started from {origin}",,t23173baf
+app,gui/panels/input.py line 85,"{e.image}
 All settings are in {e.path.name}",,t94c86e65
-app,gui/panels/input.py line 89,CSV (*.csv);;All files (*),,t2ccc3766
-app,gui/panels/input.py line 89,Camera spectral sensitivity,,t4f0c792f
-app,gui/panels/input.py line 95,Set camera SSF,,tfa721f38
-app,gui/panels/input.py line 141,Set the focal length to the one in metadata,,t00855863
-app,gui/panels/input.py line 151,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
-app,gui/panels/input.py line 151,No focal length in metadata,,tac73d7ce
-app,gui/panels/input.py line 152,Use {focal:g} mm,,t8aceaf79
-app,gui/panels/input.py line 161,Focal length from file,,t972296ed
-app,gui/panels/input.py line 170,white balance (filter in front of the film),,tfffcf8cf
-app,gui/panels/input.py line 178,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
-app,gui/panels/input.py line 182,Set the temperature and tint of a light source,,t540240f3
-app,gui/panels/input.py line 187,{name} ({k:g} K),,t98730695
-app,gui/panels/input.py line 194,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 196,Daylight on tungsten film,,t28affffa
-app,gui/panels/input.py line 207,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 208,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 239,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 256,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 258,White balance {mode},,td2735d35
-app,gui/panels/input.py line 263,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 268,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 88,CSV (*.csv);;All files (*),,t2ccc3766
+app,gui/panels/input.py line 88,Camera spectral sensitivity,,t4f0c792f
+app,gui/panels/input.py line 94,Set camera SSF,,tfa721f38
+app,gui/panels/input.py line 122,Set the focal length to the one in metadata,,t00855863
+app,gui/panels/input.py line 132,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
+app,gui/panels/input.py line 132,No focal length in metadata,,tac73d7ce
+app,gui/panels/input.py line 133,Use {focal:g} mm,,t8aceaf79
+app,gui/panels/input.py line 142,Focal length from file,,t972296ed
+app,gui/panels/input.py line 151,white balance (filter in front of the film),,tfffcf8cf
+app,gui/panels/input.py line 159,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
+app,gui/panels/input.py line 163,Set the temperature and tint of a light source,,t540240f3
+app,gui/panels/input.py line 168,{name} ({k:g} K),,t98730695
+app,gui/panels/input.py line 175,multipliers R G B,,te40547e3
+app,gui/panels/input.py line 177,Daylight on tungsten film,,t28affffa
+app,gui/panels/input.py line 188,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 189,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 220,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 237,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 239,White balance {mode},,td2735d35
+app,gui/panels/input.py line 244,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 249,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
 app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. It needs a preview scale of 0.25 or more",,tde36c9a1
@@ -538,16 +538,16 @@ app,gui/widgets/preset_browser.py line 74,{('Colour' if colour else 'B&W')} {('p
 app,gui/widgets/preset_browser.py line 91,"Searches all tabs by id, name, group and developer",,t81acaf20
 app,gui/widgets/preset_browser.py line 104,Double-click to use. Double-click again to reset. Right-click for more. 🔒 built-in · ⚠ replaces a built-in · ● unsaved,,tc0250dbf
 app,gui/widgets/preset_browser.py line 191,  |  {' / '.join(devs)},,tb7853fe9
-app,gui/widgets/preset_browser.py line 197,(not saved yet),,tb79b0ae7
-app,gui/widgets/preset_browser.py line 199,Shadows built-in {e.shadows.path},,t48a7eef2
-app,gui/widgets/preset_browser.py line 232,New preset based on this one,,t411efb87
-app,gui/widgets/preset_browser.py line 237,Reveal in file manager,,t4c370012
-app,gui/widgets/preset_browser.py line 294,Derive from {e.id},,tfdbcbdb4
-app,gui/widgets/preset_browser.py line 318,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
-app,gui/widgets/preset_browser.py line 347,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
-app,gui/widgets/preset_browser.py line 350,Cannot delete the session preset already in use,,t1e15240b
-app,gui/widgets/preset_browser.py line 367,Import: id exists,,tacff257b
-app,gui/widgets/preset_browser.py line 381,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
+app,gui/widgets/preset_browser.py line 199,(not saved yet),,tb79b0ae7
+app,gui/widgets/preset_browser.py line 201,Shadows built-in {e.shadows.path},,t48a7eef2
+app,gui/widgets/preset_browser.py line 234,New preset based on this one,,t411efb87
+app,gui/widgets/preset_browser.py line 239,Reveal in file manager,,t4c370012
+app,gui/widgets/preset_browser.py line 296,Derive from {e.id},,tfdbcbdb4
+app,gui/widgets/preset_browser.py line 320,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
+app,gui/widgets/preset_browser.py line 349,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
+app,gui/widgets/preset_browser.py line 352,Cannot delete the session preset already in use,,t1e15240b
+app,gui/widgets/preset_browser.py line 369,Import: id exists,,tacff257b
+app,gui/widgets/preset_browser.py line 383,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
 app,gui/widgets/preview.py line 56,No image yet,,tffb949fb
 app,gui/widgets/preview.py line 259,Fit to window,,ta95440af
 app,gui/widgets/preview.py line 261,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
