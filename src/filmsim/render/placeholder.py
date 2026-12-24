@@ -25,6 +25,7 @@ import numpy as np
 from .. import spectral
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer
+from ..sim.white_balance import daylight_filter
 from .imageops import gaussian_blur
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
@@ -64,6 +65,7 @@ class PlaceholderRenderer:
         # 1. the input stage (shared with the simulation, and real)
         film_in = film_input(s.input, image, roi, scale, cancel, with_before)
         lin, clip, before = film_in.lin, film_in.clipped, film_in.before
+        lin, _ = daylight_filter(lin, s.input, stock)
         ev = 2.0 ** s.input.exposure_offset_ev
 
         # 2. exposure; push/pull nudges brightness, contrast below

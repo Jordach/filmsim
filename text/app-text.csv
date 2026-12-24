@@ -1,14 +1,14 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",,acros-100-ii-style
 preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",,astia-100f-style
-preset notes,stocks: cinestill-800t-style,"WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",,cinestill-800t-style
+preset notes,stocks: cinestill-800t-style,"WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",,cinestill-800t-style
 preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Crystal Archive AF3-198E (2012); contrast and speed are taken from Endura Premier",,crystal-archive-style
 preset notes,stocks: cyanotype-paper,"Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",,cyanotype-paper
 preset notes,stocks: daguerreotype-plate,"Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",,daguerreotype-plate
 preset notes,stocks: delta-3200-style,"ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",,delta-3200-style
 preset notes,stocks: double-x-style,"D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",,double-x-style
 preset notes,stocks: ektachrome-100d-style,"E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain size and coupler strength are estimated",,ektachrome-100d-style
-preset notes,stocks: ektachrome-64t-style,"WB: set red +1.4 and blue −2.1 under Input; E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",,ektachrome-64t-style
+preset notes,stocks: ektachrome-64t-style,"WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",,ektachrome-64t-style
 preset notes,stocks: ektachrome-e100-style,"E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain size and coupler strength are estimated",,ektachrome-e100-style
 preset notes,stocks: ektar-100-style,"C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",,ektar-100-style
 preset notes,stocks: endura-premier-style,"RA-4, based on datasheet Kodak Endura Premier E-4070 (2017); grain and sharpness are estimated",,endura-premier-style
@@ -44,7 +44,7 @@ preset notes,stocks: plus-x-2002-style,"HC-110 / T-MAX, based on datasheet Kodak
 preset notes,stocks: polaroid-55-negative-style,"The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",,polaroid-55-negative-style
 preset notes,stocks: polaroid-55-style,"The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated, use the film format Polaroid 4×5",,polaroid-55-style
 preset notes,stocks: polaroid-600-style,"Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated, use the film format Polaroid 600",,polaroid-600-style
-preset notes,stocks: polaroid-64t-style,"WB: set red +0.45 and blue −1.85 under Input; peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-64t-style
+preset notes,stocks: polaroid-64t-style,"WB fix: tick Daylight on tungsten film under Input tab, peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-64t-style
 preset notes,stocks: polaroid-664-style,"Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-664-style
 preset notes,stocks: polaroid-665-negative-style,"The negative of Polaroid 665, B&W, exposed together with the print at ISO 80, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid pack",,polaroid-665-negative-style
 preset notes,stocks: polaroid-665-style,"The print of Polaroid 665, B&W, ISO 80, based on its datasheet; grain is estimated, use the film format Polaroid pack",,polaroid-665-style
@@ -69,7 +69,7 @@ preset notes,stocks: superia-1600-style,"C-41, based on datasheet Fujicolor Supe
 preset notes,stocks: superia-200-style,"C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",,superia-200-style
 preset notes,stocks: superia-xtra-400-style,"C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain size and coupler strength are estimated",,superia-xtra-400-style
 preset notes,stocks: superia-xtra-800-style,"C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain size, coupler strength and the density of the fourth layer are estimated",,superia-xtra-800-style
-preset notes,stocks: t64-style,"WB: set red +0.85 and blue −1.5 under Input; E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",,t64-style
+preset notes,stocks: t64-style,"WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",,t64-style
 preset notes,stocks: tintype-plate,"Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",,tintype-plate
 preset notes,stocks: tmax-100-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",,tmax-100-style
 preset notes,stocks: tmax-400-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 400 F-4043 (2016); grain size is estimated",,tmax-400-style
@@ -79,9 +79,9 @@ preset notes,stocks: tri-x-reversal-style,"B&W slide film, based on datasheet Ko
 preset notes,stocks: velvia-100-style,"E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain size and coupler strength are estimated",,velvia-100-style
 preset notes,stocks: velvia-100f-style,"E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain size and coupler strength are estimated",,velvia-100f-style
 preset notes,stocks: velvia-50-style,"E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",,velvia-50-style
-preset notes,stocks: vision3-200t-style,"WB: set red +0.9 and blue −1.5 under Input; ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",,vision3-200t-style
+preset notes,stocks: vision3-200t-style,"WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",,vision3-200t-style
 preset notes,stocks: vision3-250d-style,"ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",,vision3-250d-style
-preset notes,stocks: vision3-500t-style,"WB: set red +0.75 and blue −0.95 under Input; ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",,vision3-500t-style
+preset notes,stocks: vision3-500t-style,"WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",,vision3-500t-style
 preset notes,stocks: vision3-50d-style,"ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",,vision3-50d-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
 preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal",,bw-reversal
@@ -191,6 +191,7 @@ tooltip,Stock.process_type,"Type of film or paper, passthrough = no film simulat
 tooltip,Stock.developers,"Development presets for this stock, the preferred one first. Shown in the preset list",,t54c62369
 tooltip,Stock.box_iso,Nominal speed in box ISO,,t9a546a17
 tooltip,Stock.balance,"Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",,t710147c0
+tooltip,Stock.daylight_filter_ev,"Tungsten film: red and blue of the orange filter that makes a grey in daylight neutral, used by Daylight on tungsten film under Input",,t15f6613f
 tooltip,Stock.layers,"The layer stack index, where zero is the topmost layer where light enters the film stock first",,t7528a654
 tooltip,Stock.scan_profile,"Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile",,t4a2ac765
 tooltip,Stock.published_development,"Development curves from the datasheet, used when match_published is on",,tb5d6de6c
@@ -255,10 +256,11 @@ tooltip,Input.wb_temperature_k,"Colour temperature that becomes neutral, 6500 = 
 tooltip,Input.wb_tint,"Positive makes the picture more magenta, negative greener",,t6e517677
 tooltip,Input.wb_red_ev,Adds red light to the white balance,,t2f0c1c33
 tooltip,Input.wb_blue_ev,Adds blue light to the white balance,,td6311278
+tooltip,Input.daylight_filter,"Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films",,t4f2368c8
 tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
 tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
 tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
-tooltip,schema/models.py line 582,135 half frame,,te3d13a38
+tooltip,schema/models.py line 584,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Film.stock,Stock preset id,,tc0f220de
@@ -389,13 +391,14 @@ app,gui/panels/input.py line 158,"Click something in the picture that should be 
 app,gui/panels/input.py line 162,Set the temperature and tint of a light source,,t540240f3
 app,gui/panels/input.py line 167,{name} ({k:g} K),,t98730695
 app,gui/panels/input.py line 174,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 186,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 187,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 218,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 235,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 237,White balance {mode},,td2735d35
-app,gui/panels/input.py line 242,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 247,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 176,Daylight on tungsten film,,t28affffa
+app,gui/panels/input.py line 187,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 188,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 219,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 236,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 238,White balance {mode},,td2735d35
+app,gui/panels/input.py line 243,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 248,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 73,Edit paper stock in the stack editor,,t8f829b1b
 app,gui/panels/output.py line 99,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 106,No valid output preset,,t96690922
@@ -697,27 +700,27 @@ message,presets/validate.py line 344,"{ref!r} is a {e.type}, not a {want}",,t30a
 message,presets/validate.py line 347,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
 message,presets/validate.py line 349,custom_wb multipliers must be above 0,,tfbd2ae74
 message,presets/validate.py line 351,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
-message,render/physical.py line 56,the paper has no emulsion layer,,tf7194a5f
-message,render/physical.py line 58,no scan settings,,t64623fdc
-message,render/physical.py line 61,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 150,", without halation",,t0d11c5a0
-message,render/physical.py line 150,exposed through the base,,t63991848
-message,render/physical.py line 156,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 162,light from outside the region is not included,,t1603905d
-message,render/physical.py line 171,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 183,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 191,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 193,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 195,Monte Carlo grain,,tda77a321
-message,render/physical.py line 199,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 249,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 252,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 294,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 296,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 298,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 308,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 330,plate seen by reflected light,,tf98407dd
-message,render/placeholder.py line 156,print stage has no preview effect yet,,tcbb730b6
+message,render/physical.py line 57,the paper has no emulsion layer,,tf7194a5f
+message,render/physical.py line 59,no scan settings,,t64623fdc
+message,render/physical.py line 62,stock has no emulsion layer,,t65dfffde
+message,render/physical.py line 154,", without halation",,t0d11c5a0
+message,render/physical.py line 154,exposed through the base,,t63991848
+message,render/physical.py line 160,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 166,light from outside the region is not included,,t1603905d
+message,render/physical.py line 175,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 187,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 195,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 197,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 199,Monte Carlo grain,,tda77a321
+message,render/physical.py line 203,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 253,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 256,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 298,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 300,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 302,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 312,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 334,plate seen by reflected light,,tf98407dd
+message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 109,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 283,layer has no grains,,t1b7bb2e2
@@ -761,6 +764,7 @@ message,sim/upsample.py line 331,the image is not a RAW with a colour matrix,,t2
 message,sim/upsample.py line 334,spectra from the camera's sensitivities,,te18e0aa4
 message,sim/upsample.py line 337,"camera_ssf can't be used ({why}), using smooth",,t6e8e4768
 message,sim/white_balance.py line 32,"Fluorescent, cool white",,t639bf486
+message,sim/white_balance.py line 134,"Daylight on tungsten film does nothing here, this film is balanced for daylight",,tc07a0ac7
 message,spectral.py line 44,cannot read {path}: {e},,taca0ac02
 message,spectral.py line 46,{path} is empty,,t46b8a479
 message,spectral.py line 49,"{path}: no column {column!r} (have {', '.join(header)})",,t3a7170da

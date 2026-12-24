@@ -379,6 +379,19 @@
           "title": "Wb Blue Ev",
           "unit": "EV"
         },
+        "daylight_filter": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films",
+          "title": "Daylight Filter"
+        },
         "noise": {
           "anyOf": [
             {

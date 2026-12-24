@@ -249,6 +249,12 @@
           "type": "number",
           "unit": "EV"
         },
+        "daylight_filter": {
+          "default": false,
+          "description": "Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films",
+          "title": "Daylight Filter",
+          "type": "boolean"
+        },
         "noise": {
           "$ref": "#/$defs/Noise"
         },

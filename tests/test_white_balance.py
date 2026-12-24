@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 import pytest
 import tifffile
@@ -9,11 +11,19 @@ from PySide6.QtCore import QPoint, Qt
 
 from filmsim.gui.main_window import TAB_INPUT
 from filmsim.io.raw import PickError, RawSource, Source, chart_source, open_source
-from filmsim.presets.library import Library
+from filmsim.presets.library import Library, new_entry
 from filmsim.presets.session import resolve_session
+from filmsim.render.interface import CancelToken, LinearImage
+from filmsim.render.physical import PhysicalRenderer
 from filmsim.schema.models import Input, Lens
 from filmsim.sim import lens
-from filmsim.sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, light_of, light_xyz
+from filmsim.sim.white_balance import (
+    NEUTRAL_K,
+    WhiteBalance,
+    light_gains,
+    light_of,
+    light_xyz,
+)
 from test_gui import ev, field, no_dialogs, set_spin, win  # noqa: F401 - fixtures
 
 SRGB = Source.from_xyz
@@ -207,3 +217,39 @@ def test_gui_modes_and_light_sources(shot, qtbot):
     assert wb.sources.currentIndex() == 0 and wb.fields["custom_wb"].isVisibleTo(wb)
     w.doc.undo_stack.undo()
     assert _get(w, "white_balance") == "temperature" and wb.mode.editor.currentData() == "temperature"
+
+
+def test_daylight_filter_makes_tungsten_film_neutral_up_to_blown_highlights():
+    lib = Library()
+    data = np.repeat(np.array([0.05, 0.18, 0.5, 1.0], np.float32), 30)[None, :, None] * np.ones((40, 1, 3), np.float32)
+    img = LinearImage(data, np.zeros(data.shape[:2], bool))
+
+    def render(stock, on):
+        d = copy.deepcopy(lib.get("session-example").data) | {"id": "t"}
+        d["film"] |= {"stock": stock, "development": lib.resolve(stock).data["developers"][0]}
+        d["input"] |= {"daylight_filter": on, "spectral_upsampling": "smooth"}
+        r = PhysicalRenderer().render(resolve_session(lib.view([new_entry(d)]), "t").resolved, img, None, 1.0, CancelToken())
+        a = np.asarray(r.data)[..., :3].mean(axis=0)
+        return np.stack([a[5 + 30 * i : 25 + 30 * i].mean(axis=0) for i in range(4)])
+
+    for stock in ("vision3-500t-style", "cinestill-800t-style"):  # the second has it from its parent
+        off, on = render(stock, False), render(stock, True)
+        assert off[1, 2] - off[1, 0] > 0.3 and np.ptp(on, axis=1).max() < 0.05, stock
+    assert np.allclose(render("portra-400-style", False), render("portra-400-style", True))  # a daylight film ignores it
+
+
+def test_gui_daylight_on_tungsten_film(shot, qtbot):
+    w, wb = shot, shot.input_panel.wb
+    box = wb.fields["daylight_filter"].editor
+    assert not box.isChecked() and box.isVisibleTo(wb)
+    box.setChecked(True)
+    assert _get(w, "daylight_filter") is True and _get(w, "white_balance") == "none"
+    w.doc.undo_stack.undo()
+    assert not box.isChecked()
+
+
+def test_every_tungsten_film_has_its_daylight_filter():
+    lib = Library()
+    stocks = [lib.resolve(e.id).data for e in lib.by_type("stock")]
+    assert all(bool(s.get("daylight_filter_ev")) == (s.get("balance") == "tungsten") for s in stocks), \
+        [s["id"] for s in stocks if bool(s.get("daylight_filter_ev")) != (s.get("balance") == "tungsten")]

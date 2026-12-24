@@ -40,28 +40,28 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.006,
-            "log_sigma": 0.3969,
-            "per_um2": 19.4,
-            "quantum_efficiency": 0.1328,
+            "mean_diameter_um": 1.004,
+            "log_sigma": 0.4015,
+            "per_um2": 18.36,
+            "quantum_efficiency": 0.2516,
             "hits_to_develop": 4,
             "aspect_ratio": 10.0
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.503,
-            "log_sigma": 0.7052,
-            "per_um2": 101.2,
-            "quantum_efficiency": 0.01844,
+            "mean_diameter_um": 0.502,
+            "log_sigma": 0.661,
+            "per_um2": 87.8,
+            "quantum_efficiency": 0.04233,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.294,
+            "mean_diameter_um": 0.293,
             "log_sigma": 0.8,
-            "per_um2": 234.5,
-            "quantum_efficiency": 0.001046,
+            "per_um2": 210.4,
+            "quantum_efficiency": 0.002124,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -77,7 +77,7 @@
           "values": [0.2575, 0.31, 0.3682, 0.4313, 0.4984, 0.6323, 0.6339, 0.6858, 0.7506, 0.8221, 0.8847, 0.9309, 0.9645, 0.9867, 0.9986, 1.0, 0.9882, 0.9599, 0.9126, 0.8479, 0.7782, 0.7134, 0.6445, 0.5744, 0.5047, 0.4372, 0.3753, 0.3177, 0.2659, 0.2194, 0.1778, 0.1419, 0.1121, 0.08734, 0.06696, 0.0502, 0.03708, 0.02699, 0.01938, 0.01398, 0.01012, 0.007172, 0.004963, 0.003366, 0.00225, 0.001488, 0.0009683, 0.0006149, 0.0003845, 0.0002384, 0.0001463, 8.87e-05, 5.313e-05, 3.144e-05, 1.837e-05, 1.062e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
         "max_density": 2.29,
-        "cloud_radius_um": 2.52,
+        "cloud_radius_um": 2.51,
         "masking_coupler": null
       },
       "mtf": {
@@ -89,12 +89,12 @@
           [20.0, 0.788],
           [25.0, 0.728],
           [30.0, 0.676],
-          [40.0, 0.585],
-          [50.0, 0.508],
-          [60.0, 0.443],
-          [70.0, 0.392],
-          [80.0, 0.35],
-          [100.0, 0.287]
+          [40.0, 0.584],
+          [50.0, 0.507],
+          [60.0, 0.442],
+          [70.0, 0.391],
+          [80.0, 0.349],
+          [100.0, 0.286]
         ]
       }
     },
@@ -132,28 +132,28 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.922,
-            "log_sigma": 0.3565,
-            "per_um2": 16.53,
-            "quantum_efficiency": 0.2611,
+            "mean_diameter_um": 0.92,
+            "log_sigma": 0.3607,
+            "per_um2": 16.98,
+            "quantum_efficiency": 0.4995,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.461,
-            "log_sigma": 0.786,
-            "per_um2": 77.98,
-            "quantum_efficiency": 0.01777,
+            "mean_diameter_um": 0.46,
+            "log_sigma": 0.7892,
+            "per_um2": 79.42,
+            "quantum_efficiency": 0.03339,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.277,
+            "mean_diameter_um": 0.276,
             "log_sigma": 0.8,
-            "per_um2": 167.6,
-            "quantum_efficiency": 0.0005938,
+            "per_um2": 169.7,
+            "quantum_efficiency": 0.001138,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -169,7 +169,7 @@
           "values": [0.637, 0.637, 0.637, 0.637, 0.6371, 0.5249, 0.466, 0.447, 0.4431, 0.4448, 0.4462, 0.4463, 0.4439, 0.4402, 0.4361, 0.4325, 0.4306, 0.431, 0.4348, 0.4419, 0.4524, 0.4653, 0.4752, 0.4779, 0.4779, 0.4932, 0.5394, 0.6131, 0.7035, 0.7962, 0.8776, 0.9406, 0.9838, 1.0, 0.986, 0.9368, 0.864, 0.7737, 0.6735, 0.5802, 0.494, 0.406, 0.321, 0.245, 0.1817, 0.1312, 0.09195, 0.06194, 0.04048, 0.02585, 0.0161, 0.009756, 0.005756, 0.003305, 0.001847, 0.001006, 0.0005331, 0.0002746, 0.0001373, 6.648e-05, 3.116e-05, 1.422e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
         "max_density": 1.93,
-        "cloud_radius_um": 2.94,
+        "cloud_radius_um": 2.93,
         "masking_coupler": {
           "spectral_density": {
             "model": "sampled",
@@ -189,12 +189,12 @@
           [20.0, 0.793],
           [25.0, 0.734],
           [30.0, 0.684],
-          [40.0, 0.597],
+          [40.0, 0.596],
           [50.0, 0.523],
-          [60.0, 0.463],
-          [70.0, 0.416],
-          [80.0, 0.379],
-          [100.0, 0.328]
+          [60.0, 0.462],
+          [70.0, 0.415],
+          [80.0, 0.378],
+          [100.0, 0.327]
         ]
       }
     },
@@ -219,28 +219,28 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.922,
-            "log_sigma": 0.3565,
-            "per_um2": 16.53,
-            "quantum_efficiency": 0.2611,
+            "mean_diameter_um": 0.92,
+            "log_sigma": 0.3607,
+            "per_um2": 16.98,
+            "quantum_efficiency": 0.4995,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.461,
-            "log_sigma": 0.786,
-            "per_um2": 77.98,
-            "quantum_efficiency": 0.01777,
+            "mean_diameter_um": 0.46,
+            "log_sigma": 0.7892,
+            "per_um2": 79.42,
+            "quantum_efficiency": 0.03339,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.277,
+            "mean_diameter_um": 0.276,
             "log_sigma": 0.8,
-            "per_um2": 167.6,
-            "quantum_efficiency": 0.0005938,
+            "per_um2": 169.7,
+            "quantum_efficiency": 0.001138,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -256,7 +256,7 @@
           "values": [0.0, 0.0, 0.0, 0.0, 0.0, 1.535e-05, 2.998e-05, 6.224e-05, 0.0001288, 0.0002628, 0.0005192, 0.000988, 0.001824, 0.003277, 0.005736, 0.009791, 0.01625, 0.02612, 0.04048, 0.06042, 0.08776, 0.1255, 0.1742, 0.235, 0.308, 0.3921, 0.4874, 0.5887, 0.6926, 0.7915, 0.8756, 0.9397, 0.9834, 1.0, 0.9859, 0.9367, 0.864, 0.7737, 0.6734, 0.5802, 0.494, 0.406, 0.321, 0.245, 0.1817, 0.1312, 0.09195, 0.06194, 0.04048, 0.02585, 0.0161, 0.009756, 0.005756, 0.003305, 0.001847, 0.001006, 0.0005331, 0.0002746, 0.0001373, 6.648e-05, 3.116e-05, 1.422e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
         "max_density": 0.289,
-        "cloud_radius_um": 2.94,
+        "cloud_radius_um": 2.93,
         "masking_coupler": null
       },
       "mtf": {
@@ -268,12 +268,12 @@
           [20.0, 0.793],
           [25.0, 0.734],
           [30.0, 0.684],
-          [40.0, 0.597],
+          [40.0, 0.596],
           [50.0, 0.523],
-          [60.0, 0.463],
-          [70.0, 0.416],
-          [80.0, 0.379],
-          [100.0, 0.328]
+          [60.0, 0.462],
+          [70.0, 0.415],
+          [80.0, 0.378],
+          [100.0, 0.327]
         ]
       }
     },
@@ -298,28 +298,28 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 0.964,
-            "log_sigma": 0.4044,
-            "per_um2": 17.21,
-            "quantum_efficiency": 0.4444,
+            "mean_diameter_um": 0.962,
+            "log_sigma": 0.4053,
+            "per_um2": 17.85,
+            "quantum_efficiency": 0.8516,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.461,
-            "log_sigma": 0.5735,
-            "per_um2": 88.31,
-            "quantum_efficiency": 0.1404,
+            "mean_diameter_um": 0.46,
+            "log_sigma": 0.5523,
+            "per_um2": 86.5,
+            "quantum_efficiency": 0.2947,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.277,
-            "log_sigma": 0.7562,
-            "per_um2": 198.8,
-            "quantum_efficiency": 0.009489,
+            "mean_diameter_um": 0.276,
+            "log_sigma": 0.7605,
+            "per_um2": 200.7,
+            "quantum_efficiency": 0.0187,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5
           }
@@ -367,14 +367,14 @@
   ],
   "couplers": {
     "dir": [
-      { "from": "green", "to": "blue", "strength": 0.0857, "spread_um": 30.0, "runs_out_at": 0.2901 },
-      { "from": "blue", "to": "blue", "strength": 0.0571, "spread_um": 30.0, "runs_out_at": 0.331 },
-      { "from": "red", "to": "green", "strength": 0.053, "spread_um": 30.0, "runs_out_at": 0.3361 },
-      { "from": "blue", "to": "green", "strength": 0.0378, "spread_um": 30.0, "runs_out_at": 0.331 },
-      { "from": "green", "to": "green", "strength": 0.0605, "spread_um": 30.0, "runs_out_at": 0.2901 },
-      { "from": "cyan", "to": "red", "strength": 0.0377, "spread_um": 30.0, "runs_out_at": 0.1217 },
+      { "from": "green", "to": "blue", "strength": 0.0858, "spread_um": 30.0, "runs_out_at": 0.2901 },
+      { "from": "blue", "to": "blue", "strength": 0.0572, "spread_um": 30.0, "runs_out_at": 0.3316 },
+      { "from": "red", "to": "green", "strength": 0.0529, "spread_um": 30.0, "runs_out_at": 0.3362 },
+      { "from": "blue", "to": "green", "strength": 0.0378, "spread_um": 30.0, "runs_out_at": 0.3316 },
+      { "from": "green", "to": "green", "strength": 0.0604, "spread_um": 30.0, "runs_out_at": 0.2901 },
+      { "from": "cyan", "to": "red", "strength": 0.0377, "spread_um": 30.0, "runs_out_at": 0.1219 },
       { "from": "green", "to": "red", "strength": 0.0377, "spread_um": 30.0, "runs_out_at": 0.2901 },
-      { "from": "red", "to": "red", "strength": 0.0323, "spread_um": 30.0, "runs_out_at": 0.3361 }
+      { "from": "red", "to": "red", "strength": 0.0323, "spread_um": 30.0, "runs_out_at": 0.3362 }
     ]
   },
   "scan_profile": { "mode": "dyes" }

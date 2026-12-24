@@ -179,7 +179,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_reversal", "box_iso": film.box_iso,
-        **({} if film.balance == "daylight" else {"balance": film.balance}),
+        **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": cs.DAYLIGHT_FILTER[name]}),
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "k14-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,

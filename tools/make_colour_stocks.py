@@ -261,14 +261,17 @@ class Film:
     at_box_speed: bool = False  # Fujifilm draws all its charts over the same exposures, so films of ISO 100 and 800 look equally fast: taken as relative
 
 
+# Tungsten films: red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
+DAYLIGHT_FILTER = {"vision3-500t": [0.9, -1.5], "vision3-200t": [0.9, -1.5], "t64": [0.85, -1.5], "ektachrome-64t": [1.4, -2.1], "polaroid-64t": [0.45, -1.85]}
+
 FILMS = {
     "portra-400": Film("portra-400-style", "Portra 400 style", 400, "E-4050"),
     "portra-160": Film("portra-160-style", "Portra 160 style", 160, "E-4051"),
     "portra-800": Film("portra-800-style", "Portra 800 style", 800, "E-4040", year=2025),
     "ektar-100": Film("ektar-100-style", "Ektar 100 style", 100, "E-4046"),
     "gold-200": Film("gold-200-style", "Gold 200 style", 200, "E-7022", mtf_from="portra-400"),
-    "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122),
-    "pro-400h": Film("pro-400h-style", "Pro 400H style", 400, "AF3-176E", maker="Fujifilm", year=2005, base_um=122),
+    "superia-xtra-400": Film("superia-xtra-400-style", "Superia X-TRA 400 style", 400, "AF3-0217E", maker="Fujifilm", year=2006, base_um=122, at_box_speed=True),
+    "pro-400h": Film("pro-400h-style", "Pro 400H style", 400, "AF3-176E", maker="Fujifilm", year=2005, base_um=122, at_box_speed=True),
     "vision3-500t": Film("vision3-500t-style", "Vision3 500T style", 500, "H-1-5219", year=2022, process="ecn2-standard", balance="tungsten"),
     "vision3-250d": Film("vision3-250d-style", "Vision3 250D style", 250, "H-1-5207", process="ecn2-standard"),
     "royal-gold-400": Film("royal-gold-400-style", "Royal Gold 400 style", 400, "E-7007", mtf_from="portra-400", year=2003),
@@ -360,7 +363,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
-        **({} if film.balance == "daylight" else {"balance": film.balance}),
+        **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": DAYLIGHT_FILTER[name]}),
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "ecn2-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,

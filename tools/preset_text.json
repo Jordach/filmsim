@@ -7,7 +7,7 @@
   ]
  },
  "cinestill-800t-style": {
-  "notes": "WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
   "developers": [
    "c41-standard"
   ]
@@ -288,7 +288,7 @@
   ]
  },
  "vision3-500t-style": {
-  "notes": "WB: set red +0.75 and blue −0.95 under Input; ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
   ]
@@ -490,7 +490,7 @@
   ]
  },
  "vision3-200t-style": {
-  "notes": "WB: set red +0.9 and blue −1.5 under Input; ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
   ]
@@ -520,7 +520,7 @@
   ]
  },
  "t64-style": {
-  "notes": "WB: set red +0.85 and blue −1.5 under Input; E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
   ]
@@ -538,7 +538,7 @@
   ]
  },
  "ektachrome-64t-style": {
-  "notes": "WB: set red +1.4 and blue −2.1 under Input; E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
   ]
@@ -568,7 +568,7 @@
   ]
  },
  "polaroid-64t-style": {
-  "notes": "WB: set red +0.45 and blue −1.85 under Input; peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",
   "developers": [
    "instant-print"
   ]

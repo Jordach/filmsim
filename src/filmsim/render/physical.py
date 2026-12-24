@@ -40,6 +40,7 @@ from ..sim.pipeline import (
 )
 from ..sim.printing import Printer
 from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan
+from ..sim.white_balance import daylight_filter
 from .input_stage import film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
@@ -133,6 +134,9 @@ class PhysicalRenderer:
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
             return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel)
+        lin, n = daylight_filter(lin, s.input, stock)
+        if n:
+            notes.append(n)
         method = s.input.spectral_upsampling
         ssf = spectral.camera_sensitivity(s.input.model_dump(), self.curve_roots)[0] if method == "camera_ssf" else None
         up, n = upsample.choose(method, ssf, image.camera_to_srgb)

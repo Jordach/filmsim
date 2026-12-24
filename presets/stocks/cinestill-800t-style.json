@@ -4,7 +4,7 @@
   "id": "cinestill-800t-style",
   "name": "CineStill 800T style",
   "group": "CineStill",
-  "notes": "WB fix: red +0.75 and blue −0.95 under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
+  "notes": "WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
   "inherits": "vision3-500t-style",
   "developers": ["c41-standard"],
   "box_iso": 800,

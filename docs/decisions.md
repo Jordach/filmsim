@@ -99,10 +99,11 @@ the file is the history, by phase. Where they disagree, this section wins.
   - Where a sheet disagrees with itself: T64's chart says daylight, but is read as 3200 K, because its curves lie on top of each other, and is moved by 0.41 to the box speed (as printed it gives ISO 164).
     X-TRA 800's dye chart is read with a scale of 0 to 2 instead of 0 to 3. Ektachrome 100D's blue curve is cut off while it rises; its end at 3.8 is assumed. Fujifilm's two charts often differ in D-min, by up to 0.28 in green;
     this hardly shows, as a scan starts from clear film.
-  - Fujifilm's negative charts all cover the same exposures, so by the printed scale Superia 100 is ISO 465 and Pro 800Z ISO 133. The eight new ones are placed at box speed. X-TRA 400 (ISO 607 by its chart) and Pro 400H (206), made earlier,
-    still follow the printed scale; whether to move them is for the correctness phase.
-  - Lamplight films in daylight: each new film's note gives the red and blue settings that make a mid-grey render neutral (found by rendering grey patches). The notes of Vision3 500T and CineStill 800T still say +0.75 and −0.95,
-    which leaves them a little blue; the same method gives +0.9 and −1.5 for 500T.
+  - Fujifilm's negative charts all cover the same exposures, so by the printed scale Superia 100 is ISO 465 and Pro 800Z ISO 133. The eight new ones are placed at box speed. X-TRA 400 (ISO 607 by its chart) and Pro 400H (206) followed
+    on 2026-12-24 (user: 400 is in the name); LomoChrome Purple is made from X-TRA 400 and moved with it.
+  - *Daylight on tungsten film* (user, 2026-12-24, `input.daylight_filter`): a switch with the white balance, off by default. It is an orange filter in front of the film, after all other input settings, on the linear sRGB scene.
+    The amount is in the stock (`daylight_filter_ev`, red and blue), found by rendering grey patches: +0.9 and −1.5 for both Vision3 and CineStill 800T, +1.4 and −2.1 for Ektachrome 64T, whose own curves are a little blue. Daylight films ignore it.
+    It isn't done with the red and blue sliders, because these act on a RAW's own channels, where the same numbers do too much, and keep blown highlights neutral before the film, which turned sunlit stone yellow-green.
   - Fixed on the way: the slide and Polaroid fits ignored the film's balance, and the search could get stuck with a population of no grains. It now also starts afresh on two turns and keeps the best of the last ones.
     Films fitted before this were not refitted.
 - **Grey on the light box** (fixed 2026-12-23): the correction that makes neutrals grey is applied to the eye's receptors instead of sRGB. In dense blacks red goes through zero, so the old way made red blotches in the
@@ -263,11 +264,11 @@ the file is the history, by phase. Where they disagree, this section wins.
 | `portra-160-style` | 0.010 D | 146 / 152 | 7.1 | 0.23 / 0.27 / 0.27 |
 | `ektar-100-style` | 0.012 D | 100 / 99 | 4.9 | 0.40 / 0.39 / 0.42 |
 | `gold-200-style` | 0.023 D | 196 / 190 | 11.2 | Portra 400's (no MTF chart) |
-| `superia-xtra-400-style` | 0.010 D | 607 / 613 | 6.3 | 0.24 (one curve for the film) |
-| `pro-400h-style` | 0.009 D | 206 / 206 | 6.3 | 0.13 (one curve for the film) |
+| `superia-xtra-400-style` | 0.010 D | 400 (607 as printed) / 408 | 6.3 | 0.24 (one curve for the film) |
+| `pro-400h-style` | 0.009 D | 400 (206 as printed) / 401 | 6.3 | 0.13 (one curve for the film) |
 
-  - *Fuji's sheets* (2026-12-22). Speeds follow the printed tone curves, which don't agree with the box (400) for either
-    film; metering stays at the box speed. Sensitivities have only a relative scale. Superia's D-min is an even 0.12 D
+  - *Fuji's sheets* (2026-12-22). Speeds first followed the printed tone curves, which don't agree with the box (400) for either
+    film. Since 2026-12-24 both are placed at the box speed. Sensitivities have only a relative scale. Superia's D-min is an even 0.12 D
     higher in the dye chart than in the tone chart; the tone chart is used.
   - *Fuji's granularity (4)* is taken as a visual reading through all layers (`visual_rms`), an interpretation. Read that way
     Portra 400 has 4.8, Portra 160 3.8, Ektar 2.9 and Gold 5.8, so the scales fit together. Kodak's still-film sheets
@@ -318,8 +319,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **HP5 Plus** (built 2026-12-22): one curve in ILFOTEC HC (error 0.011 D, or 0.001 D with published curves on), placed at ISO 400 because the sheet's
   exposures are relative. No granularity (17 assumed, as Tri-X) and no MTF on the sheet.
 - **Vision3 500T and CineStill 800T** (built 2026-12-22). The new stock field `balance: tungsten` makes 3200 K light the neutral one for the
-  scanner, the enlarger and `calibrate`, so daylight turns blue. Red +0.75 and blue −0.95 under Input do about what an 85 filter does (for a
-  Fujifilm RAF; the sliders work on the camera's channels). With white balance `none` a picture in lamplight comes out neutral.
+  scanner, the enlarger and `calibrate`, so daylight turns blue. Daylight on tungsten film under Input corrects that. With white balance `none` a picture in lamplight comes out neutral.
   - 500T: tone error 0.011 D; granularity 6.3 / 7.2 / 19.3 (R / G / B) as on the sheet; edge effect 0.18 / 0.16 / 0.16 (sheet 0.17 / 0.15 / 0.15).
   - By the ISO 5800 rule its curve reads 908; metering stays at 500.
   - 800T has no datasheet: it is 500T without the remjet, with halation, at 800. What C-41 does to its contrast and colours is not modelled.

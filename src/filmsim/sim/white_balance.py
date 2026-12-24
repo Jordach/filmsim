@@ -37,6 +37,8 @@ LIGHT_SOURCES: dict[str, tuple[float, float]] = {
     "Blue sky": (10000, 0),
 }
 
+DAYLIGHT_FILTER_EV = (0.9, -1.5)  # red and blue, for a tungsten film that doesn't say; right for Vision3 200T and 500T
+
 
 @dataclass(frozen=True)
 class WhiteBalance:
@@ -118,6 +120,20 @@ def light_of(gains, from_xyz: np.ndarray) -> tuple[float, float]:
     kelvin = 2e6 / (lo + hi)
     duv = float((uv - _uv(_planck_xyz(kelvin))) @ _normal(kelvin))
     return kelvin, duv * TINT_PER_DUV
+
+
+def daylight_filter(lin: np.ndarray, inp, stock) -> tuple[np.ndarray, str]:
+    """(light behind the orange filter for daylight on tungsten film, note).
+
+    ``lin`` is the finished linear sRGB scene.  Like a filter on the lens it
+    tints everything, blown highlights too, which the film then shows as white.
+    """
+    if not inp.daylight_filter:
+        return lin, ""
+    if stock.balance == "daylight":
+        return lin, "Daylight on tungsten film does nothing here, this film is balanced for daylight"
+    red, blue = stock.daylight_filter_ev or DAYLIGHT_FILTER_EV
+    return lin * np.array([2.0**red, 1.0, 2.0**blue], np.float32), ""
 
 
 def neutral_gains(rgb) -> tuple[float, float, float]:

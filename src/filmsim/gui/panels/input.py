@@ -23,7 +23,7 @@ from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
 from .common import refresh_tree
 
-WB_FIELDS = ("white_balance", "custom_wb", "wb_temperature_k", "wb_tint", "wb_red_ev", "wb_blue_ev")
+WB_FIELDS = ("white_balance", "custom_wb", "wb_temperature_k", "wb_tint", "wb_red_ev", "wb_blue_ev", "daylight_filter")
 IMAGE_FILTER = "Images (*.arw *.cr2 *.cr3 *.nef *.nrw *.raf *.orf *.rw2 *.pef *.dng *.srw *.tif *.tiff *.png *.jpg *.jpeg);;All files (*)"
 
 
@@ -172,7 +172,8 @@ class WhiteBalanceEditor(QGroupBox):
         lay.addWidget(self.mode)
         self.fields = {}
         for key, label in (("wb_temperature_k", "temperature"), ("wb_tint", "tint"), ("custom_wb", "multipliers R G B"),
-                           ("wb_red_ev", "red ±"), ("wb_blue_ev", "blue ±")):
+                           ("wb_red_ev", "red ±"), ("wb_blue_ev", "blue ±"),
+                           ("daylight_filter", "Daylight on tungsten film")):
             self.fields[key] = FieldEditor(doc, "session", ("input", key), Input, key, label)
             lay.addWidget(self.fields[key])
         # "custom" is an error without multipliers: start from the filter in use

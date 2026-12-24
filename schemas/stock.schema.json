@@ -1778,6 +1778,30 @@
       "description": "Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",
       "title": "Balance"
     },
+    "daylight_filter_ev": {
+      "anyOf": [
+        {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Tungsten film: red and blue of the orange filter that makes a grey in daylight neutral, used by Daylight on tungsten film under Input",
+      "title": "Daylight Filter Ev",
+      "unit": "EV"
+    },
     "base": {
       "anyOf": [
         {
