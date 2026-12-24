@@ -267,6 +267,53 @@
       "title": "PartialHighlights",
       "type": "object"
     },
+    "PartialInfrared": {
+      "additionalProperties": false,
+      "properties": {
+        "lens_filter": {
+          "anyOf": [
+            {
+              "enum": [
+                "film",
+                "none",
+                "12",
+                "25",
+                "89B",
+                "87",
+                "87C"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter",
+          "title": "Lens Filter"
+        },
+        "foliage": {
+          "anyOf": [
+            {
+              "maximum": 12,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",
+          "soft_max": 8,
+          "soft_min": 1,
+          "step": 0.1,
+          "title": "Foliage"
+        }
+      },
+      "title": "PartialInfrared",
+      "type": "object"
+    },
     "PartialInput": {
       "additionalProperties": false,
       "properties": {
@@ -472,6 +519,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/PartialTone"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "infrared": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialInfrared"
             },
             {
               "type": "null"

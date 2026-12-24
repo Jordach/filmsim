@@ -79,12 +79,16 @@ SpectralCurve = Annotated[
 ]
 
 
+LensFilter = Literal["none", "12", "25", "89B", "87", "87C"]
+
+
 class Sensitivity(Base):
     native_blue: float = F(
         1.0, ge=0, le=1, soft=(0, 1), step=0.01,
         desc="Scale of the intrinsic silver-halide blue/UV response",
     )
     sensitised: SpectralCurve = F(default_factory=BandsCurve, desc="Dye-sensitised response.")
+    infrared: SampledCurve | None = F(None, desc="Infrared films: sensitivity beyond the spectral grid (from 785 nm), on the same scale")
 
 
 # --------------------------------------------------------------------------
@@ -133,16 +137,16 @@ class Clumping(Base):
 
     A fraction of the layer's grains sits in clumps: discs of ``radius_um``
     around random centres, ``grains_per_clump`` grains each (all populations,
-    in proportion to their densities).  The rest are spread at random.  Clumps
-    give real film its grain texture at 5–20 µm, larger than single crystals.
+    in proportion to their densities).  The rest are spread at random.  Noise
+    spectra of B&W films leave room for clumps of about 1–1.5 µm, not larger.
     """
 
     radius_um: float = F(
-        4.0, unit="µm", ge=0.5, le=100, soft=(1, 20), step=0.1,
+        1.25, unit="µm", ge=0.5, le=100, soft=(0.5, 10), step=0.1,
         desc="Radius of a hard edged clump",
     )
     grains_per_clump: float = F(
-        500, ge=1, le=100000, soft=(10, 5000), step=10,
+        45, ge=1, le=100000, soft=(5, 2000), step=5,
         desc="Average number of grains per clump",
     )
     fraction: float = F(
@@ -373,6 +377,7 @@ class Stock(Base):
     developers: list[str] = F([], desc="Development presets for this stock, the preferred one first. Shown in the preset list")
     box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed in box ISO")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="Light for which the film is balanced. tungsten: 3200 K, daylight turns blue")
+    lens_filter: LensFilter = F("none", desc="Filter this film is meant to be used with, box ISO already includes its loss of light")
     daylight_filter_ev: tuple[float, float] | None = F(None, unit="EV", desc="Tungsten film: red and blue of the orange filter that makes a grey in daylight neutral, used by Daylight on tungsten film under Input")
     base: FilmBase = F(default_factory=FilmBase)
     optics: Optics = F(default_factory=Optics)
@@ -557,6 +562,13 @@ class CameraCurves(Base):
     blue: list[float] = F(..., desc="Sensitivity of the blue channel")
 
 
+class Infrared(Base):
+    lens_filter: Literal["film", "none", "12", "25", "89B", "87", "87C"] = F(
+        "film", desc="Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter")
+    foliage: float = F(5.5, ge=0, le=12, soft=(1, 8), step=0.1,
+                       desc="Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong")
+
+
 class Tone(Base):
     brightness: float = F(1.0, ge=0, le=8, soft=(0.25, 2), step=0.01, desc="Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more")
     contrast: float = F(1.0, ge=0.1, le=4, soft=(0.5, 2), step=0.01, desc="Contrast before the film, around mid-grey")
@@ -581,6 +593,7 @@ class Input(Base):
     highlights: Highlights = F(default_factory=Highlights)
     lens: Lens = F(default_factory=Lens)
     tone: Tone = F(default_factory=Tone)
+    infrared: Infrared = F(default_factory=Infrared)
     camera_spectral_sensitivity: str | None = F(None, desc="Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue")
     camera_ssf_curves: CameraCurves | None = F(None, desc="The curves from the camera SSF file, kept with the image")
     spectral_upsampling: Literal["smooth", "placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(

@@ -101,10 +101,10 @@ presets["stocks/generic-bw-pan-400"] = {
     "kind": "film", "process_type": "bw_negative", "box_iso": 400,
     "base": base(dens=0.08, ah=("dyed_base", 0.7)),
     "layers": [emulsion("emulsion", "Panchromatic emulsion", 10.0, 1.0, bands((540, 60, 0.8), (630, 50, 0.7)), "tabular",
-                        [pop("fast", 1.14, 0.6, 21.6, 0.0178, ar=18.5), pop("medium", 0.4, 0.6, 65.5, 0.00752, ar=2.16),
-                         pop("slow", 0.37, 0.6, 59.6, 0.000423, ar=1.0)],
+                        [pop("fast", 1.49, 0.6, 12.6, 0.011, ar=18.5), pop("medium", 0.524, 0.6, 38.2, 0.00465, ar=2.16),
+                         pop("slow", 0.485, 0.6, 34.7, 0.000262, ar=1.0)],
                         ("silver", {"model": "neutral", "value": 1.0}), 2.8, 0.0, fog=0.003,
-                        clumping={"radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1})],
+                        clumping={"radius_um": 1.25, "grains_per_clump": 26, "fraction": 0.1})],
     "couplers": {"dir": []},
 }
 

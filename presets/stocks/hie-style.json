@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "hie-style",
+  "name": "Kodak HIE infrared style",
+  "group": "Experimental",
+  "notes": "D-76 / HC-110, infrared film without antihalation, based on datasheet F-13 (1999) behind a No. 25 filter; infrared is estimated from colour",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "developers": ["d76-standard", "hc110-standard"],
+  "box_iso": 50,
+  "lens_filter": "25",
+  "base": {
+    "material": "polyester (ESTAR)",
+    "thickness_um": 102,
+    "base_density": 0.09,
+    "antihalation": { "type": "dyed_base", "strength": 0.39 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Infrared-sensitive emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.9645, 0.9305, 0.8875, 0.8467, 0.8078, 0.7709, 0.7358, 0.7023, 0.6552, 0.6114, 0.564, 0.5204, 0.4693, 0.4232, 0.3688, 0.3214, 0.2675, 0.2227, 0.1812, 0.1474, 0.09639, 0.06304, 0.04317, 0.02957, 0.02579, 0.0225, 0.02128, 0.02013, 0.02186, 0.02374, 0.02763, 0.03217, 0.03535, 0.03885, 0.04078, 0.04281, 0.04444, 0.04612, 0.04733, 0.04857, 0.04985, 0.05116, 0.05191, 0.05268, 0.05346, 0.05426, 0.05444, 0.05463, 0.05482, 0.05501, 0.05521, 0.05541, 0.05691, 0.05846, 0.05937, 0.06029, 0.06194, 0.06364, 0.06464, 0.06566, 0.06747, 0.06933, 0.07044, 0.07156, 0.07355, 0.0756, 0.07682, 0.07806, 0.07933, 0.08062, 0.081, 0.08139, 0.08178, 0.08217, 0.08257, 0.08298, 0.08339, 0.08381, 0.08327, 0.08273]
+        },
+        "infrared": {
+          "model": "sampled",
+          "start_nm": 785,
+          "step_nm": 5,
+          "values": [0.08316, 0.08359, 0.08403, 0.08447, 0.08394, 0.08343, 0.08196, 0.08053, 0.08004, 0.07956, 0.07818, 0.07683, 0.0755, 0.07419, 0.07292, 0.07166, 0.06963, 0.06765, 0.0635, 0.05961, 0.05222, 0.04575, 0.03656, 0.02921, 0.02129, 0.01551, 0.01118, 0.008054, 0.006218, 0.004801, 0.003581, 0.002671, 0.001992]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.002527,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.14,
+            "log_sigma": 0.6906,
+            "per_um2": 3.177,
+            "quantum_efficiency": 0.04392,
+            "hits_to_develop": 4,
+            "aspect_ratio": 6.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.5,
+            "log_sigma": 0.8187,
+            "per_um2": 112.3,
+            "quantum_efficiency": 0.008314,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.4,
+            "log_sigma": 0.9,
+            "per_um2": 66.6,
+            "quantum_efficiency": 2.505e-05,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.631,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [4, 1.0],
+          [5, 0.988],
+          [7, 0.951],
+          [10, 0.889],
+          [15, 0.79],
+          [20, 0.691],
+          [30, 0.506],
+          [40, 0.37],
+          [50, 0.296],
+          [60, 0.222]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "published_development": [
+    {
+      "developer": "D-76",
+      "conditions": "small tank, 20 °C",
+      "source": "Kodak publication F-13, 1999",
+      "normal_minutes": 8.5,
+      "curves": [
+        {
+          "minutes": 8.5,
+          "points": [
+            [-2.646, 0.01],
+            [-2.346, 0.02],
+            [-2.146, 0.04],
+            [-2.046, 0.06],
+            [-1.946, 0.08],
+            [-1.846, 0.1],
+            [-1.746, 0.12],
+            [-1.646, 0.15],
+            [-1.546, 0.18],
+            [-1.446, 0.22],
+            [-1.346, 0.26],
+            [-1.246, 0.31],
+            [-1.146, 0.37],
+            [-1.046, 0.44],
+            [-0.946, 0.51],
+            [-0.846, 0.59],
+            [-0.746, 0.67],
+            [-0.646, 0.75],
+            [-0.546, 0.84],
+            [-0.446, 0.92],
+            [-0.346, 1.01],
+            [-0.246, 1.09],
+            [-0.146, 1.17],
+            [-0.046, 1.25],
+            [0.054, 1.32],
+            [0.154, 1.39],
+            [0.254, 1.45],
+            [0.354, 1.5],
+            [0.454, 1.55]
+          ]
+        }
+      ]
+    },
+    {
+      "developer": "HC-110",
+      "conditions": "dilution B, small tank, 20 °C",
+      "source": "Kodak publication F-13, 1999",
+      "normal_minutes": 5,
+      "curves": [
+        {
+          "minutes": 5.0,
+          "points": [
+            [-2.646, 0.0],
+            [-2.346, 0.0],
+            [-1.946, 0.0],
+            [-1.846, 0.01],
+            [-1.746, 0.02],
+            [-1.646, 0.05],
+            [-1.546, 0.08],
+            [-1.446, 0.11],
+            [-1.346, 0.16],
+            [-1.246, 0.22],
+            [-1.146, 0.28],
+            [-1.046, 0.36],
+            [-0.946, 0.44],
+            [-0.846, 0.53],
+            [-0.746, 0.63],
+            [-0.646, 0.72],
+            [-0.546, 0.82],
+            [-0.446, 0.92],
+            [-0.346, 1.01],
+            [-0.246, 1.1],
+            [-0.146, 1.19],
+            [-0.046, 1.26],
+            [0.054, 1.33],
+            [0.154, 1.38],
+            [0.254, 1.43],
+            [0.354, 1.46],
+            [0.454, 1.49]
+          ]
+        }
+      ]
+    }
+  ]
+}

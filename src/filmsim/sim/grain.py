@@ -162,6 +162,8 @@ class PopulationModel:
     balanced_weight: float | None = None  # effective photons/µm² per lux·s of the light the film is balanced for; None: the scene illuminant
     sens: np.ndarray | None = None  # spectral sensitivity behind the layers above (for light that isn't a scene, as in printing)
     hal_sens: np.ndarray | None = None  # the same for light coming back from the base
+    infrared: np.ndarray | None = None  # sensitivity beyond the grid (``infrared.beyond``), behind the filter on the lens
+    infrared_weight: float = 0.0  # what it adds to daylight_weight
     dye_limit: float = 0.0  # dye that all these grains would form with couplers to spare ÷ the most that their couplers can form
     diam: np.ndarray = field(init=False)
     area: np.ndarray = field(init=False)
@@ -181,14 +183,14 @@ class PopulationModel:
     @property
     def daylight_weight(self) -> float:
         """The same in the scene illuminant."""
-        return float(self.weights.sum()) + self.tail_blue + self.tail_red
+        return float(self.weights.sum()) + self.tail_blue + self.tail_red + self.infrared_weight
 
     @property
     def halation_ratio(self) -> float:
         """Returning ÷ direct exposure for grey, before the base's own losses (1 for one layer)."""
         if self.hal_weights is None or self.daylight_weight <= 0:
             return 1.0
-        return (float(self.hal_weights.sum()) + self.hal_tail_blue + self.hal_tail_red) / self.daylight_weight
+        return (float(self.hal_weights.sum()) + self.hal_tail_blue + self.hal_tail_red + self.infrared_weight) / self.daylight_weight
 
     @property
     def mean_area(self) -> float:

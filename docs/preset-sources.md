@@ -8,6 +8,10 @@ What was measured and what is assumed, for each preset. The app shows a short ve
 
 Developer: d76-standard (preferred; 7¼ min, published for 4 to 10) or microfine-standard (5 to 20 min). Unofficial approximation, made from Fujifilm's datasheet AF3-0258E (February 2020). From the datasheet: the tone curves, base and fog, spectral sensitivity (a spectrogram, with its 5400 K light divided out) and granularity 7 (measured in Microfine). The sheet has no MTF chart, so the sharpness is the model's own estimate. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer and base thickness, antihalation. The grains are parameters of the model, not the film's own crystals. The grains are fitted to the preferred developer. With 'match published curves' on, the development time follows the published curves. How the grain changes with time and developer is the model's.
 
+### aerochrome-style
+
+Developer: e6-standard. Unofficial approximation, made from Kodak's data sheet AS-77 (TI2562) for Aerochrome III Infrared 1443. From the sheet: the tone curves, speed 40, granularity 23, the sensitivities to 900 nm, the dyes, MTF and base. False colour: infrared turns red, red turns green, green turns blue. Everything is measured behind a No. 12 filter, which the film always needs. The curves are for the AR-5 process; in E-6 the real film had more contrast. The 400 nm point of the sensitivities is from the sheet of Ektachrome EIR. Assumed: couplers, layer thickness and absorption, grain and dye cloud sizes. Infrared is estimated from the colours of the picture.
+
 ### astia-100f-style
 
 Follows Fujifilm's datasheet AF3-149E (2003), whose charts are drawn as vectors: tone curves, dyes, spectral sensitivities, MTF and the RMS granularity of 7, which is read at a gross density of 1.0. Its dyes and MTF set the look; which layer inhibits which, grain sizes, layer thicknesses and the yellow filter are assumptions, as for the other slides.
@@ -98,7 +102,7 @@ Follows Harman's technical information of November 2018: the tone curve for ILFO
 
 ### generic-bw-pan-400
 
-Developer: bw-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to a straight curve: the film measures about ISO 400, a local gradient of 0.63–0.69 from 1.5 stops under to 6 stops over mid-grey (average gradient 0.59 from the speed point, which includes the toe) and diffuse RMS granularity about 17 (48 µm aperture, net D 1.0). Three populations with overlapping speeds (quantum efficiency) hand over to one another, so the gradient has no sag: in the model a grain's sensitivity comes only from its size and efficiency. The emulsion is tabular (T-grain): speed follows a grain's projected area, its silver its volume, so the thin fast grains (1.14 µm across, 0.06 µm thick) are fast but add little density each. A tenth of the grains sit in 8 µm clumps, which gives the grain its texture at scan resolution and about 40% of the granularity variance. The targets are plausible, not measured.
+Developer: bw-standard. Illustrative starter values. Not calibrated to any real stock. Grain populations fitted with the calibration harness (filmsim calibrate) to a straight curve: the film measures about ISO 400, a local gradient of 0.63–0.69 from 1.5 stops under to 6 stops over mid-grey (average gradient 0.59 from the speed point, which includes the toe) and diffuse RMS granularity about 17 (48 µm aperture, net D 1.0). Three populations with overlapping speeds (quantum efficiency) hand over to one another, so the gradient has no sag: in the model a grain's sensitivity comes only from its size and efficiency. The emulsion is tabular (T-grain): speed follows a grain's projected area, its silver its volume, so the thin fast grains (1.14 µm across, 0.06 µm thick) are fast but add little density each. A tenth of the grains sit in clumps 2.5 µm wide. The targets are plausible, not measured.
 
 ### generic-colour-neg-400
 
@@ -119,6 +123,10 @@ Developer: bw-paper-standard. Illustrative starter values. Not calibrated to any
 ### gold-200-style
 
 Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-7022 (2016). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from Portra 400's sheet; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. The sheet has no MTF chart, so sharpness is the model's own estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.
+
+### hie-style
+
+Developer: d76-standard (preferred; 8½ min) or hc110-standard (5 min). Unofficial approximation, made from Kodak's publication F-13 (1999). From the sheet: the tone curves, the sensitivity to 930 nm, MTF, granularity 18, and the exposure index of 50 behind a No. 25 filter, which sets the speed. No antihalation layer: the light that comes back is set so that the MTF starts at 80%, as in the chart. Assumed: the toe below the chart, base density, grain sizes and clumps. Infrared is estimated from the colours of the picture.
 
 ### hp5-plus-style
 
@@ -263,6 +271,10 @@ Developer: salt-print-fix. Output: print-salt, with a B&W film. An illustration 
 ### sensia-100-style
 
 Developer: e6-standard. Unofficial approximation, made from Fujifilm's bulletin AF3-091E. From the sheet: characteristic curves, the spectrum of each dye, spectral sensitivities, MTF, and the RMS granularity (10, taken as a visual reading through all layers, 1.0 above D-min). The charts are scans, traced by points set by hand and moved onto the ink. The DIR couplers' strength comes from the edge effect in the MTF curve; which layer inhibits which is assumed, so colour separation is an estimate. Also assumed: a neutral D-min, the first developer's fog, the yellow filter, how much light each layer absorbs, layer thickness, antihalation, the size of grains and dye clouds, and everything beyond the charts. The sheet has no curves for pushed film, so pushing is the model's own.
+
+### sfx-200-style
+
+Developer: d76-standard (10 min, published for ID-11, the same formula). Unofficial approximation, made from Harman technology's sheet of November 2018. From the sheet: one tone curve and the spectral sensitivity (a spectrogram, read without dividing by its lamp, because only then the sheet's filter factors come out). Used behind a No. 89B filter; ISO 200 is the speed without one, the exposure makes up for it. Assumed: granularity 17 as Tri-X, scatter, grain sizes and clumps, antihalation, sensitivity after 770 nm. Infrared is estimated from the colours of the picture.
 
 ### superia-100-style
 

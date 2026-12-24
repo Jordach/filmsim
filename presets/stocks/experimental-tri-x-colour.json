@@ -36,37 +36,37 @@
       "absorptance": 0.4,
       "grain": {
         "shape": "tabular",
-        "fog_probability": 0.01233,
+        "fog_probability": 0.01317,
         "populations": [
           {
             "id": "fast",
             "mean_diameter_um": 1.14,
-            "log_sigma": 0.4885,
-            "per_um2": 19.68,
-            "quantum_efficiency": 0.2145,
+            "log_sigma": 0.4758,
+            "per_um2": 16.01,
+            "quantum_efficiency": 0.1988,
             "hits_to_develop": 4,
             "aspect_ratio": 18.5
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.4,
-            "log_sigma": 0.8185,
-            "per_um2": 111.2,
-            "quantum_efficiency": 0.02317,
+            "log_sigma": 0.8728,
+            "per_um2": 97.78,
+            "quantum_efficiency": 0.01463,
             "hits_to_develop": 4,
             "aspect_ratio": 2.16
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.37,
-            "log_sigma": 0.8623,
-            "per_um2": 70.36,
-            "quantum_efficiency": 0.0002464,
+            "log_sigma": 0.8405,
+            "per_um2": 53.96,
+            "quantum_efficiency": 0.0002818,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {
@@ -128,37 +128,37 @@
       "absorptance": 0.5,
       "grain": {
         "shape": "tabular",
-        "fog_probability": 0.01233,
+        "fog_probability": 0.01317,
         "populations": [
           {
             "id": "fast",
             "mean_diameter_um": 1.14,
-            "log_sigma": 0.4885,
-            "per_um2": 19.68,
-            "quantum_efficiency": 0.1933,
+            "log_sigma": 0.4758,
+            "per_um2": 16.01,
+            "quantum_efficiency": 0.1829,
             "hits_to_develop": 4,
             "aspect_ratio": 18.5
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.4,
-            "log_sigma": 0.8185,
-            "per_um2": 111.2,
-            "quantum_efficiency": 0.02088,
+            "log_sigma": 0.8728,
+            "per_um2": 97.78,
+            "quantum_efficiency": 0.01346,
             "hits_to_develop": 4,
             "aspect_ratio": 2.16
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.37,
-            "log_sigma": 0.8623,
-            "per_um2": 70.36,
-            "quantum_efficiency": 0.0002221,
+            "log_sigma": 0.8405,
+            "per_um2": 53.96,
+            "quantum_efficiency": 0.0002593,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {
@@ -215,37 +215,37 @@
       "absorptance": 0.4,
       "grain": {
         "shape": "tabular",
-        "fog_probability": 0.01233,
+        "fog_probability": 0.01317,
         "populations": [
           {
             "id": "fast",
             "mean_diameter_um": 1.14,
-            "log_sigma": 0.4885,
-            "per_um2": 19.68,
-            "quantum_efficiency": 0.292,
+            "log_sigma": 0.4758,
+            "per_um2": 16.01,
+            "quantum_efficiency": 0.2746,
             "hits_to_develop": 4,
             "aspect_ratio": 18.5
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.4,
-            "log_sigma": 0.8185,
-            "per_um2": 111.2,
-            "quantum_efficiency": 0.03155,
+            "log_sigma": 0.8728,
+            "per_um2": 97.78,
+            "quantum_efficiency": 0.02021,
             "hits_to_develop": 4,
             "aspect_ratio": 2.16
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.37,
-            "log_sigma": 0.8623,
-            "per_um2": 70.36,
-            "quantum_efficiency": 0.0003354,
+            "log_sigma": 0.8405,
+            "per_um2": 53.96,
+            "quantum_efficiency": 0.0003893,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {

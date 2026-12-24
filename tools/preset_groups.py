@@ -17,7 +17,7 @@ RECIPROCITY = json.loads(Path(__file__).with_name("reciprocity.json").read_text(
 
 GROUPS = {
     "Generic": ("generic-", "session-"),
-    "Experimental": ("experimental-", "impossible-"),
+    "Experimental": ("experimental-", "impossible-", "aerochrome-", "hie-", "sfx-"),
     "No simulation": ("passthrough",),
     "Kodak": ("tri-x-", "tmax-1", "tmax-4", "plus-x-", "portra-", "ektar-", "gold-", "vision3-", "kodachrome-", "endura-", "royal-gold-", "ektachrome-", "double-x-"),
     "Fujifilm": ("acros-", "superia-", "reala-", "pro-", "velvia-", "provia-", "astia-", "sensia-", "t64-", "neopan-", "crystal-archive-"),

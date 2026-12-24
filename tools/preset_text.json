@@ -596,5 +596,24 @@
  },
  "bw-reversal": {
   "notes": "Turns B&W film into slides, made for Tri-X Reversal"
+ },
+ "aerochrome-style": {
+  "notes": "E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "hie-style": {
+  "notes": "D-76 / HC-110, infrared film without antihalation, based on datasheet F-13 (1999) behind a No. 25 filter; infrared is estimated from colour",
+  "developers": [
+   "d76-standard",
+   "hc110-standard"
+  ]
+ },
+ "sfx-200-style": {
+  "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "developers": [
+   "d76-standard"
+  ]
  }
 }

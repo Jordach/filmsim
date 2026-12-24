@@ -163,6 +163,39 @@
       "title": "Highlights",
       "type": "object"
     },
+    "Infrared": {
+      "additionalProperties": false,
+      "properties": {
+        "lens_filter": {
+          "default": "film",
+          "description": "Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter",
+          "enum": [
+            "film",
+            "none",
+            "12",
+            "25",
+            "89B",
+            "87",
+            "87C"
+          ],
+          "title": "Lens Filter",
+          "type": "string"
+        },
+        "foliage": {
+          "default": 5.5,
+          "description": "Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",
+          "maximum": 12,
+          "minimum": 0,
+          "soft_max": 8,
+          "soft_min": 1,
+          "step": 0.1,
+          "title": "Foliage",
+          "type": "number"
+        }
+      },
+      "title": "Infrared",
+      "type": "object"
+    },
     "Input": {
       "additionalProperties": false,
       "properties": {
@@ -293,6 +326,9 @@
         },
         "tone": {
           "$ref": "#/$defs/Tone"
+        },
+        "infrared": {
+          "$ref": "#/$defs/Infrared"
         },
         "camera_spectral_sensitivity": {
           "anyOf": [

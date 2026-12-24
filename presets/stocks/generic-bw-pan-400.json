@@ -39,33 +39,33 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.14,
+            "mean_diameter_um": 1.49,
             "log_sigma": 0.6,
-            "per_um2": 21.6,
-            "quantum_efficiency": 0.0178,
+            "per_um2": 12.6,
+            "quantum_efficiency": 0.011,
             "hits_to_develop": 4,
             "aspect_ratio": 18.5
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.4,
+            "mean_diameter_um": 0.524,
             "log_sigma": 0.6,
-            "per_um2": 65.5,
-            "quantum_efficiency": 0.00752,
+            "per_um2": 38.2,
+            "quantum_efficiency": 0.00465,
             "hits_to_develop": 4,
             "aspect_ratio": 2.16
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.37,
+            "mean_diameter_um": 0.485,
             "log_sigma": 0.6,
-            "per_um2": 59.6,
-            "quantum_efficiency": 0.000423,
+            "per_um2": 34.7,
+            "quantum_efficiency": 0.000262,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 26, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {

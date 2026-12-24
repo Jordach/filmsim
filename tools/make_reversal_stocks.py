@@ -75,6 +75,8 @@ class Film:
     maker: str = "Fujifilm"
     process: str = "e6-standard"
     balance: str = "daylight"
+    lens_filter: str | None = None
+    hits: float = 4  # a grain needs this many photons: more make a steeper curve
 
 
 FILMS = {
@@ -92,6 +94,7 @@ FILMS = {
     "ektachrome-e100": Film("ektachrome-e100-style", "Ektachrome E100 style", 100, "5294/7294", maker="Kodak"),
     "ektachrome-100d": Film("ektachrome-100d-style", "Ektachrome 100D style", 100, "H-1-5285 (2000)", maker="Kodak"),
     "ektachrome-64t": Film("ektachrome-64t-style", "Ektachrome 64T style", 64, "H-1-7280 (2005)", maker="Kodak", balance="tungsten"),
+    "aerochrome": Film("aerochrome-style", "Kodak Aerochrome infrared style", 40, "AS-77", base_um=102, maker="Kodak", lens_filter="12", hits=12),
 }
 
 
@@ -159,8 +162,11 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     film, sens, dye = FILMS[name], cs.photon_sensitivities(data), dyes(data)
     labels = {"B": ("Blue-sensitive, forms yellow dye", "yellow"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
               "R": ("Red-sensitive, forms cyan dye", "cyan")}
+    if film.lens_filter:
+        labels = {"B": ("Green-sensitive, forms yellow dye", "yellow"), "G": ("Red-sensitive, forms magenta dye", "magenta"),
+                  "R": ("Infrared-sensitive, forms cyan dye", "cyan")}
     layers = []
-    for c in "BGR":
+    for c in cs.order(data):
         f = fit["layers"][c]
         radius = CLOUD_UM[c]
         x, y = cs.mtf_curve(data, c)
@@ -170,7 +176,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(sens[c])},
             "grain": {"shape": "tabular", "fog_probability": FOG, "populations": [
                 {"id": i, "mean_diameter_um": round(d * SIZE, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
-                 "hits_to_develop": 4, "aspect_ratio": a}
+                 "hits_to_develop": film.hits, "aspect_ratio": a}
                 for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), GRAINS[c], f["log_sigma"], f["per_um2"],
                                               f["quantum_efficiency"], strict=True)]},
             "response": {"mode": "emergent"},
@@ -178,14 +184,17 @@ def stock(name: str, data: dict, fit: dict) -> dict:
                     "cloud_radius_um": radius, "masking_coupler": None},
             "mtf": {"mode": "sampled", "points": [[a, round(min(b, 1.0), 3)] for a, b in zip(x.tolist(), light.tolist(), strict=True)]},
         })
-        if c == "B":
+        if film.lens_filter and c == cs.order(data)[0]:
+            layers[-1]["sensitivity"]["infrared"] = {"model": "sampled", "start_nm": 785, "step_nm": 5, "values": cs.infrared_sensitivity(data)}
+        if c == "B" and data.get("yellow_filter", True):
             layers.append({"id": "yellow_filter", "role": "filter", "label": "Yellow filter", "thickness_um": 1.0,
                            "transmittance": sampled(cs.yellow_filter()), "removed_in_processing": True})
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_reversal", "box_iso": film.box_iso,
         **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": cs.DAYLIGHT_FILTER[name]}),
-        "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
+        **({"lens_filter": film.lens_filter} if film.lens_filter else {}),
+        "base": {"material": "polyester (ESTAR)" if film.lens_filter else "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "k14-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
@@ -274,7 +283,7 @@ def fit_film(name: str, data: dict) -> dict:
     want = even
     h, mid = 10.0**x, math.log10(8.0 / FILMS[name].box_iso)
     cycles = {c: cs.mtf_curve(data, c)[0] for c in RGB}  # an MTF chart may start later for one colour
-    speed = {c: FILMS[name].box_iso / 400 / float(cs.photon_sensitivities(data)[c].max()) for c in RGB}
+    speed = {c: FILMS[name].hits / 4 * FILMS[name].box_iso / 400 / float(cs.photon_sensitivities(data)[c].max()) for c in RGB}
     fit = {"inhibition": dict.fromkeys(RGB, 1.5), "edge": {c: [1.0] * len(cycles[c]) for c in RGB},
            "layers": {c: {k: list(v) for k, v in START.items()} for c in RGB}}
     for i, c in enumerate(RGB):
@@ -304,7 +313,7 @@ def fit_film(name: str, data: dict) -> dict:
             def run(p, m=m, other=other, mine=mine):
                 dmax = math.exp(min(p[9], 3.0))
                 s, n, q = np.clip(np.exp(p[:3]), 0.15, 0.8), np.clip(np.exp(p[3:6]), 0.1, 2000), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
-                pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness, balanced_weight=o.balanced_weight)
+                pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness, balanced_weight=o.balanced_weight, infrared_weight=o.infrared_weight)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
                 cap = sum(o.per_um2 * o.mean_silver for o in pops)
                 left = [1.0 - o.p_develop(h * o.neutral_weight) for o in pops]

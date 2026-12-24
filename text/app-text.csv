@@ -1,5 +1,6 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",,acros-100-ii-style
+preset notes,stocks: aerochrome-style,"E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",,aerochrome-style
 preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",,astia-100f-style
 preset notes,stocks: cinestill-800t-style,"WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",,cinestill-800t-style
 preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Crystal Archive AF3-198E (2012); contrast and speed are taken from Endura Premier",,crystal-archive-style
@@ -28,6 +29,7 @@ preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film"
 preset notes,stocks: generic-ra4-paper,"RA-4, not based on a real paper",,generic-ra4-paper
 preset notes,stocks: generic-vc-bw-paper,"B&W paper, not based on a real paper; contrast is set by the enlarger's filter",,generic-vc-bw-paper
 preset notes,stocks: gold-200-style,"C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and coupler strength are estimated",,gold-200-style
+preset notes,stocks: hie-style,"D-76 / HC-110, infrared film without antihalation, based on datasheet F-13 (1999) behind a No. 25 filter; infrared is estimated from colour",,hie-style
 preset notes,stocks: hp5-plus-style,"ILFOTEC HC, based on datasheet Ilford HP5 Plus (2018); grain size, granularity and sharpness are estimated",,hp5-plus-style
 preset notes,stocks: impossible-no-yellow-filter,"C-41, generic colour negative without the yellow filter",,impossible-no-yellow-filter
 preset notes,stocks: kodachrome-200-style,"K-14, based on datasheet Kodachrome 200 E-55 (2009); grain size and edge effect are estimated",,kodachrome-200-style
@@ -64,6 +66,7 @@ preset notes,stocks: reala-100-style,"C-41, based on datasheet Fujicolor Superia
 preset notes,stocks: royal-gold-400-style,"C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",,royal-gold-400-style
 preset notes,stocks: salt-paper,"Fixed and washed, printed from a B&W negative with print-salt; colour and contrast are estimated",,salt-paper
 preset notes,stocks: sensia-100-style,"E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",,sensia-100-style
+preset notes,stocks: sfx-200-style,"D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",,sfx-200-style
 preset notes,stocks: superia-100-style,"C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain size, coupler strength and the density of the fourth layer are estimated",,superia-100-style
 preset notes,stocks: superia-1600-style,"C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain size, coupler strength and the density of the fourth layer are estimated",,superia-1600-style
 preset notes,stocks: superia-200-style,"C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",,superia-200-style
@@ -126,6 +129,7 @@ tooltip,EdgeCurve.slope_nm,10–90% transition width,,t00e09204
 tooltip,EdgeCurve.pass,Which side of the edge passes light,,t03d37e2b
 tooltip,NeutralCurve.value,Flat spectral value,,t1c3ad155
 tooltip,Sensitivity.native_blue,Scale of the intrinsic silver-halide blue/UV response,,tea1e92cf
+tooltip,Sensitivity.infrared,"Infrared films: sensitivity beyond the spectral grid (from 785 nm), on the same scale",,t0592adb3
 tooltip,Population.id,"Population id, unique within the layer",,t2c7a5587
 tooltip,Population.mean_diameter_um,Mean projected grain diameter (log-normal distribution),,t773c4245
 tooltip,Population.log_sigma,"Log-normal spread of diameters. Narrow = high contrast, wide = long latitude",,t67886578
@@ -195,6 +199,7 @@ tooltip,Stock.process_type,"Type of film or paper, passthrough = no film simulat
 tooltip,Stock.developers,"Development presets for this stock, the preferred one first. Shown in the preset list",,t54c62369
 tooltip,Stock.box_iso,Nominal speed in box ISO,,t9a546a17
 tooltip,Stock.balance,"Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",,t710147c0
+tooltip,Stock.lens_filter,"Filter this film is meant to be used with, box ISO already includes its loss of light",,ta99f43b6
 tooltip,Stock.daylight_filter_ev,"Tungsten film: red and blue of the orange filter that makes a grey in daylight neutral, used by Daylight on tungsten film under Input",,t15f6613f
 tooltip,Stock.layers,"The layer stack index, where zero is the topmost layer where light enters the film stock first",,t7528a654
 tooltip,Stock.scan_profile,"Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile",,t4a2ac765
@@ -248,6 +253,8 @@ tooltip,CameraCurves.file,The file they were read from,,t44cb5adf
 tooltip,CameraCurves.red,Sensitivity of the red channel,,t9c73916e
 tooltip,CameraCurves.green,Sensitivity of the green channel,,t2afcdb2f
 tooltip,CameraCurves.blue,Sensitivity of the blue channel,,t82ab8901
+tooltip,Infrared.lens_filter,"Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter",,t5001c700
+tooltip,Infrared.foliage,"Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",,t50001496
 tooltip,Tone.brightness,"Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more",,tecbb984a
 tooltip,Tone.contrast,"Contrast before the film, around mid-grey",,t1c275fde
 tooltip,Tone.gamma,Gamma before the film where values above 1 lift shadows and mid-tones,,tebabb080
@@ -265,7 +272,7 @@ tooltip,Input.daylight_filter,"Orange filter in front of a tungsten film, so tha
 tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
 tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
 tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
-tooltip,schema/models.py line 595,135 half frame,,te3d13a38
+tooltip,schema/models.py line 608,135 half frame,,te3d13a38
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Variation.on,Use the random differences,,t3a1e79a8
@@ -710,66 +717,71 @@ message,presets/resolve.py line 142,"layer_order is missing {', '.join(map(str, 
 message,presets/resolve.py line 144,"layer_order names unknown layer(s) {', '.join(unknown)}",,tf3f11924
 message,presets/session.py line 156,"layer override for {lid!r}, which is not a layer of stock {st.id!r}",,t6afaaf97
 message,presets/session.py line 162,film stock {st.id!r} is a paper stock,,tcca1be0e
-message,presets/validate.py line 119,sampled curve has {len(vals)} values from {start} nm step {step} nm; the grid is {grid.count} values from {grid.start_nm:g} nm step {grid.step_nm:g} nm,,t6ae71e2e
-message,presets/validate.py line 129,curve file {p!r} not found in the preset search paths,,tf9f52698
-message,presets/validate.py line 151,duplicate layer id {dup!r},,t096bbf7b
-message,presets/validate.py line 155,a paper can't be passthrough: choose a scan to leave out the print,,t8ea1d3af
-message,presets/validate.py line 157,passthrough: the layers are not used,,tb94d5421
-message,presets/validate.py line 159,stock has no emulsion layer,,tf6eb85b3
-message,presets/validate.py line 172,duplicate population id {dup!r},,t40e98f8b
-message,presets/validate.py line 174,emulsion layer has no grain populations,,t4927849d
-message,presets/validate.py line 181,hits_to_develop < 1: every grain develops without exposure,,tb94c67af
-message,presets/validate.py line 185,log_sigma {s} is extreme (typical {LOG_SIGMA_EXTREME[0]}–{LOG_SIGMA_EXTREME[1]}),,t618721fa
-message,presets/validate.py line 191,tabular layer without an aspect_ratio: populations without their own use 8,,tb898835b
-message,presets/validate.py line 197,target curve points must increase in log H,,t50557d5d
-message,presets/validate.py line 199,target curve needs at least 2 points,,t4e35ca45
-message,presets/validate.py line 202,MTF points must increase in frequency,,tb9280328
-message,presets/validate.py line 218,duplicate coupler {key[0]} → {key[1]},,tb27197d4
-message,presets/validate.py line 223,coupler {end} unknown layer id {lid!r},,td77a4ed9
-message,presets/validate.py line 225,coupler {end} {lid!r} is not an emulsion layer,,te8db316d
-message,presets/validate.py line 232,colour stock has no layer forming {dye} dye,,t3bb95647
-message,presets/validate.py line 248,second set of published curves for {e.get('developer')!r},,t6195ddc6
-message,presets/validate.py line 255,two published curves have the same development time,,tbea39af2
-message,presets/validate.py line 259,"a published curve needs at least 2 points, increasing in log H",,tc7b50a37
-message,presets/validate.py line 288,"blue light will also expose this layer: no blue-blocking filter above it, and {blue_owners[-1]!r} above is meant to record blue",,t70be67df
-message,presets/validate.py line 301,mode 'scan' needs scan set and print null,,tbcb315e0
-message,presets/validate.py line 303,mode 'print' needs print set and scan null,,t6155b68f
-message,presets/validate.py line 309,unknown paper stock {ps!r},,tddd2dec5
-message,presets/validate.py line 311,"{ps!r} is a {e.type}, not a stock",,tc3f3557e
-message,presets/validate.py line 315,{ps!r} is not a paper stock (kind {kind!r}),,t6862e8a5
-message,presets/validate.py line 320,unknown development {pd!r},,t5243d088
-message,presets/validate.py line 322,"{pd!r} is a {e.type}, not a development",,t2a2fcf77
-message,presets/validate.py line 342,unknown {want} preset {ref!r},,t9fb9dfbe
-message,presets/validate.py line 344,"{ref!r} is a {e.type}, not a {want}",,t30ae8db3
-message,presets/validate.py line 347,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
-message,presets/validate.py line 349,custom_wb multipliers must be above 0,,tfbd2ae74
-message,presets/validate.py line 351,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
-message,render/physical.py line 58,the paper has no emulsion layer,,tf7194a5f
-message,render/physical.py line 60,no scan settings,,t64623fdc
-message,render/physical.py line 63,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 160,", without halation",,t0d11c5a0
-message,render/physical.py line 160,exposed through the base,,t63991848
-message,render/physical.py line 166,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 172,light from outside the region is not included,,t1603905d
-message,render/physical.py line 184,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 197,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 205,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 207,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 209,Monte Carlo grain,,tda77a321
-message,render/physical.py line 213,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 263,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 266,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 308,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 310,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 312,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 323,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 345,plate seen by reflected light,,tf98407dd
+message,presets/validate.py line 119,"infrared sensitivity must start at {grid.end_nm + grid.step_nm:g} nm, in steps of {grid.step_nm:g} nm",,td1b67248
+message,presets/validate.py line 123,sampled curve has {len(vals)} values from {start} nm step {step} nm; the grid is {grid.count} values from {grid.start_nm:g} nm step {grid.step_nm:g} nm,,t6ae71e2e
+message,presets/validate.py line 133,curve file {p!r} not found in the preset search paths,,tf9f52698
+message,presets/validate.py line 155,duplicate layer id {dup!r},,t096bbf7b
+message,presets/validate.py line 159,a paper can't be passthrough: choose a scan to leave out the print,,t8ea1d3af
+message,presets/validate.py line 161,passthrough: the layers are not used,,tb94d5421
+message,presets/validate.py line 163,stock has no emulsion layer,,tf6eb85b3
+message,presets/validate.py line 176,duplicate population id {dup!r},,t40e98f8b
+message,presets/validate.py line 178,emulsion layer has no grain populations,,t4927849d
+message,presets/validate.py line 185,hits_to_develop < 1: every grain develops without exposure,,tb94c67af
+message,presets/validate.py line 189,log_sigma {s} is extreme (typical {LOG_SIGMA_EXTREME[0]}–{LOG_SIGMA_EXTREME[1]}),,t618721fa
+message,presets/validate.py line 195,tabular layer without an aspect_ratio: populations without their own use 8,,tb898835b
+message,presets/validate.py line 201,target curve points must increase in log H,,t50557d5d
+message,presets/validate.py line 203,target curve needs at least 2 points,,t4e35ca45
+message,presets/validate.py line 206,MTF points must increase in frequency,,tb9280328
+message,presets/validate.py line 222,duplicate coupler {key[0]} → {key[1]},,tb27197d4
+message,presets/validate.py line 227,coupler {end} unknown layer id {lid!r},,td77a4ed9
+message,presets/validate.py line 229,coupler {end} {lid!r} is not an emulsion layer,,te8db316d
+message,presets/validate.py line 236,colour stock has no layer forming {dye} dye,,t3bb95647
+message,presets/validate.py line 252,second set of published curves for {e.get('developer')!r},,t6195ddc6
+message,presets/validate.py line 259,two published curves have the same development time,,tbea39af2
+message,presets/validate.py line 263,"a published curve needs at least 2 points, increasing in log H",,tc7b50a37
+message,presets/validate.py line 292,"blue light will also expose this layer: no blue-blocking filter above it, and {blue_owners[-1]!r} above is meant to record blue",,t70be67df
+message,presets/validate.py line 305,mode 'scan' needs scan set and print null,,tbcb315e0
+message,presets/validate.py line 307,mode 'print' needs print set and scan null,,t6155b68f
+message,presets/validate.py line 313,unknown paper stock {ps!r},,tddd2dec5
+message,presets/validate.py line 315,"{ps!r} is a {e.type}, not a stock",,tc3f3557e
+message,presets/validate.py line 319,{ps!r} is not a paper stock (kind {kind!r}),,t6862e8a5
+message,presets/validate.py line 324,unknown development {pd!r},,t5243d088
+message,presets/validate.py line 326,"{pd!r} is a {e.type}, not a development",,t2a2fcf77
+message,presets/validate.py line 346,unknown {want} preset {ref!r},,t9fb9dfbe
+message,presets/validate.py line 348,"{ref!r} is a {e.type}, not a {want}",,t30ae8db3
+message,presets/validate.py line 351,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
+message,presets/validate.py line 353,custom_wb multipliers must be above 0,,tfbd2ae74
+message,presets/validate.py line 355,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
+message,render/physical.py line 61,the paper has no emulsion layer,,tf7194a5f
+message,render/physical.py line 63,no scan settings,,t64623fdc
+message,render/physical.py line 66,stock has no emulsion layer,,t65dfffde
+message,render/physical.py line 163,No. {stock.lens_filter} filter,,t9cc57474
+message,render/physical.py line 168,this film sees almost nothing through the filter,,t69c4a7b3
+message,render/physical.py line 170,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
+message,render/physical.py line 173,infrared is estimated from colour,,t2dc47386
+message,render/physical.py line 178,", without halation",,t0d11c5a0
+message,render/physical.py line 178,exposed through the base,,t63991848
+message,render/physical.py line 184,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 190,light from outside the region is not included,,t1603905d
+message,render/physical.py line 202,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 215,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 223,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 225,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 227,Monte Carlo grain,,tda77a321
+message,render/physical.py line 231,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 281,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 284,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 326,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 328,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 330,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 341,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 363,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 366,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 373,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 616,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/emulsion.py line 627,"the dye has no spectral density, so it is invisible",,tceba09db
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
@@ -778,12 +790,12 @@ message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
 message,sim/mc.py line 349,"GPU failed, using the CPU: %s",,tf8ad52b7
-message,sim/pipeline.py line 110,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
-message,sim/pipeline.py line 116,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 449,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 452,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 462,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 467,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 114,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
+message,sim/pipeline.py line 120,development general model: {why},,t04a9b2ee
+message,sim/pipeline.py line 498,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 501,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 511,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 516,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441

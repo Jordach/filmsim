@@ -97,28 +97,28 @@
     },
     "Clumping": {
       "additionalProperties": false,
-      "description": "Grains gathered into clumps (a Matérn cluster process).\n\nA fraction of the layer's grains sits in clumps: discs of ``radius_um``\naround random centres, ``grains_per_clump`` grains each (all populations,\nin proportion to their densities).  The rest are spread at random.  Clumps\ngive real film its grain texture at 5–20 µm, larger than single crystals.",
+      "description": "Grains gathered into clumps (a Matérn cluster process).\n\nA fraction of the layer's grains sits in clumps: discs of ``radius_um``\naround random centres, ``grains_per_clump`` grains each (all populations,\nin proportion to their densities).  The rest are spread at random.  Noise\nspectra of B&W films leave room for clumps of about 1–1.5 µm, not larger.",
       "properties": {
         "radius_um": {
-          "default": 4.0,
+          "default": 1.25,
           "description": "Radius of a hard edged clump",
           "maximum": 100,
           "minimum": 0.5,
-          "soft_max": 20,
-          "soft_min": 1,
+          "soft_max": 10,
+          "soft_min": 0.5,
           "step": 0.1,
           "title": "Radius Um",
           "type": "number",
           "unit": "µm"
         },
         "grains_per_clump": {
-          "default": 500,
+          "default": 45,
           "description": "Average number of grains per clump",
           "maximum": 100000,
           "minimum": 1,
-          "soft_max": 5000,
-          "soft_min": 10,
-          "step": 10,
+          "soft_max": 2000,
+          "soft_min": 5,
+          "step": 5,
           "title": "Grains Per Clump",
           "type": "number"
         },
@@ -1478,6 +1478,18 @@
             }
           ],
           "title": "Sensitised"
+        },
+        "infrared": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampledCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Infrared films: sensitivity beyond the spectral grid (from 785 nm), on the same scale"
         }
       },
       "title": "Sensitivity",
@@ -1617,6 +1629,20 @@
         "tungsten"
       ],
       "title": "Balance",
+      "type": "string"
+    },
+    "lens_filter": {
+      "default": "none",
+      "description": "Filter this film is meant to be used with, box ISO already includes its loss of light",
+      "enum": [
+        "none",
+        "12",
+        "25",
+        "89B",
+        "87",
+        "87C"
+      ],
+      "title": "Lens Filter",
       "type": "string"
     },
     "daylight_filter_ev": {

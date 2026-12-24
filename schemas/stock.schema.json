@@ -326,8 +326,8 @@
           ],
           "default": null,
           "description": "Radius of a hard edged clump",
-          "soft_max": 20,
-          "soft_min": 1,
+          "soft_max": 10,
+          "soft_min": 0.5,
           "step": 0.1,
           "title": "Radius Um",
           "unit": "µm"
@@ -345,9 +345,9 @@
           ],
           "default": null,
           "description": "Average number of grains per clump",
-          "soft_max": 5000,
-          "soft_min": 10,
-          "step": 10,
+          "soft_max": 2000,
+          "soft_min": 5,
+          "step": 5,
           "title": "Grains Per Clump"
         },
         "fraction": {
@@ -1636,6 +1636,71 @@
       "title": "PartialReciprocity",
       "type": "object"
     },
+    "PartialSampledCurve": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "const": "sampled",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "start_nm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wavelength of the first sample",
+          "title": "Start Nm",
+          "unit": "nm"
+        },
+        "step_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sample spacing.",
+          "title": "Step Nm",
+          "unit": "nm"
+        },
+        "values": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Linear values on the spectral grid",
+          "title": "Values"
+        }
+      },
+      "title": "PartialSampledCurve",
+      "type": "object"
+    },
     "PartialSensitivity": {
       "additionalProperties": false,
       "properties": {
@@ -1668,6 +1733,18 @@
           ],
           "default": null,
           "description": "Dye-sensitised response."
+        },
+        "infrared": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialSampledCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Infrared films: sensitivity beyond the spectral grid (from 785 nm), on the same scale"
         }
       },
       "title": "PartialSensitivity",
@@ -1876,6 +1953,27 @@
       "default": null,
       "description": "Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",
       "title": "Balance"
+    },
+    "lens_filter": {
+      "anyOf": [
+        {
+          "enum": [
+            "none",
+            "12",
+            "25",
+            "89B",
+            "87",
+            "87C"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Filter this film is meant to be used with, box ISO already includes its loss of light",
+      "title": "Lens Filter"
     },
     "daylight_filter_ev": {
       "anyOf": [

@@ -41,7 +41,7 @@ import numpy as np
 from .. import spectral
 from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, Stock
 from ..settings import SpectralGrid, spectral_grid
-from . import colour, upsample
+from . import colour, infrared, upsample
 from .clump import ClumpModel
 from .develop import LayerDevelopment, SelfInhibition, cross_processed, layer_development
 from .dye import DyeSpectra, cloud_aperture
@@ -445,8 +445,12 @@ def population_models(
     populations=None,
     filt_return: np.ndarray | None = None,
     balance: str = "daylight",
+    lens_filter: str = "none",
 ) -> list[PopulationModel]:
-    """``filt_return``: transmittance for light coming back from the base (None = as ``filt_above``)."""
+    """``filt_return``: transmittance for light coming back from the base (None = as ``filt_above``).
+
+    Infrared passes every layer; only the filter on the lens holds it back.
+    """
     light = None if balance == "daylight" else colour.photons(colour.blackbody(BALANCE_K[balance], grid), grid)
     layer_sens = spectral.sensitivity(layer.sensitivity.model_dump(by_alias=True), grid, roots)
     out = []
@@ -455,6 +459,9 @@ def population_models(
             s = spectral.sensitivity(p.sensitivity.model_dump(by_alias=True), grid, roots)
         else:
             s = layer_sens
+        beyond = infrared.sensitivity((p.sensitivity or layer.sensitivity).infrared, grid)
+        if beyond is not None:
+            beyond = beyond * infrared.transmittance(lens_filter, infrared.beyond(grid))
         w, t_blue, t_red = exposure_weights(s * filt_above, grid)
         hal = (w, t_blue, t_red) if filt_return is None else exposure_weights(s * filt_return, grid)
         out.append(
@@ -476,6 +483,8 @@ def population_models(
                 balanced_weight=None if light is None else float((light * s * filt_above).sum()),
                 sens=s * filt_above,
                 hal_sens=s * (filt_above if filt_return is None else filt_return),
+                infrared=beyond,
+                infrared_weight=0.0 if beyond is None else float((infrared.photons(grid) * beyond).sum()),
                 dye_limit=p.dye_limit,
             )
         )
@@ -507,7 +516,7 @@ def light_above(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) ->
     blue light that the layers below don't record; sensitivities from a datasheet contain that.)
     """
     t = stack_transmittances(stock, grid, roots)
-    above, out = np.ones(grid.count), {}
+    above, out = infrared.transmittance(stock.lens_filter, grid.wavelengths), {}
     layers = stock.layers
     if stock.optics.through_base:
         layers = layers[::-1]
@@ -535,6 +544,7 @@ def return_transmittance(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]
         for lay in stock.layers if lay.role == "filter"
     }
     down = np.prod(list(filt.values()), axis=0) if filt else np.ones(grid.count)
+    down = down * infrared.transmittance(stock.lens_filter, grid.wavelengths)
     if stock.optics.light_path:
         return _return_absorbed(stock, grid, roots)
     share = return_share(stock)
@@ -556,6 +566,7 @@ def _return_absorbed(stock: Stock, grid: SpectralGrid, roots: Sequence[Path]) ->
         # its strength is already the share of the light that comes back: keep only the colour
         ph = colour.illuminant_photons(grid) * ((grid.wavelengths >= 400) & (grid.wavelengths <= 700))
         down = down * ph.sum() / max(float((ph * down).sum()), 1e-12)
+    down = down * infrared.transmittance(stock.lens_filter, grid.wavelengths)
     up, out = np.ones(grid.count), {}
     for lay in reversed(stock.layers):
         if isinstance(lay, EmulsionLayer):
@@ -598,7 +609,7 @@ def build_layers(
         pops_src = (fitted or {}).get(lay.id)
         # c0 from standard development; the development's covering scale on top
         std = LayerDevelopment(1.0, 1.0, 1.0, False)
-        std_pops = population_models(lay, above, grid, roots, std, pops_src, balance=stock.balance)
+        std_pops = population_models(lay, above, grid, roots, std, pops_src, balance=stock.balance, lens_filter=stock.lens_filter)
         clump = clump_model(lay, std_pops)
         c0, note = covering_factor(lay.dye.max_density, std_pops, clump, layer_opacity(lay), is_dye(lay))
         full = c0  # max_density, before the room that is added for inhibition
@@ -610,7 +621,7 @@ def build_layers(
             matched = matches.get(lay.id) if matches is not None else match_published(stock, dev, published, std_pops, c0, inhibition, clump, layer_opacity(lay))
             if matched is not None:
                 ld = matched.development
-        pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id], stock.balance)
+        pops = population_models(lay, above, grid, roots, ld, pops_src, returning[lay.id], stock.balance, stock.lens_filter)
         spectra = dye_spectra(lay, grid, roots)
         if spectra is not None and not spectra.dye.any():
             note = note or "the dye has no spectral density, so it is invisible"

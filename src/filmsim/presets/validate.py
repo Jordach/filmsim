@@ -114,6 +114,10 @@ def check_curves(ctx: _Ctx, data: dict, lib: Library) -> None:
             if not isinstance(vals, list):
                 continue
             start, step = c.get("start_nm", grid.start_nm), c.get("step_nm", grid.step_nm)
+            if path[-1] == "infrared":
+                if step != grid.step_nm or start != grid.end_nm + grid.step_nm:
+                    ctx.error(f"infrared sensitivity must start at {grid.end_nm + grid.step_nm:g} nm, in steps of {grid.step_nm:g} nm", (*path, "values"))
+                continue
             if start != grid.start_nm or step != grid.step_nm or len(vals) != grid.count:
                 ctx.error(
                     f"sampled curve has {len(vals)} values from {start} nm step {step} nm; the grid is "

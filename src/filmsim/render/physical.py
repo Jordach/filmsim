@@ -29,8 +29,10 @@ from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
 from ..sim.passthrough import PerfectNegative
 from ..sim.pipeline import (
+    InfraredScene,
     develop_layers,
     exposure,
+    filter_gain,
     metered_grey_density,
     prepare,
     reference_curve,
@@ -48,6 +50,7 @@ from .placeholder import PlaceholderRenderer
 from .tiles import develop_margin, scan_margin, spread_margin, tiles
 
 ENGINE_LABEL = "SIMULATION"
+FILTER_GAIN_LIMIT = 2.0**8
 
 
 def support(rs: ResolvedSession) -> tuple[bool, str]:
@@ -148,17 +151,32 @@ class PhysicalRenderer:
         asked = fm = prepare(stock, dev, self.curve_roots)
         specified, specified_dev = stock, dev
         stock, dev, varied = vary(s.film, stock, dev)
-        if varied:
+        wanted = s.input.infrared.lens_filter
+        if wanted not in ("film", stock.lens_filter):
+            stock = stock.model_copy(update={"lens_filter": wanted})
+        if varied or stock.lens_filter != specified.lens_filter:
             fm = prepare(stock, dev, self.curve_roots, specified)
         notes.extend([*asked.notes, *varied])
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(specified_dev))
-        phis = exposure(fm, lin, h_white, up)
+        if stock.lens_filter != "none":
+            notes.append(f"No. {stock.lens_filter} filter")
+        if stock.lens_filter != specified.lens_filter:
+            gain = filter_gain(fm, asked)
+            h_white *= min(gain, FILTER_GAIN_LIMIT)
+            if gain > FILTER_GAIN_LIMIT:
+                notes.append("this film sees almost nothing through the filter")
+            else:
+                notes.append(f"exposure {math.log2(gain):+.1f} stops for the filter")
+        scene = InfraredScene(2.0**ev, s.input.infrared.foliage, max(1, round(4 * scale)))
+        if fm.sees_infrared:
+            notes.append("infrared is estimated from colour")
+        phis = exposure(fm, lin, h_white, up, scene)
         lit = stock
         if stock.optics.through_base:
             lit = stock.model_copy(update={"optics": stock.optics.model_copy(update={"halation": False})})
             notes.append("exposed through the base" + (", without halation" if stock.optics.halation else ""))
-        ret = returning_exposure(fm, lin, h_white, phis, up) if lit.optics.halation else None
+        ret = returning_exposure(fm, lin, h_white, phis, up, scene) if lit.optics.halation else None
         phis = spread(phis, lit, px_um, cancel.check, ret)
         if lit.optics.halation:
             h = halation_strength(stock)

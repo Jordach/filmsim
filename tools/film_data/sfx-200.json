@@ -1,0 +1,89 @@
+{
+ "film": "Ilford SFX 200",
+ "source": "Harman technology, SFX 200 technical information, November 2018",
+ "developments": [
+  {
+   "developer": "D-76",
+   "chart": "tone_id11",
+   "minutes": 10,
+   "conditions": "ID-11, the same formula, stock, 20 °C, intermittent agitation"
+  }
+ ],
+ "notes": "Exposures are relative. The sheet has no granularity and no MTF chart. The spectrogram is read as the sensitivity to equal energy, without dividing by the lamp: only so do the sheet's own filter factors come out. The points after 770 nm are extrapolated.",
+ "charts": {
+  "tone_id11": {
+   "axes": "relative log H → diffuse density",
+   "curves": {
+    "10": [
+     [0.0, 0.29],
+     [0.5, 0.29],
+     [0.75, 0.31],
+     [1.0, 0.38],
+     [1.25, 0.5],
+     [1.5, 0.64],
+     [1.75, 0.81],
+     [2.0, 0.99],
+     [2.25, 1.17],
+     [2.5, 1.35],
+     [2.75, 1.53],
+     [3.0, 1.68],
+     [3.25, 1.83],
+     [3.5, 1.98],
+     [3.75, 2.1],
+     [4.0, 2.2],
+     [4.25, 2.28]
+    ]
+   }
+  },
+  "spectrogram": {
+   "axes": "nm → log10 sensitivity",
+   "curves": {
+    "35 mm": [
+     [370.0, 0.2],
+     [380.0, 0.35],
+     [390.0, 0.46],
+     [400.0, 0.56],
+     [410.0, 0.62],
+     [420.0, 0.67],
+     [430.0, 0.72],
+     [440.0, 0.74],
+     [450.0, 0.75],
+     [460.0, 0.75],
+     [470.0, 0.76],
+     [480.0, 0.74],
+     [490.0, 0.71],
+     [500.0, 0.65],
+     [510.0, 0.62],
+     [520.0, 0.62],
+     [530.0, 0.62],
+     [540.0, 0.62],
+     [550.0, 0.63],
+     [560.0, 0.64],
+     [570.0, 0.65],
+     [580.0, 0.67],
+     [590.0, 0.7],
+     [600.0, 0.71],
+     [610.0, 0.7],
+     [620.0, 0.69],
+     [630.0, 0.68],
+     [640.0, 0.68],
+     [650.0, 0.69],
+     [660.0, 0.7],
+     [670.0, 0.71],
+     [680.0, 0.74],
+     [690.0, 0.76],
+     [700.0, 0.79],
+     [710.0, 0.81],
+     [720.0, 0.82],
+     [730.0, 0.71],
+     [740.0, 0.38],
+     [750.0, 0.13],
+     [760.0, -0.01],
+     [770.0, -0.07],
+     [785.0, -0.3],
+     [800.0, -0.7]
+    ]
+   }
+  }
+ }
+}

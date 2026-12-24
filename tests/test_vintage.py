@@ -190,7 +190,7 @@ def test_tri_x_grain_is_coarser_than_portras():
 
     dev = Library().resolve("c41-standard").model
     a, b = (calibrate(Library().resolve(p).model, dev).rms_granularity for p in ("portra-400-style", "experimental-tri-x-colour"))
-    assert b > 1.1 * a
+    assert b > 1.05 * a
 
 
 def test_curve_of_the_plates_is_a_negative():

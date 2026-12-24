@@ -482,7 +482,7 @@ def test_calibration_reports_clumps(lib):
     st, dv = _bw(lib)
     cal = calibrate(st, dv, lib.curve_roots)
     (c,) = cal.clumps
-    assert c["diameter_um"] == pytest.approx(8.0) and 0.0 < c["share_of_variance"] < 1.0
+    assert c["diameter_um"] == pytest.approx(2.5) and 0.0 < c["share_of_variance"] < 1.0
 
 
 def test_denoise_is_off_by_default():

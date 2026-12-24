@@ -35,37 +35,37 @@
       },
       "grain": {
         "shape": "tabular",
-        "fog_probability": 0.001789,
+        "fog_probability": 0.002029,
         "populations": [
           {
             "id": "fast",
             "mean_diameter_um": 0.75,
-            "log_sigma": 0.5287,
-            "per_um2": 48.77,
-            "quantum_efficiency": 0.03632,
+            "log_sigma": 0.4492,
+            "per_um2": 16.66,
+            "quantum_efficiency": 0.06207,
             "hits_to_develop": 4,
             "aspect_ratio": 5.0
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.38,
-            "log_sigma": 0.5188,
-            "per_um2": 239.8,
-            "quantum_efficiency": 0.01024,
+            "log_sigma": 0.5847,
+            "per_um2": 106.1,
+            "quantum_efficiency": 0.009888,
             "hits_to_develop": 4,
             "aspect_ratio": 2.0
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.3,
-            "log_sigma": 0.4397,
-            "per_um2": 229.5,
-            "quantum_efficiency": 4.114e-05,
+            "log_sigma": 0.4417,
+            "per_um2": 94.25,
+            "quantum_efficiency": 1e-07,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {

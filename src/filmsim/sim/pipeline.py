@@ -19,7 +19,7 @@ from .. import parallel, spectral
 from ..render.imageops import gaussian_blur
 from ..schema.models import Development, EmulsionLayer, Stock
 from ..settings import spectral_grid
-from . import colour, mc, published, upsample
+from . import colour, infrared, mc, published, upsample
 from .clump import explicit_needed
 from .develop import (
     InhibitionSource,
@@ -56,6 +56,10 @@ class FilmModel:
     def base_density(self) -> float:
         """Clear-film density: the base plus filters that stay after processing."""
         return self.stock.base.base_density + self.filter_density
+
+    @property
+    def sees_infrared(self) -> bool:
+        return any(p.infrared is not None for m in self.layers for p in m.pops)
 
     def index(self, layer_id: str) -> int | None:
         for i, m in enumerate(self.layers):
@@ -130,8 +134,28 @@ def prepare(stock: Stock, dev: Development, roots: Sequence[Path] = (), specifie
     return fm
 
 
-def exposure(fm: FilmModel, lin: np.ndarray, h_white: float, up: upsample.Linear | upsample.Faces | None = None) -> list[list[np.ndarray]]:
+@dataclass(frozen=True)
+class InfraredScene:
+    """How ``infrared.estimate`` reads the picture."""
+
+    level: float = 1.0
+    foliage: float = infrared.FOLIAGE
+    radius: int = 4
+
+
+def filter_gain(fm: FilmModel, own: FilmModel) -> float:
+    """What a filter on the lens takes from grey light, in the layer that keeps the most, against the film's ``own`` filter."""
+    kept = max((p.neutral_weight / q.neutral_weight for a, b in zip(fm.layers, own.layers, strict=True)
+                for p, q in zip(a.pops, b.pops, strict=True) if q.neutral_weight > 0), default=1.0)
+    return 1.0 / kept if kept > 0 else math.inf
+
+
+def exposure(
+    fm: FilmModel, lin: np.ndarray, h_white: float, up: upsample.Linear | upsample.Faces | None = None, scene: InfraredScene | None = None,
+) -> list[list[np.ndarray]]:
     """Per layer, per population: effective photons/µm² (H×W float32).  ``up``: how RGB becomes a spectrum, None is ``smooth``."""
+    if fm.sees_infrared:
+        return _expose_infrared(fm, lin, h_white, up, scene or InfraredScene(), lambda p: p.sens)
     if up is not None:
         return _expose_by(up, fm, lin, h_white, lambda p: p.sens)
     return _expose(fm, lin, h_white, lambda p: (p.weights, p.tail_blue, p.tail_red))
@@ -139,6 +163,7 @@ def exposure(fm: FilmModel, lin: np.ndarray, h_white: float, up: upsample.Linear
 
 def returning_exposure(
     fm: FilmModel, lin: np.ndarray, h_white: float, direct: list[list[np.ndarray]], up: upsample.Linear | upsample.Faces | None = None,
+    scene: InfraredScene | None = None,
 ) -> list[list[tuple[np.ndarray, float]]]:
     """As ``exposure``, for light coming back from the base (halation), with its ratio ρ for grey.
 
@@ -149,12 +174,36 @@ def returning_exposure(
 
     same = [[np.array_equal(p.hal_weights, p.weights) for p in m.pops] for m in fm.layers]
     ret = None
-    if not all(all(x) for x in same):
+    if not all(all(x) for x in same) and fm.sees_infrared:
+        ret = _expose_infrared(fm, lin, h_white, up, scene or InfraredScene(), lambda p: p.hal_sens)
+    elif not all(all(x) for x in same):
         ret = _expose(fm, lin, h_white, hal) if up is None else _expose_by(up, fm, lin, h_white, lambda p: p.hal_sens)
     return [
         [(direct[i][j] if same[i][j] else ret[i][j], p.halation_ratio) for j, p in enumerate(m.pops)]
         for i, m in enumerate(fm.layers)
     ]
+
+
+def _expose_infrared(fm: FilmModel, lin: np.ndarray, h_white: float, up, scene: InfraredScene, sens) -> list[list[np.ndarray]]:
+    """The visible part as for any film, up to where the estimate takes over (``infrared.JOIN``), then the estimate."""
+    grid = spectral_grid()
+    own = 1.0 - infrared.joined(grid.wavelengths)
+    none = np.zeros(len(infrared.beyond(grid)))
+    out = _expose_by(up or upsample.Linear(upsample.basis(grid)), fm, lin, h_white, lambda p: sens(p) * own)
+    rows: dict[bytes, tuple[int, np.ndarray]] = {}
+    where = []
+    for layer, m in zip(out, fm.layers, strict=True):
+        for j, p in enumerate(m.pops):
+            t = infrared.tables(sens(p), none if p.infrared is None else p.infrared, grid)
+            where.append((layer, j, layer[j], rows.setdefault(t.tobytes(), (len(rows), t))[0]))
+    more = infrared.estimate(lin, np.array([t for _, t in rows.values()]), scene.level, scene.foliage, scene.radius)
+    done: dict[tuple[int, int], np.ndarray] = {}  # populations with the same sensitivity still share one field
+    for layer, j, visible, k in where:
+        key = (id(visible), k)
+        if key not in done:
+            done[key] = visible + np.float32(h_white) * more[k]
+        layer[j] = done[key]
+    return out
 
 
 def _expose_by(up: upsample.Linear | upsample.Faces, fm: FilmModel, lin: np.ndarray, h_white: float, sens) -> list[list[np.ndarray]]:

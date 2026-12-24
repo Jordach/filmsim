@@ -56,9 +56,10 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### To do
 
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
-- **Infrared film** (the rest of the correctness phase): Aerochrome or EIR, HIE, SFX and Aviphot. Curves, filters and a formula that estimates infrared from RGB are in
-  `research_notes/Film simulation physics correctness/infrared.md`. It needs the spectral grid to go to about 900 nm.
-- **Clumps in the B&W stocks** (needs the user's decision): see Phase 8.
+- **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
+  foliage, and a test against real pairs of colour and infrared pictures.
+- **Ilford's spectrograms:** SFX 200's only fits its own filter factors when it is *not* divided by the 2850 K lamp. HP5 Plus, FP4 Plus, Pan F Plus and Delta 3200 are divided.
+  A No. 25 filter then costs 3.5 to 4.3 stops, undivided 2.1 to 2.9; Kodak's absolute charts give 3.4. Neither is clearly right, so they were left alone.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
   The sheets are the makers' copyright: trace points, never commit the PDFs. These were opened by a script, which looked for the charts' names and vector drawing; nobody has looked at the charts yet.
   - *Used* (2026-12-23): the films in "The rest of the library" below.
@@ -532,10 +533,10 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Double-X, Neopan 400 and 1600, Tri-X, HP5+, FP4+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Royal Gold 400, Superia 100 to 1600, Reala, Pro 160S, 160C and 800Z, Portra 160, 400 and 800, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
 | Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three, and Vision3 50D and 200T. |
-| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction fitted to a colour chart. Aerochrome: an infrared model, because an RGB image has no infrared (see Phase 2, spectral tails). |
+| False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction fitted to a colour chart. Aerochrome: made, with estimated infrared. |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Astia 100F, Kodachrome 25, 64 and 200, Ektachrome E100, 100D and 64T, Provia 400X, Velvia 100F, Sensia 100, T64, Tri-X Reversal. |
 | Instant | **Polaroid** (asked for 2026-12-23) | Made: 600, 669, 690, 667, 64T, 664, and 55 and 665 as print and as negative. |
-| Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | An infrared model. HIE had no antihalation layer, hence its strong glow. |
+| Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | Made: HIE and SFX 200, with estimated infrared. |
 
 **Experiments** (all made: masked Kodachrome, redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
 
@@ -605,7 +606,14 @@ sidecars store settings, not the engine.
 - **Halation** by Fresnel's formula for each base, with thickness and antihalation from the sheets. **Light scatter** of films without an MTF chart comes from a relative or a published figure (`scatter_um`).
 - **Condenser enlarger:** Kodak's curve of 1926 (Tuttle) in place of the factor 1.2.
 - **Spectra from RGB:** `jakob_hanika` is the default for new images. It comes closest to measured leaves. Sidecars keep their own value.
-- **Left alone, needs the user:** the B&W stocks' clumps, 4 µm in radius. Spectra measured on four films (Pan F, Plus-X, Tri-X, HPS) have no sign of them; a radius of 1 to 1.5 µm would fit, or none.
+- **Clumps in the B&W stocks** are 1.25 µm in radius with 45 grains each, they were 4 µm with 450 (decided by the user). Measured spectra of four films leave no room for larger ones. All B&W films were fitted
+  again, now also to how grain changes with tone: with the root of the density, as the BBC measured. Granularity over 48 µm stays that of the sheets, so finer grain means *more* noise in single
+  pixels (Tri-X's mid-grey at 4.7 µm per pixel: 0.125 D, it was 0.094) and about the same once pixels are averaged. Less noise in the mid-tones is only possible with a lower granularity than the sheets give.
+- **Infrared film** (`sim/infrared.py`, group Experimental): Aerochrome, HIE and SFX 200 from their sheets. A camera records no infrared, so it is estimated from colour: slopes go on past red, green plants
+  jump, blue skies go dark. Only films with `sensitivity.infrared` use it. Off by about 0.6 stops on natural things; dyes, paint and dark cloth can be quite wrong.
+  - *Filters on the lens:* `stock.lens_filter` is the one the film was measured with, `input.infrared.lens_filter` changes it. They work with every film. Exposure is raised for the filter, so a grey stays as bright.
+  - *Aerochrome* is Kodak's 1443, at the sheet's speed of 40 (its sister EIR was sold for EI 100 to 200). The curves are for AR-5, a gentler process than E-6. Greys come out blue-green, as the sheet says; they are not corrected.
+  - *HIE's glow:* no antihalation layer. The base returns a quarter of the exposure, set so that the MTF starts at 80% as Kodak's chart does.
 - **Before distributing:** US patent 12705810 B2 covers a similar kind of analytic grain. A legal question, not looked into.
 
 ### Known gaps

@@ -87,6 +87,8 @@ def on_grid(points) -> np.ndarray:
 
 def order(data: dict) -> str:
     """The film's emulsion layers, top to bottom."""
+    if "layer_order" in data:
+        return data["layer_order"]
     return "BGCR" if "C" in data["charts"]["log_sensitivity"]["curves"] else "BGR"
 
 
@@ -248,7 +250,7 @@ def photon_sensitivities(data: dict) -> dict[str, np.ndarray]:
     """
     above, out, seen = np.ones(len(GRID)), {}, {}
     for c in order(data):
-        if c == "G":
+        if c == "G" and data.get("yellow_filter", True):
             above = above * yellow_filter()
         x, y = curve(data["charts"]["log_sensitivity"]["curves"][c])
         lo, hi = max((y[2] - y[0]) / (x[2] - x[0]), 0.02), min((y[-1] - y[-3]) / (x[-1] - x[-3]), -0.02)
@@ -259,6 +261,15 @@ def photon_sensitivities(data: dict) -> dict[str, np.ndarray]:
         seen[c] = (s * above).max()
         above = above * (1.0 - ABSORPTANCE[c] * shape)
     return {c: s / max(seen.values()) for c, s in out.items()}
+
+
+def infrared_sensitivity(data: dict) -> list[float]:
+    """Of the top layer, from 785 nm, on the scale of ``photon_sensitivities``."""
+    c, nm = order(data)[0], np.arange(785, 946, 5)
+    x, y = curve(data["charts"]["log_sensitivity"]["curves"][c])
+    at = np.interp([700, *nm], x, y, right=-9.0)
+    s = 10.0**at / [700, *nm]
+    return [float(f"{v:.4g}") if v > 1e-5 else 0.0 for v in s[1:] / s[0] * photon_sensitivities(data)[c][int(np.searchsorted(GRID, 700))]]
 
 
 def disc_mtf(radius_um: float, f_mm: np.ndarray) -> np.ndarray:
@@ -451,6 +462,8 @@ def edge_effect(data: dict) -> dict[str, float]:
 
     The curve is the edge effect × a blur that falls off as 1 / (1 + (f/f₀)^p), with 100% at coarse detail.
     """
+    if "edge_effect" in data:
+        return dict.fromkeys(RGB, data["edge_effect"])
     out = {}
     for c in RGB:
         f, y = mtf_curve(data, c)

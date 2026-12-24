@@ -387,7 +387,7 @@ def test_population_table_shows_tiny_quantum_efficiency(win):
     win.stock_panel.select_layer("emulsion")
     (tbl,) = win.stock_panel.layer_editor.body.findChildren(PopulationTable)
     spin: PreciseSpinBox = tbl.table.cellWidget(2, 1 + COLUMNS.index("quantum_efficiency"))
-    assert spin.value() == pytest.approx(0.000423)
+    assert spin.value() == pytest.approx(0.000262)
     spin.setValue(5.52e-05)
     pops = win.doc.sres.parts["stock"].data["layers"][0]["grain"]["populations"]
     assert pops[2]["quantum_efficiency"] == pytest.approx(5.52e-05)
@@ -500,7 +500,7 @@ def test_clumping_toggle(win):
     assert overrides(win, "stock") == {"layers": [{"id": "emulsion", "grain": {"clumping": None}}]}
     assert editor().form.isHidden() and not editor().cb.isChecked()
     editor().cb.setChecked(True)
-    assert win.doc.sres.parts["stock"].data["layers"][0]["grain"]["clumping"]["radius_um"] == 4.0
+    assert win.doc.sres.parts["stock"].data["layers"][0]["grain"]["clumping"]["radius_um"] == 1.25
 
 
 def test_population_table_aspect_ratio_column(win):

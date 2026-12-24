@@ -271,7 +271,7 @@ class ResponseEditor(QWidget):
 class ClumpingEditor(QWidget):
     """Optional grain clumping: texture at the clump scale, fixed on the film."""
 
-    DEFAULT = {"radius_um": 4.0, "grains_per_clump": 500, "fraction": 0.2}
+    DEFAULT = {"radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1}
 
     def __init__(self, doc: Document, kind: str, lp: IdPath):
         super().__init__()

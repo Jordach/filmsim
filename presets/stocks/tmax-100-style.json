@@ -35,43 +35,43 @@
       },
       "grain": {
         "shape": "tabular",
-        "fog_probability": 0.003248,
+        "fog_probability": 0.002757,
         "populations": [
           {
             "id": "fast",
             "mean_diameter_um": 0.7,
-            "log_sigma": 0.4642,
-            "per_um2": 63.73,
-            "quantum_efficiency": 0.056,
+            "log_sigma": 0.5025,
+            "per_um2": 50.04,
+            "quantum_efficiency": 0.04565,
             "hits_to_develop": 4,
             "aspect_ratio": 14.0
           },
           {
             "id": "medium",
             "mean_diameter_um": 0.32,
-            "log_sigma": 0.5501,
-            "per_um2": 155.9,
-            "quantum_efficiency": 0.01536,
+            "log_sigma": 0.6932,
+            "per_um2": 128.1,
+            "quantum_efficiency": 0.005301,
             "hits_to_develop": 4,
             "aspect_ratio": 3.0
           },
           {
             "id": "slow",
             "mean_diameter_um": 0.25,
-            "log_sigma": 0.6398,
-            "per_um2": 261.6,
-            "quantum_efficiency": 0.0004615,
+            "log_sigma": 0.5219,
+            "per_um2": 276.0,
+            "quantum_efficiency": 0.0004412,
             "hits_to_develop": 4,
             "aspect_ratio": 1.0
           }
         ],
-        "clumping": { "radius_um": 4.0, "grains_per_clump": 450, "fraction": 0.1 }
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
       },
       "response": { "mode": "emergent" },
       "dye": {
         "forms": "silver",
         "spectral_density": { "model": "neutral", "value": 1.0 },
-        "max_density": 3.0,
+        "max_density": 3.503,
         "cloud_radius_um": 0.0,
         "masking_coupler": null
       },

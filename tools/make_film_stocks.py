@@ -26,7 +26,7 @@ from preset_groups import format_preset
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
 from filmsim.sim import pipeline
-from filmsim.sim.calibrate import calibrate
+from filmsim.sim.calibrate import analytic_granularity, calibrate
 from filmsim.sim.emulsion import LayerModel
 from filmsim.sim.fit import nelder_mead
 from filmsim.sim.pipeline import mean_density, prepare
@@ -34,6 +34,7 @@ from filmsim.sim.pipeline import mean_density, prepare
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(__file__).resolve().parent / "film_data"
 GRID = np.arange(380, 781, 5)
+INFRARED = np.arange(785, 946, 5)
 
 
 def curve(points) -> tuple[np.ndarray, np.ndarray]:
@@ -140,6 +141,8 @@ ILFORD = {
     "hp5-plus": (400, 17.0),  # as Kodak gives for Tri-X 400, a cubic film of the same speed
     "pan-f-plus": (50, 8.0),  # as Kodak gives for T-Max 100
     "fp4-plus": (125, 10.0),  # as Kodak gives for Plus-X, a cubic film of the same speed
+    "sfx-200": (200, 17.0),  # as Kodak gives for Tri-X 400
+    "hie": (50, 18.0),  # the exposure index with a No. 25 filter, from the sheet, as is the granularity
     "delta-3200": (1000, 18.0),  # a guess: often quoted for T-MAX P3200, not confirmed. The sheet's ISO speed is for ID-11
 }
 
@@ -155,7 +158,9 @@ def ilford(name: str, data: dict) -> dict:
     """Ilford's relative charts → absolute ones; one shift for all developers puts the first at the film's ISO speed."""
     ch, first, (iso, rms) = data["charts"], data["developments"][0], ILFORD[name]
     shift = math.log10(0.8 / iso) - speed_point(*at_time(ch[first["chart"]]["curves"], first["minutes"]))[0]
-    charts = {"log_sensitivity": unlit(ch["spectrogram"], LAMP_K)}
+    # SFX 200's is not divided by the lamp: that would make its No. 89B filter cost 5.5 stops instead of the sheet's 4
+    seen = ch["log_sensitivity"] if "log_sensitivity" in ch else {"curves": {"0.3 above fog": next(iter(ch["spectrogram"]["curves"].values()))}} if name == "sfx-200" else unlit(ch["spectrogram"], LAMP_K)
+    charts = {"log_sensitivity": seen} | ({"mtf": ch["mtf"]} if "mtf" in ch else {})
     for v in data["developments"]:
         charts[v["chart"]] = {"curves": {t: [[a + shift, b] for a, b in zip(curve(pts)[0].tolist(), np.maximum.accumulate(curve(pts)[1]).tolist(), strict=True)]
                                          for t, pts in ch[v["chart"]]["curves"].items()}}
@@ -201,11 +206,14 @@ def photon_sensitivity(points) -> list[float]:
 
     A photon of wavelength λ carries energy ∝ 1/λ, hence the division by λ.
     """
+    return per_photon(points, GRID)
+
+
+def per_photon(points, nm: np.ndarray) -> list[float]:
     x, y = curve(points)
     slope = (y[-1] - y[-3]) / (x[-1] - x[-3])
-    log_s = np.where(x[-1] >= GRID, np.interp(GRID, x, y), y[-1] + slope * (GRID - x[-1]))
-    s = 10.0**log_s / GRID
-    s /= s.max()
+    log_s = np.where(x[-1] >= nm, np.interp(nm, x, y), y[-1] + slope * (nm - x[-1]))
+    s = 10.0**log_s / nm / (10.0 ** np.interp(GRID, x, y) / GRID).max()
     return [float(f"{v:.4g}") if v > 1e-5 else 0.0 for v in s]
 
 
@@ -226,15 +234,17 @@ class Film:
     box_iso: float
     # mean diameter (µm) and diameter ÷ thickness of the model's grains; the default is generic-bw-pan-400's
     geometry: tuple = ((1.14, 18.5), (0.4, 2.16), (0.37, 1.0))
-    grains_per_clump: float = 450
+    grains_per_clump: float = 45
     base_um: float = 125
+    lens_filter: str | None = None  # infrared film: the filter it is meant for
+    base: dict = field(default_factory=dict)  # what is different about it
     start: dict = field(default_factory=lambda: {
         "log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423],
         "max_density": 2.8})
 
 
 # Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
-SCATTER = {"acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5}
+SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5}
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -252,17 +262,20 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name,
         "inherits": None, "kind": "film", "process_type": "bw_negative", "box_iso": film.box_iso,
+        **({"lens_filter": film.lens_filter} if film.lens_filter else {}),
         "base": {"material": "triacetate", "thickness_um": film.base_um, "base_density": fit["base_density"],
                  "antihalation": {"type": "dyed_base", "strength": 0.62},
-                 "halation": {"mode": "derived", "back_reflectance": 0.04}},
+                 "halation": {"mode": "derived", "back_reflectance": 0.04}} | film.base,
         "optics": {"halation": True, "mtf": True, "light_path": True},
         "layers": [{
-            "id": "emulsion", "role": "emulsion", "label": "Panchromatic emulsion", "thickness_um": 10.0,
+            "id": "emulsion", "role": "emulsion", "label": "Infrared-sensitive emulsion" if film.lens_filter else "Panchromatic emulsion", "thickness_um": 10.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": {
                 "model": "sampled", "start_nm": 380, "step_nm": 5,
-                "values": photon_sensitivity(ch["log_sensitivity"]["curves"]["0.3 above fog"])}} if "log_sensitivity" in ch else WINDOW,
+                "values": photon_sensitivity(ch["log_sensitivity"]["curves"]["0.3 above fog"])}} | ({"infrared": {
+                    "model": "sampled", "start_nm": 785, "step_nm": 5,
+                    "values": per_photon(ch["log_sensitivity"]["curves"]["0.3 above fog"], INFRARED)}} if film.lens_filter else {}) if "log_sensitivity" in ch else WINDOW,
             "grain": {"shape": "tabular", "fog_probability": fit["fog_probability"], "populations": pops,
-                      "clumping": {"radius_um": 4.0, "grains_per_clump": film.grains_per_clump, "fraction": 0.1}},
+                      "clumping": {"radius_um": 1.25, "grains_per_clump": film.grains_per_clump, "fraction": 0.1}},
             "response": {"mode": "emergent"},
             "dye": {"forms": "silver", "spectral_density": {"model": "neutral", "value": 1.0},
                     "max_density": fit["max_density"], "cloud_radius_um": 0.0, "masking_coupler": None},
@@ -320,6 +333,11 @@ FILMS = {
     "plus-x-2002": Film("plus-x-2002-style", "Plus-X Pan 2002 style (35 mm)", 125,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0004],
                "max_density": 3.0}),
+    # HIE's base is 4 mil ESTAR with nothing against halation.  The strength stands for what the emulsion scatters back
+    # before it gets there: with it the base returns a quarter of the exposure, as the MTF chart's start at 80% says.
+    "hie": Film("hie-style", "Kodak HIE infrared style", 50, geometry=((1.14, 6.0), (0.5, 2.0), (0.4, 1.0)), base_um=102, lens_filter="25",
+        base={"material": "polyester (ESTAR)", "antihalation": {"type": "dyed_base", "strength": 0.39}}),
+    "sfx-200": Film("sfx-200-style", "Ilford SFX 200 style", 200, geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0)), lens_filter="89B"),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),
@@ -340,7 +358,8 @@ def _forget() -> None:
     pipeline._PREP_CACHE.clear()
 
 
-def fit_film(film: Film, data: dict) -> dict:
+def fit_film(film: Film, data: dict, last: dict | None = None) -> dict:
+    """``last``: an earlier fit, which is the starting point if it is better than the film's own."""
     first, start = data["developments"][0], film.start
     family, minutes = data["charts"][first["chart"]]["curves"], first["minutes"]
     x, want = at_time(family, minutes)
@@ -363,14 +382,26 @@ def fit_film(film: Film, data: dict) -> dict:
     def loss(p) -> float:
         f = unpack(p)
         made = Stock.model_validate(stock(film, data, f))
-        d = mean_density(prepare(made, dev), x)[0]
+        fm = prepare(made, dev)
+        d = mean_density(fm, x)[0]
         cal = calibrate(made, dev)
+        # thinner parts have less grain, with the root of the density above base and fog (BBC Monograph 54)
+        shape = 0.0
+        for net in (0.25, 0.5):
+            at = analytic_granularity(fm, float(np.interp(net, cal.density - cal.d_min, cal.log_h)))
+            shape += math.log(at / cal.rms_granularity / math.sqrt(net)) ** 2
         away = sum((math.log(a / b)) ** 2 for k in ("log_sigma",) for a, b in zip(f[k], start[k], strict=True))
-        return float(np.mean((d - want) ** 2) + (2e-3 * (cal.rms_granularity * exact * 1000 - rms)) ** 2
-                     + 1e-5 * away + 1e-5 * math.log(f["max_density"] / start["max_density"]) ** 2)
+        return float(np.mean((d - want) ** 2) + (3e-2 * math.log(cal.rms_granularity * exact * 1000 / rms)) ** 2
+                     + 1e-4 * shape + 1e-5 * away + 1e-5 * math.log(f["max_density"] / start["max_density"]) ** 2)
 
-    p = np.log([*start["log_sigma"], *start["per_um2"], *start["quantum_efficiency"], start["max_density"], fog / start["max_density"]])
+    begin = [np.log([*start["log_sigma"], *start["per_um2"], *start["quantum_efficiency"], start["max_density"], fog / start["max_density"]])]
+    if last is not None:
+        begin.append(np.log([*last["log_sigma"], *last["per_um2"], *last["quantum_efficiency"], last["max_density"], max(last["fog_probability"], 1e-6)]))
     table = LayerModel._build_kappa  # exact, but most of the time of an evaluation
+    LayerModel._build_kappa = lambda self: None
+    p = min(begin, key=loss)
+    LayerModel._build_kappa = table
+    _forget()
     for step in (0.3, 0.15, 0.08):
         LayerModel._build_kappa = lambda self: None
         try:
@@ -394,7 +425,8 @@ def main() -> None:
         data = load(name)
         fit_path = DATA / f"{name}.fit.json"
         if name in refit:
-            fit_path.write_text(json.dumps(fit_film(film, data), indent=1) + "\n", encoding="utf-8", newline="\n")
+            last = json.loads(fit_path.read_text(encoding="utf-8")) if fit_path.exists() else None
+            fit_path.write_text(json.dumps(fit_film(film, data, last), indent=1) + "\n", encoding="utf-8", newline="\n")
         elif refit and len(refit) < len(FILMS):
             continue  # so that films can be fitted at the same time
         fit = json.loads(fit_path.read_text(encoding="utf-8"))
