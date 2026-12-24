@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import copy
 import os
+from collections import deque
 from collections.abc import Callable, Iterable
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+import numpy as np
 
 from . import parallel
 from .io.export import EXPORT_FORMATS, ExportError, save_image
@@ -21,7 +25,7 @@ from .io.raw import RASTER_EXTS, RAW_EXTS, chart_source, needs_full_size, open_s
 from .presets import sidecar
 from .presets.library import Library, load_file
 from .presets.session import ResolvedSession, resolve_session
-from .render.interface import Cancelled, CancelToken
+from .render.interface import Cancelled, CancelToken, LinearImage
 from .sim.white_balance import WhiteBalance
 
 DONE, SKIPPED, FAILED = "done", "skipped", "failed"
@@ -80,7 +84,7 @@ def _run(images: list[Path], one: Callable[[Path], Item], progress: Progress | N
             rep.cancelled = True
             break
         except Exception as e:  # noqa: BLE001 - one bad image must not stop the rest
-            item = Item(image, FAILED, str(e) or type(e).__name__)
+            item = _failed(image, e)
         rep.items.append(item)
         if progress is not None:
             progress(len(rep.items), len(images), item)
@@ -194,37 +198,61 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
 
     Returns the size (height, width), and why the result is only a placeholder, if it is.
     """
-    from .render.physical import select_renderer
-    from .sim import gpu
-
     cancel = cancel or CancelToken()
     parallel.limit_here()
-    if grain != "image":
-        rs = replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
-    monte_carlo = rs.session.render.grain == "monte_carlo"
-    film_s = 2.0 * min(len(rs.stock.layers), 3)  # seconds at 40 MP, for the progress bar: only their proportions matter
-    grain_s = film_s if not monte_carlo else 50.0 if gpu.available() else 5000.0
-    output = {"print": 5.0} if rs.output.mode == "print" else {"scan": 0.3}
-    cancel.plan(open=2.5, light=1.5, grain=grain_s, **output, save=2.5 if Path(out).suffix.lower() == ".png" else 0.4)
+    rs = _with_grain(rs, grain)
+    _plan(rs, out, cancel)
     cancel.begin("open")
+    img = _open(rs, image, scale)
+    data, why = _render(rs, img, roots, scale, cancel)
+    del img
+    cancel.begin("save")
+    _save(rs, data, out)
+    return data.shape[:2], why
+
+
+def _with_grain(rs: ResolvedSession, grain: str) -> ResolvedSession:
+    if grain == "image":
+        return rs
+    return replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
+
+
+def _plan(rs: ResolvedSession, out: str | Path, cancel: CancelToken) -> None:
+    """Seconds at 40 MP, for the progress bar: only their proportions matter."""
+    from .sim import gpu
+
+    card = gpu.available()
+    film_s = 0.4 if card else 2.0 * min(len(rs.stock.layers), 3)
+    grain_s = film_s if rs.session.render.grain != "monte_carlo" else 50.0 if card else 5000.0
+    output = {"print": 0.6 if card else 5.0} if rs.output.mode == "print" else {"scan": 0.3}
+    cancel.plan(open=2.5, light=0.5 if card else 1.5, grain=grain_s, **output, save=2.5 if Path(out).suffix.lower() == ".png" else 0.4)
+
+
+def _open(rs: ResolvedSession, image: str | Path | None, scale: float) -> LinearImage:
     src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
-    img = src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
-    del src
+    return src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
+
+
+def _render(rs: ResolvedSession, img: LinearImage, roots, scale: float, cancel: CancelToken) -> tuple[np.ndarray, str]:
+    from .render.physical import select_renderer
+
     cancel.check()
     renderer, why = select_renderer(rs, roots)
-    res = renderer.render(rs, img, None, scale, cancel, with_before=False)
+    data = renderer.render(rs, img, None, scale, cancel, with_before=False).data
     cancel.check()
-    cancel.begin("save")
+    return data, why
+
+
+def _save(rs: ResolvedSession, data: np.ndarray, out: str | Path) -> None:
     out = Path(out)
     tmp = out.with_name(f".{out.stem}.part{out.suffix}")  # a failure leaves no half-written picture
     try:
-        save_image(tmp, res.data, colourspace=rs.output.colourspace)
+        save_image(tmp, data, colourspace=rs.output.colourspace)
         os.replace(tmp, out)
     except OSError as e:
         raise ExportError(f"cannot write {out.name}: {e}") from e
     finally:
         tmp.unlink(missing_ok=True)
-    return res.data.shape[:2], why
 
 
 def same_file(a: Path, b: Path) -> bool:
@@ -247,15 +275,26 @@ def from_camera(picture: Path) -> bool:
 
 
 def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jpg", scale: float = 1.0, overwrite: bool = False,
-           progress: Progress | None = None, cancel: CancelToken | None = None, grain: str = "image") -> Report:
-    """Render every image with its own settings into ``folder``, named after the image.  ``grain``: see ``render_file``."""
+           progress: Progress | None = None, cancel: CancelToken | None = None, grain: str = "image", started: Callable[[int], None] | None = None) -> Report:
+    """Render every image with its own settings into ``folder``, named after the image.  ``grain``: see ``render_file``.
+
+    While one image renders, the next one is opened and the one before it is saved.  A graphics card renders faster
+    than a RAW opens or a PNG is packed, so then two of those go side by side.  More would only take memory.
+    ``progress`` still comes image by image, in order.  ``started`` is told which image, counted from 1, the steps of ``cancel`` are about.
+    """
+    from .sim import gpu
+
     folder = Path(folder)
     if ext.lower() not in EXPORT_FORMATS:
         raise ValueError(f"unsupported export format {ext!r}")
     folder.mkdir(parents=True, exist_ok=True)
+    cancel = cancel or CancelToken()
+    parallel.limit_here()
     written: set[str] = set()
+    rep = Report()
 
-    def one(image: Path) -> Item:
+    def job(image: Path) -> Item | tuple[ResolvedSession, Path]:
+        """What to do with it.  One after the other, because of the names."""
         if not image.is_file():
             return Item(image, FAILED, "file not found")
         rs = image_session(image, lib)
@@ -274,7 +313,81 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
             return Item(image, SKIPPED, f"{out.name} is a picture from the camera, choose another folder")
         if out.exists() and not overwrite:
             return Item(image, SKIPPED, f"{out.name} already exists")
-        _, why = render_file(rs, image, out, lib.curve_roots, scale, cancel, grain)
-        return Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else ""))
+        return _with_grain(rs, grain), out
 
-    return _run(images, one, progress, cancel)
+    def open_it(rs: ResolvedSession, image: Path) -> LinearImage:
+        cancel.check()
+        return _open(rs, image, scale)
+
+    def tell(item: Item) -> None:
+        rep.items.append(item)
+        if progress is not None:
+            progress(len(rep.items), len(images), item)
+
+    ahead = 2 if gpu.available() else 1
+    behind = ahead if ext.lower() == ".png" else 1
+    saving: deque[tuple[Item, Future]] = deque()
+
+    def settle(leave: int = 0) -> None:
+        """Wait until all but so many of the pictures before this one are saved."""
+        while len(saving) > leave:
+            item, done = saving.popleft()
+            try:
+                done.result()
+            except Exception as e:  # noqa: BLE001 - one bad image must not stop the rest
+                item = _failed(item.image, e)
+            tell(item)
+
+    coming: deque[tuple[Item | tuple[ResolvedSession, Path], Future | None]] = deque()
+    with ThreadPoolExecutor(ahead, "open", parallel.limit_here) as opener, ThreadPoolExecutor(behind, "save", parallel.limit_here) as saver:
+        def look_ahead(first: int, last: int) -> None:
+            for image in images[first:last]:
+                try:
+                    todo = job(image)
+                except Exception as e:  # noqa: BLE001 - one bad image must not stop the rest
+                    todo = _failed(image, e)
+                coming.append((todo, None if isinstance(todo, Item) else opener.submit(open_it, todo[0], image)))
+
+        try:
+            look_ahead(0, ahead)
+            for i, image in enumerate(images):
+                cancel.check()
+                if started is not None:
+                    started(i + 1)
+                todo, opened = coming.popleft()
+                if opened is None:
+                    look_ahead(i + ahead, i + ahead + 1)
+                    settle()
+                    tell(todo)
+                    continue
+                rs, out = todo
+                try:
+                    _plan(rs, out, cancel)
+                    cancel.begin("open")
+                    try:
+                        img = opened.result()
+                    finally:
+                        del opened
+                        look_ahead(i + ahead, i + ahead + 1)  # only now: this one's place is free
+                    data, why = _render(rs, img, lib.curve_roots, scale, cancel)
+                    del img
+                except Cancelled:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    settle()
+                    tell(_failed(image, e))
+                    continue
+                settle(behind - 1)
+                cancel.check()
+                cancel.begin("save")
+                saving.append((Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else "")), saver.submit(_save, rs, data, out)))
+                del data
+            settle()
+        except Cancelled:
+            rep.cancelled = True
+            settle()  # it was finished, all but for writing it
+    return rep
+
+
+def _failed(image: Path, e: Exception) -> Item:
+    return Item(image, FAILED, str(e) or type(e).__name__)

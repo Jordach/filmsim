@@ -43,7 +43,17 @@ class PickError(Exception):
 
 
 def srgb_to_linear(v: np.ndarray) -> np.ndarray:
-    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4).astype(np.float32)
+    v = np.asarray(v)
+    out = np.empty(v.shape, np.float32)
+
+    def part(s):
+        out[s] = np.where(v[s] <= 0.04045, v[s] / 12.92, ((v[s] + 0.055) / 1.055) ** 2.4)
+
+    if v.ndim < 2:
+        part(...)
+    else:
+        parallel.strips(part, v.shape[0], v.size)
+    return out
 
 
 def linear_to_srgb(v: np.ndarray) -> np.ndarray:

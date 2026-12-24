@@ -229,3 +229,27 @@ def test_a_paper_negative_is_simulated_and_printed_from_a_scan(lib):
     rs.paper_stock, rs.paper_development = model(lib, "multigrade-iv-rc-style"), model(lib, "bw-paper-standard")
     (grey, red, light), note = render()
     assert red < grey < light and "printed from a scan" in note
+
+
+def test_the_filters_are_searched_for_once_per_film_and_paper(monkeypatch):
+    from filmsim.presets.library import Library
+    from filmsim.sim import printing
+    from filmsim.sim.pipeline import prepare
+
+    lib = Library()
+    film, slow = (prepare(lib.resolve(f).model, lib.resolve("c41-standard").model) for f in ("portra-400-style", "ektar-100-style"))
+    out = lib.resolve("print-ra4-neutral").model.print
+    paper = prepare(lib.resolve(out.paper_stock).model, lib.resolve(out.paper_development).model)
+    printing._PACKS.clear()
+    calls, real = [], printing.Printer._neutral_pack
+    monkeypatch.setattr(printing.Printer, "_neutral_pack", lambda *a: calls.append(1) or real(*a))
+
+    def cc(film, **k):
+        p = printing.Printer(paper, out.enlarger.model_copy(update=k), out.viewing)
+        p.set_up(film, film)
+        return p.cc.tolist()
+
+    first = cc(film)
+    assert cc(film) == cc(film, exposure_stops=1.0) == first and len(calls) == 1
+    assert cc(slow) != first and len(calls) == 2
+    assert cc(film, illuminant="D50") != first and len(calls) == 3

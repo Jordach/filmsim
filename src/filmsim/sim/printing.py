@@ -40,6 +40,7 @@ TODO(physics): the condenser's values are from films of 1926; lamps are blackbod
 from __future__ import annotations
 
 import math
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
@@ -70,6 +71,7 @@ CONTRAST_FILTERS: dict[str, tuple[float, float]] = {
 PAPER_STREAM = 50  # random streams of the paper's layers, away from the film's
 
 Negative = FilmModel | PerfectNegative
+_PACKS: deque = deque(maxlen=16)  # (paper, film, light, the filters found)
 
 
 def densities(film: Negative, log_h: np.ndarray) -> list[np.ndarray]:
@@ -248,6 +250,19 @@ class Printer:
                 return cc
         return None
 
+    def _kept_pack(self, normal: Negative, mid: float) -> np.ndarray | None:
+        """``_neutral_pack`` for a metered mid-grey.  Kept: the search takes half a second, and only these change it."""
+        e = self.enlarger
+        # film models are kept by ``prepare``, so the same film is the same object; all perfect negatives are alike
+        film = normal.stock.box_iso if isinstance(normal, PerfectNegative) else normal
+        how = e.illuminant, e.diffusion, self.viewing.model_dump_json()
+        for paper, known, known_how, pack in _PACKS:
+            if paper is self.paper and (known is film or isinstance(known, float | int) and known == film) and known_how == how:
+                return pack
+        pack = self._neutral_pack(densities(normal, np.array([mid])), normal)
+        _PACKS.append((self.paper, film, how, pack))
+        return pack
+
     def set_up(self, film: Negative, normal: Negative, push_stops: float = 0.0) -> None:
         """``normal``: the same film in normal development, which the filters are found for."""
         e = self.enlarger
@@ -255,7 +270,7 @@ class Printer:
         mid = math.log10(8.0 / film.stock.box_iso)
         dyes = {m.dye for m in self.paper.layers if m.is_dye}
         if len(dyes) >= 3 and e.balance == "auto":  # a paper of one colour can't print a neutral grey
-            pack = self._neutral_pack(densities(normal, np.array([mid])), normal)
+            pack = self._kept_pack(normal, mid)
             if pack is None:
                 self.notes.append("no filters give a neutral grey with this film and paper")
             else:

@@ -47,6 +47,7 @@ CONFIRM_TEXT = {sidecar.UNOPENED: "not opened yet", sidecar.OPENED: "opened, not
 
 class _Signals(QObject):
     progress = Signal(int, int, object)  # finished, total, batch.Item
+    started = Signal(int)  # the image, counted from 1, that ``step`` is about
     step = Signal(str, float)  # what the current image is at, share of it that is done
     done = Signal(object, str)  # Report | None, error
 
@@ -60,7 +61,8 @@ class _ExportJob(QRunnable):
 
     def run(self) -> None:
         try:
-            rep = batch.export(*self.args, overwrite=self.overwrite, progress=self.signals.progress.emit, cancel=self.token, grain=self.grain)
+            rep = batch.export(*self.args, overwrite=self.overwrite, progress=self.signals.progress.emit, cancel=self.token, grain=self.grain,
+                               started=self.signals.started.emit)
             self.signals.done.emit(rep, "")
         except Exception as e:  # noqa: BLE001 - report in the UI
             traceback.print_exc()
@@ -172,7 +174,8 @@ class BatchWindow(QDialog):
         self.signals = _Signals()
         self.signals.progress.connect(self._progress)
         self.signals.step.connect(self._step)
-        self._finished = 0
+        self.signals.started.connect(self._started)
+        self._current = 1
         self.signals.done.connect(self._done)
         self.refresh()
 
@@ -307,7 +310,7 @@ class BatchWindow(QDialog):
         self._clear_results()
         images = self.images()
         self.token = CancelToken(self.signals.step.emit)
-        self._finished = 0
+        self._current = 1
         self.bar.setRange(0, 1000 * len(images))
         self.bar.setValue(0)
         for w in (self.bar, self.cancel_btn):
@@ -325,14 +328,16 @@ class BatchWindow(QDialog):
             self.status.setText("Cancelling…")
 
     def _progress(self, n: int, total: int, item: batch.Item) -> None:
-        self._finished = n
-        self.bar.setValue(1000 * n)
+        self.bar.setValue(max(self.bar.value(), 1000 * n))  # the next one may be on its way already
         self._show(item)
 
+    def _started(self, n: int) -> None:
+        self._current = n
+
     def _step(self, step: str, share: float) -> None:
-        self.bar.setValue(round(1000 * (self._finished + share)))
+        self.bar.setValue(max(self.bar.value(), round(1000 * (self._current - 1 + share))))
         if self.token is not None and not self.token.cancelled:
-            self.status.setText(f"Exporting image {self._finished + 1} of {self.bar.maximum() // 1000}: {STEPS[step]}")
+            self.status.setText(f"Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]}")
 
     def _done(self, rep: batch.Report | None, error: str) -> None:
         self.token = None

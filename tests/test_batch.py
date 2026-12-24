@@ -183,6 +183,60 @@ def test_export_tells_how_far_it_is(photos, tmp_path, monkeypatch, preset, grain
     assert ends["grain"] == pytest.approx(1.0)  # every tile, layer and population counted once
 
 
+@pytest.mark.parametrize("ahead", [1, 2])
+def test_exports_overlap_but_are_told_in_order(photos, tmp_path, monkeypatch, ahead):
+    """The next image is opened while one renders, and the one before it saved."""
+    import threading
+    import time
+
+    from filmsim.sim import gpu
+
+    lib, log, busy, most = Library(), [], {"open": 0, "save": 0}, {"open": 0, "save": 0}
+    batch.apply_preset(lib, names(photos), BW)
+    lock = threading.Lock()
+
+    def slow(kind, real, s):
+        def run(*a, **k):
+            with lock:
+                log.append(kind)
+                busy[kind] += 1
+                most[kind] = max(most[kind], busy[kind])
+            time.sleep(s)
+            try:
+                return real(*a, **k)
+            finally:
+                with lock:
+                    busy[kind] -= 1
+                    log.append("/" + kind)
+        return run
+
+    monkeypatch.setattr(gpu, "available", lambda: ahead == 2)
+    monkeypatch.setattr(batch, "_open", slow("open", batch._open, 0.1))
+    monkeypatch.setattr(batch, "_save", slow("save", batch._save, 0.3))
+    told, started = [], []
+    images = [photos / "a.tif", photos / "b.tif", photos / "none.tif", photos / "a.tif"]
+    rep = batch.export(lib, images, tmp_path / "out", ".png", progress=lambda n, t, i: told.append((n, i.image.name, i.status)), started=started.append)
+    assert told == [(1, "a.tif", "done"), (2, "b.tif", "done"), (3, "none.tif", "failed"), (4, "a.tif", "done")] and started == [1, 2, 3, 4]
+    assert rep.summary() == "3 done, 1 failed" and [i.message for i in rep.of("done")] == ["a.png", "b.png", "a_2.png"]
+    assert most == {"open": ahead, "save": ahead}
+    assert log.index("open", 2) < log.index("/save")  # overlapped
+
+
+def test_a_picture_that_cannot_be_saved_does_not_stop_the_rest(photos, tmp_path, monkeypatch):
+    lib, real = Library(), batch.save_image
+    batch.apply_preset(lib, names(photos), BW)
+
+    def save(path, *a, **k):
+        if ".a.part" in str(path):
+            raise OSError("disk full")
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(batch, "save_image", save)
+    rep = batch.export(lib, [photos / "a.tif", photos / "b.tif"], tmp_path / "out", ".png")
+    assert [(i.status, i.image.name) for i in rep.items] == [("failed", "a.tif"), ("done", "b.tif")] and "disk full" in rep.items[0].message
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["b.png"]
+
+
 def test_progress_without_a_plan_or_a_listener():
     seen = []
     t = CancelToken(lambda *a: seen.append(a))
