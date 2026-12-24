@@ -56,8 +56,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 ### To do
 
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
-  Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. What helps there: compiled loops for development, and perhaps a quick
-  small draft first (Portra 400: 0.27 s at 0.125, 0.64 s at 0.25, 1.9 s at 0.5). For batches: overlap the steps. Graphics cards: NVIDIA only for now (user, 2026-12-24), OpenCL or PyTorch perhaps later:
+  Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. Perhaps a quick
+  small draft first (Portra 400: 0.2 s at 0.125, 0.45 s at 0.25, 1.2 s at 0.5). For batches: overlap the steps. Graphics cards: NVIDIA only for now (user, 2026-12-24), OpenCL or PyTorch perhaps later:
   keep card code apart, behind `sim/gpu.py`.
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
@@ -591,6 +591,19 @@ one and the same 1999 sheet.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
 
+### Faster development of colour film (user, 2026-12-24)
+
+Portra 400, analytic grain, 40 MP RAF, Ryzen 9800X3D: development 1.3 → 0.7 s at 0.5 and 5.2 → 2.8 s at full size; a whole film edit at 0.5 1.8 → 1.2 s, a whole render at full size 7.4 → 5.0 s.
+Pictures stay within 0.00004 of the range, and tiles still give exactly the whole picture.
+
+- **There was no lock-up.** Half the time went into `np.interp`, 21 calls per tile. `fast.interp` does the same for many pixels at once, in single precision; curves and single values still go to NumPy.
+- **Then the threads did hold each other up**: 16 threads did 164 tiles a second, 16 processes 359. Reusing memory instead of handing it back to Windows gave 200, in a test only: such an allocator is too risky to ship.
+  Releasing Python's lock in the compiled loops made no difference. The rest is probably the many small NumPy steps. The cure for both is fewer, larger steps: `picture_coverage`, `dye_statistics` and
+  `dye_grain` in `grain.py` do a dye layer in a few passes. Now 8 threads do 290.
+- `amount_variance`, `third_moment` and `far_share` stay as the exact formulas, for calibration and wherever `picture_statistics` doesn't apply (slide film, large clumps). A test compares the two.
+- For the compiler: a loop that reads all over a table does only that, and sums get a loop of their own, or the last pixels of a strip are rounded differently.
+- B&W film gained nothing here: it takes other formulas (`silver_grain`), which could be merged in the same way.
+
 ### The preview is always analytic (user, 2026-12-24)
 
 - Monte Carlo grain is for exports only (window, batch and command line). The grain setting stays with the image; the preview ignores it, so it can't hang for minutes. This replaces what older entries say about Monte Carlo previews.
@@ -621,8 +634,7 @@ saving a JPEG 0.7 → 0.3, in Display P3 2.5 → 0.8; the window waited 0.43 for
 - **Tiles and thread counts still give exactly the same picture.** Two rules for that: never choose between two ways of working something out by the size of the piece, and no `reassoc` for the compiler.
 - **One decode for the before view**: it is made from the camera decode, so its edges differ a little from the plain decode. The film picture doesn't change.
 - **The halation table is kept** between renders, the screen picture is made in the render thread, and the clipping overlay only when it is shown.
-- **Development hardly gained** (5.8 → 5.6 at full size), though one thread alone is about a quarter faster on Portra. 8 threads are only about 3 times as fast as one. Releasing Python's lock in the kernels didn't
-  help. Probably it is the many temporary arrays, which the planned compiled loop would do without.
+- **Development hardly gained** (5.8 → 5.6 at full size). The explanation first given here (threads blocked by temporary arrays) was mostly wrong, see "Faster development of colour film" above.
 
 ### Phase 8, simulation correctness (2026-12-24)
 
