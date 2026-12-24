@@ -52,7 +52,7 @@ def test_defaults_and_keeping_the_rest_of_the_file(config):
     config.write_text('{"spectral_grid": {"step_nm": 5}}', encoding="utf-8")
     settings.save_preferences(Performance(3, False))
     assert settings.performance() == Performance(3, False)
-    assert json.loads(config.read_text(encoding="utf-8")) == {"spectral_grid": {"step_nm": 5}, "performance": {"threads": 3, "gpu": False}}
+    assert json.loads(config.read_text(encoding="utf-8")) == {"spectral_grid": {"step_nm": 5}, "performance": {"threads": 3, "gpu": False, "fast_grain": False}}
 
 
 @pytest.mark.parametrize("text", ['{"performance": {"threads": "many", "gpu": 7}}', '{"performance": {"threads": -2}}', '{"performance": 1}', "[1]", "{oops"])
@@ -130,6 +130,19 @@ def test_the_environment_locks_the_box_and_the_preference_survives(dialog, monke
     d.performance.threads.setValue(2)
     d.accept()
     assert settings.performance() == Performance(2, True)
+
+
+def test_faster_grain_is_off_until_chosen_and_needs_the_card(dialog):
+    d = dialog()
+    assert not d.performance.fast.isChecked() and d.performance.fast.isEnabled() and not gpu.fast()
+    d.performance.fast.setChecked(True)
+    d.performance.gpu.setChecked(False)
+    assert not d.performance.fast.isEnabled()
+    d.performance.gpu.setChecked(True)
+    d.accept()
+    assert d.performance_changed and gpu.fast() and settings.performance() == Performance(0, True, True)
+    d = dialog()
+    assert d.performance.fast.isChecked()
 
 
 def test_a_broken_file_is_not_overwritten(dialog, config, monkeypatch):

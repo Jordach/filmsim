@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pytest
 
+from filmsim import settings
 from filmsim.presets.library import Library
 from filmsim.render.interface import Cancelled
 from filmsim.schema.models import Stock
@@ -63,6 +64,20 @@ def test_the_gpu_draws_the_cpus_grains(lib, on_gpu, monkeypatch, film, dev):
     # single precision moves a few grains that are on the edge of developing
     assert np.abs(got - want).mean() < 0.01 * grain and np.abs(got - want).max() < grain
     assert np.array_equal(got, mc.render_layer(*args, **kw)[0])  # and the same ones every time
+
+
+@pytest.mark.parametrize("film,dev", FILMS[1:3])
+def test_faster_random_numbers_move_only_a_few_grains(lib, on_gpu, film, dev):
+    args, kw = layer(lib, film, dev, px=4.6, hw=(300, 400))
+    usual, info = mc.render_layer(*args, **kw)
+    assert not info["fast"]
+    settings.save_preferences(settings.Performance(fast_grain=True))
+    quick, info = mc.render_layer(*args, **kw)
+    assert info["fast"]
+    grain = (usual - usual.mean(axis=0)).std()
+    assert 0 < (quick - usual).std() < 0.02 * grain
+    assert (np.abs(quick - usual) > 0.1 * grain).mean() < 0.001
+    assert quick.mean() == pytest.approx(usual.mean(), rel=1e-4)
 
 
 def test_grains_that_let_light_through(lib, on_gpu, monkeypatch):

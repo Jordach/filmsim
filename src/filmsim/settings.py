@@ -56,6 +56,7 @@ def _config() -> dict:
 class Performance:
     threads: int = 0  # processor threads to use; 0: all
     gpu: bool = True  # Monte Carlo grain on the graphics card, if it can
+    fast_grain: bool = False  # there, quicker random numbers: a few grains change
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def _preferences(_path: Path) -> tuple[Performance, Export]:
     p, x = (v if isinstance(v, dict) else {} for v in (data.get("performance"), data.get("export")))
     d = Export()
     return (
-        Performance(_whole(p.get("threads"), (0, 1 << 16), 0), p["gpu"] if isinstance(p.get("gpu"), bool) else True),
+        Performance(_whole(p.get("threads"), (0, 1 << 16), 0), *(p[k] if isinstance(p.get(k), bool) else default for k, default in (("gpu", True), ("fast_grain", False)))),
         Export(x["format"] if x.get("format") in EXPORT_CHOICES else d.format, x["folder"] if isinstance(x.get("folder"), str) else d.folder,
                _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression),
                x["grain"] if x.get("grain") in GRAIN_CHOICES else d.grain),

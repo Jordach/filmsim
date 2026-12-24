@@ -55,11 +55,10 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Steps 1 and 3 are built, see "Quick speed gains" below. Next in line: render only the visible part and
-  keep the in-between pictures, overlap the steps of a batch, then compiled loops for development. Graphics cards: NVIDIA only for now (user, 2026-12-24).
-  OpenCL (all makers' cards) or PyTorch may follow later, so keep new card code apart from the rest, behind `sim/gpu.py`. Still for the user to decide: whether Monte Carlo grain may change
-  slightly for a given seed (single-precision random numbers, about 2.2 times faster in a test). Measured: the change is 0.1 to 0.5% of the grain's own strength (another seed: 141%), its mean, strength,
-  skewness and neighbour correlation stay, and in a crop of a photo 99.9% of the 8-bit values are the same.
+- **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
+  Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. What helps there: compiled loops for development, and perhaps a quick
+  small draft first (Portra 400: 0.27 s at 0.125, 0.64 s at 0.25, 1.9 s at 0.5). For batches: overlap the steps. Graphics cards: NVIDIA only for now (user, 2026-12-24), OpenCL or PyTorch perhaps later:
+  keep card code apart, behind `sim/gpu.py`.
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures.
@@ -591,6 +590,15 @@ one and the same 1999 sheet.
 - *Papers* (not in the folder; downloaded 2026-12-22): Kodak Alaris E-4070 (Endura Premier) and Ilford's Multigrade IV RC fact sheet, both vector.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
+
+### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)
+
+- **Faster Monte Carlo grain** is a preference (Performance page, off by default) with a note that a few grains change. It counts for the graphics card only, and the badge says "GPU, faster".
+  Portra 400 at 40 MP on an RTX 3090: 158 → 69 s. The random numbers are the first 23 bits of the usual ones, so no double precision is needed.
+  The change is 0.1 to 0.5% of the grain's own strength (another seed: 141%); mean, strength, skewness and neighbour correlation stay. On a 40 MP photo 99.95% of the 8-bit values are the same,
+  0.0024% differ by more than 5 levels, the largest by 65. Like the card itself it is not stored with the image.
+- **The developed film is kept** with the image for previews up to 12 MP, so changing the scan or print settings doesn't develop it again. At 0.5: a scan edit 1.9 → 0.05 s (Portra 400) and
+  0.6 → 0.04 s (Tri-X), a print edit 3.2 → 1.3 s and 1.0 → 0.4 s. The key is every input, film, stock and development setting, so anything else develops it again. Nothing after `_develop` may write to its arrays.
 
 ### Quick speed gains (user, 2026-12-24)
 

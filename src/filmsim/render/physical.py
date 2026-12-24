@@ -23,7 +23,7 @@ from .. import parallel, spectral
 from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
-from ..sim import positive, reciprocity, upsample
+from ..sim import gpu, positive, reciprocity, upsample
 from ..sim.develop import cross_processed, exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.optics import halation_strength, spread
@@ -44,7 +44,7 @@ from ..sim.printing import Printer
 from ..sim.scan import C41_PROFILE, finish, ordinary_c41, scan
 from ..sim.variation import vary
 from ..sim.white_balance import daylight_filter
-from .input_stage import film_input
+from .input_stage import KEEP_PX, film_input
 from .interface import CancelToken, DisplayImage, LinearImage, Rect
 from .placeholder import PlaceholderRenderer
 from .tiles import develop_margin, scan_margin, spread_margin, tiles
@@ -171,13 +171,10 @@ class PhysicalRenderer:
         scene = InfraredScene(2.0**ev, s.input.infrared.foliage, max(1, round(4 * scale)))
         if fm.sees_infrared:
             notes.append("infrared is estimated from colour")
-        phis = exposure(fm, lin, h_white, up, scene)
         lit = stock
         if stock.optics.through_base:
             lit = stock.model_copy(update={"optics": stock.optics.model_copy(update={"halation": False})})
             notes.append("exposed through the base" + (", without halation" if stock.optics.halation else ""))
-        ret = returning_exposure(fm, lin, h_white, phis, up, scene) if lit.optics.halation else None
-        phis = spread(phis, lit, px_um, cancel.check, ret)
         if lit.optics.halation:
             h = halation_strength(stock)
             if fm.is_colour or stock.optics.light_path:
@@ -188,16 +185,31 @@ class PhysicalRenderer:
             notes.append("layer MTF")
         if roi is not None and (lit.optics.halation or stock.optics.mtf):
             notes.append("light from outside the region is not included")
-        phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
+
+        mode, layers = s.render.grain, printing and not via_scan
+        h, w = image.full_hw
+        key = None
+        if roi is None and with_before and h * w * scale * scale <= KEEP_PX:
+            key = (s.input.model_dump_json(), s.film.model_dump_json(), specified.model_dump_json(), specified_dev.model_dump_json(), str(self.curve_roots),
+                   scale, mode, s.render.seed, quality, layers, mode == "monte_carlo" and (gpu.available(), gpu.fast()))
+        kept = image.developed  # read once: another render may replace it
+        if key is not None and kept is not None and kept[0] == key:
+            t, amounts, info, n = kept[1]
+        else:
+            kept = image.developed = None  # frees it before the next one is made
+            phis = exposure(fm, lin, h_white, up, scene)
+            ret = returning_exposure(fm, lin, h_white, phis, up, scene) if lit.optics.halation else None
+            phis = spread(phis, lit, px_um, cancel.check, ret)
+            phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
+            cancel.check()
+            del lin, ret  # large, and no longer needed
+            film_in.lin = None
+            t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=layers)
+            del phis
+            if key is not None:  # nothing after this may write to them
+                image.developed = key, (t, amounts, info, n)
         if n:
             notes.append(n)
-        cancel.check()
-        del lin, ret  # large, and no longer needed
-        film_in.lin = None
-
-        mode = s.render.grain
-        t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=printing and not via_scan)
-        del phis
         if mode == "monte_carlo" and any(i.get("under_resolved") for i in info.values()):
             notes.append("grain is too fine for this preview scale, raise it")
         cancel.check()
@@ -226,7 +238,7 @@ class PhysicalRenderer:
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"
         if any(i.get("gpu") for i in info.values()):
-            grain += " (GPU)"
+            grain += " (GPU, faster)" if any(i.get("fast") for i in info.values()) else " (GPU)"
         fmt = s.film.format
         head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
                 f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")

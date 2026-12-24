@@ -69,6 +69,10 @@ class PerformancePage(QWidget):
         self.gpu_status = _note("Looking for a GPU")
         self.gpu_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         form.addRow("", self.gpu_status)
+        self.fast = QCheckBox("Faster Monte Carlo grain")
+        form.addRow("", self.fast)
+        form.addRow(_note("About twice as fast on the graphics card, but a few grains change, so a new export won't match an older one exactly. The strength and size of the grain stay the same"))
+        self.gpu.toggled.connect(self.fast.setEnabled)
         form.addRow(_note("Analytic grain always uses the CPU, these settings don't change the picture settings"))
 
         self._forced = gpu.forced()
@@ -87,9 +91,11 @@ class PerformancePage(QWidget):
     def show_values(self, p: settings.Performance) -> None:
         self.threads.setValue(min(p.threads, self.threads.maximum()))
         self.gpu.setChecked(p.gpu if self._forced is None else self._forced)
+        self.fast.setChecked(p.fast_grain)
+        self.fast.setEnabled(self.gpu.isChecked())
 
     def values(self, before: settings.Performance) -> settings.Performance:
-        return settings.Performance(self.threads.value(), self.gpu.isChecked() if self._forced is None else before.gpu)
+        return settings.Performance(self.threads.value(), self.gpu.isChecked() if self._forced is None else before.gpu, self.fast.isChecked())
 
 
 class ExportPage(QWidget):

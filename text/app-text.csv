@@ -480,35 +480,37 @@ app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
 app,gui/preferences.py line 67,Use the graphics card for Monte Carlo grain,,tecd48074
 app,gui/preferences.py line 69,Looking for a GPU,,te8a8edbd
-app,gui/preferences.py line 72,"Analytic grain always uses the CPU, these settings don't change the picture settings",,t52492238
-app,gui/preferences.py line 77,Decided by the environment variable FILMSIM_GPU,,tbf1c9911
-app,gui/preferences.py line 84,"
+app,gui/preferences.py line 72,Faster Monte Carlo grain,,tfad7293a
+app,gui/preferences.py line 74,"About twice as fast on the graphics card, but a few grains change, so a new export won't match an older one exactly. The strength and size of the grain stay the same",,ta3b67422
+app,gui/preferences.py line 76,"Analytic grain always uses the CPU, these settings don't change the picture settings",,t52492238
+app,gui/preferences.py line 81,Decided by the environment variable FILMSIM_GPU,,tbf1c9911
+app,gui/preferences.py line 88,"
 Switched {('on' if self._forced else 'off')} by the environment variable FILMSIM_GPU",,tb2a0d7b9
-app,gui/preferences.py line 85,"{text}
+app,gui/preferences.py line 89,"{text}
 Monte Carlo grain uses the CPU",,t0e75d837
-app,gui/preferences.py line 104,Beside the image,,tbbbabda4
-app,gui/preferences.py line 113,Defaults for the export and batch windows,,t84d164ed
-app,gui/preferences.py line 116,As set for each image,,td9466960
-app,gui/preferences.py line 118,"Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours",,t0791009d
-app,gui/preferences.py line 122,"Higher quality takes more storage space, but preserves grain quality and colours",,t875e5ee8
-app,gui/preferences.py line 126,"PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space",,t9f3c1c4d
-app,gui/preferences.py line 127,The colour space is set on the Output tab,,ta8111b9d
-app,gui/preferences.py line 181,There is no folder {new[1].folder},,t6ac665c3
-app,gui/preferences.py line 187,Could not save the preferences: {e},,t136fa734
-app,gui/render_controller.py line 28,", showing the test chart",,tcd8698d5
-app,gui/render_controller.py line 61,No image: showing the built-in test chart,,t03c1e0ad
-app,gui/render_controller.py line 80,"{Path(path).name}: {fw}×{fh}, decoded at {('half' if half else 'full')} size",,ta402faf9
-app,gui/render_controller.py line 104,"{why}, so this is not a simulation",,t60beb4ed
-app,gui/render_controller.py line 110,render failed: {e},,t26932d26
-app,gui/render_controller.py line 132,Pick failed: {e},,t9f9dfe6d
-app,gui/render_controller.py line 151, Placeholder render ({why}): not a simulation,,tb7065e82
-app,gui/render_controller.py line 152,Exported {Path(self.out_path).name} ({w}×{h}).{note},,te632af5f
-app,gui/render_controller.py line 157,Export failed: {e},,tc69fbaf8
-app,gui/render_controller.py line 235,"Rendering blocked: {len(errs)} error(s), click the notice in the status bar",,t51a56aa4
-app,gui/render_controller.py line 236,"Preview: out of date, the settings have errors",,t20d4051c
-app,gui/render_controller.py line 249,An export is already running,,tdae521dd
-app,gui/render_controller.py line 253,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
-app,gui/render_controller.py line 277,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
+app,gui/preferences.py line 110,Beside the image,,tbbbabda4
+app,gui/preferences.py line 119,Defaults for the export and batch windows,,t84d164ed
+app,gui/preferences.py line 122,As set for each image,,td9466960
+app,gui/preferences.py line 124,"Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours",,t0791009d
+app,gui/preferences.py line 128,"Higher quality takes more storage space, but preserves grain quality and colours",,t875e5ee8
+app,gui/preferences.py line 132,"PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space",,t9f3c1c4d
+app,gui/preferences.py line 133,The colour space is set on the Output tab,,ta8111b9d
+app,gui/preferences.py line 187,There is no folder {new[1].folder},,t6ac665c3
+app,gui/preferences.py line 193,Could not save the preferences: {e},,t136fa734
+app,gui/render_controller.py line 29,", showing the test chart",,tcd8698d5
+app,gui/render_controller.py line 62,No image: showing the built-in test chart,,t03c1e0ad
+app,gui/render_controller.py line 81,"{Path(path).name}: {fw}×{fh}, decoded at {('half' if half else 'full')} size",,ta402faf9
+app,gui/render_controller.py line 105,"{why}, so this is not a simulation",,t60beb4ed
+app,gui/render_controller.py line 113,render failed: {e},,t26932d26
+app,gui/render_controller.py line 135,Pick failed: {e},,t9f9dfe6d
+app,gui/render_controller.py line 154, Placeholder render ({why}): not a simulation,,tb7065e82
+app,gui/render_controller.py line 155,Exported {Path(self.out_path).name} ({w}×{h}).{note},,te632af5f
+app,gui/render_controller.py line 160,Export failed: {e},,tc69fbaf8
+app,gui/render_controller.py line 238,"Rendering blocked: {len(errs)} error(s), click the notice in the status bar",,t51a56aa4
+app,gui/render_controller.py line 239,"Preview: out of date, the settings have errors",,t20d4051c
+app,gui/render_controller.py line 252,An export is already running,,tdae521dd
+app,gui/render_controller.py line 256,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
+app,gui/render_controller.py line 280,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
 app,gui/widgets/coupler_matrix.py line 28,DIR coupler {frm} > {to},,t81ca691d
 app,gui/widgets/coupler_matrix.py line 48,Share of developed grains at which the coupler is mostly used up,,t2cb461b9
 app,gui/widgets/coupler_matrix.py line 49,runs out at,,t730f3e9e
@@ -574,14 +576,14 @@ app,gui/widgets/preset_browser.py line 349,Delete {e.id!r} ({e.path})? This cann
 app,gui/widgets/preset_browser.py line 352,Cannot delete the session preset already in use,,t1e15240b
 app,gui/widgets/preset_browser.py line 369,Import: id exists,,tacff257b
 app,gui/widgets/preset_browser.py line 383,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
-app,gui/widgets/preview.py line 56,No image yet,,tffb949fb
-app,gui/widgets/preview.py line 262,Fit to window,,ta95440af
-app,gui/widgets/preview.py line 264,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
-app,gui/widgets/preview.py line 264,Preview @ 100%,,td3845d59
-app,gui/widgets/preview.py line 266,One preview pixel on 2×2 screen pixels,,tc143f5ca
-app,gui/widgets/preview.py line 266,Preview @ 200%,,tf29507d0
-app,gui/widgets/preview.py line 268,Drag the divider. Before: Image before film simulation with the exposure offset applied,,t71368340
-app,gui/widgets/preview.py line 270,"Mark clipped areas in the picture:
+app,gui/widgets/preview.py line 62,No image yet,,tffb949fb
+app,gui/widgets/preview.py line 288,Fit to window,,ta95440af
+app,gui/widgets/preview.py line 290,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
+app,gui/widgets/preview.py line 290,Preview @ 100%,,td3845d59
+app,gui/widgets/preview.py line 292,One preview pixel on 2×2 screen pixels,,tc143f5ca
+app,gui/widgets/preview.py line 292,Preview @ 200%,,tf29507d0
+app,gui/widgets/preview.py line 294,Drag the divider. Before: Image before film simulation with the exposure offset applied,,t71368340
+app,gui/widgets/preview.py line 296,"Mark clipped areas in the picture:
 red = full white, blue = full black,
 magenta = clipped in the camera",,t0644c159
 app,gui/widgets/spectral_editor.py line 81,Reset this curve to the parent's,,t77836f01
@@ -671,15 +673,15 @@ message,cli.py line 341,stock file or id,,t14260904
 message,cli.py line 342,development id (default: bw-standard / c41-standard),,t81c3af31
 message,cli.py line 343,also measure granularity on a Monte Carlo render,,tada499b2
 message,cli.py line 345,log H step of the printed curve,,t15e89bce
-message,io/export.py line 30,"unsupported export format {ext!r}: use .png, .jpg or .tif",,t6c81866d
-message,io/export.py line 48,cannot write {p.name}: {e},,ta462e397
+message,io/export.py line 46,"unsupported export format {ext!r}: use .png, .jpg or .tif",,t6c81866d
+message,io/export.py line 62,cannot write {p.name}: {e},,ta462e397
 message,io/raf.py line 66,{e}{2 * cnt}i,,t14127a15
-message,io/raw.py line 96,file not found: {p},,t2192e899
-message,io/raw.py line 102,unsupported file type {ext!r},,t50d3775d
-message,io/raw.py line 138,"That spot is overexposed, please pick a darker one",,t63e5bf62
-message,io/raw.py line 141,"That spot is too dark, please pick a brighter one",,ta35a00f3
-message,io/raw.py line 161,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
-message,io/raw.py line 215,cannot decode RAW {self.path.name}: {e},,t89550ae3
+message,io/raw.py line 100,file not found: {p},,t2192e899
+message,io/raw.py line 106,unsupported file type {ext!r},,t50d3775d
+message,io/raw.py line 142,"That spot is overexposed, please pick a darker one",,t63e5bf62
+message,io/raw.py line 145,"That spot is too dark, please pick a brighter one",,ta35a00f3
+message,io/raw.py line 165,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
+message,io/raw.py line 220,cannot decode RAW {self.path.name}: {e},,t89550ae3
 message,presets/issues.py line 28,{self.severity.upper():7} {tgt}{where}{self.path}: {self.message},,t35b86c69
 message,presets/jsonio.py line 30,"{msg} (line {line}, column {col})",,t577d52a3
 message,presets/jsonio.py line 138,NaN/Infinity cannot be saved as JSON,,tac16f6f9
@@ -759,25 +761,25 @@ message,render/physical.py line 163,No. {stock.lens_filter} filter,,t9cc57474
 message,render/physical.py line 168,this film sees almost nothing through the filter,,t69c4a7b3
 message,render/physical.py line 170,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
 message,render/physical.py line 173,infrared is estimated from colour,,t2dc47386
-message,render/physical.py line 178,", without halation",,t0d11c5a0
-message,render/physical.py line 178,exposed through the base,,t63991848
-message,render/physical.py line 184,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 190,light from outside the region is not included,,t1603905d
-message,render/physical.py line 202,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 215,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 223,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 225,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 227,Monte Carlo grain,,tda77a321
-message,render/physical.py line 231,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
-message,render/physical.py line 281,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 284,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 326,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 328,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 330,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 341,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 363,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 177,", without halation",,t0d11c5a0
+message,render/physical.py line 177,exposed through the base,,t63991848
+message,render/physical.py line 181,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 187,light from outside the region is not included,,t1603905d
+message,render/physical.py line 214,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 227,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 235,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 237,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 239,Monte Carlo grain,,tda77a321
+message,render/physical.py line 243,"{ENGINE_LABEL} · {('colour' if fm.is_colour else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,t3bd703b0
+message,render/physical.py line 293,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 296,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 338,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 340,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 342,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 353,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 375,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
-message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
+message,settings.py line 145,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 366,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 373,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
@@ -785,17 +787,17 @@ message,sim/emulsion.py line 627,"the dye has no spectral density, so it is invi
 message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
 message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
 message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
-message,sim/gpu.py line 90,"{(name.decode() if isinstance(name, bytes) else name)}, ready",,t3cda40bf
+message,sim/gpu.py line 95,"{(name.decode() if isinstance(name, bytes) else name)}, ready",,t3cda40bf
 message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
 message,sim/mc.py line 349,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 114,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 120,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 498,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 501,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 511,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 516,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 501,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 504,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 514,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 519,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441
@@ -811,7 +813,7 @@ message,sim/published.py line 90,"; outside that, the general model takes over",
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
 message,sim/reciprocity.py line 41,no reciprocity data for this film,,tfd10b59d
 message,sim/reciprocity.py line 46,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
-message,sim/scan.py line 143,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
+message,sim/scan.py line 138,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
 message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
 message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58
 message,sim/upsample.py line 319,the channels can't be told apart,,t25c23d49

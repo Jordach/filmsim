@@ -126,3 +126,34 @@ def test_input_is_kept_until_it_changes(lib, monkeypatch):
     assert np.array_equal(brighter, render(lib, rs))  # a fresh image gives the same
     render(lib, rs, img, roi=Rect(0, 0, test_tiles.W // 2, test_tiles.H // 2))
     assert img.prepared[1].lin.shape[:2] == (test_tiles.H, test_tiles.W)
+
+
+@pytest.mark.parametrize("film,dev,output", [("portra-400-style", "c41-standard", "scan-neutral"), ("portra-400-style", "c41-standard", "print-ra4-neutral"),
+                                             ("tri-x-400-style", "d76-standard", "print-bw-multigrade")])
+def test_developed_film_is_kept_while_only_the_output_changes(lib, monkeypatch, film, dev, output):
+    calls = []
+    real = physical.PhysicalRenderer._develop
+    monkeypatch.setattr(physical.PhysicalRenderer, "_develop", lambda *a, **k: calls.append(1) or real(*a, **k))
+    img, rs = picture(), session(lib, film, dev, output)
+    first = render(lib, rs, img)
+
+    def turn(by):
+        if rs.output.mode == "print":
+            rs.output.print.enlarger.exposure_stops += by
+        else:
+            rs.output.scan.channels.r.gamma += by
+
+    turn(0.3)
+    changed = render(lib, rs, img)
+    assert len(calls) == 1 and not np.array_equal(changed, first)
+    assert np.array_equal(changed, render(lib, rs))  # what a fresh image gives
+    calls.clear()
+    turn(-0.3)
+    assert np.allclose(render(lib, rs, img), first, atol=1e-6) and not calls  # nothing wrote to it
+    for change in (lambda: setattr(rs.session.render, "seed", 9), lambda: setattr(rs.session.input, "exposure_offset_ev", 1.0),
+                   lambda: setattr(rs, "development", rs.development.model_copy(update={"time_scale": 1.3})),
+                   lambda: setattr(rs.session.film.format, "width_mm", 20.0), lambda: setattr(rs, "stock", rs.stock.model_copy(update={"box_iso": 200}))):
+        calls.clear()
+        change()
+        new = render(lib, rs, img)
+        assert len(calls) == 1 and np.array_equal(new, render(lib, rs))

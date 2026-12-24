@@ -65,6 +65,8 @@ class LinearImage:
 
     # the last preview's input (settings, ``FilmInput``): most edits leave it alone
     prepared: tuple | None = field(default=None, repr=False, compare=False)
+    # the last preview's developed film (what it was made with, its light and dyes): scan and print settings leave that alone
+    developed: tuple | None = field(default=None, repr=False, compare=False)
 
     def resize_factor(self, scale: float) -> float:
         """Resize factor for a render at ``scale`` of the full source."""

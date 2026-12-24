@@ -12,7 +12,7 @@ import math
 import numpy as np
 from numba import cuda
 
-from .rng import key, poisson, uniform
+from .rng import _GOLDEN, key, mix64, poisson, uniform
 
 F = np.float32
 ONE, HALF, ZERO = F(1.0), F(0.5), F(0.0)
@@ -23,6 +23,15 @@ CLUMP_STREAM = 900_000  # as in ``mc``
 OFFSPRING_STREAM = 1_000_000
 OFFSPRING_STRIDE = 1 << 22
 GRAINS = 64  # per thread, so that enough threads have work
+
+
+@cuda.jit(device=True)
+def _uniform(fast, k, i):
+    """``rng.uniform`` in single precision.  ``fast``: from the first 23 bits of the same number, without any double precision,
+    which is what takes most of the time on gaming cards.  A few grains at the edge of developing then change."""
+    if fast:
+        return (F(np.uint32(mix64(k + np.uint64(i + 1) * _GOLDEN) >> np.uint64(41))) + HALF) * F(1.0 / 8388608.0)
+    return F(uniform(k, i))
 
 
 @cuda.jit(device=True)
@@ -55,17 +64,17 @@ def _develops(table, p, lam, lo, per_unit):
 
 
 @cuda.jit(device=True)
-def _grain(buf, k, base, gx, gy, p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
+def _grain(buf, k, base, gx, gy, p, phi, cover, act, pops, table, tab_lo, tab_per, rate, fast, cloud, px, by, bx, sub, bh, bw):
     """Develop one grain at gx, gy (µm from the block's corner) and add its disc to the sub-samples."""
     i = base // 2 + 1
-    u1, u2 = F(uniform(k, 2 * i)), F(uniform(k, 2 * i + 1))
+    u1, u2 = _uniform(fast, k, 2 * i), _uniform(fast, k, 2 * i + 1)
     z = math.sqrt(F(-2.0) * math.log(u1)) * math.cos(TWO_PI * u2)
     d = min(math.exp(pops[p, 0] + pops[p, 1] * z), pops[p, 2])
     ix = gx / px + F(bx) - HALF
     iy = gy / px + F(by) - HALF
     fog = pops[p, 4]
     pd = fog + (ONE - fog) * _develops(table, p, pops[p, 3] * QUARTER_PI * d * d * _bilinear(phi, p, iy, ix), tab_lo, tab_per)
-    u = F(uniform(k, base + 4))
+    u = _uniform(fast, k, base + 4)
     if rate:  # 1: keep what the first developer leaves (reversal), 2: what it develops
         if (u < ONE - max(ONE - pd, ZERO) ** _bilinear(act, 0, iy, ix)) == (rate == 1):
             return
@@ -106,7 +115,7 @@ def count(out, lam_cell, cx_lo, cy_lo, ncx, seed, stream):
 
 @cuda.jit(cache=True)
 def scattered(buf, first, last, counts, slots, p, cx_lo, cy_lo, ncx, cell, fx0, fy0, seed, stream,
-              phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
+              phi, cover, act, pops, table, tab_lo, tab_per, rate, fast, cloud, px, by, bx, sub, bh, bw):
     """Grains at random places: one thread for every GRAINS of a cell."""
     t = first + cuda.grid(1)
     if t >= last:
@@ -119,13 +128,13 @@ def scattered(buf, first, last, counts, slots, p, cx_lo, cy_lo, ncx, cell, fx0, 
     x0, y0, side = F(cx * cell - fx0), F(cy * cell - fy0), F(cell)
     for i in range(part * GRAINS, min((part + 1) * GRAINS, counts[n])):
         base = 8 * (i + 1)
-        _grain(buf, k, base, x0 + F(uniform(k, base)) * side, y0 + F(uniform(k, base + 1)) * side,
-               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw)
+        _grain(buf, k, base, x0 + _uniform(fast, k, base) * side, y0 + _uniform(fast, k, base + 1) * side,
+               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, fast, cloud, px, by, bx, sub, bh, bw)
 
 
 @cuda.jit(cache=True)
 def clumped(buf, first, last, counts, slots, p, mu, parts, cx_lo, cy_lo, ncx, cell, radius, reach, fx0, fy0, fx1, fy1, seed, layer,
-            phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw):
+            phi, cover, act, pops, table, tab_lo, tab_per, rate, fast, cloud, px, by, bx, sub, bh, bw):
     """Grains of one population in clumps: ``parts`` threads per clump."""
     t = first + cuda.grid(1)
     if t >= last:
@@ -146,10 +155,10 @@ def clumped(buf, first, last, counts, slots, p, mu, parts, cx_lo, cy_lo, ncx, ce
     end = total if part == parts - 1 else min((part + 1) * GRAINS, total)  # the last one takes a rare excess
     for i in range(part * GRAINS, end):
         base = off + 8 * (i + 1)
-        rr = F(radius) * math.sqrt(F(uniform(kk, base)))
-        ang = TWO_PI * F(uniform(kk, base + 1))
+        rr = F(radius) * math.sqrt(_uniform(fast, kk, base))
+        ang = TWO_PI * _uniform(fast, kk, base + 1)
         _grain(buf, kk, base, x0 + rr * math.cos(ang), y0 + rr * math.sin(ang),
-               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, cloud, px, by, bx, sub, bh, bw)
+               p, phi, cover, act, pops, table, tab_lo, tab_per, rate, fast, cloud, px, by, bx, sub, bh, bw)
 
 
 @cuda.jit(cache=True)

@@ -77,6 +77,11 @@ def wanted() -> bool:
     return performance().gpu if f is None else f
 
 
+def fast() -> bool:
+    """Quicker random numbers, which change a few grains."""
+    return performance().fast_grain
+
+
 def available() -> bool:
     return wanted() and _load()[0] is not None
 
@@ -161,7 +166,7 @@ def render_layer(phi, cover, act, n, mu, sg, dcap, qe, kdev, fog, thick, rate, p
             bh, bw = th * ss, tw * ss
             fx0, fy0 = origin_um[0] + x * px_um, origin_um[1] + y * px_um
             fx1, fy1 = fx0 + tw * px_um, fy0 + th * px_um
-            tail = (*fields, pops, table, f(TABLE_LN[0]), f(per), int(rate), f(cloud), f(px_um), y, x, f(sub), bh, bw)
+            tail = (*fields, pops, table, f(TABLE_LN[0]), f(per), int(rate), int(fast()), f(cloud), f(px_um), y, x, f(sub), bh, bw)
             with _lock:
                 try:
                     if _buf is None or _buf.shape[0] < bh * bw:
