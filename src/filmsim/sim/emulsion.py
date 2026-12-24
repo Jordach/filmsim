@@ -51,7 +51,9 @@ from .grain import (
     PopulationModel,
     ReversalLUT,
     aperture_factor,
+    aperture_third,
     boolean_f,
+    boolean_skew,
     covariance_integral,
     pixel_variance,
 )
@@ -97,9 +99,14 @@ class LayerModel:
     luts: list[MomentLUT | ReversalLUT] = field(default_factory=list)
     kappa_lam: np.ndarray = field(default_factory=lambda: np.zeros(1))
     kappa: np.ndarray = field(default_factory=lambda: np.ones(1))
+    skew_gain: np.ndarray = field(default_factory=lambda: np.ones(1))
     kappa_m1: np.ndarray = field(default_factory=lambda: np.zeros(1))
     kappa_m2: np.ndarray = field(default_factory=lambda: np.zeros(1))
     notes: list[str] = field(default_factory=list)
+    third_lam: np.ndarray = field(default_factory=lambda: np.zeros(0))  # coverage at covering factor 1
+    third: np.ndarray = field(default_factory=lambda: np.zeros(0))  # Λ3·Λ/Λ2² of the developed grains there: 1 if they are all equal
+    third_radius: float = 0.0  # µm, of a developed grain, as it counts in the variance
+    noise_radius: float = 0.0  # µm: disc with the reach of the grain noise at a middling exposure
     clump: ClumpModel | None = None
     opacity: float = 1.0  # 1 − grain transmittance
     spectra: DyeSpectra | None = None  # dye layers; None = silver
@@ -126,6 +133,43 @@ class LayerModel:
             self._build_cloud_amount()
         else:
             self._build_kappa()
+        self._build_third()
+
+    def _build_third(self) -> None:
+        """Third moment of the grain noise along the neutral axis, and how far the noise reaches."""
+        if not self.pops:
+            return
+        phis = neutral_phi(self, 10.0 ** np.linspace(-6.0, 3.0, 91))
+        s1 = s2 = s3 = r1 = 0.0
+        for p, ph in zip(self.pops, phis, strict=True):
+            n = p.per_um2 * p.w * p.p_develop(ph, self.reversal, self.activity)
+            s = p.silver
+            s1, s2, s3 = s1 + n @ s, s2 + n @ s**2, s3 + n @ s**3
+            r1 = r1 + n @ (s**2 * np.sqrt(s / math.pi))  # as each size counts in the variance
+        order = np.argsort(s1)
+        order = order[s1[order] > 1e-6 * self.capacity]
+        if not order.size:
+            return
+        s1, s2, s3, r1 = s1[order], s2[order], s3[order], r1[order]
+        self.third_lam = s1
+        self.third = s3 * s1 / s2**2
+        self.third_radius = float(np.interp(0.5 * s1[-1], s1, r1 / s2)) * math.sqrt(self.covering)
+        if self.is_dye:
+            self.noise_radius = math.hypot(self.cloud_radius, self.third_radius)
+        elif self.kappa_lam.size > 1:  # mean distance in the covariance ÷ that of a single disc
+            self.noise_radius = float(np.interp(0.5 * s1[-1] * self.covering, self.kappa_lam, self.kappa_m1)) / (128.0 / (45.0 * math.pi))
+
+    def third_moment(self, lam: np.ndarray, lam2: np.ndarray, cover: np.ndarray, side_um: float) -> np.ndarray | float:
+        """Third central moment over a square pixel: of −ln T for silver, of the coverage ``lam`` for dye.  Always the denser side."""
+        if self.third_lam.size < 2:
+            return 0.0
+        r = math.hypot(self.cloud_radius, self.third_radius) if self.is_dye else self.third_radius
+        c = self.covering if self.by_rate else np.maximum(cover, 1e-12)
+        lam = np.maximum(lam, 1e-12)
+        third = np.interp(lam / c, self.third_lam, self.third) * np.square(lam2, dtype=np.float64) / lam
+        if not self.is_dye:
+            third = third * (np.interp(lam, self.kappa_lam, self.skew_gain) if self.kappa_lam.size > 1 else 1.0)
+        return third * aperture_third(r, side_um) / side_um**4
 
     def _build_cloud_amount(self) -> None:
         """Dye amount (density) at a point inside one cloud, against the layer's mean amount, along the neutral axis."""
@@ -170,6 +214,13 @@ class LayerModel:
             self.kappa = np.asarray(ks)[order]
             self.kappa_m1 = np.asarray(m1s)[order]
             self.kappa_m2 = np.asarray(m2s)[order]
+            # Grains of mixed sizes hide each other less than equal ones do.  The variance tells how much:
+            # the coverage of equal grains whose overlap raises it as much counts for the third moment
+            o2 = self.opacity**2
+            u = np.linspace(1e-3, 40.0, 4001)
+            raised = self.kappa * boolean_f(o2 * self.kappa_lam) / np.maximum(o2 * self.kappa_lam, 1e-12)
+            equal = np.interp(raised, boolean_f(u) / u, u) / o2
+            self.skew_gain = self.opacity**3 * boolean_skew(equal, self.opacity)
 
     def aperture(self, lam: np.ndarray, side_um: float) -> np.ndarray | float:
         """Finite-pixel correction of the grain-level variance (1 for large pixels)."""

@@ -31,7 +31,7 @@ from .develop import (
 from .dye import channel_transmittance, cloud_kernels, convolve
 from .emulsion import LayerModel, build_layers, exposure_weights, light_above, neutral_phi
 from .fit import fit_layer
-from .grain import LN10
+from .grain import LN10, silver_grain, skewed
 from .rng import normal_field
 from .scan import GRADIENT_SPAN, ReferenceCurve
 
@@ -254,9 +254,9 @@ def analytic_layer(
 ) -> np.ndarray:
     """Analytic-preview transmittance: exact mean and variance per pixel.
 
-    Grain-level noise is independent per pixel (log-normal, seeded by pixel
-    position): grains are far smaller than pixels at any realistic scan.  No
-    noise is ever blurred.  Clumps that are not small against the pixel are
+    The noise has the grains' own mean, variance and skewness (a few large grains make
+    dark spots), and neighbouring pixels share the grains that lie across their edge.
+    Both follow from the discs' geometry; nothing is blurred for looks.  Clumps that are not small against the pixel are
     placed one by one at fixed film positions and rasterised by area (see
     ``mc.render_clumps``); smaller clumps enter the per-pixel statistics.
     """
@@ -271,10 +271,19 @@ def analytic_layer(
     else:
         et = m.mean_t(lam64)
         var = m.variance(lam, lam2, px_um * px_um)
-    s2 = np.log1p(var / np.maximum(et * et, 1e-300))
-    z = normal_field(h, w, origin_px[0], origin_px[1], seed, stream)
-    t = np.exp(np.log(np.maximum(et, 1e-300)) - 0.5 * s2 + np.sqrt(s2) * z)
-    return np.clip(t, 0.0, 1.0).astype(np.float32)
+    rel = var / np.maximum(et * et, 1e-300)
+    z = _disc_noise(m.noise_radius, h, w, px_um, origin_px, seed, stream)
+    return silver_grain(et, rel, m.third_moment(lam64, lam2, cover, px_um), z)
+
+
+def _disc_noise(radius_um: float, h: int, w: int, px_um: float, origin_px: tuple[int, int], seed: int, stream: int) -> np.ndarray:
+    """Standard normal field that is correlated as discs of this radius are in square pixels."""
+    kernels = cloud_kernels(radius_um, px_um)
+    if kernels is None:
+        return normal_field(h, w, *origin_px, seed, stream)
+    k = kernels[1]
+    r = k.shape[0] // 2
+    return convolve(normal_field(h + 2 * r, w + 2 * r, origin_px[0] - r, origin_px[1] - r, seed, stream), k)
 
 
 def analytic_dye(
@@ -308,8 +317,8 @@ def analytic_dye(
         num = convolve(sd * normal_field(h + 2 * r, w + 2 * r, ox - r, oy - r, seed, stream), noise_k)
         var = np.maximum(convolve(sd * sd, noise_k**2), 0.0)
         z = num / np.sqrt(np.maximum(var, 1e-30))
-    s2 = np.log1p(var / np.maximum(q * q, 1e-30))
-    return (q * np.exp(np.sqrt(s2) * z - 0.5 * s2)).astype(np.float32)
+    y = skewed(z, m.third_moment(lam, lam2, cover, px_um) / LN10**3 / np.maximum(var, 1e-30) ** 1.5)
+    return np.maximum(q + np.sqrt(var) * y, 0.0).astype(np.float32)
 
 
 def transmittance(

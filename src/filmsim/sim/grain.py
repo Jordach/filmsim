@@ -366,6 +366,105 @@ def pixel_variance(
     return np.minimum(v, et * et * np.expm1(o * o * lam))  # point variance
 
 
+# Third moment of a pixel through opaque or semi-transparent discs, per (opacity, coverage): −κ₃(ln T)·A²/(o³·Λ₃), 1 for sparse grain.
+# From exp(o²(E₁₂ + E₁₃ + E₂₃) − o³E₁₂₃) over the overlaps of two and three equal discs, integrated with 200 000 quasi-random points.
+_SKEW_LAM = np.array([0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0])
+_SKEW_OPACITY = np.array([0.0, 0.25, 0.5, 0.75, 1.0])
+_SKEW = np.array([
+    [1.0] * 12,
+    [1.0, 1.021, 1.042, 1.083, 1.124, 1.163, 1.240, 1.312, 1.378, 1.437, 1.528, 1.572],
+    [1.0, 1.083, 1.169, 1.347, 1.534, 1.729, 2.135, 2.541, 2.907, 3.160, 2.767, -0.835],
+    [1.0, 1.190, 1.400, 1.891, 2.492, 3.224, 5.176, 7.903, 11.31, 14.36, -6.339, -327.7],
+    [1.0, 1.347, 1.778, 2.982, 4.873, 7.888, 20.86, 57.78, 171.4, 549.3, 7122.0, 121000.0],
+])
+
+
+def boolean_skew(lam: np.ndarray, opacity: float = 1.0) -> np.ndarray:
+    """How much overlap raises the third moment of ln T over that of sparse grain (see ``_SKEW``)."""
+    lam = np.clip(np.asarray(lam, np.float64), 0.0, _SKEW_LAM[-1])
+    i = int(np.clip(np.searchsorted(_SKEW_OPACITY, opacity) - 1, 0, len(_SKEW_OPACITY) - 2))
+    f = (opacity - _SKEW_OPACITY[i]) / (_SKEW_OPACITY[i + 1] - _SKEW_OPACITY[i])
+    row = np.arcsinh(_SKEW[i]) * (1.0 - f) + np.arcsinh(_SKEW[i + 1]) * f  # spans many decades
+    return np.sinh(np.interp(lam, _SKEW_LAM, row))
+
+
+@cache
+def _disc_in_square(ratio: float) -> tuple[float, float]:
+    """∫ s² and ∫ s³ over all positions of a disc of radius ``ratio`` × the side of a square, s = its share inside, ÷ the square's area."""
+    n = 96
+    reach = 0.5 + ratio
+    x = (np.arange(n) + 0.5) * reach / n  # one quadrant
+    u = (np.arange(64) + 0.5) / 64 * 2.0 - 1.0  # slices through the disc
+    half = np.sqrt(1.0 - u * u)
+    at = x[:, None] + ratio * u[None, :]
+    inside = (np.abs(at) <= 0.5).astype(np.float64)
+    lo = np.maximum(x[:, None] - ratio * half[None, :], -0.5)
+    hi = np.minimum(x[:, None] + ratio * half[None, :], 0.5)
+    chord = np.maximum(hi - lo, 0.0) / ratio  # in units of the radius
+    share = inside @ chord.T * (2.0 / 64) / math.pi
+    cell = 4.0 * (reach / n) ** 2
+    return float((share**2).sum() * cell), float((share**3).sum() * cell)
+
+
+def aperture_third(radius_um: float, side_um: float) -> float:
+    """Third moment of a square pixel's grain ÷ its large-pixel value (as ``cloud_aperture`` for the variance)."""
+    ratio = round(float(radius_um) / max(side_um, 1e-9), 3)
+    return 1.0 if ratio < 0.004 else min(1.0, _disc_in_square(ratio)[1])
+
+
+@njit(cache=True, parallel=True, fastmath=True)
+def _skewed(z, skew, out):
+    for i in prange(z.shape[0]):
+        g = float(skew[i])
+        a = min(abs(g), 8.0)
+        if a < 0.02:
+            out[i] = z[i] + g / 6.0 * (z[i] * z[i] - 1.0)
+            continue
+        b = (1.0 + 0.5 * a * a + a * math.sqrt(1.0 + 0.25 * a * a)) ** (1.0 / 3.0)
+        w = b + 1.0 / b - 1.0  # e^(σ²) of the log-normal with this skewness
+        s = math.sqrt(math.log(w))
+        sign = 1.0 if g > 0 else -1.0
+        out[i] = sign * (math.exp(s * sign * z[i] - 0.5 * s * s) - 1.0) / math.sqrt(w - 1.0)
+
+
+def skewed(z: np.ndarray, skew: np.ndarray) -> np.ndarray:
+    """Standard normal field → mean 0, variance 1 and this skewness: a shifted log-normal, which rises with z."""
+    z = np.ascontiguousarray(z, dtype=np.float32)
+    skew = np.ascontiguousarray(np.broadcast_to(skew, z.shape), dtype=np.float32)
+    out = np.empty(z.size, np.float32)
+    _skewed(z.reshape(-1), skew.reshape(-1), out)
+    return out.reshape(z.shape)
+
+
+@njit(cache=True, parallel=True, fastmath=True)
+def _silver_grain(et, rel, third, z, out):
+    for i in prange(et.shape[0]):
+        v, e = float(rel[i]), float(et[i])
+        if v <= 1e-12:
+            out[i] = min(max(e, 0.0), 1.0)
+            continue
+        log_v = math.log1p(v)
+        u = math.expm1(min(log_v / 0.3, 50.0))  # not below a shape of 0.3
+        theta = min(max(0.5 * float(third[i]) / log_v, 0.02 * math.sqrt(v)), u + math.sqrt(u * u + u))
+        k = log_v / math.log1p(theta * theta / (1.0 + 2.0 * theta))
+        g = max(1.0 - 1.0 / (9.0 * k) + float(z[i]) / (3.0 * math.sqrt(k)), 0.0)  # Wilson and Hilferty: normal → gamma
+        t = e * math.exp(k * (math.log1p(theta) - theta * g * g * g))
+        out[i] = min(max(t, 0.0), 1.0)
+
+
+def silver_grain(et: np.ndarray, rel_var: np.ndarray, third: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Transmittance of each pixel from its mean, variance ÷ mean², the third moment of −ln T and a standard normal field.
+
+    −ln T is a shifted gamma variable, as for a sum of few unequal grains.  Its mean and variance of T
+    have a closed form, so that both come out right however strong the noise is.
+    """
+    out = np.empty(et.size, np.float32)
+    flat = [np.ascontiguousarray(np.broadcast_to(a, et.shape), dtype=t).reshape(-1)
+            for a, t in ((et, np.float64), (rel_var, np.float64), (third, np.float64), (z, np.float32))]
+    _silver_grain(*flat, out)
+    return out.reshape(et.shape)
+
+
 def covariance_integral(
     pops: list[PopulationModel], phis: list[float], cover: float, reversal: bool = False, moments: bool = False,
     opacity: float = 1.0, activity: float = 1.0,

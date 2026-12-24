@@ -453,16 +453,22 @@ def test_clumps_are_fixed_on_the_film(lib):
 
 
 def test_analytic_noise_is_never_blurred(lib):
-    """Unclumped grain noise is independent per pixel, even when the pixel is small."""
+    """Neighbouring pixels share only the grains that lie across their edge, as in Monte Carlo; further away nothing."""
     st, dv = _bw(lib)
     lay = st.layers[0].model_copy(update={"grain": st.layers[0].grain.model_copy(update={"clumping": None})})
     st = st.model_copy(update={"layers": [lay]})
     fm = pipeline.prepare(st, dv, lib.curve_roots)
     n = 200
     phis = [[np.full((n, n), 10**-1.9 * p.neutral_weight, np.float32) for p in m.pops] for m in fm.layers]
-    t, _ = pipeline.transmittance(fm, phis, 1.0, (0, 0), 3, "analytic_preview")
-    z = t.astype(np.float64) - t.mean()
-    assert abs(float((z[:, 1:] * z[:, :-1]).mean() / z.var())) < 0.03
+
+    def shared(mode, px, apart):
+        t, _ = pipeline.transmittance(fm, phis, px, (0, 0), 3, mode)
+        z = t.astype(np.float64) - t.mean()
+        return float((z[:, apart:] * z[:, :-apart]).mean() / z.var())
+
+    assert 0.05 < shared("analytic_preview", 1.0, 1) < shared("monte_carlo", 1.0, 1) + 0.03
+    assert abs(shared("analytic_preview", 1.0, 2)) < 0.03
+    assert abs(shared("analytic_preview", 9.0, 1)) < 0.03
 
 
 def test_explicit_clumps_only_when_visible():
