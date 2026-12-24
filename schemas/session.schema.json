@@ -884,7 +884,7 @@
             }
           ],
           "default": null,
-          "description": "Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used in previews and exports",
+          "description": "Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used for exports, previews are always analytic",
           "title": "Grain"
         },
         "seed": {

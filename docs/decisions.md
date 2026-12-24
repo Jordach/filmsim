@@ -591,6 +591,10 @@ one and the same 1999 sheet.
 - *Unclear:* `ILFORD-FP4-TYPE517.pdf` is one page without a chart that could be found; the older Acros 100
   has unreadable text; Ektachrome 100D 5294 has outlined text.
 
+### The preview is always analytic (user, 2026-12-24)
+
+- Monte Carlo grain is for exports only (window, batch and command line). The grain setting stays with the image; the preview ignores it, so it can't hang for minutes. This replaces what older entries say about Monte Carlo previews.
+
 ### Progress of exports (user, 2026-12-24)
 
 - The export and batch windows show how far an export is, and what it is doing; the export window also about how long is left. `CancelToken` carries it, since it goes along with a render anyway: `plan` (steps and

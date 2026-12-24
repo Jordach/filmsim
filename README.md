@@ -152,9 +152,8 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   For a strong glow, also set the antihalation layer to *none* under *Stock & base*.
 - **Preview:** film renders through the simulation, scanned or printed (neutral badge: grain mode, film µm per
   pixel, and for prints the paper and filters). Anything else shows the red **PLACEHOLDER RENDER** badge and the
-  reason. Try the `session-bw-example` session. Monte Carlo grain
-  (Render tab) is slow on the CPU and needs a preview scale of about 0.5 or
-  more to resolve fine grain.
+  reason. Try the `session-bw-example` session. The preview always uses
+  analytic grain; Monte Carlo grain (Render tab) is for exports.
 - **Toolbar → "Edits … go to":** *This image / session* (default) leaves preset
   files untouched. Use *Presets → Save overrides as new preset* to turn the
   overrides into a child preset. *The preset file* edits the preset itself;

@@ -291,7 +291,7 @@ tooltip,PresetCopies.output,The complete output preset,,t362f17da
 tooltip,PresetCopies.paper_stock,The complete paper printing stock preset,,t347cb032
 tooltip,PresetCopies.paper_development,The complete paper developer preset,,t3fda87f2
 tooltip,Render.preview_scale,"Preview size, 1 = full resolution, values above 0.5 can be slower; CPU dependent",,tf19e5613
-tooltip,Render.grain,"Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used in previews and exports",,tcfd46012
+tooltip,Render.grain,"Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used for exports, previews are always analytic",,t144a9672
 tooltip,Session.output,Output preset id,,tb46e740b
 tooltip,Session.based_on,The session preset these settings were copied from,,td5a16ae4
 tooltip,Session.start,"Fingerprint of the settings as copied, shows whether the image was adjusted since",,t16081573
@@ -440,7 +440,7 @@ app,gui/panels/input.py line 202,White balance for {self.sources.itemText(i)},,t
 app,gui/panels/input.py line 207,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
-app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. It needs a preview scale of 0.25 or more",,tde36c9a1
+app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. Only exports use it, the preview is always analytic",,tfe1c185b
 app,gui/panels/render.py line 47," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 48,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
 app,gui/panels/stock.py line 86,Reset to parent,,t69fd60ba
@@ -515,9 +515,9 @@ app,gui/render_controller.py line 169,Exported {Path(self.out_path).name} ({w}×
 app,gui/render_controller.py line 174,Export failed: {e},,tc69fbaf8
 app,gui/render_controller.py line 255,"Rendering blocked: {len(errs)} error(s), click the notice in the status bar",,t51a56aa4
 app,gui/render_controller.py line 256,"Preview: out of date, the settings have errors",,t20d4051c
-app,gui/render_controller.py line 269,An export is already running,,tdae521dd
-app,gui/render_controller.py line 273,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
-app,gui/render_controller.py line 301,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
+app,gui/render_controller.py line 271,An export is already running,,tdae521dd
+app,gui/render_controller.py line 275,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
+app,gui/render_controller.py line 303,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
 app,gui/widgets/coupler_matrix.py line 28,DIR coupler {frm} > {to},,t81ca691d
 app,gui/widgets/coupler_matrix.py line 48,Share of developed grains at which the coupler is mostly used up,,t2cb461b9
 app,gui/widgets/coupler_matrix.py line 49,runs out at,,t730f3e9e

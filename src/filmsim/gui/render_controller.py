@@ -257,7 +257,9 @@ class RenderController(QObject):
             return
         self.token = CancelToken()
         self.last_key = self._image_key(rs)
-        job = RenderJob(self.gen, copy.deepcopy(rs), self.last_key, self.cache,
+        rs = copy.deepcopy(rs)
+        rs.session.render.grain = "analytic_preview"  # Monte Carlo is for exports: a preview must not take minutes
+        job = RenderJob(self.gen, rs, self.last_key, self.cache,
                         self.doc.library.curve_roots, self.token, self.signals, self._fresh)
         self._fresh = False
         self._began = time.monotonic()

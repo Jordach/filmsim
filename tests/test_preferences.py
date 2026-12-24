@@ -11,7 +11,7 @@ from PIL import Image
 from PySide6.QtWidgets import QDialogButtonBox, QFileDialog, QMessageBox
 
 from filmsim import parallel, settings
-from filmsim.gui import main_window, preferences
+from filmsim.gui import main_window, preferences, render_controller
 from filmsim.io.export import save_image
 from filmsim.presets.library import Library
 from filmsim.render import physical, tiles
@@ -298,6 +298,15 @@ def test_render_tab_exports_and_names_the_grain(win, qtbot, modes, monkeypatch, 
     assert "Analytic grain for every image" in p.export_note.text() and export() == "analytic_preview"
     assert win.doc.sres.resolved.session.render.grain == "monte_carlo"  # the image keeps its own
     assert "Analytic for all" in win.batch.grain_note.text()
+
+
+def test_the_preview_is_always_analytic(win, qtbot, modes, monkeypatch):
+    monkeypatch.setattr(render_controller, "select_renderer", physical.select_renderer)  # the quick one
+    win.doc.set_session_value(("render", "grain"), "monte_carlo", "Grain", merge=False)
+    start = win.renderer.renders
+    qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=20000)
+    assert set(modes) == {"analytic_preview"}
+    assert win.doc.sres.resolved.session.render.grain == "monte_carlo"  # what the image keeps, and exports use
 
 
 def test_batch_uses_the_preferred_grain(win, qtbot, modes, tmp_path):

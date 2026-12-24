@@ -668,7 +668,7 @@ class Render(Base):
         0.5, gt=0, le=1, soft=(0.05, 1), step=0.025,
         desc="Preview size, 1 = full resolution, values above 0.5 can be slower; CPU dependent",
     )
-    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used in previews and exports")
+    grain: Literal["analytic_preview", "monte_carlo"] = F("analytic_preview", desc="Analytic = fast, Monte Carlo = draws every grain, slow without a graphics card. Used for exports, previews are always analytic")
     seed: int = F(1234, ge=0, desc="Grain seed")
 
 
