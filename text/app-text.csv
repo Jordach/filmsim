@@ -440,7 +440,7 @@ app,gui/panels/input.py line 202,White balance for {self.sources.itemText(i)},,t
 app,gui/panels/input.py line 207,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
-app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, several minutes per picture on an NVIDIA card, can take hours on the CPU. Only exports use it, the preview is always analytic",,tfe1c185b
+app,gui/panels/render.py line 25,"Monte Carlo = draws every grain, about a minute per picture on a fast graphics card, can take hours on the CPU. Only exports use it, the preview is always analytic",,tfd8053d0
 app,gui/panels/render.py line 47," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 48,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
 app,gui/panels/stock.py line 86,Reset to parent,,t69fd60ba
@@ -481,23 +481,21 @@ app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
 app,gui/preferences.py line 67,Use the graphics card for Monte Carlo grain,,tecd48074
 app,gui/preferences.py line 69,Looking for a GPU,,te8a8edbd
-app,gui/preferences.py line 72,Faster Monte Carlo grain,,tfad7293a
-app,gui/preferences.py line 74,"About twice as fast on the graphics card, but a few grains change, so a new export won't match an older one exactly. The strength and size of the grain stay the same",,ta3b67422
-app,gui/preferences.py line 76,"Analytic grain always uses the CPU, these settings don't change the picture settings",,t52492238
-app,gui/preferences.py line 81,Decided by the environment variable FILMSIM_GPU,,tbf1c9911
-app,gui/preferences.py line 88,"
+app,gui/preferences.py line 72,"Analytic grain always uses the CPU, these settings don't change the picture settings",,t52492238
+app,gui/preferences.py line 77,Decided by the environment variable FILMSIM_GPU,,tbf1c9911
+app,gui/preferences.py line 84,"
 Switched {('on' if self._forced else 'off')} by the environment variable FILMSIM_GPU",,tb2a0d7b9
-app,gui/preferences.py line 89,"{text}
+app,gui/preferences.py line 85,"{text}
 Monte Carlo grain uses the CPU",,t0e75d837
-app,gui/preferences.py line 110,Beside the image,,tbbbabda4
-app,gui/preferences.py line 119,Defaults for the export and batch windows,,t84d164ed
-app,gui/preferences.py line 122,As set for each image,,td9466960
-app,gui/preferences.py line 124,"Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours",,t0791009d
-app,gui/preferences.py line 128,"Higher quality takes more storage space, but preserves grain quality and colours",,t875e5ee8
-app,gui/preferences.py line 132,"PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space",,t9f3c1c4d
-app,gui/preferences.py line 133,The colour space is set on the Output tab,,ta8111b9d
-app,gui/preferences.py line 187,There is no folder {new[1].folder},,t6ac665c3
-app,gui/preferences.py line 193,Could not save the preferences: {e},,t136fa734
+app,gui/preferences.py line 104,Beside the image,,tbbbabda4
+app,gui/preferences.py line 113,Defaults for the export and batch windows,,t84d164ed
+app,gui/preferences.py line 116,As set for each image,,td9466960
+app,gui/preferences.py line 118,"Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours",,t0791009d
+app,gui/preferences.py line 122,"Higher quality takes more storage space, but preserves grain quality and colours",,t875e5ee8
+app,gui/preferences.py line 126,"PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space",,t9f3c1c4d
+app,gui/preferences.py line 127,The colour space is set on the Output tab,,ta8111b9d
+app,gui/preferences.py line 181,There is no folder {new[1].folder},,t6ac665c3
+app,gui/preferences.py line 187,Could not save the preferences: {e},,t136fa734
 app,gui/render_controller.py line 29,", showing the test chart",,tcd8698d5
 app,gui/render_controller.py line 62,No image: showing the built-in test chart,,t03c1e0ad
 app,gui/render_controller.py line 81,"{Path(path).name}: {fw}×{fh}, decoded at {('half' if half else 'full')} size",,ta402faf9
@@ -786,25 +784,26 @@ message,render/physical.py line 354,a metal plate can't be printed; shown as if 
 message,render/physical.py line 365,scanned as ordinary C-41 film,,tbdc7903b
 message,render/physical.py line 387,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
-message,settings.py line 145,{path} doesn't hold settings,,tbf4cbcdf
+message,settings.py line 144,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
-message,sim/emulsion.py line 366,layer has no grains,,t1b7bb2e2
-message,sim/emulsion.py line 373,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
-message,sim/emulsion.py line 627,"the dye has no spectral density, so it is invisible",,tceba09db
-message,sim/gpu.py line 43,"The package numba-cuda isn't installed: pip install -e "".[gpu]""",,ta5584ad6
-message,sim/gpu.py line 51,No usable NVIDIA card or driver found.,,t8c36e36e
-message,sim/gpu.py line 62,GPU not used: %s,,t76c01cdc
-message,sim/gpu.py line 95,"{(name.decode() if isinstance(name, bytes) else name)}, ready",,t3cda40bf
+message,sim/emulsion.py line 398,layer has no grains,,t1b7bb2e2
+message,sim/emulsion.py line 405,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
+message,sim/emulsion.py line 659,"the dye has no spectral density, so it is invisible",,tceba09db
+message,sim/gpu.py line 53,GPU not used: %s,,t76c01cdc
+message,sim/gpu.py line 54,The package pyopencl isn't installed: pip install pyopencl,,td81e4fdd
+message,sim/gpu.py line 60,No usable graphics card or driver found.,,te41a2e10
+message,sim/gpu.py line 67,"{name} can't be used, its driver draws other grains than the CPU.",,t93090f21
+message,sim/gpu.py line 69,{name}: {type(e).__name__}: {e},,t37ab27c3
 message,sim/lens.py line 50,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
 message,sim/lens.py line 54,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 57,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
 message,sim/mc.py line 362,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 114,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 120,development general model: {why},,t04a9b2ee
-message,sim/pipeline.py line 508,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
-message,sim/pipeline.py line 511,no scan profile: it needs three dyes,,t061850d7
-message,sim/pipeline.py line 521,no scan profile: a channel doesn't respond,,t37237a3e
-message,sim/pipeline.py line 526,no scan profile: the dyes can't be told apart,,td84aac06
+message,sim/pipeline.py line 517,a plate can't be seen by reflected light when its image is made of dyes,,ta8d6e3ae
+message,sim/pipeline.py line 520,no scan profile: it needs three dyes,,t061850d7
+message,sim/pipeline.py line 530,no scan profile: a channel doesn't respond,,t37237a3e
+message,sim/pipeline.py line 535,no scan profile: the dyes can't be told apart,,td84aac06
 message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
 message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 260,no filters give a neutral grey with this film and paper,,ta2628441

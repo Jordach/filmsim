@@ -12,7 +12,7 @@ import math
 import numpy as np
 from numba import cuda
 
-from .rng import _GOLDEN, key, mix64, poisson, uniform
+from filmsim.sim.rng import _GOLDEN, key, mix64, poisson, uniform
 
 F = np.float32
 ONE, HALF, ZERO = F(1.0), F(0.5), F(0.0)

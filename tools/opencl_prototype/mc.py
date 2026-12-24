@@ -1,6 +1,6 @@
 """Monte Carlo grain through OpenCL: a stand-in for ``filmsim.sim.gpu.render_layer`` with the same arguments.
 
-A prototype for the viability report, not part of the app.  ``Card(device).render_layer`` can be put in its place.
+The first prototype; the app's own version is ``sim/gpu.py``.  ``Card(device).render_layer`` can be put in its place.
 """
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import numpy as np
 import pyopencl as cl
+from old_cuda import SUBSAMPLES, TABLE_LN, TABLE_SIZE, WRITES_PER_LAUNCH, _develop_table
 from numba import njit, prange
 
-from filmsim.sim.gpu import SUBSAMPLES, TABLE_LN, TABLE_SIZE, WRITES_PER_LAUNCH, _develop_table
 from filmsim.sim.rng import key, poisson
 
 F, I, L, D = np.float32, np.int32, np.int64, np.float64  # noqa: E741

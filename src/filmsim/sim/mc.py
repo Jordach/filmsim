@@ -24,8 +24,8 @@ Per tile of output pixels:
    which ``render_clumps`` shares, so clumps sit at the same place in every
    mode.
 
-CPU-parallel (``prange`` over tiles).  ``gpu.py`` draws the same grains on an
-NVIDIA GPU where there is one.
+CPU-parallel (``prange`` over tiles).  ``gpu.py`` draws the same grains on a
+graphics card where there is one.
 """
 
 from __future__ import annotations
@@ -357,7 +357,7 @@ def render_layer(
                              (float(origin_um[0]), float(origin_um[1])), int(seed), int(layer_index), int(ss), float(cell), float(rmax), float(rtyp),
                              (lp, crad, ccell, mu_off) if clumped else None, tpow, float(layer_model.cloud_radius) if dye else -1.0,
                              (rows, cols), out, check, grown)
-            return out, info | {"gpu": True, "fast": gpu.fast()}
+            return out, info | {"gpu": True}
         except gpu.device_errors() as e:  # out of memory, or the card was taken away: carry on without it
             LOG.warning("GPU failed, using the CPU: %s", e)
     finished = np.zeros(len(todo), np.uint8)

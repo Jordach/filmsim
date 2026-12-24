@@ -57,8 +57,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
   Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. Perhaps a quick
-  small draft first (Portra 400: 0.2 s at 0.125, 0.45 s at 0.25, 1.2 s at 0.5). For batches: overlap the steps. Graphics cards: NVIDIA only for now (user, 2026-12-24), OpenCL or PyTorch perhaps later:
-  keep card code apart, behind `sim/gpu.py`.
+  small draft first (Portra 400: 0.2 s at 0.125, 0.45 s at 0.25, 1.2 s at 0.5). For batches: overlap the steps. Graphics cards: OpenCL only (user, 2026-12-24), the analytic render is
+  next; keep card code apart, behind `sim/gpu.py`.
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **Infrared, what is left:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures.
@@ -148,7 +148,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Auto balance* measures the whole frame first.
   - *Monte Carlo's layout* (cell size, sub-samples) used to follow the brightest and the median part of the region rendered, so a crop could get other grains than the frame. It now follows
     mid-grey. The same seed therefore gives another, equally valid, arrangement than before.
-- **Monte Carlo on the GPU** (built 2026-12-23, `sim/gpu.py`, `sim/gpu_kernels.py`; optional extra `gpu`, numba-cuda). 40 MP, Portra 400, RTX 3090: 2 min 24 s, against about 2¾ hours
+- **Monte Carlo on the GPU** (now through OpenCL, see "OpenCL instead of CUDA"; built 2026-12-23, `sim/gpu.py`, `sim/gpu_kernels.py`; optional extra `gpu`, numba-cuda). 40 MP, Portra 400, RTX 3090: 2 min 24 s, against about 2¾ hours
   estimated for the CPU.
   - *Why numba-cuda:* the kernels call the CPU's own random number functions, so they draw the same grains. Sizes and discs are in single precision, which moves a few grains that are on the edge of
     developing: mean difference about 0.00001 to 0.00005 of the picture's range, at most 0.02 in a pixel. Repeats are bit for bit the same.
@@ -615,17 +615,25 @@ Pictures stay within 0.00004 of the range, and tiles still give exactly the whol
 - Development counts finished tiles. Monte Carlo grain counts finished blocks within each layer, on the card and on the CPU, where a tile alone can take many minutes.
 - Opening a RAW and saving can't tell how far they are, so the bar stands still for up to 3.5 s there. The costs were measured on one computer: elsewhere the bar may move unevenly.
 
-### OpenCL, tried but not built in (user's question, 2026-12-24)
+### OpenCL instead of CUDA (user, 2026-12-24)
 
-`reports/OpenCL viability.md`, prototype in `tools/opencl_prototype/`. The app itself is unchanged. Portra 400, RTX 3090.
+Decided by the user: the graphics card is used through OpenCL only, so that NVIDIA, AMD, Intel and Apple cards can work. Measurements: `reports/OpenCL viability.md`.
 
-- **It works for both kinds of grain.** Analytic, exposure to scan: 1.2 → 0.17 s at scale 0.5, 5.0 → 0.65 s at 1, at most 0.0002 of the range off. Monte Carlo, 40 MP: 53 s for the whole render.
-- **32-bit random numbers** are as fast as the 23-bit ones of "faster Monte Carlo grain", and practically no grain changes. Also true of the CUDA kernels: one line in `gpu_kernels._uniform`. Not changed yet, ask first.
-- **Not tested on an AMD or Intel card**, only on NVIDIA and with Intel's compiler on the CPU. Decide after that test.
+- **Built: Monte Carlo grain** (`sim/gpu.py`, `sim/grains.cl`). It replaces numba-cuda. `pyopencl` is a normal dependency (2.3 MB, the driver brings the rest) and the extra `gpu` is gone. 40 MP, Portra 400,
+  RTX 3090: 56 s for the whole render, it was 2 min 24 s.
+- **The CPU code stays**, as the reference that tests compare with and for computers without a usable card.
+- **Rules for kernels:** OpenCL C 1.2 and no double precision, since Apple has nothing newer and its cards, like some of Intel's, have no doubles. What needs doubles (counting grains, tables) is done on the CPU.
+- **"Faster Monte Carlo grain" is gone.** Random numbers are the first 32 bits of the CPU's, not 23: as fast, and hardly a grain moves. An old `fast_grain` in `config.json` is ignored.
+- **Self-test:** a card is used only if it draws twelve known pixels of silver and twelve of dye as the CPU does. Then launches grow until they take 0.2 s, so slow cards stay below Windows' limit of 2 s.
+- **Which card:** one with memory of its own before one that shares the computer's, then the one with the most memory. `FILMSIM_GPU_DEVICE` picks another by name.
+- **Tested on** an RTX 3090 and with Intel's OpenCL on the CPU. Not on an AMD, Intel or Apple graphics card. On macOS, the `pip` package may not find Apple's driver: PyOpenCL's documentation names the conda
+  package `ocl_icd_wrapper_apple` for that. Apple has called OpenCL deprecated since macOS 10.14.
+- **To do: the analytic render.** The prototype covers scans of colour negative film (`tools/opencl_prototype/analytic.py`: 1.2 → 0.17 s at scale 0.5). Left: slide and B&W film, prints, infrared, strips for small cards.
+- The old CUDA code is kept in `tools/opencl_prototype/` to compare with.
 
 ### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)
 
-- **Faster Monte Carlo grain** is a preference (Performance page, off by default) with a note that a few grains change. It counts for the graphics card only, and the badge says "GPU, faster".
+- (Replaced, see "OpenCL instead of CUDA".) **Faster Monte Carlo grain** is a preference (Performance page, off by default) with a note that a few grains change. It counts for the graphics card only, and the badge says "GPU, faster".
   Portra 400 at 40 MP on an RTX 3090: 158 → 69 s. The random numbers are the first 23 bits of the usual ones, so no double precision is needed.
   The change is 0.1 to 0.5% of the grain's own strength (another seed: 141%); mean, strength, skewness and neighbour correlation stay. On a 40 MP photo 99.95% of the 8-bit values are the same,
   0.0024% differ by more than 5 levels, the largest by 65. Like the card itself it is not stored with the image.

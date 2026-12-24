@@ -192,7 +192,7 @@ class PhysicalRenderer:
         key = None
         if roi is None and with_before and h * w * scale * scale <= KEEP_PX:
             key = (s.input.model_dump_json(), s.film.model_dump_json(), specified.model_dump_json(), specified_dev.model_dump_json(), str(self.curve_roots),
-                   scale, mode, s.render.seed, quality, layers, mode == "monte_carlo" and (gpu.available(), gpu.fast()))
+                   scale, mode, s.render.seed, quality, layers, mode == "monte_carlo" and gpu.available())
         kept = image.developed  # read once: another render may replace it
         if key is not None and kept is not None and kept[0] == key:
             t, amounts, info, n = kept[1]
@@ -242,7 +242,7 @@ class PhysicalRenderer:
 
         grain = "Monte Carlo grain" if mode == "monte_carlo" else "analytic grain"
         if any(i.get("gpu") for i in info.values()):
-            grain += " (GPU, faster)" if any(i.get("fast") for i in info.values()) else " (GPU)"
+            grain += " (GPU)"
         fmt = s.film.format
         head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
                 f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")

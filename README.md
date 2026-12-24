@@ -42,8 +42,11 @@ questions.
 ```sh
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m pip install -e ".[gpu]"   # optional, NVIDIA cards: Monte Carlo grain in minutes instead of hours
 ```
+
+Monte Carlo grain uses the graphics card through OpenCL, which comes with the normal driver. Only NVIDIA
+cards have been tried so far. Without a usable card it takes hours on the CPU. With more than one card,
+`FILMSIM_GPU_DEVICE` picks one by a part of its name.
 
 *Edit › Preferences…* sets how many CPU threads are used, whether the graphics card is, and
 the export defaults: format, folder, JPEG quality and PNG compression.

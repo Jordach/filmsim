@@ -2,6 +2,8 @@
 
 2026-12-24. Phase 8, continued.
 
+**Since this was written:** the user chose OpenCL only, and Monte Carlo grain in the app now uses it (steps 1 and 3 below, before the test in step 2). See `docs/decisions.md`. "App now" means the app before that.
+
 **OpenCL is viable for both kinds of grain, and faster than what the app has now.** A working prototype draws the same pictures as the app. The one thing not shown is that it runs well on a real AMD or Intel graphics card, because this computer has none switched on.
 
 | Portra 400, RTX 3090, Ryzen 9800X3D | App now | OpenCL | Times faster |

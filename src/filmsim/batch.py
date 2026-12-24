@@ -203,7 +203,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
         rs = replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
     monte_carlo = rs.session.render.grain == "monte_carlo"
     film_s = 2.0 * min(len(rs.stock.layers), 3)  # seconds at 40 MP, for the progress bar: only their proportions matter
-    grain_s = film_s if not monte_carlo else 5000.0 if not gpu.available() else 70.0 if gpu.fast() else 150.0
+    grain_s = film_s if not monte_carlo else 50.0 if gpu.available() else 5000.0
     output = {"print": 5.0} if rs.output.mode == "print" else {"scan": 0.3}
     cancel.plan(open=2.5, light=1.5, grain=grain_s, **output, save=2.5 if Path(out).suffix.lower() == ".png" else 0.4)
     cancel.begin("open")

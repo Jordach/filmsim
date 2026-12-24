@@ -6,10 +6,10 @@ import os
 import sys
 import time
 
+import old_cuda as old
 import mc as ocl
 import numpy as np
 
-from filmsim import settings
 from filmsim.presets.library import Library
 from filmsim.sim import gpu, mc
 from filmsim.sim.pipeline import covering, neutral_phi, prepare, typical_covering
@@ -45,9 +45,9 @@ def main() -> None:
             print(f"{v} {name}: built in {time.perf_counter() - t:.2f} s")
         c = cards[f"OpenCL {v} no doubles"] = ocl.Card(ocl.device(v), ocl.BITS32, single=True)
         _ = c.kernels
-    lib, cuda = Library(), gpu.render_layer
+    lib, app, cuda = Library(), gpu.render_layer, old.render_layer
     os.environ["FILMSIM_GPU"] = "1"
-    assert gpu.available(), gpu._load()[2]
+    assert gpu.available(), gpu._load()[1]
     for film, dev in FILMS:
         if ONLY and ONLY not in film:
             continue
@@ -58,17 +58,15 @@ def main() -> None:
             t = time.perf_counter()
             ways["CPU"] = mc.render_layer(*args, **kw)[0], time.perf_counter() - t
             os.environ["FILMSIM_GPU"] = "1"
-        todo = {"CUDA exact": (cuda, False), "CUDA 23 bits": (cuda, True)} | {k: (c.render_layer, False) for k, c in cards.items()}
+        todo = {"app": (app, False), "CUDA exact": (cuda, False), "CUDA 23 bits": (cuda, True)} | {k: (c.render_layer, False) for k, c in cards.items()}
         for name, (fn, quick) in todo.items():
-            settings._performance = None
-            gpu.render_layer, was = fn, gpu.fast
-            gpu.fast = lambda quick=quick: quick
+            gpu.render_layer, old.FAST = fn, quick
             try:
                 mc.render_layer(*args, **kw)
                 t = time.perf_counter()
                 ways[name] = mc.render_layer(*args, **kw)[0], time.perf_counter() - t
             finally:
-                gpu.render_layer, gpu.fast = cuda, was
+                gpu.render_layer, old.FAST = app, False
         ref = next(iter(ways.values()))[0]
         grain = (ref - ref.mean(axis=0)).std()
         print(f"\n{film}, {dev}, {n} × {n}; differences ÷ grain (standard deviation), against {next(iter(ways))}")

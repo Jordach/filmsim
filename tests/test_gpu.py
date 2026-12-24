@@ -1,17 +1,17 @@
-"""Monte Carlo grain on the GPU: the CPU's grains.  Skipped where there is no usable NVIDIA card."""
+"""Monte Carlo grain on the GPU: the CPU's grains.  Skipped where there is no usable card."""
 
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from filmsim import settings
 from filmsim.presets.library import Library
 from filmsim.render.interface import Cancelled
 from filmsim.schema.models import Stock
-from filmsim.sim import gpu, mc
+from filmsim.sim import gpu, mc, rng
 from filmsim.sim.pipeline import covering, neutral_phi, prepare, typical_covering
 
 FILMS = [("generic-bw-pan-400", "bw-standard"), ("tri-x-400-style", "d76-standard"), ("portra-400-style", "c41-standard"),
@@ -27,7 +27,7 @@ def lib():
 def on_gpu(monkeypatch):
     monkeypatch.setenv("FILMSIM_GPU", "1")
     if not gpu.available():
-        pytest.skip(f"no GPU: {gpu._load()[2]}")
+        pytest.skip(f"no GPU: {gpu._load()[1]}")
 
 
 def layer(lib, film, dev, px=2.0, hw=(70, 90), **more):
@@ -66,18 +66,35 @@ def test_the_gpu_draws_the_cpus_grains(lib, on_gpu, monkeypatch, film, dev):
     assert np.array_equal(got, mc.render_layer(*args, **kw)[0])  # and the same ones every time
 
 
-@pytest.mark.parametrize("film,dev", FILMS[1:3])
-def test_faster_random_numbers_move_only_a_few_grains(lib, on_gpu, film, dev):
-    args, kw = layer(lib, film, dev, px=4.6, hw=(300, 400))
-    usual, info = mc.render_layer(*args, **kw)
-    assert not info["fast"]
-    settings.save_preferences(settings.Performance(fast_grain=True))
-    quick, info = mc.render_layer(*args, **kw)
-    assert info["fast"]
-    grain = (usual - usual.mean(axis=0)).std()
-    assert 0 < (quick - usual).std() < 0.02 * grain
-    assert (np.abs(quick - usual) > 0.1 * grain).mean() < 0.001
-    assert quick.mean() == pytest.approx(usual.mean(), rel=1e-4)
+def test_the_card_keeps_the_reference_pixels_of_the_cpu():
+    """What ``Card.draws_well`` compares with, so that a wrong driver is noticed."""
+    for cloud, want in gpu.KNOWN.items():
+        phi, cover, act, n, mu, sg, dcap, qe, k, fog, thick, rate, px, origin, seed, i, ss, cell, rmax, _, clump, tpow, cloud, _ = gpu.test_layer(cloud)
+        out, stop = np.zeros(gpu.TEST_HW, np.float32), np.zeros(1, np.int64)
+        mc._render_tiles(phi, cover, act, n, mu, sg, dcap, qe, k, fog, thick, rate, px, *origin, seed, i, ss, 64, cell, rmax, True, *clump, tpow, cloud,
+                         np.zeros(1, np.int64), out, stop.ctypes.data, np.zeros(1, np.uint8))
+        assert np.abs(out - np.array(want)).max() < 1e-4
+
+
+def test_a_driver_that_draws_wrong_is_not_used(on_gpu, monkeypatch):
+    card = gpu._load()[0]
+    assert card.draws_well()
+    monkeypatch.setattr(gpu, "KNOWN", {-1.0: [[0.5] * 4] * 3})
+    assert not card.draws_well()
+
+
+@pytest.mark.parametrize("mean", [0.3, 12.0, 150.0, 399.0])
+def test_grains_per_clump_are_counted_as_on_the_cpu(mean):
+    steps = gpu._poisson_steps(mean)
+    for i in range(300):
+        k = rng.key(1, 2, i, 3)
+        h = int(rng.mix64(np.uint64((int(k) + 6 * int(rng._GOLDEN)) % 2**64))) >> 11
+        assert np.searchsorted(steps, np.uint64(h), side="left") == rng.poisson(mean, np.uint64(k), 5)
+
+
+def test_the_kernels_need_no_double_precision():
+    text = (Path(gpu.__file__).with_name("grains.cl")).read_text(encoding="utf-8").split("*/", 1)[1]
+    assert "double" not in text and "fp64" not in text
 
 
 def test_grains_that_let_light_through(lib, on_gpu, monkeypatch):
@@ -95,7 +112,7 @@ def test_blocks_and_windows_join_up(lib, on_gpu, monkeypatch):
     args, kw = layer(lib, "tri-x-400-style", "d76-standard")
     whole = mc.render_layer(*args, **kw)[0]
     monkeypatch.setattr(gpu, "SUBSAMPLES", 1 << 20)  # blocks of a few pixels
-    monkeypatch.setattr(gpu, "WRITES_PER_LAUNCH", 1e5)
+    monkeypatch.setattr(gpu, "LAUNCH_S", 1e-5)
     small = mc.render_layer(*args, **kw)[0]
     assert np.abs(small - whole).max() < 0.01
     part = mc.render_layer(*args, **kw, window=(slice(20, 50), slice(10, 40)))[0]
@@ -145,5 +162,5 @@ def test_a_failing_card_falls_back_to_the_cpu(lib, on_gpu, monkeypatch):
 
 def test_without_a_card_nothing_changes(monkeypatch):
     monkeypatch.setenv("FILMSIM_GPU", "1")
-    monkeypatch.setattr(gpu, "_load", lambda: (None, None, "no usable NVIDIA GPU"))
+    monkeypatch.setattr(gpu, "_load", lambda: (None, "no usable card"))
     assert not gpu.available()
