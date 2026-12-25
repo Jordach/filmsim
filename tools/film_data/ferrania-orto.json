@@ -1,0 +1,87 @@
+{
+ "film": "Ferrania Orto",
+ "source": "F. Bielser, Curve caratteristiche e sensibilità spettrali, 26 January 2024 (private tests)",
+ "developments": [
+  {
+   "developer": "D-76",
+   "chart": "tone_d76",
+   "minutes": 8,
+   "conditions": "stock, 20 °C"
+  }
+ ],
+ "notes": "Not a maker's sheet. Its axes have no units: a step of the tone chart is read as 0.15 log H and a band of the spectrogram as 0.3, see trace_datasheet.py. Exposures are relative, densities are above base and fog. The spectrogram's lamp is not named; taken as 2850 K. No granularity and no MTF. The sheet's own number for the emulsion is 249.",
+ "charts": {
+  "tone_d76": {
+   "axes": "relative log H → density above base and fog",
+   "curves": {
+    "8": [
+     [0.15, 0.0054],
+     [0.3, 0.0084],
+     [0.45, 0.0298],
+     [0.6, 0.0785],
+     [0.75, 0.1598],
+     [0.9, 0.2988],
+     [1.05, 0.4472],
+     [1.2, 0.6257],
+     [1.35, 0.7765],
+     [1.5, 0.9169],
+     [1.65, 1.0964],
+     [1.8, 1.2868],
+     [1.95, 1.4285],
+     [2.1, 1.6189],
+     [2.25, 1.7714],
+     [2.4, 1.9388],
+     [2.55, 2.1376],
+     [2.7, 2.2963],
+     [2.85, 2.4567]
+    ]
+   }
+  },
+  "spectrogram": {
+   "axes": "nm → log10 sensitivity to 2850 K light",
+   "curves": {
+    "photo": [
+     [385.0, -2.373],
+     [390.0, -2.341],
+     [395.0, -1.036],
+     [400.0, -0.935],
+     [405.0, -0.848],
+     [410.0, -0.775],
+     [415.0, -0.696],
+     [420.0, -0.655],
+     [425.0, -0.617],
+     [430.0, -0.578],
+     [435.0, -0.548],
+     [440.0, -0.526],
+     [445.0, -0.506],
+     [450.0, -0.476],
+     [455.0, -0.448],
+     [460.0, -0.44],
+     [465.0, -0.436],
+     [470.0, -0.431],
+     [475.0, -0.441],
+     [480.0, -0.451],
+     [485.0, -0.45],
+     [490.0, -0.434],
+     [495.0, -0.404],
+     [500.0, -0.375],
+     [505.0, -0.354],
+     [510.0, -0.335],
+     [515.0, -0.315],
+     [520.0, -0.293],
+     [525.0, -0.263],
+     [530.0, -0.224],
+     [535.0, -0.182],
+     [540.0, -0.11],
+     [545.0, -0.05],
+     [550.0, 0.0],
+     [555.0, -0.001],
+     [560.0, -0.171],
+     [565.0, -0.521],
+     [570.0, -0.924],
+     [575.0, -2.422]
+    ]
+   }
+  }
+ }
+}

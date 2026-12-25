@@ -214,6 +214,9 @@ presets["development/ilfotec-ddx-standard"] = dev("ilfotec-ddx-standard", "ILFOT
 presets["development/microfine-standard"] = dev("microfine-standard", "Microfine, normal time", "Microfine", 0.35, 60, 0.15,
                                                 developer="Microfine") | {
     "match_published": True}
+presets["development/xtol-standard"] = dev("xtol-standard", "XTOL, normal time", "XTOL", 0.35, 60, 0.15,
+                                            developer="XTOL") | {
+    "match_published": True}
 presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "ECN-2", 0.2, 40) | {
     }
 presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20) | {

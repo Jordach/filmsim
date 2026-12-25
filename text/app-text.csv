@@ -28,6 +28,9 @@ preset notes,stocks: experimental-split-tone-slide,"E-6, B&W slide with blue sha
 preset notes,stocks: experimental-swapped-dyes,"C-41, Portra 400 with the dyes swapped between layers",,experimental-swapped-dyes
 preset notes,stocks: experimental-tri-x-colour,"C-41, Portra 400 with Tri-X 400 grain",,experimental-tri-x-colour
 preset notes,stocks: experimental-two-colour-slide,"E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",,experimental-two-colour-slide
+preset notes,stocks: ferrania-orto-style,"D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain size and sharpness are estimated",,ferrania-orto-style
+preset notes,stocks: ferrania-p30-style,"D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain size and sharpness are estimated",,ferrania-p30-style
+preset notes,stocks: ferrania-p33-style,"D-76, ISO 160, based on a private test, not a datasheet; grain size and sharpness are estimated",,ferrania-p33-style
 preset notes,stocks: fomapan-100-style,"Microphen / D-76, based on leaflet Fomapan 100 (2002); grain size, colour sensitivity and curve shape are estimated",,fomapan-100-style
 preset notes,stocks: fomapan-200-style,"Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",,fomapan-200-style
 preset notes,stocks: fomapan-400-style,"Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",,fomapan-400-style
@@ -123,6 +126,7 @@ preset notes,development: ra4-reversal,"Prints slides directly on RA-4 paper: hi
 preset notes,development: ra4-standard,"Colour paper, 45 s at 35 °C",,ra4-standard
 preset notes,development: salt-print-fix,"Fixed and washed, for salt-paper",,salt-print-fix
 preset notes,development: tmax-standard,"Kodak T-MAX developer 1:4, 20 or 24 °C depending on the film",,tmax-standard
+preset notes,development: xtol-standard,"Kodak XTOL, 20 °C",,xtol-standard
 preset notes,output: print-bw-multigrade,"Print on Multigrade IV RC. Filter 00 is the softest, 5 the hardest",,print-bw-multigrade
 preset notes,output: print-cyanotype,Contact print on cyanotype-paper,,print-cyanotype
 preset notes,output: print-ra4-neutral,Print on Endura Premier with neutral filters,,print-ra4-neutral

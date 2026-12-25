@@ -148,6 +148,30 @@ ILFORD = {
 }
 
 
+# (ISO speed in D-76, RMS granularity × 1000, density of base and fog).  Only P30's has been measured: XTOL gives it 28, whatever the box says, and 0.27.
+# D-76's curve has the same shape at the same speed.  The Italian sheet exposed every film "at its nominal speed"; if P30 is 28 there, P33 comes to 150 and Orto to 47, so those are as fast as
+# their boxes say.  The granularities are guesses: between the films of about that speed that have one (Pan F Plus 8, Plus-X 10, Double-X 14)
+FERRANIA = {"ferrania-p30": (28, 9.0, 0.27), "ferrania-p33": (160, 12.0, 0.27), "ferrania-orto": (50, 8.0, 0.27)}
+FERRANIA_FOG = 0.05  # assumed; the rest of it is the base
+
+
+def ferrania(name: str, data: dict) -> dict:
+    """Two private tests → absolute charts."""
+    ch, (iso, rms, least) = data["charts"], FERRANIA[name]
+    charts = {"log_sensitivity": unlit(ch["spectrogram"], LAMP_K)}
+    for v in data["developments"]:
+        ((t, pts),) = ch[v["chart"]]["curves"].items()
+        x, d = curve(pts)
+        if not v.get("absolute"):
+            # single readings that jump by 0.02 or so: a parabola through every five of them (Savitzky-Golay) leaves the shape as it is
+            d = np.maximum.accumulate(np.r_[d[:2], np.convolve(d, np.array([-3, 12, 17, 12, -3]) / 35, mode="valid"), d[-2:]])
+            d = d - d[0] + least
+            x = x + math.log10(0.8 / iso) - speed_point(x, d)[0]
+        d = np.maximum.accumulate(d)
+        charts[v["chart"]] = {"curves": {t: [[round(float(a), 3), round(float(b), 4)] for a, b in zip(x, d, strict=True)]}}
+    return data | {"charts": charts, "granularity": {"rms_x1000": rms}, "base": least - FERRANIA_FOG}
+
+
 # RMS granularity × 1000 of films whose sheets are absolute but say nothing about grain
 ASSUMED_RMS = {
     "neopan-400": 17.0,  # as Kodak gives for Tri-X 400, a cubic film of the same speed
@@ -229,6 +253,8 @@ def load(name: str) -> dict:
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
     if name in ILFORD:
         return ilford(name, data)
+    if name in FERRANIA:
+        return ferrania(name, data)
     if "lamp_k" in data:
         return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
@@ -255,7 +281,7 @@ def per_photon(points, nm: np.ndarray) -> list[float]:
 
 def published(data: dict, base: float) -> list[dict]:
     """The sheet's curves per developer, as density above the base."""
-    return [{"developer": v["developer"], "conditions": v["conditions"], "source": data["source"], "normal_minutes": v["minutes"],
+    return [{"developer": v["developer"], "conditions": v["conditions"], "source": v.get("source", data["source"]), "normal_minutes": v["minutes"],
              "curves": [{"minutes": float(t), "points": [[round(x, 3), round(max(d - base, 0.0), 4)] for x, d in pts]}
                         for t, pts in sorted(data["charts"][v["chart"]]["curves"].items(), key=lambda kv: float(kv[0]))]}
             for v in data["developments"]]
@@ -281,7 +307,8 @@ class Film:
 
 
 # Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
-SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5}
+SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5,
+           "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5}
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -370,6 +397,19 @@ FILMS = {
         geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
         start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.0015, 0.0005, 0.0001],
                "max_density": 4.2}),
+    # P30's box says 80; its own curves say 28, so it comes out with dark shadows, as it is known for
+    "ferrania-p30": Film("ferrania-p30-style", "Ferrania P30 style (35 mm)", 80,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.4, 0.4, 0.5], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.005, 0.002, 0.0004],
+               "max_density": 3.2}),
+    "ferrania-p33": Film("ferrania-p33-style", "Ferrania P33 style (35 mm)", 160,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.8}),
+    "ferrania-orto": Film("ferrania-orto-style", "Ferrania Orto style (35 mm)", 50, label="Orthochromatic emulsion",
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008],
+               "max_density": 3.4}),
     "tmax-400": Film("tmax-400-style", "T-Max 400 style", 400,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 150.0, 150.0], "quantum_efficiency": [0.06, 0.015, 0.001],
                "max_density": 3.2}),
@@ -415,6 +455,8 @@ def fit_film(film: Film, data: dict, last: dict | None = None) -> dict:
     dark = x[0] - np.arange(3.0, 0.0, -0.3)
     x, want = np.concatenate([dark, x]), np.concatenate([np.full(len(dark), want[0]), want])
     base, fog = base_and_fog(data["charts"].get("fog", family), minutes)
+    if "base" in data:
+        base, fog = data["base"], base + fog - data["base"]
     if fog < 0.01:  # no growth with time to tell them apart
         base, fog = base + fog - 0.01, 0.01
     dev, rms = development(), data["granularity"]["rms_x1000"]

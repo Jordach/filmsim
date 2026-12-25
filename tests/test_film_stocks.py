@@ -20,7 +20,7 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
-TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366"}  # their charts are small pictures, so the traced curves are a little rough
+TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -71,7 +71,7 @@ def test_developer_presets_follow_the_sheet(name, developer):
     lib = Library()
     stock = lib.resolve(stocks.FILMS[name].id).model
     dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "D-96": "d96-standard", "Microphen": "microphen-standard",
-                       "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard",
+                       "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard", "XTOL": "xtol-standard",
                        stocks.REAGENT: "instant-negative"}[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
@@ -99,6 +99,19 @@ def test_the_lamp_is_taken_out_of_fomas_sensitivity():
     # a 2850 K lamp gives about 4.8 times as much energy at 640 nm as at 450 nm
     lamp = (s[blue] - s[red]) - stocks.SPECTROGRAM_DECADES * (h[blue] - h[red])
     assert 10**lamp == pytest.approx(4.8, rel=0.05)
+
+
+def test_ferrania_strips_and_speeds():
+    def seen(name):
+        nm, s = stocks.curve(DATA[name]["charts"]["log_sensitivity"]["curves"]["0.3 above fog"])
+        return lambda at: float(np.interp(at, nm, s, right=-9.0))
+
+    p30, p33, orto = (seen(f"ferrania-{n}") for n in ("p30", "p33", "orto"))
+    assert orto(600) < -5 and orto(550) > orto(500) + 0.05  # blind to red, with a peak in the green
+    assert p30(640) - p30(550) > -0.4 and p33(575) > max(p33(520), p33(620))  # as the photographed strips show
+    # one P30, two developers and two tests: about the same speed, a third of what the box says
+    speeds = [0.8 / 10 ** stocks.speed_point(*stocks.at_time(*curves("ferrania-p30", d)))[0] for d in ("D-76", "XTOL")]
+    assert speeds == pytest.approx([28, 28], rel=0.06)
 
 
 def test_sensitivity_is_converted_to_photons():

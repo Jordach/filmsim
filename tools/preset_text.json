@@ -339,6 +339,9 @@
  "microfine-standard": {
   "notes": "Fujifilm Microfine, 20 °C. The finer grain is not currently simulated"
  },
+ "xtol-standard": {
+  "notes": "Kodak XTOL, 20 °C"
+ },
  "microphen-standard": {
   "notes": "Ilford Microphen, undiluted, 20 °C"
  },
@@ -392,6 +395,25 @@
   "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ]
+ },
+ "ferrania-p30-style": {
+  "notes": "D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain size and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "xtol-standard"
+  ]
+ },
+ "ferrania-p33-style": {
+  "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain size and sharpness are estimated",
+  "developers": [
+   "d76-standard"
+  ]
+ },
+ "ferrania-orto-style": {
+  "notes": "D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain size and sharpness are estimated",
+  "developers": [
+   "d76-standard"
   ]
  },
  "fp4-plus-style": {

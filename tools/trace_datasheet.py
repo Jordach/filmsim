@@ -71,6 +71,35 @@ def ticks(first, *positions, values, log=False):
     return tuple(zip((first, *positions), v.tolist(), strict=True))
 
 
+# Ferrania's three films, from a two-page sheet with hardly a label (F. Bielser, 2024).  What its axes are, was worked out from the sheet itself:
+# - the tone charts' 1 to 20 are the steps of a wedge: the curves only bend at whole numbers, and "su DMIN" means above base and fog;
+# - the photographed spectrograms show the steps of another wedge.  From one to the next the films' density changes as over 2½ to 3 steps of the tone chart
+#   (a photo exaggerates contrast), and by the author's own marks beside Orto's (0, 0,5, 1) a step is 0.28.  So 0.3 for these and 0.15 for the tone chart, the usual wedges.
+#   P33 then has a gradient of 0.63, as film does in D-76.
+# Step 20 is left out: three of the four films stop there at once, at densities from 1.4 to 2.5, so that is the wedge and not the films.
+WEDGE = 0.15
+STEPS = np.round(WEDGE * np.arange(1, 20), 2)
+FERRANIA_TONE = {"kind": "relative log H → density above base and fog", "at": STEPS, "near": 60}
+
+
+def ferrania(film: str, page: int, tone: dict, strip: dict, notes: str = "") -> dict:
+    return {
+        "film": f"Ferrania {film}", "source": "F. Bielser, Curve caratteristiche e sensibilità spettrali, 26 January 2024 (private tests)",
+        "developments": [dev("D-76", "tone_d76", 8, "stock, 20 °C")],
+        "notes": "Not a maker's sheet. Its axes have no units: a step of the tone chart is read as 0.15 log H and a band of the spectrogram as 0.3, see trace_datasheet.py. "
+                 "Exposures are relative, densities are above base and fog. The spectrogram's lamp is not named; taken as 2850 K. No granularity and no MTF. " + notes,
+        "charts": {"tone_d76": FERRANIA_TONE | {"page": page} | tone,
+                   "spectrogram": {"kind": "nm → log10 sensitivity to 2850 K light", "page": page, "band_log_h": 0.3} | strip},
+    }
+
+
+MAZUR = {"developer": "XTOL", "chart": "tone_xtol", "minutes": 5.75, "conditions": "20 °C; the test doesn't name the dilution",
+         "source": "Nick Mazur, Ferrania P30 film test results, 2 January 2023", "absolute": True}
+MAZUR_TONE = {"kind": "log H (lux·s) → transmission density", "second": True, "at": np.round(np.arange(-2.25, 0.71, 0.05), 3), "near": 60,
+              "x_ticks": ticks(119.6, 975.6, values=(0.6 - 3, 4.5 - 3)), "y_ticks": ticks(727.6, 124.6, values=(0, 2.4)),  # it has millilux seconds
+              "colours": {"5.75": (0, 0, 0)}, "skip": ((0, 0, 78, 850), (0, 0, 1100, 84), (0, 0, 240, 400), (0, 758, 1100, 850), (1064, 0, 1100, 850))}
+
+
 # Fujifilm's bulletins: one MTF curve for the whole film; sensitivities only relative to each other
 FUJI_NOTES = ("The sensitivity chart has no absolute scale, only the size of a factor of 10. One MTF curve stands for the whole film. ")
 FUJI_TONE = {"kind": "log H (lux·s, daylight) → Status M density", "at": LOG_H}
@@ -515,6 +544,20 @@ SHEETS = {
             }},
         },
     },
+    "ferrania-p30": ferrania("P30", 1, {
+        "image": 2, "x_ticks": ticks(125, 235.5, 346.5, 457, values=5 * WEDGE * np.arange(1, 5)), "y_ticks": ticks(261.5, 46.5, values=(0, 2)),
+        "colours": {"8": (255, 0, 0)}}, {
+        "strip": 1, "at": np.arange(385, 666, 5), "nm_ticks": ((81, 400), (335.7, 650)), "base_line": ((50, 109.3), (353.3, 107)), "bands": (3.5, 7.45, 6), "clear": (60, 66)},
+        "The sheet's 'P 30 new'; the curve of an older P30, a good stop slower, is not used. The XTOL curve is from another test, with absolute exposures and densities."),
+    "ferrania-p33": ferrania("P33", 1, {
+        "image": 3, "x_ticks": ticks(123.5, 234.5, 345.5, 457, values=5 * WEDGE * np.arange(1, 5)), "y_ticks": ticks(262.5, 44, values=(0, 2)),
+        "colours": {"8": (255, 0, 0)}}, {
+        "strip": 0, "at": np.arange(385, 651, 5), "nm_ticks": ((88.7, 400), (339.7, 650)), "base_line": ((43.3, 137.3), (343.3, 139)), "bands": (4.5, 8.6, 8), "clear": (74, 80)}),
+    "ferrania-orto": ferrania("Orto", 2, {
+        "image": 3, "x_ticks": ticks(283.5, 537.5, 794, 1048, values=5 * WEDGE * np.arange(1, 5)), "y_ticks": ticks(548.5, 87, values=(0, 2.5)),
+        "colours": {"8": (255, 0, 255)}, "skip": ((0, 0, 1082, 80),)}, {
+        "strip": 0, "at": np.arange(385, 576, 5), "nm_ticks": ((87.3, 400), (399.3, 550)), "base_line": ((36.7, 231.7), (443.3, 237.3)), "bands": (9, 17.2, 6), "clear": (106, 116)},
+        "The sheet's own number for the emulsion is 249."),
     "polaroid-669": {
         "film": "Polaroid T-669 (also T-88, T-108, T-559, T-59, T-809)", "source": "Polaroid film data sheet, T-669 family", "process": "60 s at 21 °C",
         "resolution_lp_mm": 9, "notes": INSTANT_NOTES + "It has no MTF chart either.",
@@ -1222,6 +1265,10 @@ SHEETS = {
 }
 
 
+SHEETS["ferrania-p30"]["developments"].append(MAZUR)
+SHEETS["ferrania-p30"]["charts"]["tone_xtol"] = MAZUR_TONE
+
+
 def centre_line(path, at: np.ndarray) -> list[tuple[float, float]]:
     """(x, y) along the middle of a line that is drawn as a thin filled shape."""
     q = polyline(path)
@@ -1375,13 +1422,20 @@ def trace_coloured(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
     import pypdfium2
     import pypdfium2.raw as raw
 
-    objects = [o for o in pypdfium2.PdfDocument(pdf)[chart["page"] - 1].get_objects() if o.type == raw.FPDF_PAGEOBJ_IMAGE]
-    img = np.asarray(objects[chart["image"]].get_bitmap().to_pil().convert("RGB"), float)
+    if "image" in chart:
+        objects = [o for o in pypdfium2.PdfDocument(pdf)[chart["page"] - 1].get_objects() if o.type == raw.FPDF_PAGEOBJ_IMAGE]
+        img = np.asarray(objects[chart["image"]].get_bitmap().to_pil().convert("RGB"), float)
+    else:  # the file is a picture itself
+        from PIL import Image
+
+        img = np.asarray(Image.open(pdf).convert("RGB"), float)
     rows, out = np.arange(img.shape[0]), {}
     for name, colour in chart["colours"].items():
         near = chart.get("near", 80)  # how close to the colour; per curve if a dict
         near = near.get(name, 80) if isinstance(near, dict) else near
         ink = (np.abs(img - colour).max(axis=2) < near) & (np.ptp(img, axis=2) >= chart.get("vivid", 0))  # vivid: leaves out grey edges of other lines
+        for left, top, right, bottom in chart.get("skip", ()):  # words in the same colour
+            ink[top:bottom, left:right] = False
         n = ink.sum(axis=0)
         cols = np.flatnonzero(n >= 2)
         cols = cols[slice(*np.searchsorted(cols, chart["columns"]))] if "columns" in chart else cols  # leaves out a legend beside the chart
@@ -1396,6 +1450,50 @@ def trace_coloured(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
             at, v = 10**at, 10**v
         out[name] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(at, v, strict=True)]
     return out
+
+
+def trace_strip(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
+    """Log sensitivity from a photo of a wedge spectrogram: at every wavelength, the film behind each step of the wedge got ``band_log_h`` less light.
+
+    The density of a photo has no scale, but all wavelengths share one tone curve.  It is found together with the sensitivities: each is what puts
+    that wavelength's bands on the curve.  So every band counts, not only the edge of the dark area.
+    ``bands``: middle of the first, distance and number, in pixels above ``base_line``; ``clear``: where the film is unexposed.
+    """
+    import pypdfium2
+    import pypdfium2.raw as raw
+
+    objects = [o for o in pypdfium2.PdfDocument(pdf)[chart["page"] - 1].get_objects() if o.type == raw.FPDF_PAGEOBJ_IMAGE]
+    v = np.asarray(objects[chart["strip"]].get_bitmap().to_pil().convert("L"), float) / 255.0
+    light = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+    (xa, a), (xb, b) = chart["nm_ticks"]
+    (x0, y0), (x1, y1) = chart["base_line"]
+    x = np.arange(v.shape[1])
+    nm, base = a + (x - xa) / (xb - xa) * (b - a), y0 + (x - x0) / (x1 - x0) * (y1 - y0)
+
+    def above(lo: float, hi: float) -> np.ndarray:
+        """Mean light in every column, between these heights above the base line."""
+        rows = np.rint(base - np.linspace(lo, hi, 9)[:, None]).astype(int)
+        return light[np.clip(rows, 0, len(light) - 1), x].mean(axis=0)
+
+    first, step, count = chart["bands"]
+    clear = above(*chart["clear"])
+    d = np.stack([-np.log10(above(first + (k - 0.25) * step, first + (k + 0.25) * step) / clear) for k in range(count)])
+    at = np.asarray(chart["at"], float)
+    near = np.exp(-0.5 * ((nm - at[:, None]) / 2.5) ** 2)
+    d = np.maximum(d @ (near / near.sum(axis=1, keepdims=True)).T, 0.0)  # bands × wavelengths
+    down = -chart["band_log_h"] * np.arange(count)
+    s = np.interp(d.sum(axis=0), np.sort(d.sum(axis=0)), np.linspace(-1.0, 0.0, len(at)))  # to begin with: the darker, the more sensitive
+    grid = np.arange(-4.0, 1.01, 0.05)
+    trust = np.where((d > 0.04) & (d < 0.95 * d.max()), 1.0, 1e-3)  # neither clear nor as dark as it gets
+    for _ in range(200):
+        h = s + down[:, None]
+        w = np.exp(-0.5 * ((grid[:, None] - h.ravel()) / 0.06) ** 2) + 1e-12
+        tone = np.maximum.accumulate((w @ d.ravel()) / w.sum(axis=1))
+        shifts = np.arange(-3.0, 0.61, 0.01)
+        miss = np.stack([(trust * (np.interp(z + down[:, None], grid, tone) - d) ** 2).sum(axis=0) for z in shifts])
+        new = shifts[np.argmin(miss, axis=0)]
+        s = 0.5 * s + 0.5 * (new - new.max())
+    return {"photo": [[float(a), round(float(b), 3)] for a, b in zip(at, s - s.max(), strict=True)]}
 
 
 def trace_strokes(page, chart: dict) -> dict[str, list[list[float]]]:
@@ -1466,13 +1564,13 @@ def trace(page, chart: dict) -> dict[str, list[list[float]]]:
     return out
 
 
-def main(name: str, pdf: str) -> None:
+def main(name: str, pdf: str, second: str = "") -> None:
     import pdfplumber
 
     sheet = dict(SHEETS[name])
     charts = sheet.pop("charts")
     with pdfplumber.open(pdf) as d:
-        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_images(pdf, c) if "images" in c else trace_coloured(pdf, c) if "colours" in c else trace_strokes(d.pages[c["page"] - 1], c) if "strokes" in c else
+        sheet["charts"] = {k: {"axes": c["kind"], "curves": trace_coloured(second, c) if c.get("second") else trace_strip(pdf, c) if "strip" in c else trace_images(pdf, c) if "images" in c else trace_coloured(pdf, c) if "colours" in c else trace_strokes(d.pages[c["page"] - 1], c) if "strokes" in c else
                                (trace_time if "minutes" in c else trace)(d.pages[c["page"] - 1], c)} for k, c in charts.items()}
     DATA.mkdir(exist_ok=True)
     text = json.dumps(sheet, indent=1, ensure_ascii=False)
@@ -1483,6 +1581,6 @@ def main(name: str, pdf: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in SHEETS:
-        sys.exit(f"usage: trace_datasheet.py {{{','.join(SHEETS)}}} datasheet.pdf")
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in SHEETS:
+        sys.exit(f"usage: trace_datasheet.py {{{','.join(SHEETS)}}} datasheet.pdf [second file]")
+    main(*sys.argv[1:])
