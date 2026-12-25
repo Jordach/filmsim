@@ -33,7 +33,7 @@ SUFFIX = ".rdv"
 DEFAULT_SESSION = "session-example"  # what an image without a sidecar starts from
 KEPT = ("schema_version", "type", "id", "name", "group", "notes")  # describe the image, not the look
 PARTS = ("stock", "development", "output")
-LABELS = ("schema_version", "id", "name", "group", "notes", "inherits")
+LABELS = ("schema_version", "id", "name", "group", "notes", "inherits", "film_format")  # don't change the picture by themselves
 
 
 # ---------------------------------------------------------------- file names

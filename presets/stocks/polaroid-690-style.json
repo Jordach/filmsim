@@ -4,11 +4,12 @@
   "id": "polaroid-690-style",
   "name": "Polaroid 690 style",
   "group": "Polaroid",
-  "notes": "Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated, use the film format Polaroid pack",
+  "notes": "Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["instant-print"],
+  "film_format": "Polaroid pack",
   "box_iso": 125,
   "base": {
     "material": "rc_paper",

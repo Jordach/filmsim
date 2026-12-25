@@ -4,11 +4,12 @@
   "id": "polaroid-664-style",
   "name": "Polaroid 664 style",
   "group": "Polaroid",
-  "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated, use the film format Polaroid pack",
+  "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["instant-print"],
+  "film_format": "Polaroid pack",
   "box_iso": 100,
   "base": {
     "material": "rc_paper",

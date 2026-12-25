@@ -362,6 +362,28 @@ class Envelope(Base):
     inherits: str | None = F(None, desc="Parent preset id of the same type")
 
 
+# Common camera formats: image area (long × short edge, mm)
+FILM_FORMATS: dict[str, tuple[float, float]] = {
+    "135": (36, 24),
+    "135 half frame": (24, 18),
+    "110": (17, 13),
+    "120 6×4.5": (56, 41.5),
+    "120 6×6": (56, 56),
+    "120 6×7": (69.5, 56),
+    "120 6×9": (84, 56),
+    "4×5 sheet": (121, 97),
+    "8×10 sheet": (244, 194),
+    "Polaroid 600": (79, 79),
+    "Polaroid pack": (95, 73),
+    "Polaroid 4×5": (114, 90),
+    "Sixth plate": (83, 70),
+    "Quarter plate": (108, 83),
+    "Half plate": (140, 114),
+    "Whole plate": (216, 165),
+}
+FilmFormatName = Literal[tuple(FILM_FORMATS)]  # type: ignore[valid-type]
+
+
 class Stock(Base):
     schema_version: int = F(SCHEMA_VERSION, ge=1)
     type: Literal["stock"] = "stock"
@@ -375,6 +397,7 @@ class Stock(Base):
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper", "passthrough"
     ] = F("colour_negative", desc="Type of film or paper, passthrough = no film simulation")
     developers: list[str] = F([], desc="Development presets for this stock, the preferred one first. Shown in the preset list")
+    film_format: FilmFormatName | None = F(None, desc="Film format this stock is only made in, set when the stock is chosen, blank = any")
     box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed in box ISO")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="Light for which the film is balanced. tungsten: 3200 K, daylight turns blue")
     lens_filter: LensFilter = F("none", desc="Filter this film is meant to be used with, box ISO already includes its loss of light")
@@ -600,27 +623,6 @@ class Input(Base):
         "jakob_hanika",
         desc="How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
     )
-
-
-# Common camera formats: image area (long × short edge, mm)
-FILM_FORMATS: dict[str, tuple[float, float]] = {
-    "135": (36, 24),
-    "135 half frame": (24, 18),
-    "110": (17, 13),
-    "120 6×4.5": (56, 41.5),
-    "120 6×6": (56, 56),
-    "120 6×7": (69.5, 56),
-    "120 6×9": (84, 56),
-    "4×5 sheet": (121, 97),
-    "8×10 sheet": (244, 194),
-    "Polaroid 600": (79, 79),
-    "Polaroid pack": (95, 73),
-    "Polaroid 4×5": (114, 90),
-    "Sixth plate": (83, 70),
-    "Quarter plate": (108, 83),
-    "Half plate": (140, 114),
-    "Whole plate": (216, 165),
-}
 
 
 class FilmFormat(Base):

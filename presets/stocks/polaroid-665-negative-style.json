@@ -4,11 +4,12 @@
   "id": "polaroid-665-negative-style",
   "name": "Polaroid 665 style (negative)",
   "group": "Polaroid",
-  "notes": "The negative of Polaroid 665, B&W, exposed together with the print at ISO 80, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid pack",
+  "notes": "The negative of Polaroid 665, B&W, exposed together with the print at ISO 80, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["instant-negative"],
+  "film_format": "Polaroid pack",
   "box_iso": 80,
   "base": {
     "material": "triacetate",

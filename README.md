@@ -147,6 +147,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   Right-click for the rest: *Derive* creates a child that inherits the preset. The search box (Ctrl+F) searches all tabs.
   Each stock shows its developers, the preferred one first. Your own stocks can have them too: add
   `"developers": ["d76-standard", "tmax-standard"]` to the preset file.
+  Polaroid stocks also set the film format. Your own can too: add `"film_format": "120 6×7"`, with a name from the format list on the Stock tab.
 - **Inspector (right):** Input · Stock · Development · Output · Render.
   - Inherited values have a dimmed, italic label. Local values show a ↺
     reset-to-parent button. Hover any field to see where its value comes from.

@@ -4,11 +4,12 @@
   "id": "polaroid-600-style",
   "name": "Polaroid 600 style",
   "group": "Polaroid",
-  "notes": "Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated, use the film format Polaroid 600",
+  "notes": "Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["instant-print"],
+  "film_format": "Polaroid 600",
   "box_iso": 640,
   "base": {
     "material": "rc_paper",

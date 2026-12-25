@@ -23,10 +23,12 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QUndoCommand, QUndoStack
 
 from ..presets import jsonio, paths, sidecar
+from ..presets.groups import inherited
 from ..presets.library import Library, PresetEntry
 from ..presets.paths import IdPath
 from ..presets.resolve import Resolution, merge_chain
 from ..presets.session import SessionResolution, merged_overrides, resolve_session
+from ..schema.models import FILM_FORMATS, FilmFormat
 
 MERGE_WINDOW_S = 2.0
 OVERRIDE_KINDS = ("stock", "development", "output")
@@ -197,6 +199,8 @@ class Document(QObject):
         Kept, they would hide the preset's values, or name layers it doesn't
         have.  Choosing the preset already in use resets it: its overrides go,
         and so do unsaved edits to the preset itself.
+
+        A stock that is made in one film format sets it too.
         """
         kind = path[-1]
         session = self.session_entry
@@ -204,6 +208,7 @@ class Document(QObject):
         dropped = bool((session.data.get("overrides") or {}).get(kind))
 
         stale = same and kind in self.sres.copies and self.library.get(preset_id) is not None and not self.copy_is_current(kind)
+        film_format = self._format_for(preset_id) if kind == "stock" and not same else None
 
         def fn(d: dict) -> None:
             if isinstance(d.get("presets"), dict) and (stale or not same):
@@ -212,6 +217,8 @@ class Document(QObject):
                 d["overrides"][kind] = {}
             if not same:
                 paths.set_(d, path, preset_id)
+            if film_format is not None:
+                paths.set_(d, ("film", "format"), film_format)
 
         if not same:
             self.edit(session, text or f"Use {preset_id}", fn)
@@ -226,6 +233,24 @@ class Document(QObject):
         self.revert_preset(preset_id)
         self.undo_stack.endMacro()
         self.message.emit(f"Reset {preset_id}, can be undone")
+
+    def _format_for(self, stock: str) -> dict | None:
+        """The film format to change to for a new stock, None = keep the present one.
+
+        After a stock with its own format, one without goes back to 135, unless the format was changed by hand.
+        """
+        def own(preset_id: Any) -> tuple[str, float, float] | None:
+            name = inherited(self.library, preset_id, "film_format")
+            return (name, *FILM_FORMATS[name]) if name in FILM_FORMATS else None
+
+        film = self.sres.session.data.get("film") or {}
+        new, old = own(stock), own(film.get("stock"))
+        if new is not None:
+            return dict(zip(("label", "width_mm", "height_mm"), new, strict=True))
+        now = FilmFormat().model_dump() | (film.get("format") or {})
+        if old is not None and (now["width_mm"], now["height_mm"]) == old[1:]:
+            return FilmFormat().model_dump()
+        return None
 
     def apply_session(self, preset_id: str) -> None:
         """Copy a session preset's settings into the open image, dropping the image's own edits.

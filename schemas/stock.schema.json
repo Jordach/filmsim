@@ -1919,6 +1919,37 @@
       "description": "Development presets for this stock, the preferred one first. Shown in the preset list",
       "title": "Developers"
     },
+    "film_format": {
+      "anyOf": [
+        {
+          "enum": [
+            "135",
+            "135 half frame",
+            "110",
+            "120 6×4.5",
+            "120 6×6",
+            "120 6×7",
+            "120 6×9",
+            "4×5 sheet",
+            "8×10 sheet",
+            "Polaroid 600",
+            "Polaroid pack",
+            "Polaroid 4×5",
+            "Sixth plate",
+            "Quarter plate",
+            "Half plate",
+            "Whole plate"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Film format this stock is only made in, set when the stock is chosen, blank = any",
+      "title": "Film Format"
+    },
     "box_iso": {
       "anyOf": [
         {

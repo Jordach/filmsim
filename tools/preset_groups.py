@@ -1,6 +1,6 @@
 """What the lists and panels say about the built-in presets, in one place for all the maker tools.
 
-The headings are here (see ``filmsim/presets/groups.py``).  The notes and each stock's developers are in preset_text.json;
+The headings are here (see ``filmsim/presets/groups.py``).  The notes and each stock's developers and film format are in preset_text.json;
 docs/preset-sources.md has the long version: what was measured and what is assumed.
 """
 
@@ -44,7 +44,7 @@ def group(preset_id: str) -> str:
 
 
 def labels(preset_id: str) -> dict:
-    """The group, the notes and, for a stock, its developers and reciprocity."""
+    """The group, the notes and, for a stock, its developers, film format and reciprocity."""
     more = {"reciprocity": RECIPROCITY[preset_id]} if preset_id in RECIPROCITY else {}
     return {"group": group(preset_id), "notes": ""} | json.loads(TEXT.read_text(encoding="utf-8")).get(preset_id, {}) | more
 

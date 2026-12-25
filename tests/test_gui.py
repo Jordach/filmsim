@@ -488,6 +488,35 @@ def test_film_format_preset_and_grain_scale(win, qtbot):
     assert fe.preset.currentText() == "Custom"
 
 
+def test_polaroid_stocks_set_the_film_format(win):
+    doc = win.doc
+
+    def fmt():
+        return doc.sres.resolved.session.film.format
+
+    win.use_preset("stock", "generic-colour-neg-400")
+    doc.set_session_value(("film", "format"), {"label": "120 6×7", "width_mm": 69.5, "height_mm": 56}, "f", merge=False)
+    win.use_preset("stock", "portra-400-style")
+    assert fmt().label == "120 6×7"  # sold in many formats: keeps the chosen one
+    win.use_preset("stock", "polaroid-600-style")
+    assert (fmt().label, fmt().width_mm, fmt().height_mm) == ("Polaroid 600", 79, 79)
+    assert win.stock_panel.format_editor.preset.currentText().startswith("Polaroid 600")
+    doc.undo_stack.undo()  # one step for both
+    assert fmt().label == "120 6×7" and doc.sres.resolved.stock.id == "portra-400-style"
+    doc.undo_stack.redo()
+    combo = win.stock_panel.film_ref.combo
+    combo.setCurrentIndex(combo.findData("polaroid-55-style"))
+    assert fmt().label == "Polaroid 4×5"
+    win.use_preset("stock", "portra-400-style")
+    assert (fmt().label, fmt().width_mm, fmt().height_mm) == ("135", 36, 24)
+    win.use_preset("stock", "polaroid-669-style")
+    doc.set_session_value(("film", "format", "width_mm"), 60.0, "w", merge=False)
+    win.use_preset("stock", "portra-400-style")
+    assert fmt().width_mm == 60  # changed by hand
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
 def test_clumping_toggle(win):
     from filmsim.gui.panels.stock import ClumpingEditor
 

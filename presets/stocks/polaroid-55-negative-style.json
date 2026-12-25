@@ -4,11 +4,12 @@
   "id": "polaroid-55-negative-style",
   "name": "Polaroid 55 style (negative)",
   "group": "Polaroid",
-  "notes": "The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated, use the film format Polaroid 4×5",
+  "notes": "The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["instant-negative"],
+  "film_format": "Polaroid 4×5",
   "box_iso": 50,
   "base": {
     "material": "triacetate",

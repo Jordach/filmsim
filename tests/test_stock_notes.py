@@ -16,6 +16,11 @@ def lib():
     return Library()
 
 
+def test_polaroids_have_a_film_format(lib):
+    found = {p: lib.resolve(p).model.film_format for p in STOCKS}
+    assert all((f or "").startswith("Polaroid") == p.startswith("polaroid") for p, f in found.items())
+
+
 @pytest.mark.parametrize("pid", STOCKS)
 def test_developers(lib, pid):
     stock = lib.resolve(pid).model
