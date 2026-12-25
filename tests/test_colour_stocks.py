@@ -23,6 +23,7 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: cs.load(name) for name in cs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
+INTERMEDIATE = ("vision-2242", "vision3-2254")  # exposed through a printer's filters, or by a recorder's lasers
 # Fujifilm's two charts disagree about D-min, mostly in green
 D_MIN_OFF = {"superia-100": 0.18, "superia-200": 0.19, "superia-xtra-800": 0.16, "superia-1600": 0.28, "reala-100": 0.12, "pro-160s": 0.11, "pro-160c": 0.21}
 
@@ -44,7 +45,10 @@ def test_sheet_agrees_with_itself(name):
     for i, c in enumerate(cs.RGB):
         a, b = cs.curve(d["charts"]["log_sensitivity"]["curves"][c])
         s = np.where((g.wavelengths >= a[0]) & (g.wavelengths <= a[-1]), 10 ** np.interp(g.wavelengths, a, b), 0)
-        diff.append(-math.log10((erg * s).sum()) - np.interp(want[0, i] + (1.0 if fuji else 0.2), want[:, i], x))
+        diff.append(-math.log10((erg * s).sum()) - np.interp(want[0, i] + (1.0 if fuji or name in INTERMEDIATE else 0.2), want[:, i], x))
+    if name in INTERMEDIATE:  # daylight without the filters: a lot more for the blue layer than on the tone chart, less for the red one
+        assert np.subtract(diff, diff[1]) == pytest.approx([0.65, 0, -1.05], abs=0.1)
+        return
     assert np.abs(np.array(diff) - (np.mean(diff) if fuji else 0)).max() < {"pro-800z": 0.42, "reala-100": 0.36}.get(name, 0.35)
 
 
@@ -71,7 +75,8 @@ def test_neutral_patch_has_the_sheets_spectrum(name):
     curves = DATA[name]["charts"]["dyes"]["curves"]
     if "Y" in curves:  # the sheet has each dye; together they come near its neutral
         k = (cs.GRID >= 405) & (cs.GRID <= 695)
-        assert all(np.allclose(sp["dye"][c][k], cs.on_grid(curves[d])[k]) for c, d in zip("BGR", "YMC", strict=True))
+        least = 0.0 if name in INTERMEDIATE else -np.inf  # 2242's chart goes a little below 0
+        assert all(np.allclose(sp["dye"][c][k], np.maximum(cs.on_grid(curves[d]), least)[k]) for c, d in zip("BGR", "YMC", strict=True))
         assert sp["fit"] < 0.1
         return
     net = cs.on_grid(curves["midscale"]) - cs.on_grid(curves["d_min"])
@@ -107,7 +112,7 @@ def test_layers_peak_in_their_own_colour_at_the_sheets_heights(name):
     g = spectral_grid()
     eff = spectral.effective_sensitivities([lay.model_dump(by_alias=True) for lay in st.layers], g, (), True)
     want = {c: max(10**y / x for x, y in curves[c] if x >= g.start_nm) for c in cs.RGB}
-    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 665)}.items():
+    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 690 if name in INTERMEDIATE else 665)}.items():
         e = eff[cs.LAYERS[c]]
         assert lo <= g.wavelengths[e["own"].argmax()] <= hi  # so that a layer absorbs most where it should
         assert e["effective"].max() == pytest.approx(want[c] / max(want.values()), rel=0.03)
@@ -155,6 +160,14 @@ def test_preset_is_what_the_tool_makes(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
     made = Stock.model_validate(cs.stock(name, DATA[name], fit) | labels(cs.FILMS[name].id))
     assert made == Library().resolve(cs.FILMS[name].id).model
+
+
+def test_2254s_dyes_are_printed_with_d_min_in_them():
+    raw = json.loads((cs.DATA / "vision3-2254.json").read_text(encoding="utf-8"))["charts"]["dyes"]["curves"]
+    k = (cs.GRID >= 405) & (cs.GRID <= 745)
+    grey = (cs.on_grid(raw["midscale"]) - cs.on_grid(raw["d_min"]))[k]
+    amounts = [np.linalg.lstsq(np.array([cs.on_grid(c[d])[k] for d in "YMC"]).T, grey, rcond=None)[0] for c in (raw, DATA["vision3-2254"]["charts"]["dyes"]["curves"])]
+    assert np.ptp(amounts[0]) > 0.5 and amounts[1] == pytest.approx([1, 1, 1], abs=0.08)
 
 
 def test_ektar_is_more_colourful_than_the_portras():

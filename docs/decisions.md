@@ -22,6 +22,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   Closed by the user: what is left waits for data and goes to the correctness phase (To do).
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
+- **Four intermediate films from Kodak** (2026-12-25), see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -107,6 +108,13 @@ the file is the history, by phase. Where they disagree, this section wins.
     - *APS-H, -C and -P* are the frames of APS film, not the sensors. *Bon-ton* is 2⅜ × 3½ in, the smallest of the range sold under that name; the tintype stays at carte-de-visite.
     - *Sources differ* by up to 0.5 mm for the cine frames (IMAX by 4 mm in height) and by 4 mm for 6×17, depending on the camera. 5×7 is worked out from the diagonal of measured film holders.
     - Two formats may not have the same size: the list finds the format by its size.
+- **Intermediate films** (2026-12-25, sheets added by the user): Kodak 2234, 2366, Vision 2242 and Vision3 2254, films for copying or for recorders, used as if loaded in a camera. All charts are bitmaps, traced with points on the ink.
+  - *Speed:* none of the sheets has one. The B&W films' curves are for tungsten light and are moved to daylight with their own spectral sensitivity (`in_daylight`), which gives ISO 4 and 2. 2242 is ISO 1.2 by its curves. 2254's curves are
+    a laser recorder's; it gets 2242's speed and the 1½ stops that Kodak says it is faster.
+  - *Colour:* both colour films are only neutral behind the filters of a printer or recorder. The presets assume a filter that makes daylight neutral; without one daylight is very blue. How much is in `docs/preset-sources.md`.
+  - *A mistake in the sheet of 2242:* its second dye chart is 2254's, the same picture to the pixel. The first is used.
+  - *Another in the sheet of 2254:* its dye curves have 35 to 50% of D-min in them. With the printed curves the scan could not tell the dyes apart. It is taken out (`D_MIN_IN_DYES`).
+  - *Not done:* copying a negative onto these films, which is what they are for. It would need a second film in the chain, as for *Cinema print film Vision 2383* under To do.
 - **The rest of the library** (2026-12-23, asked for by the user): 25 films, 26 presets, from sheets in the archive and the user's folder.
   - *Colour negative:* Royal Gold 400, Superia 100, 200, X-TRA 800 and 1600, Reala, Pro 160S, 160C and 800Z, Vision3 50D and 200T. *Slides:* Provia 400X, Velvia 100F, Sensia 100, T64, Ektachrome E100, 100D (5285) and 64T.
     *B&W:* Double-X, Neopan 400 and 1600, Tri-X Reversal. *Polaroid:* 64T, 664, 665 (print and negative).
@@ -544,7 +552,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 |---|---|---|
 | B&W negative | **Kodak Tri-X 400**, **Ilford HP5+**, **Fomapan** (100, 200, 400), Ilford FP4+, Pan F+ and Delta 3200, Kodak T-Max 100, 400 and P3200, Kodak Plus-X, Fuji Neopan Acros 100 | Nothing: works today. Made: Double-X, Neopan 400 and 1600, Tri-X, HP5+, FP4+, Fomapan, T-Max 100 and 400, Plus-X, Pan F+, Delta 3200, Acros 100 II |
 | Colour negative | **Kodak Portra** (160, 400, 800), **Kodak Gold 200**, **Kodak Ektar 100**, **Fuji Superia X-TRA 400**, **Fuji Pro 400H**, Kodak Ultramax 400, Agfa Vista 200 | Nothing. Made: Royal Gold 400, Superia 100 to 1600, Reala, Pro 160S, 160C and 800Z, Portra 160, 400 and 800, Gold 200, Ektar 100, Superia, Pro 400H. Pro 400H has a fourth, cyan-sensitive layer that acts through inhibition; Superia's sheet shows only three. |
-| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three, and Vision3 50D and 200T. |
+| Tungsten and cinema | **CineStill 800T**, Kodak Vision3 500T and 250D | Made: all three, Vision3 50D and 200T, and the intermediate films Vision 2242, Vision3 2254, Kodak 2234 and 2366. |
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction fitted to a colour chart. Aerochrome: made, with estimated infrared. |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Astia 100F, Kodachrome 25, 64 and 200, Ektachrome E100, 100D and 64T, Provia 400X, Velvia 100F, Sensia 100, T64, Tri-X Reversal. |
 | Instant | **Polaroid** (asked for 2026-12-23) | Made: 600, 669, 690, 667, 64T, 664, and 55 and 665 as print and as negative. |

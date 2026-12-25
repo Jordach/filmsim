@@ -25,7 +25,8 @@ from preset_groups import format_preset
 
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Development, Stock
-from filmsim.sim import pipeline
+from filmsim.settings import spectral_grid
+from filmsim.sim import colour, pipeline
 from filmsim.sim.calibrate import analytic_granularity, calibrate
 from filmsim.sim.emulsion import LayerModel
 from filmsim.sim.fit import nelder_mead
@@ -189,12 +190,47 @@ def instant_negative(data: dict, iso: float) -> dict:
                    "developments": [{"developer": REAGENT, "chart": "tone", "minutes": minutes, "conditions": data["process"].replace(" at ", ", ")}]}
 
 
+TOE = 2.0  # assumed: below the first point of a chart, density above fog falls with this power of the exposure
+
+
+def in_daylight(data: dict) -> dict:
+    """Printing film exposed to a lamp of ``lamp_k`` → its curves in daylight, which has more of the blue that it sees, for the same lux·s.
+
+    A sheet that gives base and fog as numbers has curves that start above them; the toe is continued down to there.
+    """
+    g = spectral_grid()
+    nm, log_s = curve(data["charts"]["log_sensitivity"]["curves"]["0.3 above fog"])
+    s = np.where(nm[-1] >= g.wavelengths, 10.0 ** np.interp(g.wavelengths, nm, log_s), 0.0)
+
+    def seen(energy: np.ndarray) -> float:
+        return float((energy * s).sum() / (energy * colour.cmf(g)[1]).sum())
+
+    shift = math.log10(seen(colour.daylight(5503.0, g)) / seen(colour.blackbody(data["lamp_k"], g)))
+    charts = dict(data["charts"])
+    for v in data["developments"]:
+        family = {}
+        for t, pts in charts[v["chart"]]["curves"].items():
+            x, d = curve(pts)
+            d = np.maximum.accumulate(d)
+            if "net_fog" in data:
+                least = data["base_density"] + data["net_fog"][t]
+                down = x[0] - np.arange(1.0, 0.0, -0.1)
+                x, d = np.r_[down, x], np.r_[least + (d[0] - least) * 10.0 ** (TOE * (down - x[0])), d]
+            family[t] = [[round(float(a - shift), 4), round(float(b), 4)] for a, b in zip(x, d, strict=True)]
+        charts[v["chart"]] = charts[v["chart"]] | {"curves": family}
+    if "net_fog" in data:
+        charts["fog"] = {t: [[0.0, data["base_density"] + f]] for t, f in data["net_fog"].items()}
+    return data | {"charts": charts}
+
+
 def load(name: str) -> dict:
     if name in ("polaroid-55-negative", "polaroid-665-negative"):
         return instant_negative(json.loads((DATA / f"{name[:-9]}.json").read_text(encoding="utf-8")), 50 if "-55-" in name else 80)
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
     if name in ILFORD:
         return ilford(name, data)
+    if "lamp_k" in data:
+        return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
         grain = {"granularity": {"rms_x1000": ASSUMED_RMS[name]}} if name in ASSUMED_RMS else {}
         return data | grain | {"charts": data["charts"] | {"log_sensitivity": unlit(data["charts"]["spectrogram"], 5400.0)}}
@@ -237,6 +273,7 @@ class Film:
     grains_per_clump: float = 45
     base_um: float = 125
     lens_filter: str | None = None  # infrared film: the filter it is meant for
+    label: str = "Panchromatic emulsion"
     base: dict = field(default_factory=dict)  # what is different about it
     start: dict = field(default_factory=lambda: {
         "log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423],
@@ -268,7 +305,7 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
                  "halation": {"mode": "derived", "back_reflectance": 0.04}} | film.base,
         "optics": {"halation": True, "mtf": True, "light_path": True},
         "layers": [{
-            "id": "emulsion", "role": "emulsion", "label": "Infrared-sensitive emulsion" if film.lens_filter else "Panchromatic emulsion", "thickness_um": 10.0,
+            "id": "emulsion", "role": "emulsion", "label": "Infrared-sensitive emulsion" if film.lens_filter else film.label, "thickness_um": 10.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": {
                 "model": "sampled", "start_nm": 380, "step_nm": 5,
                 "values": photon_sensitivity(ch["log_sensitivity"]["curves"]["0.3 above fog"])}} | ({"infrared": {
@@ -322,6 +359,17 @@ FILMS = {
                "max_density": 2.6}),
     "double-x": Film("double-x-style", "Double-X style", 250,
         geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    # Printing films, on 4.7 mil ESTAR.  Box ISO: from their own curves, in daylight.  2234's base is grey; 2366's is clear, and a yellow
+    # dye in the emulsion holds back the only light that it sees (the strength is assumed)
+    "kodak-2234": Film("kodak-2234-style", "Kodak 2234 duplicating negative style", 4, base_um=120, base={"material": "polyester (ESTAR)"},
+        geometry=((0.32, 3.0), (0.2, 2.0), (0.15, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [100.0, 200.0, 200.0], "quantum_efficiency": [0.004, 0.001, 0.0002],
+               "max_density": 2.8}),
+    "kodak-2366": Film("kodak-2366-style", "Kodak 2366 duplicating positive style", 2, base_um=120, label="Blue-sensitive emulsion",
+        base={"material": "polyester (ESTAR)", "antihalation": {"type": "dyed_base", "strength": 0.9}},
+        geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.0015, 0.0005, 0.0001],
+               "max_density": 4.2}),
     "tmax-400": Film("tmax-400-style", "T-Max 400 style", 400,
         start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 150.0, 150.0], "quantum_efficiency": [0.06, 0.015, 0.001],
                "max_density": 3.2}),

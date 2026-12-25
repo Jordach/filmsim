@@ -551,6 +551,30 @@
    "e6-standard"
   ]
  },
+ "vision-2242-style": {
+  "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); coupler strength is estimated",
+  "developers": [
+   "ecn2-standard"
+  ]
+ },
+ "vision3-2254-style": {
+  "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and coupler strength are estimated",
+  "developers": [
+   "ecn2-standard"
+  ]
+ },
+ "kodak-2234-style": {
+  "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain size is estimated",
+  "developers": [
+   "d96-standard"
+  ]
+ },
+ "kodak-2366-style": {
+  "notes": "D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain size is estimated",
+  "developers": [
+   "d96-standard"
+  ]
+ },
  "double-x-style": {
   "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",
   "developers": [

@@ -61,6 +61,9 @@ STATUS_M = {
 
 def load(name: str) -> dict:
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
+    if name in D_MIN_IN_DYES:
+        dyes = data["charts"]["dyes"]
+        dyes["curves"] = without_d_min(dyes["curves"], D_MIN_IN_DYES[name])
     film = FILMS.get(name)
     if film is not None and film.at_box_speed:
         x, d = tone(data)
@@ -68,6 +71,15 @@ def load(name: str) -> dict:
         ch = data["charts"]["tone"]["curves"]
         ch |= {c: [[round(a + shift, 4), b] for a, b in pts] for c, pts in ch.items()}
     return data
+
+
+def without_d_min(curves: dict, share: dict[str, float]) -> dict:
+    """Dye curves that were printed with a part of D-min in them → the dyes alone, at a peak of 1."""
+    d_min, out = dict(map(tuple, curves["d_min"])), dict(curves)
+    for c, k in share.items():
+        net = {nm: max(v - k * d_min[nm], 0.0) for nm, v in curves[c]}
+        out[c] = [[nm, round(v / max(net.values()), 4)] for nm, v in net.items()]
+    return out
 
 
 def sheet_iso(x: np.ndarray, d: np.ndarray) -> float:
@@ -130,11 +142,15 @@ def smoothstep(centre: float, width: float) -> np.ndarray:
 def spectra(data: dict) -> dict:
     """Base density, mask spectra, and the spectrum of each dye per unit of amount (net of its mask's loss)."""
     d_min, mid = (on_grid(data["charts"]["dyes"]["curves"][k]) for k in ("d_min", "midscale"))
+    if data.get("gross_midscale"):  # the intermediate films' chart has D-min in it
+        mid = mid - d_min
     base = float(d_min[(GRID >= 600) & (GRID <= 700)].min())
     mask = np.where(GRID < 640, np.maximum(d_min - base, 0.0), 0.0)
     own = data["charts"]["dyes"]["curves"]
     if "Y" in own:  # measured one by one, D-min subtracted, so without what the masks lose
         s = np.array([on_grid(own[k]) for k in "YMC"])
+        if data.get("gross_midscale"):
+            s = np.maximum(s, 0.0)  # the chart goes a little below 0
         s[:, GRID < 400] *= np.linspace(0.3, 1.0, int((GRID < 400).sum()))  # beyond the chart
         k = (GRID >= 405) & (GRID <= 695)
         q, *_ = np.linalg.lstsq(s[:, k].T, (mid)[k], rcond=None)
@@ -292,6 +308,7 @@ class Film:
     material: str = "triacetate"
     process: str = "c41-standard"
     balance: str = "daylight"
+    antihalation: tuple[str, float] | None = None  # None = remjet for ECN-2 film, otherwise a dyed base
     at_box_speed: bool = False  # Fujifilm draws all its charts over the same exposures, so films of ISO 100 and 800 look equally fast: taken as relative
 
 
@@ -319,6 +336,12 @@ FILMS = {
     "pro-800z": Film("pro-800z-style", "Pro 800Z style", 800, "AF3-177E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
     "vision3-200t": Film("vision3-200t-style", "Vision3 200T style", 200, "H-1-5213", year=2015, process="ecn2-standard", balance="tungsten"),
     "vision3-50d": Film("vision3-50d-style", "Vision3 50D style", 50, "H-1-5203", year=2015, process="ecn2-standard"),
+    # Printing films.  Their greys are neutral only through the filters of a printer or recorder: "daylight" stands for daylight through such a filter.
+    # 2254's exposures are a laser recorder's, so its speed is 2242's and the 1½ stops that Kodak says it is faster
+    "vision-2242": Film("vision-2242-style", "Vision 2242 intermediate style", 1.2, "H-1-2242", year=2026, base_um=120, material="polyester (ESTAR)",
+                        process="ecn2-standard", antihalation=("dyed_base", 0.9)),
+    "vision3-2254": Film("vision3-2254-style", "Vision3 2254 digital intermediate style", 3.4, "H-1-2254", year=2026, base_um=120, material="polyester (ESTAR)",
+                         process="ecn2-standard", antihalation=("dyed_base", 0.9), at_box_speed=True),
 }
 
 PGI = {"portra-800": {4.4: 48, 8.8: 70, 17.8: 99}, "portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
@@ -402,7 +425,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,
         **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": DAYLIGHT_FILTER[name]}),
         "base": {"material": film.material, "thickness_um": film.base_um, "base_density": round(sp["base"], 3),
-                 "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "ecn2-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
+                 "antihalation": {"type": film.antihalation[0], "strength": film.antihalation[1]} if film.antihalation else {"type": "remjet", "strength": 0.99} if film.process == "ecn2-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [
             {"from": LAYERS[src], "to": LAYERS[to], "strength": round(fit["inhibition"][to] * share, 4), "spread_um": SPREAD_UM}
@@ -428,7 +451,15 @@ GRAIN_SHAPE = {"vision3-500t": {"R": (1.64, 0.86), "G": (1.90, 0.82), "B": (1.59
                "vision3-250d": {"R": (1.85, 0.80), "G": (1.67, 0.73), "B": (1.23, 0.46)}}
 
 
+# 2254's dye curves have D-min's narrow peak at 530 nm in them.  These shares of D-min, fitted, leave 2242's dyes, which Kodak says are
+# about the same; and then the sheet's mid-grey takes 1.0 of each dye (0.6, 0.4 and 1.1 of the printed ones)
+D_MIN_IN_DYES = {"vision3-2254": {"Y": 0.501, "M": 0.347, "C": 0.375}}
+INTERMEDIATE_SHAPE = {"R": (0.84, 1.03), "G": (1.15, 1.0), "B": (1.37, 1.0)}  # from 2242's chart; 2254's grain is "similar"
+
+
 def grain_shape(name: str, c: str) -> np.ndarray:
+    if name in ("vision-2242", "vision3-2254"):
+        return np.array(INTERMEDIATE_SHAPE[c])
     known = [GRAIN_SHAPE[name]] if name in GRAIN_SHAPE else GRAIN_SHAPE.values()
     return np.mean([k[c] for k in known], axis=0)
 

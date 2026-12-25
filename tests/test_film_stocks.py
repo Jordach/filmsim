@@ -20,7 +20,7 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
-TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600"}  # their charts are small pictures, so the traced curves are a little rough
+TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -45,7 +45,7 @@ def test_sensitivity_agrees_with_the_tone_curve(name):
     lo, hi = (dict(map(tuple, both[k])) for k in ("0.3 above fog", "1.0 above fog"))
     apart = np.mean([lo[k] - hi[k] for k in hi if k in lo])
     want = []  # the sheets don't always say how long the film was developed for this chart
-    for pts in curves(name, "D-96" if name == "double-x" else "D-76")[0].values():
+    for pts in curves(name, "D-96" if name in ("double-x", "kodak-2234", "kodak-2366") else "D-76")[0].values():
         x, d = stocks.curve(pts)
         a, b = np.interp([d[0] + 0.3, d[0] + 1.0], d, x)
         want.append(b - a)
@@ -58,7 +58,8 @@ def test_stock_matches_its_datasheet(name):
     assert not res.issues
     first = DATA[name]["developments"][0]
     x, want = stocks.at_time(*curves(name, first["developer"]))
-    limit = 0.018 if name in ("double-x", "sfx-200") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
+    limit = 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
+    # 2366: the most is where its chart starts and the toe that was added below it ends
     assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < limit
     cal = calibrate(res.model, stocks.development())
     assert cal.iso == pytest.approx(0.8 / 10 ** stocks.speed_point(x, want)[0], rel=0.12 if name == "fomapan-400" else 0.1 if name in TRACED_FROM_PIXELS else 0.08)
@@ -79,6 +80,15 @@ def test_developer_presets_follow_the_sheet(name, developer):
         x, want = np.array(c.points).T
         fm = prepare(stock, dev.model_copy(update={"time_scale": c.minutes / pub.normal_minutes}))
         assert np.abs(mean_density(fm, x)[0] - stock.base.base_density - want).max() < (0.012 if name == "hie" else 0.008)
+
+
+@pytest.mark.parametrize(("name", "iso"), [("kodak-2234", 4), ("kodak-2366", 2)])
+def test_printing_films_are_faster_in_daylight(name, iso):
+    raw = json.loads((REPO / f"tools/film_data/{name}.json").read_text(encoding="utf-8"))
+    minutes = raw["developments"][0]["minutes"]
+    lamp, day = (stocks.speed_point(*stocks.at_time(d["charts"]["tone_d96"]["curves"], minutes))[0] for d in (raw, DATA[name]))
+    assert 0.2 < lamp - day < 0.6
+    assert 0.8 / 10**day == pytest.approx(iso, rel=0.25)
 
 
 def test_the_lamp_is_taken_out_of_fomas_sensitivity():
