@@ -455,8 +455,12 @@ class MainWindow(QMainWindow):
             data = sidecar.blank(image, self._start_preset())
             if moved:
                 data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
-            make = sidecar.freeze if moved else sidecar.from_preset  # moved: the edits are already in
-            new = sidecar.new_sidecar(image, make(data, self.library))
+            if moved:  # the edits are already in, so this isn't a preset's look
+                data = sidecar.freeze(data, self.library)
+                sidecar.use_file_lens(data, image)
+            else:
+                data = sidecar.from_preset(data, self.library, image)
+            new = sidecar.new_sidecar(image, data)
         sidecar.add_unique(self.library, new)
         self._switch_session(new.id)
         self._untouched = None if moved or path.exists() else copy.deepcopy(new.data)

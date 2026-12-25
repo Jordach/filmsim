@@ -132,9 +132,9 @@ def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bo
             old = load_file(side)
             if old.type is None:  # never overwrite edits we can't read
                 return Item(image, FAILED, f"cannot read {side.name}: {old.load_issues[0].message}")
-            data = sidecar.rebase(old.data, preset_id, lib)
+            data = sidecar.rebase(old.data, preset_id, lib, image)
         else:
-            data = sidecar.from_preset(sidecar.blank(image, preset_id), lib)
+            data = sidecar.from_preset(sidecar.blank(image, preset_id), lib, image)
         lib.save(sidecar.new_sidecar(image, data))
         return Item(image, DONE)
 
@@ -166,6 +166,8 @@ def copy_settings(lib: Library, source: dict, images: list[Path]) -> Report:
             if not fresh:
                 fresh.append(sidecar.freeze(sidecar.blank(image, origin), lib))
             data = sidecar.bind({**copy.deepcopy(fresh[0]), "name": image.name}, image)
+            sidecar.use_file_lens(data, image)
+            data["start"] = sidecar.fingerprint(data)
         lib.save(sidecar.new_sidecar(image, sidecar.with_look_of(data, source)))
         return Item(image, DONE)
 

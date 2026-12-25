@@ -105,7 +105,7 @@ def _lib_and_id(ref: str) -> tuple[Library, str, Path | None]:
         side = sidecar.sidecar_path(p.resolve())
         if not side.is_file():
             lib = Library(default_roots())
-            e = sidecar.new_sidecar(p.resolve(), sidecar.blank(p.resolve(), sidecar.DEFAULT_SESSION))
+            e = sidecar.new_sidecar(p.resolve(), sidecar.from_preset(sidecar.blank(p.resolve(), sidecar.DEFAULT_SESSION), lib, p.resolve()))
             sidecar.add_unique(lib, e)
             return lib, e.id, side
         p = side

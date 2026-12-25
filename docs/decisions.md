@@ -1109,9 +1109,13 @@ under "Start here".
   `focal_length_mm` set, k1 and k2 are OpenCV-style calibration coefficients:
   the radius is in focal lengths, on a sensor `sensor_width_mm` wide (default
   23.5, Fujifilm X). Blank keeps the corner-relative radius, so older sessions
-  render the same. The file's focal length is offered, never applied by itself.
+  render the same. The file's focal length is offered, never applied by itself, except with an embedded profile (below).
   Its *Use* button also changes the correction if it is `none` (user's choice, 2026-12-24): to `embedded` if the
   file has a usable profile, otherwise to `manual`. A correction already chosen stays.
+- **The embedded lens profile is used by itself** (user, 2026-12-25) wherever an image gets its settings from a preset: when it is first opened, in a batch, when
+  settings are copied to an unopened image, when a session preset is chosen, and in `filmsim render`. Only if the correction is `none` and the file has a usable profile;
+  the focal length is filled in too. Files without one, such as with manual lenses, are left as they are. So are images that already have a sidecar, until a preset is applied to them.
+  - It doesn't count as an adjustment. *Save as session preset* stores `embedded` as `none`, since every image gets its own lens.
   The hard limits on k1 and k2 are wider, because long lenses need large values
   in these units; above 30% at the corner the render says to check them. Not
   supported: k3, tangential terms (p1, p2) and an off-centre optical axis.

@@ -238,11 +238,11 @@ class Document(QObject):
         same = entry.data.get("based_on") == preset_id
         preset = self.library.get(preset_id)
         revert = same and preset is not None and preset.dirty
-        if not revert and entry.data == sidecar.rebase(entry.data, preset_id, self.library):
+        if not revert and entry.data == sidecar.rebase(entry.data, preset_id, self.library, entry.image):
             return
 
         def fn(d: dict) -> None:
-            after = sidecar.rebase(d, preset_id, self.library)
+            after = sidecar.rebase(d, preset_id, self.library, entry.image)
             d.clear()
             d.update(after)
 

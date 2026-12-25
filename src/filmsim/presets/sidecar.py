@@ -162,9 +162,28 @@ def freeze(data: dict, lib: Library) -> dict:
     return out
 
 
-def from_preset(data: dict, lib: Library) -> dict:
-    """``freeze`` for settings that come straight from a preset: remembers them as the start."""
+def use_file_lens(data: dict, image: Path) -> None:
+    """Correct the lens with the profile in the file, if it has one and no correction is chosen.
+
+    The same as the button on the Input tab, but without a usable profile nothing changes.
+    """
+    from ..io.raf import focal_length, lens_distortion
+    from ..sim.lens import usable
+
+    inp = data.get("input")
+    lens = inp.get("lens") if isinstance(inp, dict) else None
+    if not isinstance(lens, dict) or lens.get("correction") != "none" or not usable(lens_distortion(image)):
+        return
+    lens["correction"] = "embedded"
+    mm = focal_length(image)
+    if mm is not None:
+        lens["focal_length_mm"] = mm
+
+
+def from_preset(data: dict, lib: Library, image: Path) -> dict:
+    """``freeze`` for settings that come straight from a preset, with the lens of ``image``: remembers them as the start."""
     out = freeze(data, lib)
+    use_file_lens(out, image)
     out["start"] = fingerprint(out)
     return out
 
@@ -183,16 +202,20 @@ def blank(image: Path, preset_id: str) -> dict:
                  "notes": "", "inherits": preset_id}, image)
 
 
-def rebase(data: dict, preset_id: str, lib: Library) -> dict:
+def rebase(data: dict, preset_id: str, lib: Library, image: Path) -> dict:
     """The sidecar with ``preset_id`` applied afresh: only what identifies the image stays."""
     out = {k: copy.deepcopy(data[k]) for k in KEPT if k in data}
-    return from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib)
+    return from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib, image)
 
 
 def with_look_of(data: dict, source: dict) -> dict:
     """The sidecar ``data`` with all settings of the sidecar ``source``, apart from those of the Input tab."""
     out = {k: v for k, v in copy.deepcopy(source).items() if k not in KEPT}
     out.update({k: copy.deepcopy(data[k]) for k in (*KEPT, "input") if k in data})
+    if isinstance(data.get("start"), str) and data["start"] == fingerprint(data):  # not adjusted, and another lens is no adjustment
+        lens = (source.get("input") or {}).get("lens")
+        if fingerprint({**out, "input": {**out["input"], "lens": lens}}) == out.get("start"):
+            out["start"] = fingerprint(out)
     return out
 
 
@@ -205,6 +228,9 @@ def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
     out = copy.deepcopy(data)
     out.update({"id": preset_id, "name": preset_id, "notes": "", "based_on": None, "start": None})
     out.setdefault("input", {})["path"] = None
+    lens = out["input"].get("lens")
+    if isinstance(lens, dict) and lens.get("correction") == "embedded":  # this image's lens: others get their own, if they have a profile
+        lens.update(correction="none", focal_length_mm=None)
     out["presets"] = {k: v for k, v in (out.get("presets") or {}).items() if k in own_copies}
     return out
 

@@ -9,7 +9,7 @@ editable object, and presets are plain JSON with inheritance.
 the editor GUI, plus a physical **film simulation**:
 
 - a white-balance filter in front of the film: neutral picker, temperature and tint, light sources, red and blue;
-- lens distortion correction (the profile embedded in Fujifilm RAFs, or manual),
+- lens distortion correction (the profile embedded in Fujifilm RAFs, used by itself for new images, or manual),
   clipped-highlight reconstruction, brightness, contrast, gamma, saturation and hue before the film;
 - spectral exposure from linear RAW;
 - optional halation and layer MTF, switched by the stock preset (on for films made from a datasheet);

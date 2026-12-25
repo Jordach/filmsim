@@ -1,4 +1,4 @@
-"""Lens distortion profile embedded in Fujifilm RAF files.
+"""Lens distortion profile and focal length in Fujifilm RAF files, read without opening the RAW itself.
 
 The camera writes the lens's own correction into the raw IFD (tag 0xf00b,
 "GeometricDistortionParams"): a scale, n radii (1 = the image corner) and n
@@ -8,6 +8,8 @@ distortion values in percent.  An output pixel at radius r is found at
 
 from __future__ import annotations
 
+import io
+import math
 import struct
 from pathlib import Path
 
@@ -17,6 +19,8 @@ MAGIC = b"FUJIFILMCCD-RAW"
 TAG_RAW_IFD = 0xF000
 TAG_DISTORTION = 0xF00B
 SRATIONAL = 10
+EXIF_IFD, FOCAL_LENGTH = 0x8769, 0x920A
+JPEG_HEAD = 1 << 18  # bytes, enough for the EXIF data of the camera's JPEG
 
 
 def parse_distortion(values: list[float]) -> tuple[np.ndarray, np.ndarray] | None:
@@ -67,3 +71,21 @@ def lens_distortion(path: str | Path) -> tuple[np.ndarray, np.ndarray] | None:
             return parse_distortion([v[2 * k] / (v[2 * k + 1] or 1) for k in range(cnt)])
     except (OSError, ValueError, struct.error):
         return None
+
+
+def focal_length(path: str | Path) -> float | None:
+    """In mm, as recorded in the camera's JPEG inside the RAF.  LibRaw says the same, but takes half a second."""
+    from PIL import Image
+
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(108)
+            if not head.startswith(MAGIC):
+                return None
+            at, size = struct.unpack(">II", head[84:92])
+            fh.seek(at)
+            with Image.open(io.BytesIO(fh.read(min(size, JPEG_HEAD)))) as im:
+                mm = float(im.getexif().get_ifd(EXIF_IFD).get(FOCAL_LENGTH) or 0.0)
+    except (OSError, ValueError, TypeError, ZeroDivisionError, SyntaxError, struct.error):
+        return None
+    return round(mm, 1) if math.isfinite(mm) and mm > 0 else None
