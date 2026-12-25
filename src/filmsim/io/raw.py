@@ -370,10 +370,14 @@ def _decode(raw, half_size: bool, **kwargs) -> np.ndarray:
     3 means for these sensors), which avoids the "worm" artefacts of a single
     pass.  Half size is its 2×2 average: LibRaw's own half-size mode is noisy
     on X-Trans and, through a thread race, different on every run.
+
+    White is always the sensor's white level.  By default LibRaw takes the
+    brightest value in the picture instead when that is a little lower, which
+    would make the exposure depend on the picture.
     """
     import rawpy
 
-    kwargs = dict(gamma=(1, 1), no_auto_bright=True, output_bps=16, user_flip=None) | kwargs
+    kwargs = dict(gamma=(1, 1), no_auto_bright=True, adjust_maximum_thr=0.0, output_bps=16, user_flip=None) | kwargs
     if _is_xtrans(raw):
         full = raw.postprocess(half_size=False, demosaic_algorithm=rawpy.DemosaicAlgorithm.AHD, **kwargs)
         return _average_2x2(full) if half_size else full.astype(np.float32)

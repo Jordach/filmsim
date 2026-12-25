@@ -811,6 +811,10 @@ under "Start here".
   The session exposure offset and `push_pull_stops` (rated at
   `box_iso · 2^push`) scale this. Film speed itself emerges from the grains;
   `filmsim calibrate` measures it.
+- **Exposure never depends on the picture** (user, 2026-12-25): 1.0 is always the sensor's
+  white level. LibRaw's `adjust_maximum_thr` is off; it took the brightest value for white
+  when that was a little lower, which made some pictures up to 0.4 EV brighter (0.08 EV at
+  most in 8 test RAFs). Those now come out that much darker.
 - **`white_balance: none` now uses the camera's daylight multipliers** for
   RAWs. In Phase 1 it used unit multipliers, which left LibRaw's camera → sRGB
   matrix applied to non-white-balanced data (a green cast). `custom` WB is now
