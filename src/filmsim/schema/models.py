@@ -309,6 +309,21 @@ class Couplers(Base):
     dir: list[DirCoupler] = F([], desc="DIR coupler edges")
 
 
+class ScreenElement(Base):
+    id: str = F(..., pattern=ID_PATTERN, desc="Name of this colour, must be unique within the screen")
+    share: float = F(1.0, gt=0, le=100, soft=(0, 100), step=1, desc="How many of the grains have this colour, compared with the others")
+    transmittance: SpectralCurve = F(default_factory=lambda: NeutralCurve(value=1.0))
+
+
+class ColourScreen(Base):
+    """A mosaic of coloured grains on top of a B&W emulsion.  Light passes it when the picture is taken, and again when it is seen."""
+
+    elements: list[ScreenElement] = F([], desc="The colours of the grains")
+    grain_um: float = F(15.0, unit="µm", ge=1, le=500, soft=(5, 50), step=0.5, desc="Mean diameter of the coloured grains")
+    grain_sigma: float = F(0.12, ge=0, le=0.4, soft=(0, 0.3), step=0.01, desc="How much the diameters differ, as a share of the mean")
+    per_mm2: float = F(6200, unit="grains/mm²", ge=4, le=1000000, soft=(500, 50000), step=100, desc="Number of coloured grains, what they leave open is black")
+
+
 class DyesProfile(Base):
     mode: Literal["dyes"] = "dyes"
     neutral: tuple[float, float, float] | None = F(None, desc="Slide film: Status A densities above clear film; only their proportions count, empty = equal densities look grey")
@@ -405,6 +420,8 @@ FILM_FORMATS: dict[str, tuple[float, float]] = {
     "Quarter plate": (108, 83),
     "Half plate": (140, 108),
     "Whole plate": (216, 165),
+    "9×12 cm plate": (120, 90),
+    "13×18 cm plate": (180, 130),
 }
 FilmFormatName = Literal[tuple(FILM_FORMATS)]  # type: ignore[valid-type]
 
@@ -431,6 +448,7 @@ class Stock(Base):
     optics: Optics = F(default_factory=Optics)
     layers: list[Layer] = F([], desc="The layer stack index, where zero is the topmost layer where light enters the film stock first")
     couplers: Couplers = F(default_factory=Couplers)
+    screen: ColourScreen | None = F(None, desc="Mosaic of coloured grains in front of a B&W emulsion (Autochrome), none = no mosaic")
     scan_profile: ScanProfile | None = F(
         None, desc="Colour profile for scanning, dyes = from the film's own dyes, matrix = custom, plate = silver image on a dark plate, none = no profile")
     reciprocity: Reciprocity = F(default_factory=Reciprocity, desc="Speed lost in long and very short exposures")

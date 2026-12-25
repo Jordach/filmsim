@@ -25,6 +25,7 @@ from ...presets.paths import Ident, IdPath
 from ...render.estimate import estimate_curve
 from ...schema.models import (
     Clumping,
+    ColourScreen,
     DerivedHalation,
     Dye,
     EmulsionLayer,
@@ -432,6 +433,9 @@ class BaseEditor(QWidget):
         lay.addWidget(self.matrix)
         self.plate = ModelForm(doc, kind, PlateProfile, ("scan_profile",), exclude=("mode",))
         lay.addWidget(self.plate)
+        self.screen = QGroupBox("Colour screen")
+        QVBoxLayout(self.screen).addWidget(ModelForm(doc, kind, ColourScreen, ("screen",)))
+        lay.addWidget(self.screen)
 
     def refresh(self) -> None:
         self.switch.refresh()
@@ -441,6 +445,8 @@ class BaseEditor(QWidget):
         self.profile.refresh()
         self.matrix.setVisible(self.profile.mode() == "matrix")
         self.plate.setVisible(self.profile.mode() == "plate")
+        t = self.doc.target(self.kind)
+        self.screen.setVisible(t is not None and t.get(("screen",)) is not None)
 
 
 class StockPanel(QWidget):

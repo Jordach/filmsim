@@ -24,7 +24,7 @@ from .. import parallel, spectral
 from ..io.raw import linear_to_srgb, srgb_to_linear
 from ..presets.session import ResolvedSession
 from ..schema.models import EmulsionLayer, Scan
-from ..sim import gpu, positive, reciprocity, upsample
+from ..sim import gpu, positive, reciprocity, screen, upsample
 from ..sim.develop import cross_processed, exposure_scale, normal_development
 from ..sim.emulsion import white_exposure
 from ..sim.gpu_film import Plane, proves, to_host
@@ -35,6 +35,7 @@ from ..sim.pipeline import (
     develop_layers,
     exposure,
     filter_gain,
+    mean_density,
     metered_grey_density,
     prepare,
     reference_curve,
@@ -54,6 +55,7 @@ from .tiles import develop_margin, scan_margin, spread_margin, tiles
 LOG = logging.getLogger(__name__)
 ENGINE_LABEL = "SIMULATION"
 FILTER_GAIN_LIMIT = 2.0**8
+CLEAR_LOG_H = 4.0  # this far from mid-grey, film is black or clear
 
 
 def support(rs: ResolvedSession) -> tuple[bool, str]:
@@ -67,6 +69,8 @@ def support(rs: ResolvedSession) -> tuple[bool, str]:
     ems = [lay for lay in stock.layers if isinstance(lay, EmulsionLayer)]
     if not ems and stock.process_type != "passthrough":
         return False, "stock has no emulsion layer"
+    if stock.screen is not None and any(lay.dye.forms != "silver" for lay in ems):
+        return False, "a colour screen needs a silver image behind it"
     return True, ""
 
 
@@ -78,6 +82,8 @@ def on_paper(stock) -> bool:
 def prints_from_scan(rs: ResolvedSession) -> bool:
     """Is the paper exposed through a negative made from a scan, instead of through the film?"""
     if on_paper(rs.stock):  # the enlarger can't shine through it
+        return True
+    if rs.stock.screen is not None:  # the mosaic would have to line up with the paper's grains
         return True
     source = rs.output.print.source
     if source == "auto":  # a slide on ordinary paper would print as a negative
@@ -166,7 +172,8 @@ class PhysicalRenderer:
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
             return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel, card)
-        lin, n = daylight_filter(lin, s.input, stock)
+        film_in.lin, n = daylight_filter(lin, s.input, stock)
+        lin = None  # film_in has the only one, to let go of it in time
         if n:
             notes.append(n)
         method = s.input.spectral_upsampling
@@ -184,13 +191,19 @@ class PhysicalRenderer:
             stock = stock.model_copy(update={"lens_filter": wanted})
         if varied or stock.lens_filter != specified.lens_filter:
             fm = prepare(stock, dev, self.curve_roots, specified)
+        # behind a colour screen the emulsion is another film for every colour of the mosaic
+        mosaic = stock.screen if stock.screen is not None and stock.screen.elements else None
+        films, usual_films = [fm], [asked]
+        if mosaic:
+            films = [prepare(b, dev, self.curve_roots, a) for b, a in zip(screen.behind(stock), screen.behind(specified), strict=True)]
+            usual_films = [prepare(a, specified_dev, self.curve_roots) for a in screen.behind(specified)]
         notes.extend([*asked.notes, *varied])
         cancel.check()
         h_white = white_exposure(stock.box_iso, ev, exposure_scale(specified_dev))
         if stock.lens_filter != "none":
             notes.append(f"No. {stock.lens_filter} filter")
         if stock.lens_filter != specified.lens_filter:
-            gain = filter_gain(fm, asked)
+            gain = min(filter_gain(a, b) for a, b in zip(films, usual_films, strict=True))
             h_white *= min(gain, FILTER_GAIN_LIMIT)
             if gain > FILTER_GAIN_LIMIT:
                 notes.append("this film sees almost nothing through the filter")
@@ -215,7 +228,7 @@ class PhysicalRenderer:
             notes.append("light from outside the region is not included")
 
         if card is not None and not card.proven:
-            card.proven = proves(card, fm, up, lit, px_um)
+            card.proven = proves(card, films[0], up, lit, px_um)
             if not card.proven:
                 gpu.refuse_film("its driver gives another picture than the CPU")
                 card = None
@@ -232,33 +245,15 @@ class PhysicalRenderer:
             t, amounts, info, n = kept[1]
         else:
             kept = image.developed = None  # frees it before the next one is made
-            cancel.begin("light")
-            def on_cpu():
-                direct = exposure(fm, lin, h_white, up, scene)
-                ret = returning_exposure(fm, lin, h_white, direct, up, scene) if lit.optics.halation else None
-                return spread(direct, lit, px_um, cancel.check, ret)
-
-            phis = None
-            if not fm.sees_infrared:
-                phis = _on_either(card, lambda: card.light(fm, lin, h_white, up, lit, px_um, cancel.check), lambda: None)
-            if phis is None:
-                phis = on_cpu()
-            phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
-            cancel.check()
-            on_cpu = lin = film_in.lin = None  # large, and no longer needed
-            if card is not None and mode != "monte_carlo":
-                cancel.begin("grain")
-                t, amounts = card.develop(fm, phis, px_um, (ox, oy), s.render.seed, develop_margin(fm, px_um), layers, cancel.check, cancel.advance)
-                info = {"": {"gpu": True}}
-            else:
-                at_home: dict[int, np.ndarray] = {}  # populations that share an exposure keep sharing it
-                for p in (p for layer in phis for p in layer):
-                    if id(p) not in at_home:
-                        at_home[id(p)] = to_host(p)
-                phis = [[at_home[id(p)] for p in layer] for layer in phis]
-                del at_home
-                t, amounts, info = self._develop(fm, phis, px_um, (ox, oy), s.render.seed, mode, cancel, quality, layers=layers)
-            del phis
+            seen = []
+            for k, film in enumerate(films):
+                t, amounts, info, n = self._behind(film, film_in, h_white, up, scene, stock, lit, s, px_um, (ox, oy), layers, quality, cancel, card,
+                                                   last=k == len(films) - 1)
+                if mosaic:
+                    seen.append(to_host(t))
+            if mosaic:  # from here on it is a picture, not a film
+                t = screen.look(mosaic, np.stack(seen), screen.colours(mosaic, self.curve_roots), px_um, (ox, oy), s.render.seed)
+            del seen
             if key is not None:  # nothing after this may write to them
                 image.developed = key, (t, amounts, info, n)
         if n:
@@ -274,9 +269,16 @@ class PhysicalRenderer:
         # and as film that was loaded the right way round
         usual = stock.model_copy(update={"optics": stock.optics.model_copy(update={"through_base": False})}) if stock.optics.through_base else stock
         fm_normal = asked if normal == dev and usual is stock else prepare(usual, normal, self.curve_roots)
+        if mosaic:
+            notes.append(f"seen through a screen of {mosaic.grain_um:g} µm grains")
+            t = self._clear_is_white(t, sc or Scan(), asked, fm_normal, mosaic)
         if not via_scan:
             cancel.begin("print" if printing else "scan")
-        if via_scan:
+        if mosaic and via_scan:
+            img, n = self._print_picture(rs, t, px_um, (ox, oy), image.full_hw, scale, cancel, card)
+        elif mosaic:
+            img, n = _by_tile(t.shape[:2], scan_margin(sc, scale), cancel, lambda c, _: finish(t[c], sc, scale)), []
+        elif via_scan:
             img, n = self._scan(Scan(), asked, fm_normal, t, scale, cancel, card)
             del t
             notes.extend([*n, "printed from a scan of the film"])
@@ -295,7 +297,7 @@ class PhysicalRenderer:
         if any(i.get("gpu") for i in info.values()):
             grain += " (GPU)"
         fmt = s.film.format
-        head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
+        head = (f"{ENGINE_LABEL} · {'colour' if fm.is_colour or mosaic else 'B&W'} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×"
                 f"{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px")
         return DisplayImage(
             data=img,
@@ -305,6 +307,48 @@ class PhysicalRenderer:
             placeholder=False,
             note="; ".join([head, *notes]),
         )
+
+    @staticmethod
+    def _clear_is_white(t, sc, asked, fm_normal, mosaic) -> np.ndarray:
+        """What a colour screen plate shows, with the clear plate as white."""
+        ref, dev = reference_curve(fm_normal), asked.development
+        # these plates are so slow that the reference curve can end before they are clear
+        clear = float(mean_density(fm_normal, ref.log_h_mid + np.array([-CLEAR_LOG_H, CLEAR_LOG_H]))[0].min())
+        gain = 10.0**clear / screen.open_share(mosaic)
+        if sc.hold_mid_grey and (fm_normal.development != dev or dev.push_pull_stops != 0):
+            gain *= 10.0 ** float((metered_grey_density(asked, dev.push_pull_stops) - ref.d_mid)[0])
+        return t * np.float32(gain)
+
+    def _behind(self, fm, film_in, h_white, up, scene, stock, lit, s, px_um, origin, layers, quality, cancel, card, last) -> tuple:
+        """(transmittance, dye amounts, info, a note) of one film.  ``last``: the picture isn't needed after this."""
+        mode, lin = s.render.grain, film_in.lin
+        cancel.begin("light")
+
+        def on_cpu():
+            direct = exposure(fm, lin, h_white, up, scene)
+            ret = returning_exposure(fm, lin, h_white, direct, up, scene) if lit.optics.halation else None
+            return spread(direct, lit, px_um, cancel.check, ret)
+
+        phis = None
+        if not fm.sees_infrared:
+            phis = _on_either(card, lambda: card.light(fm, lin, h_white, up, lit, px_um, cancel.check), lambda: None)
+        if phis is None:
+            phis = on_cpu()
+        phis, n = reciprocity.apply(phis, [m.id for m in fm.layers], stock, s.film.exposure_time_s)
+        cancel.check()
+        if last:
+            on_cpu = lin = film_in.lin = None  # large, and no longer needed
+        if card is not None and mode != "monte_carlo":
+            cancel.begin("grain")
+            t, amounts = card.develop(fm, phis, px_um, origin, s.render.seed, develop_margin(fm, px_um), layers, cancel.check, cancel.advance)
+            return t, amounts, {"": {"gpu": True}}, n
+        at_home: dict[int, np.ndarray] = {}  # populations that share an exposure keep sharing it
+        for p in (p for layer in phis for p in layer):
+            if id(p) not in at_home:
+                at_home[id(p)] = to_host(p)
+        phis = [[at_home[id(p)] for p in layer] for layer in phis]
+        del at_home
+        return *self._develop(fm, phis, px_um, origin, s.render.seed, mode, cancel, quality, layers=layers), n
 
     def _develop(self, fm, phis, px_um, origin, seed, mode, cancel, quality, layers) -> tuple[np.ndarray, list, dict]:
         """(transmittance, dye amount per dye layer, info), tile by tile.  ``layers``: leave the dyes out of the transmittance."""
@@ -471,4 +515,6 @@ def estimate_grains(rs: ResolvedSession) -> float:
     for lay in rs.stock.layers:
         if isinstance(lay, EmulsionLayer):
             n += sum(p.per_um2 for p in lay.grain.populations)
+    if rs.stock.screen is not None:  # developed once per colour
+        n *= max(len(rs.stock.screen.elements), 1)
     return area * n if math.isfinite(n) else float("nan")

@@ -207,6 +207,16 @@ def check_stock(ctx: _Ctx, data: dict, lib: Library) -> None:
 
     check_published(ctx, data.get("published_development"))
 
+    mosaic = data.get("screen")
+    if isinstance(mosaic, dict):
+        found = [e.get("id") for e in mosaic.get("elements") or [] if isinstance(e, dict)]
+        if not found:
+            ctx.error("a colour screen needs at least one colour", ("screen", "elements"))
+        for dup in sorted({i for i in found if isinstance(i, str) and found.count(i) > 1}):
+            ctx.error(f"duplicate colour {dup!r}", ("screen", "elements", Ident(dup), "id"))
+        if any((lay.get("dye") or {}).get("forms") != "silver" for lay in emulsions if isinstance(lay.get("dye"), dict)):
+            ctx.error("a colour screen needs a silver image: every emulsion layer has to form silver", ("screen",))
+
     # couplers
     couplers = data.get("couplers")
     edges = couplers.get("dir") if isinstance(couplers, dict) else None

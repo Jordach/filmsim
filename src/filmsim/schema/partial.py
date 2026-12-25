@@ -27,6 +27,7 @@ IDENTITY_KEYS: dict[str, tuple[str, ...]] = {
     "layers": ("id",),
     "populations": ("id",),
     "dir": ("from", "to"),
+    "elements": ("id",),
 }
 
 DISCRIMINATORS = ("model", "mode", "role")

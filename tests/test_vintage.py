@@ -318,3 +318,102 @@ def test_strong_couplers_give_purer_colours_and_the_same_grey():
     x, y = (render(p, "c41-standard", rgb=[GREYS[2], RED, GREEN])[0] for p in ("ektar-100-style", "experimental-ektar-strong-couplers"))
     assert np.abs(x[0] - y[0]).max() < 0.02
     assert (np.ptp(y[1:], axis=1) > np.ptp(x[1:], axis=1) + 0.05).all()
+
+
+# ---------------------------------------------------------------- Autochrome
+
+AUTOCHROME = ("autochrome-style", "bw-reversal")
+
+
+@pytest.fixture(scope="module")
+def mosaic():
+    return Library().resolve("autochrome-style").model.screen
+
+
+def test_autochrome_greys_are_neutral_and_colours_are_muted():
+    (grey, red, green, blue), note = render(*AUTOCHROME, rgb=((0.18,) * 3, (0.4, 0.04, 0.04), (0.04, 0.25, 0.05), (0.03, 0.05, 0.35)), size=300,
+                                            film=autochrome_film(120))
+    assert "screen of 15 µm grains" in note and np.ptp(grey) < 0.02 and 0.40 < grey.mean() < 0.47
+    for seen, c in ((red, 0), (green, 1), (blue, 2)):
+        assert np.argmax(seen) == c and 0.1 < seen[c] - np.delete(seen, c).max() < 0.4
+
+
+def autochrome_film(width_mm):
+    d = copy.deepcopy(Library().get("session-example").data)["film"]
+    return d | {"stock": AUTOCHROME[0], "development": AUTOCHROME[1], "format": {"label": "test", "width_mm": width_mm, "height_mm": width_mm}}
+
+
+def test_grains_of_every_colour_get_the_same_grey(mosaic):
+    from filmsim.schema.models import Development
+    from filmsim.sim import screen
+    from filmsim.sim.pipeline import prepare
+
+    lib = Library()
+    stock, dev = lib.resolve(AUTOCHROME[0]).model, lib.resolve(AUTOCHROME[1]).model
+    assert isinstance(dev, Development)
+    got = [prepare(b, dev).layers[0].pops[0].neutral_weight for b in screen.behind(stock)]
+    assert np.ptp(got) < 0.001 * np.mean(got)
+    np.testing.assert_allclose(prepare(stock, dev).layers[0].pops[0].neutral_weight, np.mean(got), rtol=1e-3)
+    np.testing.assert_allclose(screen.shares(mosaic) @ screen.colours(mosaic), 1.0, atol=1e-9)  # the clear plate is white
+
+
+def test_the_mosaic_is_the_same_at_every_scale_and_place(mosaic):
+    from filmsim.sim import screen
+
+    fine = screen.cover(mosaic, 200, 200, 2.0, (4000, 3000), 5)
+    coarse = screen.cover(mosaic, 20, 20, 20.0, (400, 300), 5)
+    assert np.abs(fine.reshape(20, 10, 20, 10, 3).mean(axis=(1, 3)) - coarse).mean() < 0.03
+    part = screen.cover(mosaic, 50, 60, 2.0, (4100, 3070), 5)
+    assert (np.abs(part - fine[70:120, 100:160]) > 1e-6).mean() < 0.01  # a sample on the edge of a grain may fall either way
+    assert np.abs(screen.cover(mosaic, 200, 200, 2.0, (4000, 3000), 6) - fine).mean() > 0.1
+
+
+def test_the_mosaic_has_the_shares_it_asks_for(mosaic):
+    from filmsim.sim import screen
+
+    got = screen.cover(mosaic, 200, 200, 100.0, (0, 0), 1).mean(axis=(0, 1))
+    assert got.sum() == pytest.approx(screen.open_share(mosaic), abs=0.005) and 0.85 < got.sum() < 0.93
+    np.testing.assert_allclose(got / got.sum(), screen.shares(mosaic), atol=0.005)
+    # up close, a point is inside one grain or in the black between them
+    close = screen.cover(mosaic, 200, 200, 0.2, (0, 0), 1)
+    assert (close.max(axis=2) > 0.99).mean() + (close.sum(axis=2) < 0.01).mean() > 0.9
+
+
+def test_autochrome_prints_through_a_scan():
+    (a, b), _ = render(*AUTOCHROME, out="print-ra4-neutral", rgb=((0.05,) * 3, (0.5,) * 3), size=64, film=autochrome_film(120))
+    assert b.mean() > a.mean() + 0.2  # not a negative
+
+
+def test_a_colour_screen_needs_silver_and_different_colours():
+    from filmsim.presets.validate import _Ctx, check_stock
+
+    lib = Library()
+    good = lib.resolve(AUTOCHROME[0]).data
+
+    def errors(change):
+        d = copy.deepcopy(good)
+        change(d)
+        ctx = _Ctx(d, None)
+        check_stock(ctx, d, lib)
+        return [i.message for i in ctx.issues if i.severity == "error"]
+
+    assert errors(lambda d: None) == []
+    assert "silver" in errors(lambda d: d["layers"][-1]["dye"].update(forms="cyan"))[0]
+    assert "duplicate" in errors(lambda d: d["screen"]["elements"][0].update(id="green"))[0]
+    assert "at least one" in errors(lambda d: d["screen"].update(elements=[]))[0]
+
+
+def test_only_a_colour_screen_shows_its_settings(qtbot):
+    from filmsim.gui.document import Document
+    from filmsim.gui.panels.stock import BaseEditor
+
+    for stock, dev, shown in ((*AUTOCHROME, True), ("tintype-plate", "collodion-iron", False)):
+        lib = Library()
+        d = copy.deepcopy(lib.get("session-example").data)
+        d["film"] |= {"stock": stock, "development": dev}
+        lib.add(new_entry(d | {"id": "t"}))
+        ed = BaseEditor(Document(lib, "t"), "stock")
+        qtbot.addWidget(ed)
+        ed.show()
+        ed.refresh()
+        assert ed.screen.isVisible() == shown

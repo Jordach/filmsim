@@ -77,7 +77,7 @@ def alike(got, want, mean=2e-4, most=0.02):
 SCANS = [("portra-400-style", "c41-standard"), ("generic-colour-neg-400", "c41-standard"), ("vision3-500t-style", "ecn2-standard"), ("velvia-50-style", "e6-standard"),
          ("kodachrome-64-style", "k14-standard"), ("velvia-50-style", "c41-cross-process"), ("tri-x-400-style", "d76-standard"), ("generic-bw-pan-400", "bw-standard"),
          ("hp5-plus-style", "ilfotec-ddx-standard"), ("tri-x-reversal-style", "bw-reversal"), ("aerochrome-style", "e6-standard"), ("hie-style", "d76-standard"),
-         ("tintype-plate", "collodion-iron"), ("experimental-redscale-gold", "c41-standard"), ("lomochrome-purple-style", "c41-standard"),
+         ("tintype-plate", "collodion-iron"), ("autochrome-style", "bw-reversal"), ("experimental-redscale-gold", "c41-standard"), ("lomochrome-purple-style", "c41-standard"),
          ("experimental-ektachrome-bw", "e6-standard"), ("experimental-kodachrome-bw", "k14-bw"), ("experimental-ektachrome-black-layer", "e6-standard"),
          ("experimental-two-colour-slide", "e6-standard"), ("experimental-portra-giant-grain", "c41-standard")]
 

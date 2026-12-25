@@ -236,6 +236,11 @@
    "c41-standard"
   ]
  },
+ "autochrome-style": {
+  "notes": "Colour plate from 1907, ISO 0.25, a mosaic of dyed starch grains over a B&W emulsion; grain colours measured by Lavédrine and Gandolfo, tones are estimated",
+  "developers": ["bw-reversal"],
+  "film_format": "9×12 cm plate"
+ },
  "tintype-plate": {
   "notes": "Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",
   "developers": [

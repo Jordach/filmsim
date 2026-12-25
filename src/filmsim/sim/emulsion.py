@@ -42,7 +42,7 @@ from .. import spectral
 from ..fast import interp, table
 from ..schema.models import Development, EmulsionLayer, PublishedDevelopment, Stock
 from ..settings import SpectralGrid, spectral_grid
-from . import colour, infrared, upsample
+from . import colour, infrared, screen, upsample
 from .clump import ClumpModel
 from .develop import LayerDevelopment, SelfInhibition, cross_processed, layer_development
 from .dye import DyeSpectra, cloud_aperture
@@ -549,6 +549,8 @@ def light_above(stock: Stock, grid: SpectralGrid, roots: Sequence[Path] = ()) ->
     """
     t = stack_transmittances(stock, grid, roots)
     above, out = infrared.transmittance(stock.lens_filter, grid.wavelengths), {}
+    if stock.screen is not None and stock.screen.elements:
+        above = above * screen.average(stock.screen, grid, roots)
     layers = stock.layers
     if stock.optics.through_base:
         layers = layers[::-1]

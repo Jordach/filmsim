@@ -372,6 +372,85 @@
       "title": "PartialClumping",
       "type": "object"
     },
+    "PartialColourScreen": {
+      "additionalProperties": false,
+      "properties": {
+        "elements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/PartialScreenElementEntry"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colours of the grains",
+          "title": "Elements"
+        },
+        "grain_um": {
+          "anyOf": [
+            {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean diameter of the coloured grains",
+          "soft_max": 50,
+          "soft_min": 5,
+          "step": 0.5,
+          "title": "Grain Um",
+          "unit": "µm"
+        },
+        "grain_sigma": {
+          "anyOf": [
+            {
+              "maximum": 0.4,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How much the diameters differ, as a share of the mean",
+          "soft_max": 0.3,
+          "soft_min": 0,
+          "step": 0.01,
+          "title": "Grain Sigma"
+        },
+        "per_mm2": {
+          "anyOf": [
+            {
+              "maximum": 1000000,
+              "minimum": 4,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of coloured grains, what they leave open is black",
+          "soft_max": 50000,
+          "soft_min": 500,
+          "step": 100,
+          "title": "Per Mm2",
+          "unit": "grains/mm²"
+        }
+      },
+      "title": "PartialColourScreen",
+      "type": "object"
+    },
     "PartialCouplers": {
       "additionalProperties": false,
       "properties": {
@@ -1701,6 +1780,64 @@
       "title": "PartialSampledCurve",
       "type": "object"
     },
+    "PartialScreenElementEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Name of this colour, must be unique within the screen",
+          "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "remove": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Delete this entry from the inherited array",
+          "title": "Remove"
+        },
+        "share": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many of the grains have this colour, compared with the others",
+          "soft_max": 100,
+          "soft_min": 0,
+          "step": 1,
+          "title": "Share"
+        },
+        "transmittance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialBandsCurveOrSampledCurveOrFileCurveOrEdgeCurveOrNeutralCurve"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PartialScreenElementEntry",
+      "type": "object"
+    },
     "PartialSensitivity": {
       "additionalProperties": false,
       "properties": {
@@ -1963,7 +2100,9 @@
             "Carte-de-visite plate",
             "Quarter plate",
             "Half plate",
-            "Whole plate"
+            "Whole plate",
+            "9×12 cm plate",
+            "13×18 cm plate"
           ],
           "type": "string"
         },
@@ -2119,6 +2258,18 @@
         }
       ],
       "default": null
+    },
+    "screen": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PartialColourScreen"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Mosaic of coloured grains in front of a B&W emulsion (Autochrome), none = no mosaic"
     },
     "scan_profile": {
       "anyOf": [
