@@ -16,8 +16,9 @@ def lib():
     return Library()
 
 
-def test_polaroids_have_a_film_format(lib):
+def test_stocks_with_a_film_format(lib):
     found = {p: lib.resolve(p).model.film_format for p in STOCKS}
+    assert found.pop("daguerreotype-plate") == "Sixth plate" and found.pop("tintype-plate") == "Carte-de-visite plate"
     assert all((f or "").startswith("Polaroid") == p.startswith("polaroid") for p, f in found.items())
 
 

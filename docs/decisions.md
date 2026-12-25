@@ -100,7 +100,8 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Assumed:* mid-grey at the box speed has a density of 0.75; Endura's dyes, because no sheet has any; granularity.
   - *A check:* the 55 negative, placed by the print's exposure, comes out at about ISO 20, close to its reputation.
   - The MTF is for the real print size, so there are three new film formats. Choosing one of these stocks sets its format (`film_format` in the stock, asked for by the user, 2026-12-25),
-    in the same undo step. The next stock without a format of its own goes back to 135, unless the format was changed by hand. Sidecars made before keep their format. The vintage plates came in many sizes and set none.
+    in the same undo step. The next stock without a format of its own goes back to 135, unless the format was changed by hand. Sidecars made before keep their format.
+    The vintage plates set their most usual size (user, 2026-12-25): sixth plate for the daguerreotype, carte-de-visite (new, 89 × 64 mm) for the tintype. See `reports/Standard sizes of vintage plates.md`.
 - **The rest of the library** (2026-12-23, asked for by the user): 25 films, 26 presets, from sheets in the archive and the user's folder.
   - *Colour negative:* Royal Gold 400, Superia 100, 200, X-TRA 800 and 1600, Reala, Pro 160S, 160C and 800Z, Vision3 50D and 200T. *Slides:* Provia 400X, Velvia 100F, Sensia 100, T64, Ektachrome E100, 100D (5285) and 64T.
     *B&W:* Double-X, Neopan 400 and 1600, Tri-X Reversal. *Polaroid:* 64T, 664, 665 (print and negative).

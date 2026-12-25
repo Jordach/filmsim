@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["daguerreotype-mercury"],
+  "film_format": "Sixth plate",
   "box_iso": 0.05,
   "base": {
     "material": "metal plate",

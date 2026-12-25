@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["collodion-iron"],
+  "film_format": "Carte-de-visite plate",
   "box_iso": 1.0,
   "base": {
     "material": "metal plate",

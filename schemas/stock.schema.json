@@ -1935,6 +1935,7 @@
             "Polaroid 600",
             "Polaroid pack",
             "Polaroid 4×5",
+            "Carte-de-visite plate",
             "Sixth plate",
             "Quarter plate",
             "Half plate",
@@ -1947,7 +1948,7 @@
         }
       ],
       "default": null,
-      "description": "Film format this stock is only made in, set when the stock is chosen, blank = any",
+      "description": "Film format of this stock, or its most usual one, set when the stock is chosen, blank = any",
       "title": "Film Format"
     },
     "box_iso": {

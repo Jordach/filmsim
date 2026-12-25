@@ -200,7 +200,7 @@ class Document(QObject):
         have.  Choosing the preset already in use resets it: its overrides go,
         and so do unsaved edits to the preset itself.
 
-        A stock that is made in one film format sets it too.
+        A stock with a film format of its own sets it too.
         """
         kind = path[-1]
         session = self.session_entry

@@ -28,7 +28,8 @@
   "notes": "Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",
   "developers": [
    "daguerreotype-mercury"
-  ]
+  ],
+  "film_format": "Sixth plate"
  },
  "delta-3200-style": {
   "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
@@ -239,7 +240,8 @@
   "notes": "Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",
   "developers": [
    "collodion-iron"
-  ]
+  ],
+  "film_format": "Carte-de-visite plate"
  },
  "tmax-100-style": {
   "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",
