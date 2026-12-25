@@ -766,12 +766,13 @@ def test_choosing_development_and_output_drops_their_edits_only(win):
     win.renderer.wait()
 
 
-def test_choosing_a_film_leaves_the_paper_view(win):
+def test_choosing_a_film_keeps_the_paper_view(win):
     win.use_preset("output", "print-ra4-neutral")
     win.show_paper_stock()
     assert win.output_panel.paper_panel.isVisible()
     win.use_preset("stock", "generic-colour-reversal-100")
-    assert win.stock_panel.isVisible() and not win.output_panel.paper_panel.isVisible()
+    assert win.output_panel.paper_panel.isVisible()
+    ev(win, TAB_STOCK)
     assert field(win, "stock", ("box_iso",)).editor.spin.value() == 100
     win.renderer.timer.stop()
     win.renderer.wait()
@@ -881,6 +882,7 @@ def test_factory_presets_cannot_be_overwritten(win, ids, no_dialogs, monkeypatch
 
 def test_match_published_checkbox_needs_curves_for_the_film(win):
     panel = win.dev_panel
+    ev(win, TAB_DEV)
     win.use_preset("stock", "tri-x-400-style")
     win.use_preset("development", "bw-standard")
     assert panel.match.isEnabled() and not panel.match.editor.isChecked()
@@ -974,6 +976,16 @@ def _pick_paper(win, pid):
     lw.itemDoubleClicked.emit(lw.currentItem())
 
 
+@pytest.mark.parametrize("tab,pid", [("stock", "portra-400-style"), ("development", "c41-push-1"), ("output", "print-ra4-neutral"),
+                                     ("paper", "generic-ra4-paper"), ("session", "session-bw-example")])
+def test_using_a_preset_keeps_the_inspector_tab(win, tab, pid):
+    for i in range(win.inspector.count()):
+        win.inspector.setCurrentIndex(i)
+        win.browser.activated.emit(tab, pid)
+        assert pid in win.browser.in_use() and win.inspector.currentIndex() == i
+        win.doc.undo_stack.undo()
+
+
 def _output(win):
     return win.doc.sres.parts["output"].data
 
@@ -986,7 +998,7 @@ def test_choosing_a_paper_starts_a_print_and_keeps_the_film(win, paper):
     _pick_paper(win, paper)
     assert _output(win)["print"]["paper_stock"] == paper and doc.sres.ok
     assert _output(win)["print"]["paper_development"] != ("ra4-standard" if paper != "generic-ra4-paper" else "bw-paper-standard")
-    assert doc.sres.session.data["film"]["stock"] == film and win.inspector.currentIndex() == TAB_OUTPUT
+    assert doc.sres.session.data["film"]["stock"] == film
     assert doc.undo_stack.count() == n + 1
     doc.undo_stack.undo()
     assert _output(win)["mode"] == "scan"

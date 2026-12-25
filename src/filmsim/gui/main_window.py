@@ -655,6 +655,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ presets / sessions
 
     def use_preset(self, type_name: str, preset_id: str) -> None:
+        """Use a preset from the list.  The inspector stays on its tab."""
         if type_name == "session" and self.doc.session_entry.image is not None:
             self.doc.apply_session(preset_id)
             return
@@ -672,7 +673,6 @@ class MainWindow(QMainWindow):
             return
         path = {"stock": ("film", "stock"), "development": ("film", "development"), "output": ("output",)}[type_name]
         self.doc.use_preset(path, preset_id)
-        self.inspector.setCurrentIndex({"stock": TAB_STOCK, "development": TAB_DEV, "output": TAB_OUTPUT}[type_name])
 
     def _use_paper(self, preset_id: str) -> None:
         """A paper belongs to a print, never to the camera."""
@@ -683,7 +683,6 @@ class MainWindow(QMainWindow):
             t.set(("print", "paper_stock"), preset_id, text=f"Print on {preset_id}", merge=False)
         else:
             self.doc.renew_copy("paper_stock", preset_id)
-        self.inspector.setCurrentIndex(TAB_OUTPUT)
 
     def start_print(self, paper: str) -> None:
         """Change the output from a scan to a print on ``paper``.  One undo step."""

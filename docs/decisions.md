@@ -1242,8 +1242,8 @@ Started 2026-12-22. Later decisions and open questions are D1–D10 under "Start
   another one is chosen, in the same undo step, with a status-bar message. They
   used to stay on top, so edited fields never took the new preset's values, and
   an edit to a layer the new stock lacks made the session invalid. This replaces
-  the earlier rule that dropped only `optics`. Choosing a film stock also leaves
-  the paper view. Choosing the preset already in use, from the sidebar or the
+  the earlier rule that dropped only `optics`. Choosing a preset never changes the
+  inspector's tab (user, 2026-12-25; it used to). Choosing the preset already in use, from the sidebar or the
   dropdown, resets it: overrides and unsaved edits to the preset itself go, as one
   undo step. Resetting an open session preset asks first; applying one to an image doesn't.
 - **Sidecar files (user's choice, 2026-12-22).** Each image has its own settings in
