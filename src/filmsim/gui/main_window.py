@@ -596,6 +596,7 @@ class MainWindow(QMainWindow):
         dlg = QProgressDialog(f"{self._export_text}\n", "Cancel", 0, 0, self)
         self._export_bar = QProgressBar()
         self._export_bar.setRange(0, 1000)
+        self._export_bar.setValue(0)  # without a value Qt ignores the minimum duration below, and waits 4 s
         dlg.setBar(self._export_bar)
         dlg.setWindowTitle("Export")
         dlg.setWindowModality(Qt.WindowModality.WindowModal)
@@ -619,6 +620,7 @@ class MainWindow(QMainWindow):
         if self._export_progress is not None:
             self._export_progress.canceled.disconnect()
             self._export_progress.close()
+            self._export_progress.deleteLater()  # its timer would show it again after a quick export
             self._export_progress = None
         self.act_export.setEnabled(True)
         self.statusBar().showMessage(msg, 8000)

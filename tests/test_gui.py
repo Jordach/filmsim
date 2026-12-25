@@ -455,6 +455,22 @@ def test_export_full_size(win, qtbot, tmp_path, name):
     assert win.act_export.isEnabled()
 
 
+def test_export_dialog_shows_soon_and_never_after_the_export(win, qtbot, monkeypatch):
+    from PySide6.QtWidgets import QProgressDialog
+
+    monkeypatch.setattr(win.renderer, "export", lambda path: None)
+    win.export_image("quick.jpg")
+    win._exported("quick.jpg", "Exported")  # before the dialog was shown
+    qtbot.waitUntil(lambda: not win.findChildren(QProgressDialog), timeout=1000)
+
+    win.export_image("slow.jpg")
+    dlg = win._export_progress
+    qtbot.waitUntil(dlg.isVisible, timeout=2000)  # Qt's own default is 4 s
+    win._exported("slow.jpg", "Exported")
+    assert not dlg.isVisible()
+    qtbot.waitUntil(lambda: not win.findChildren(QProgressDialog), timeout=1000)
+
+
 def test_export_blocked_by_errors(win, no_dialogs, tmp_path):
     win.doc.set_session_value(("film", "stock"), "does-not-exist", "Break", merge=False)
     win.export_image(str(tmp_path / "x.jpg"))

@@ -656,6 +656,7 @@ Pictures stay within 0.00004 of the range, and tiles still give exactly the whol
   their rough cost, in `batch.render_file`), `begin` and `advance`. Previews have no plan, so they report nothing.
 - Development counts finished tiles. Monte Carlo grain counts finished blocks within each layer, on the card and on the CPU, where a tile alone can take many minutes.
 - Opening a RAW and saving can't tell how far they are, so the bar stands still for up to 3.5 s there. The costs were measured on one computer: elsewhere the bar may move unevenly.
+- **The export window is deleted when the export ends** (reported by the user, 2026-12-25). Closing it wasn't enough: Qt's timer showed it again after an export of less than 4 s, and nothing closed it then.
 - **The batch window shows the time left too** (user, 2026-12-25), for the whole batch: the average time per exported image so far, times the images to go, counting down in between. The average is taken over the
   batch as a whole, because images overlap; skipped and failed ones don't count as exported. Until the first image is exported it goes by that image's own progress.
 
