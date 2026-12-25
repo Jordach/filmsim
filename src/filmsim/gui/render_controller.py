@@ -144,7 +144,10 @@ def time_left(elapsed_s: float, share: float) -> str:
     """"" while it is too early to tell."""
     if elapsed_s < 3 or share < 0.01:
         return ""
-    s = elapsed_s * (1 - share) / share
+    return about_left(elapsed_s * (1 - share) / share)
+
+
+def about_left(s: float) -> str:
     if s < 60:
         return f", about {max(5, 5 * round(s / 5))} s left"
     return f", about {round(s / 60)} min left" if s < 5400 else f", about {round(s / 3600)} hours left"

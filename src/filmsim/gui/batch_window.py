@@ -6,6 +6,7 @@ it there, then export.
 
 from __future__ import annotations
 
+import time
 import traceback
 from dataclasses import replace
 from pathlib import Path
@@ -33,7 +34,7 @@ from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
-from .render_controller import STEPS
+from .render_controller import STEPS, about_left, time_left
 from .widgets.form import CHOICE_LABELS
 from .widgets.image_strip import IMAGE_FILTER
 
@@ -50,6 +51,34 @@ class _Signals(QObject):
     started = Signal(int)  # the image, counted from 1, that ``step`` is about
     step = Signal(str, float)  # what the current image is at, share of it that is done
     done = Signal(object, str)  # Report | None, error
+
+
+class BatchTime:
+    """How long a batch still takes, from the average time per exported image.
+
+    That is the time of the whole batch, since images overlap.  Skipped and failed ones take next to none, so they don't count as exported.
+    """
+
+    def __init__(self, total: int, now: float):
+        self.total, self.began = total, now
+        self.finished = self.exported = 0
+        self.latest = now  # when the latest one was exported
+
+    def finish(self, n: int, status: str, now: float) -> None:
+        self.finished = n
+        if status == batch.DONE:
+            self.exported += 1
+            self.latest = now
+
+    def left(self, now: float, current: int, share: float) -> str:
+        """``current``: the image being worked on, counted from 1, and the share of it that is done."""
+        waiting = self.total - self.finished
+        if waiting <= 0:
+            return ""
+        if not self.exported:  # only the first image's own progress to go by
+            return time_left(now - self.began, (current - 1 + share - self.finished) / waiting)
+        each = (self.latest - self.began) / self.exported
+        return about_left(each * waiting - min(now - self.latest, each))
 
 
 class _ExportJob(QRunnable):
@@ -176,6 +205,7 @@ class BatchWindow(QDialog):
         self.signals.step.connect(self._step)
         self.signals.started.connect(self._started)
         self._current = 1
+        self._time = BatchTime(0, 0.0)
         self.signals.done.connect(self._done)
         self.refresh()
 
@@ -311,6 +341,7 @@ class BatchWindow(QDialog):
         images = self.images()
         self.token = CancelToken(self.signals.step.emit)
         self._current = 1
+        self._time = BatchTime(len(images), time.monotonic())
         self.bar.setRange(0, 1000 * len(images))
         self.bar.setValue(0)
         for w in (self.bar, self.cancel_btn):
@@ -329,6 +360,7 @@ class BatchWindow(QDialog):
 
     def _progress(self, n: int, total: int, item: batch.Item) -> None:
         self.bar.setValue(max(self.bar.value(), 1000 * n))  # the next one may be on its way already
+        self._time.finish(n, item.status, time.monotonic())
         self._show(item)
 
     def _started(self, n: int) -> None:
@@ -337,7 +369,8 @@ class BatchWindow(QDialog):
     def _step(self, step: str, share: float) -> None:
         self.bar.setValue(max(self.bar.value(), round(1000 * (self._current - 1 + share))))
         if self.token is not None and not self.token.cancelled:
-            self.status.setText(f"Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]}")
+            left = self._time.left(time.monotonic(), self._current, share)
+            self.status.setText(f"Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]}{left}")
 
     def _done(self, rep: batch.Report | None, error: str) -> None:
         self.token = None

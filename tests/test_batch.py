@@ -271,6 +271,25 @@ def test_cli(photos, tmp_path, capsys):
     assert main(["batch", "apply", BW, str(tmp_path / "out")]) == 1  # a folder without RAWs
 
 
+def test_time_left_of_a_batch():
+    from filmsim.gui.batch_window import BatchTime
+
+    t = BatchTime(12, 100.0)
+    assert t.left(101, 1, 0.5) == ""  # too early
+    t.finish(1, batch.SKIPPED, 101)
+    assert t.left(110, 2, 0.5) == ", about 4 min left"  # half an image in 10 s, 10.5 to go
+    t.finish(2, batch.DONE, 120)
+    assert t.left(120, 3, 0.9) == ", about 3 min left"  # 10 images at 20 s
+    t.finish(3, batch.DONE, 130)  # 15 s each
+    for n in range(4, 10):
+        t.finish(n, batch.SKIPPED, 130)  # these say nothing about the speed
+    assert t.left(130, 10, 0.0) == ", about 45 s left"
+    assert t.left(140, 10, 0.5) == ", about 35 s left"
+    assert t.left(500, 10, 0.9) == ", about 30 s left"  # a slow one: the others still have to come
+    t.finish(12, batch.DONE, 510)
+    assert t.left(510, 12, 1.0) == ""
+
+
 # ---------------------------------------------------------------- GUI
 
 
@@ -305,8 +324,12 @@ def test_window_applies_and_exports(b, photos, tmp_path, qtbot):
     b.folder.setText(str(tmp_path / "out"))
     b.format.setCurrentIndex(b.format.findData(".png"))
     b.export_btn.click()
+    b._time.began -= 60  # as if it took longer: these are done before there is anything to tell
+    texts = []
+    b.signals.step.connect(lambda *_: texts.append(b.status.text()))
     assert not b.apply_box.isEnabled() and b.cancel_btn.isVisibleTo(b)
     qtbot.waitUntil(lambda: b.token is None, timeout=60000)
+    assert any(t.startswith("Exporting image ") and t.endswith(" left") for t in texts)
     assert "3 done" in b.status.text() and b.export_box.isEnabled()
     means = [np.asarray(Image.open(p)).mean() for p in sorted((tmp_path / "out").iterdir())]
     assert means[1] > means[0] + 40 and abs(means[2] - means[0]) < 5
