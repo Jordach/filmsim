@@ -651,5 +651,56 @@
   "developers": [
    "d76-standard"
   ]
+ },
+ "experimental-ektachrome-bw": {
+  "notes": "E-6, Ektachrome E100 with black dye in all three layers",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "experimental-kodachrome-bw": {
+  "notes": "K-14 with a B&W developer, Kodachrome 64 with a silver image instead of dyes, more sensitive to red",
+  "developers": [
+   "k14-bw"
+  ]
+ },
+ "experimental-ektachrome-black-layer": {
+  "notes": "E-6, Ektachrome E100 with less dye and a fourth layer that forms black, muted colours",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "experimental-two-colour-slide": {
+  "notes": "E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "experimental-split-tone-slide": {
+  "notes": "E-6, B&W slide with blue shadows and brown highlights",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "experimental-aerochrome-blue": {
+  "notes": "E-6, Aerochrome with the dyes swapped, foliage turns blue; infrared is estimated from colour",
+  "developers": [
+   "e6-standard"
+  ]
+ },
+ "experimental-portra-giant-grain": {
+  "notes": "C-41, Portra 400 with grains and dye clouds four times larger",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "experimental-ektar-strong-couplers": {
+  "notes": "C-41, Ektar 100 with DIR couplers four times stronger between the layers",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "k14-bw": {
+  "notes": "For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached"
  }
 }

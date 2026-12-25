@@ -60,6 +60,26 @@ Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E
 
 Developer: ra4-standard, or ra4-reversal to print slides. Unofficial approximation, made from Kodak Alaris's datasheet E-4070 (2017). From the datasheet: characteristic curves, the spectrum of each dye and the spectral sensitivities, all as reflection densities. The sheet doesn't say at which density the sensitivities were read; 1.0 above D-min is assumed. Also assumed: a neutral paper white, grain sizes and dye clouds, layer thickness, sharpness (the sheet has no MTF), and everything beyond the charts. The grains are parameters of the model, not the paper's own crystals.
 
+### experimental-aerochrome-blue
+
+Developer: e6-standard. An experiment, not a film that exists. aerochrome-style with its dyes exchanged: the infrared-sensitive layer forms yellow, the green-sensitive one magenta and the red-sensitive one cyan. So infrared shows as blue, and red and green as themselves. The infrared-sensitive layer is made about a stop faster, for neutral greys.
+
+### experimental-ektachrome-black-layer
+
+Developer: e6-standard. An experiment, not a film that exists. ektachrome-e100-style with 70% of its dye, and a fourth layer below the others that sees green and red light and forms a black dye. Assumed: the grains of the red-sensitive layer, a maximum density of 1.2, a black mixed from Ektachrome's own three dyes.
+
+### experimental-ektachrome-bw
+
+Developer: e6-standard. An experiment, not a film that exists. ektachrome-e100-style in which every layer forms the same black dye, as in chromogenic B&W negative film. Tones, sensitivities, grains and couplers are Ektachrome's. Chosen: the red-, green- and blue-sensitive layers make 30, 50 and 20% of the density. The scan is neutral; a real black dye would have a slight colour.
+
+### experimental-ektar-strong-couplers
+
+Developer: c41-standard. An experiment, not a film that exists. ektar-100-style with the DIR couplers between its layers four times as strong, reaching 60 µm instead of 30. Each layer keeps its density at mid-grey.
+
+### experimental-kodachrome-bw
+
+Developer: k14-bw. An experiment, not a film that exists. kodachrome-64-style with a silver image. Tones, sensitivities and grains are Kodachrome's. Chosen: the red-, green- and blue-sensitive layers make 50, 30 and 20% of the density, which darkens skies. There are no dye clouds, so it is sharper than the B&W Ektachrome.
+
 ### experimental-masked-kodachrome
 
 Developer: c41-cross-process or k14-standard. An experiment, not a film that exists. kodachrome-64-style with what only colour negative film has. Masking couplers: yellow in the green-sensitive layer and reddish in the red-sensitive one, exactly as strong as the unwanted blue and green absorption of the film's own magenta and cyan dyes. DIR couplers: portra-400-style's strengths, added to the film's own inhibition. Each layer keeps its speed at mid-grey in K-14. Assumed: where each mask's absorption ends (500 and 590 nm), and that Portra's couplers act as strongly here.
@@ -67,6 +87,10 @@ Developer: c41-cross-process or k14-standard. An experiment, not a film that exi
 ### experimental-ortho-colour
 
 Developer: c41-standard. An experiment, not a film that exists. portra-400-style without any sensitivity to red: the layer that forms cyan dye records green light too, at a speed that keeps greys grey. Reds go dark, and what is left is a picture between yellow and blue, like two-colour film.
+
+### experimental-portra-giant-grain
+
+Developer: c41-standard. An experiment, not a film that exists. portra-400-style with grains and dye clouds of four times the diameter, and a sixteenth of the number. Each grain needs as many photons as before, so speed and tones stay.
 
 ### experimental-portra-no-antihalation
 
@@ -76,6 +100,10 @@ Developer: c41-standard. An experiment, not a film that exists. portra-400-style
 
 Developer: c41-standard. gold-200-style loaded back to front, as people really do: light comes through the base, and meets the red-sensitive layer first and the blue-sensitive one last, behind the yellow filter and the masking couplers. Green light and blue light arrive weakened, so whites turn yellow and orange. How much depends on the assumed filter and absorption: real redscale is often described as redder. More exposure gives a lighter yellow. The base's own colour and the back of the film are left out.
 
+### experimental-split-tone-slide
+
+Developer: e6-standard. An experiment, not a film that exists. Two panchromatic layers with the grains of ektachrome-e100-style's green-sensitive layer. The fast one forms a blue dye and the other, two stops slower, a brown one, so the blue is left in the shadows only. The dyes are mixtures of Ektachrome's, chosen by eye.
+
 ### experimental-swapped-dyes
 
 Developer: c41-standard. An experiment, not a film that exists. portra-400-style, but each layer forms the dye of the next one, as in false-colour infrared film (without the infrared). Greys stay grey; colours change places. Each dye keeps its masking coupler.
@@ -83,6 +111,10 @@ Developer: c41-standard. An experiment, not a film that exists. portra-400-style
 ### experimental-tri-x-colour
 
 Developer: c41-standard. An experiment, not a film that exists. portra-400-style with the grains of tri-x-400-style in every layer, clumps and all; each layer keeps its speed at mid-grey. Layer order, sensitivities, dyes and couplers are Portra's, the grain and the shape of the tone curve are Tri-X's.
+
+### experimental-two-colour-slide
+
+Developer: e6-standard. An experiment, not a film that exists. ektachrome-e100-style without its blue-sensitive layer. One layer records blue and green light and forms orange dye, the other records red and forms blue-green dye, as in two-colour Technicolor and Cinecolor. The dyes are Ektachrome's magenta and cyan, with its yellow split 60 to 40 between them.
 
 ### fomapan-100-style
 

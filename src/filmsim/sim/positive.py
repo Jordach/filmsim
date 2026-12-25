@@ -122,10 +122,27 @@ def plate(fm: FilmModel, d_clear: np.ndarray, d_grey: np.ndarray, held: np.ndarr
     return look
 
 
+def picture_dyes(fm: FilmModel) -> list[int] | None:
+    """The three layers whose dyes make the colours, if there are.
+
+    The density of a further layer is read as if the three had made it.  For a black mixed from the same dyes that is exact,
+    but for the light between its clouds (``optics.light_path``).
+    Silver, or another black, gets a slight colour, because the scanner can't tell it from dye.
+    """
+    if len(fm.layers) == 3 and len({m.dye for m in fm.layers if m.is_dye}) == 3:
+        return [0, 1, 2]
+    found = [i for i, m in enumerate(fm.layers) if m.dye in ("yellow", "magenta", "cyan")]
+    rest = [m for m in fm.layers if m.dye not in ("yellow", "magenta", "cyan")]
+    if len(found) != 3 or len({fm.layers[i].dye for i in found}) != 3 or any(m.is_dye and m.spectra.mask.any() for m in rest):
+        return None
+    return found
+
+
 def film_spectrum(fm: FilmModel, amounts: np.ndarray) -> np.ndarray:
-    """N×wavelengths density for N×layers dye amounts."""
-    d = fm.fixed_density + amounts @ np.stack([m.spectra.dye for m in fm.layers])
-    for i, m in enumerate(fm.layers):
+    """N×wavelengths density for N×3 amounts of the picture's dyes, or N×layers."""
+    layers = fm.layers if amounts.shape[1] == len(fm.layers) else [fm.layers[i] for i in picture_dyes(fm)]
+    d = fm.fixed_density + amounts @ np.stack([m.spectra.dye for m in layers])
+    for i, m in enumerate(layers):
         if m.spectra.mask.any():
             d = d + np.outer(np.maximum(1.0 - amounts[:, i] / m.max_density, 0.0), m.spectra.mask)
     return d
@@ -134,7 +151,12 @@ def film_spectrum(fm: FilmModel, amounts: np.ndarray) -> np.ndarray:
 def scanner_density(fm: FilmModel, amounts: np.ndarray) -> np.ndarray:
     from .pipeline import layers_density
 
-    return layers_density(fm, list(amounts.T))
+    if amounts.shape[1] == len(fm.layers):
+        return layers_density(fm, list(amounts.T))
+    per = [np.zeros(len(amounts))] * len(fm.layers)
+    for i, a in zip(picture_dyes(fm), amounts.T, strict=True):
+        per[i] = a
+    return layers_density(fm, per)
 
 
 def dyes_for(f: Callable[[np.ndarray], np.ndarray], density: np.ndarray) -> np.ndarray:
@@ -176,7 +198,7 @@ def view(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | LogMatrix | Non
 
 
 def _light_box(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | None, str]:
-    if len(fm.layers) != 3 or len({m.dye for m in fm.layers if m.is_dye}) != 3:
+    if picture_dyes(fm) is None:
         return None, "no scan profile: it needs three layers with three dyes"
     axis = LUT_START + LUT_STEP * np.arange(LUT_SIZE)
     nodes = np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), axis=-1).reshape(-1, 3)

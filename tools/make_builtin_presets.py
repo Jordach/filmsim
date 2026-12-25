@@ -189,6 +189,7 @@ presets["development/c41-push-1"] = {**env("development", "c41-push-1", "C-41 pu
 presets["development/c41-cross-process"] = {**env("development", "c41-cross-process", "C-41 for slide film (cross-processing)", "c41-standard")}
 presets["development/e6-standard"] = dev("e6-standard", "E-6 standard", "E-6", reversal=True, developer="E-6")
 presets["development/k14-standard"] = dev("k14-standard", "K-14 standard", "K-14", reversal=True, developer="K-14")
+presets["development/k14-bw"] = {**env("development", "k14-bw", "K-14 with a B&W developer", "k14-standard"), "process": "K-14 B&W", "developer": {"name": "K-14 B&W"}}
 presets["development/passthrough-development"] = dev("passthrough-development", "Passthrough: no developer effects", "none", 0.0, 0) | {
     "dir_scale": 0.0}
 presets["development/bw-standard"] = dev("bw-standard", "B&W standard", "B&W", 0.35, 60, 0.15)

@@ -13,12 +13,20 @@ preset notes,stocks: ektachrome-64t-style,"WB fix: tick Daylight on tungsten fil
 preset notes,stocks: ektachrome-e100-style,"E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain size and coupler strength are estimated",,ektachrome-e100-style
 preset notes,stocks: ektar-100-style,"C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",,ektar-100-style
 preset notes,stocks: endura-premier-style,"RA-4, based on datasheet Kodak Endura Premier E-4070 (2017); grain and sharpness are estimated",,endura-premier-style
+preset notes,stocks: experimental-aerochrome-blue,"E-6, Aerochrome with the dyes swapped, foliage turns blue; infrared is estimated from colour",,experimental-aerochrome-blue
+preset notes,stocks: experimental-ektachrome-black-layer,"E-6, Ektachrome E100 with less dye and a fourth layer that forms black, muted colours",,experimental-ektachrome-black-layer
+preset notes,stocks: experimental-ektachrome-bw,"E-6, Ektachrome E100 with black dye in all three layers",,experimental-ektachrome-bw
+preset notes,stocks: experimental-ektar-strong-couplers,"C-41, Ektar 100 with DIR couplers four times stronger between the layers",,experimental-ektar-strong-couplers
+preset notes,stocks: experimental-kodachrome-bw,"K-14 with a B&W developer, Kodachrome 64 with a silver image instead of dyes, more sensitive to red",,experimental-kodachrome-bw
 preset notes,stocks: experimental-masked-kodachrome,"C-41 or K-14, Kodachrome 64 with an orange mask for its own dyes and Portra 400's DIR couplers; high contrast in C-41, blue cast in K-14",,experimental-masked-kodachrome
 preset notes,stocks: experimental-ortho-colour,"C-41, Portra 400 without red sensitivity",,experimental-ortho-colour
+preset notes,stocks: experimental-portra-giant-grain,"C-41, Portra 400 with grains and dye clouds four times larger",,experimental-portra-giant-grain
 preset notes,stocks: experimental-portra-no-antihalation,"C-41, Portra 400 without the antihalation layer",,experimental-portra-no-antihalation
 preset notes,stocks: experimental-redscale-gold,"C-41, Gold 200 exposed from the reverse side",,experimental-redscale-gold
+preset notes,stocks: experimental-split-tone-slide,"E-6, B&W slide with blue shadows and brown highlights",,experimental-split-tone-slide
 preset notes,stocks: experimental-swapped-dyes,"C-41, Portra 400 with the dyes swapped between layers",,experimental-swapped-dyes
 preset notes,stocks: experimental-tri-x-colour,"C-41, Portra 400 with Tri-X 400 grain",,experimental-tri-x-colour
+preset notes,stocks: experimental-two-colour-slide,"E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",,experimental-two-colour-slide
 preset notes,stocks: fomapan-100-style,"Microphen / D-76, based on leaflet Fomapan 100 (2002); grain size, colour sensitivity and curve shape are estimated",,fomapan-100-style
 preset notes,stocks: fomapan-200-style,"Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",,fomapan-200-style
 preset notes,stocks: fomapan-400-style,"Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",,fomapan-400-style
@@ -105,6 +113,7 @@ preset notes,development: ilfotec-ddx-standard,"Ilford ILFOTEC DD-X 1+4, 20 °C"
 preset notes,development: ilfotec-hc-standard,"Ilford ILFOTEC HC 1+31, 20 °C",,ilfotec-hc-standard
 preset notes,development: instant-negative,For the negatives of Polaroid 55 and 665,,instant-negative
 preset notes,development: instant-print,For the prints of the Polaroid films,,instant-print
+preset notes,development: k14-bw,"For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached",,k14-bw
 preset notes,development: k14-standard,Kodachrome,,k14-standard
 preset notes,development: microfine-standard,"Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",,microfine-standard
 preset notes,development: microphen-standard,"Ilford Microphen, undiluted, 20 °C",,microphen-standard
@@ -312,36 +321,36 @@ tooltip,Session.presets,"Copies of the presets in use, later preset changes don'
 tooltip,schema/partial.py line 113,Delete this entry from the inherited array,,tfbdda899
 tooltip,schema/partial.py line 135,identity array of non-model {item!r},,t0029bde6
 tooltip,schema/partial.py line 179,"Child stocks only, reorder the resolved layers (each id exactly once)",,t00fe4a80
-app,gui/batch_window.py line 44,can't be read,,t91232837
-app,gui/batch_window.py line 45,"adjusted, these adjustments will be lost",,tf5f041e8
-app,gui/batch_window.py line 45,not opened yet,,tdab03072
-app,gui/batch_window.py line 45,"opened, not adjusted",,t5222d794
-app,gui/batch_window.py line 69,Export failed: {e},,t34dbde10
-app,gui/batch_window.py line 75,{n} image{('' if n == 1 else 's')} will {what}:,,t4debb5f3
-app,gui/batch_window.py line 79,"{kept} will be left as {('it is' if kept == 1 else 'they are')}, adjusted or with a settings file that can't be read.",,t1adac8a8
-app,gui/batch_window.py line 80,This can't be undone. Continue?,,t54f1a132
-app,gui/batch_window.py line 97,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
-app,gui/batch_window.py line 100,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
-app,gui/batch_window.py line 113,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
-app,gui/batch_window.py line 117,1. Give every image in the list a preset,,te9315772
-app,gui/batch_window.py line 121,Also replace adjusted images,,t4911dce2
-app,gui/batch_window.py line 122,"Off = images you have adjusted keep their settings.
+app,gui/batch_window.py line 45,can't be read,,t91232837
+app,gui/batch_window.py line 46,"adjusted, these adjustments will be lost",,tf5f041e8
+app,gui/batch_window.py line 46,not opened yet,,tdab03072
+app,gui/batch_window.py line 46,"opened, not adjusted",,t5222d794
+app,gui/batch_window.py line 98,Export failed: {e},,t34dbde10
+app,gui/batch_window.py line 104,{n} image{('' if n == 1 else 's')} will {what}:,,t4debb5f3
+app,gui/batch_window.py line 108,"{kept} will be left as {('it is' if kept == 1 else 'they are')}, adjusted or with a settings file that can't be read.",,t1adac8a8
+app,gui/batch_window.py line 109,This can't be undone. Continue?,,t54f1a132
+app,gui/batch_window.py line 126,"Adds the RAW files in a folder, does not search subfolders",,tb80d4fe9
+app,gui/batch_window.py line 129,"Remove the selected images from the list, does not delete from disk",,t88ace9ca
+app,gui/batch_window.py line 142,Double-click to open an image in the main window and adjust its own settings,,td69e7a02
+app,gui/batch_window.py line 146,1. Give every image in the list a preset,,te9315772
+app,gui/batch_window.py line 150,Also replace adjusted images,,t4911dce2
+app,gui/batch_window.py line 151,"Off = images you have adjusted keep their settings.
 On = their adjustments are lost",,t441ffb84
-app,gui/batch_window.py line 129,"2. Export at full size, each image with its own settings",,td48680b8
-app,gui/batch_window.py line 133,The target folder for the exported pictures,,t54b76169
-app,gui/batch_window.py line 145,Replace existing pictures,,t451f370d
-app,gui/batch_window.py line 194,Grain as set for each image,,t015e33c1
-app,gui/batch_window.py line 194,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
-app,gui/batch_window.py line 210,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
-app,gui/batch_window.py line 259,Add the RAW files from a folder,,t73a0a3ee
-app,gui/batch_window.py line 281,"The open image could not be saved, nothing was changed",,ta30c6ba4
-app,gui/batch_window.py line 284,get the preset {preset},,t86925451
-app,gui/batch_window.py line 285,"Cancelled, nothing was changed",,tcc12562d
-app,gui/batch_window.py line 291,could not write its settings,,t2ebe5ade
-app,gui/batch_window.py line 299,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
-app,gui/batch_window.py line 318,Exporting {len(images)} images,,ta5d3cb7e
-app,gui/batch_window.py line 340,Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]},,tf44d9b1f
-app,gui/batch_window.py line 357,"A batch export is still running, stop exporting and close now?",,tf165a8bd
+app,gui/batch_window.py line 158,"2. Export at full size, each image with its own settings",,td48680b8
+app,gui/batch_window.py line 162,The target folder for the exported pictures,,t54b76169
+app,gui/batch_window.py line 174,Replace existing pictures,,t451f370d
+app,gui/batch_window.py line 224,Grain as set for each image,,t015e33c1
+app,gui/batch_window.py line 224,"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences",,t856da635
+app,gui/batch_window.py line 240,"No RAW files in that folder, add other images with “Add images…”",,t6b5f67f4
+app,gui/batch_window.py line 289,Add the RAW files from a folder,,t73a0a3ee
+app,gui/batch_window.py line 311,"The open image could not be saved, nothing was changed",,ta30c6ba4
+app,gui/batch_window.py line 314,get the preset {preset},,t86925451
+app,gui/batch_window.py line 315,"Cancelled, nothing was changed",,tcc12562d
+app,gui/batch_window.py line 321,could not write its settings,,t2ebe5ade
+app,gui/batch_window.py line 329,Settings: {rep.summary()}; double-click an image to adjust it,,tbccd7f34
+app,gui/batch_window.py line 349,Exporting {len(images)} images,,ta5d3cb7e
+app,gui/batch_window.py line 373,Exporting image {self._current} of {self.bar.maximum() // 1000}: {STEPS[step]}{left},,t433a5f54
+app,gui/batch_window.py line 390,"A batch export is still running, stop exporting and close now?",,tf165a8bd
 app,gui/document.py line 184,"Reset {preset_id}, can be undone",,t4d12cc9c
 app,gui/document.py line 190,"Set {'.'.join(map(str, path))}",,td76d105a
 app,gui/document.py line 226,"Loaded {preset_id}, edits to the previous {kind} preset were dropped; can be undone",,t8d53715b
@@ -519,17 +528,17 @@ app,gui/render_controller.py line 137,Pick failed: {e},,t9f9dfe6d
 app,gui/render_controller.py line 140,Developing the grain,,ta3c55f7d
 app,gui/render_controller.py line 140,Exposing the film,,t95d164af
 app,gui/render_controller.py line 140,Opening the image,,tfd7f1c89
-app,gui/render_controller.py line 149,", about {max(5, 5 * round(s / 5))} s left",,t63f56275
-app,gui/render_controller.py line 150,", about {round(s / 3600)} hours left",,tc8c7dbbc
-app,gui/render_controller.py line 150,", about {round(s / 60)} min left",,tfe7c8511
-app,gui/render_controller.py line 170, Placeholder render ({why}): not a simulation,,tb7065e82
-app,gui/render_controller.py line 171,Exported {Path(self.out_path).name} ({w}×{h}).{note},,te632af5f
-app,gui/render_controller.py line 176,Export failed: {e},,tc69fbaf8
-app,gui/render_controller.py line 257,"Rendering blocked: {len(errs)} error(s), click the notice in the status bar",,t51a56aa4
-app,gui/render_controller.py line 258,"Preview: out of date, the settings have errors",,t20d4051c
-app,gui/render_controller.py line 273,An export is already running,,tdae521dd
-app,gui/render_controller.py line 277,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
-app,gui/render_controller.py line 305,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
+app,gui/render_controller.py line 152,", about {max(5, 5 * round(s / 5))} s left",,t63f56275
+app,gui/render_controller.py line 153,", about {round(s / 3600)} hours left",,tc8c7dbbc
+app,gui/render_controller.py line 153,", about {round(s / 60)} min left",,tfe7c8511
+app,gui/render_controller.py line 173, Placeholder render ({why}): not a simulation,,tb7065e82
+app,gui/render_controller.py line 174,Exported {Path(self.out_path).name} ({w}×{h}).{note},,te632af5f
+app,gui/render_controller.py line 179,Export failed: {e},,tc69fbaf8
+app,gui/render_controller.py line 260,"Rendering blocked: {len(errs)} error(s), click the notice in the status bar",,t51a56aa4
+app,gui/render_controller.py line 261,"Preview: out of date, the settings have errors",,t20d4051c
+app,gui/render_controller.py line 276,An export is already running,,tdae521dd
+app,gui/render_controller.py line 280,"Export blocked: {len(errs)} error(s), click the notice in the status bar",,tcd4f8b0b
+app,gui/render_controller.py line 308,Preview: up to date ({time.monotonic() - self._began:.1f} s),,te52f63e2
 app,gui/widgets/coupler_matrix.py line 28,DIR coupler {frm} > {to},,t81ca691d
 app,gui/widgets/coupler_matrix.py line 48,Share of developed grains at which the coupler is mostly used up,,t2cb461b9
 app,gui/widgets/coupler_matrix.py line 49,runs out at,,t730f3e9e
@@ -826,8 +835,8 @@ message,sim/pipeline.py line 517,a plate can't be seen by reflected light when i
 message,sim/pipeline.py line 520,no scan profile: it needs three dyes,,t061850d7
 message,sim/pipeline.py line 530,no scan profile: a channel doesn't respond,,t37237a3e
 message,sim/pipeline.py line 535,no scan profile: the dyes can't be told apart,,td84aac06
-message,sim/positive.py line 180,no scan profile: it needs three layers with three dyes,,tc093d3e3
-message,sim/positive.py line 189,no scan profile: the dyes can't be told apart,,t0bab8205
+message,sim/positive.py line 201,no scan profile: it needs three layers with three dyes,,tc093d3e3
+message,sim/positive.py line 210,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 275,no filters give a neutral grey with this film and paper,,ta2628441
 message,sim/printing.py line 280,contrast filters are for B&W paper,,tb0189801
 message,sim/published.py line 58,{film} has no published development curves,,ta92d4669

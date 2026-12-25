@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "k14-bw",
+  "name": "K-14 with a B&W developer",
+  "group": "B&W film",
+  "notes": "For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached",
+  "inherits": "k14-standard",
+  "process": "K-14 B&W",
+  "developer": { "name": "K-14 B&W" }
+}

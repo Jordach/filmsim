@@ -47,16 +47,21 @@ def render(stock, dev, out="scan-neutral", rgb=((0.18, 0.18, 0.18),), size=48, *
     return np.array(got), note
 
 
-def test_presets_are_what_the_tools_make():
+@pytest.fixture(scope="module")
+def experiments():
+    return ex.presets()
+
+
+def test_presets_are_what_the_tools_make(experiments):
     for path, p in mv.presets().items():
         assert builtin(f"{path}.json") == p | labels(p["id"]), path
-    for p in ex.presets():
+    for p in experiments:
         assert builtin(f"stocks/{p['id']}.json") == p | labels(p["id"]), p["id"]
 
 
-def test_every_new_preset_resolves_without_errors():
+def test_every_new_preset_resolves_without_errors(experiments):
     lib = Library()
-    for pid in [*(k.split("/")[1] for k in mv.presets()), *(p["id"] for p in ex.presets())]:
+    for pid in [*(k.split("/")[1] for k in mv.presets()), *(p["id"] for p in experiments)]:
         assert not [i for i in lib.resolve(pid).issues if i.severity == "error"], pid
 
 
@@ -229,3 +234,87 @@ def test_masked_kodachrome_has_a_mask_and_stays_as_fast():
     assert np.allclose(np.ravel(mean_density(prepare(own, k14), mid)[1]), np.ravel(mean_density(prepare(masked, k14), mid)[1]), rtol=0.02)
     seen, _ = render("experimental-masked-kodachrome", "c41-cross-process", rgb=[(0.18, 0.18, 0.18), (0.4, 0.04, 0.04)])
     assert np.ptp(seen[0]) < 0.03 and seen[1].argmax() == 0
+
+
+# ---------------------------------------------------------------- slides that were never made
+
+GREYS = [(0.18 * 2.0**k,) * 3 for k in (-3, -1, 0, 1, 3)]
+RED, GREEN, SKY, LEAF = (0.4, 0.04, 0.04), (0.04, 0.25, 0.05), (0.2, 0.35, 0.65), (0.07, 0.12, 0.035)
+
+
+@pytest.mark.parametrize(("bw", "colour", "dev", "own"), [("experimental-ektachrome-bw", "ektachrome-e100-style", "e6-standard", "e6-standard"),
+                                                         ("experimental-kodachrome-bw", "kodachrome-64-style", "k14-bw", "k14-standard")])
+def test_bw_slides_are_grey_with_the_tones_of_the_colour_film(bw, colour, dev, own):
+    seen, note = render(bw, dev, rgb=[*GREYS, RED, GREEN, SKY])
+    assert np.ptp(seen, axis=1).max() < 1e-3 and "no scan profile" not in note
+    assert (np.diff(seen[:5, 1]) > 0.02).all()
+    like = render(colour, own, rgb=GREYS)[0].mean(axis=1)
+    assert np.abs(seen[:5, 1] - like).max() < 0.05
+
+
+def test_bw_kodachrome_is_silver_and_sees_more_red_than_bw_ektachrome():
+    k, e = (Library().resolve(f"experimental-{n}-bw").model for n in ("kodachrome", "ektachrome"))
+    assert {lay.dye.forms for lay in k.layers if lay.role == "emulsion"} == {"silver"}
+    assert {lay.dye.forms for lay in e.layers if lay.role == "emulsion"} == {"custom"}
+    (kr, kg), (er, eg) = (render(f"experimental-{n}-bw", d, rgb=[RED, GREEN])[0][:, 1] for n, d in (("kodachrome", "k14-bw"), ("ektachrome", "e6-standard")))
+    assert kr > 2 * kg and 0.8 < er / eg < 1.25
+
+
+def test_a_black_layer_mutes_colours_on_the_light_box():
+    seen, note = render("experimental-ektachrome-black-layer", "e6-standard", rgb=[GREYS[2], RED])
+    plain = render("ektachrome-e100-style", "e6-standard", rgb=[GREYS[2], RED])[0]
+    assert "no scan profile" not in note
+    assert np.ptp(seen[0]) < 0.06 and abs(seen[0].mean() - plain[0].mean()) < 0.06
+    assert seen[1].argmax() == 0 and np.ptp(seen[1]) < 0.85 * np.ptp(plain[1])
+
+
+def test_the_light_box_reads_a_black_layer_as_grey():
+    from filmsim.sim.pipeline import layers_density
+    from filmsim.sim.positive import view
+
+    lib = Library()
+    stock = lib.resolve("experimental-ektachrome-black-layer").model
+    # the light between the clouds of one layer isn't that between the clouds of three
+    stock = stock.model_copy(update={"optics": stock.optics.model_copy(update={"light_path": False})})
+    fm = prepare(stock, lib.resolve("e6-standard").model)
+    clear = reference_curve(fm).d_clear
+    only_black = [np.full(1, 1.0 if m.dye == "custom" else 0.0) for m in fm.layers]
+    r = view(fm, clear)[0]((layers_density(fm, only_black) - clear).astype(np.float32))[0]
+    assert np.ptp(r) < 0.01 and r.mean() == pytest.approx(0.1, abs=0.02)
+
+
+def test_two_colour_slide_has_reds_and_blue_greens_only():
+    grey, red, green, sky, yellow = render("experimental-two-colour-slide", "e6-standard", rgb=[GREYS[2], RED, GREEN, SKY, (0.5, 0.4, 0.03)])[0]
+    assert np.ptp(grey) < 0.08 and np.ptp(yellow) < 0.12
+    assert red[0] > 2.5 * max(red[1:])
+    assert min(green[1:]) > green[0] and min(sky[1:]) > sky[0] + 0.1
+
+
+def test_split_tone_has_cold_shadows_and_warm_highlights():
+    seen = render("experimental-split-tone-slide", "e6-standard", rgb=GREYS)[0]
+    assert (np.diff(seen[:, 1]) > 0).all()
+    assert seen[0][2] > seen[0][0] and seen[3][0] > seen[3][2] + 0.05
+
+
+def test_blue_aerochrome_turns_leaves_blue():
+    grey, leaf, red = render("experimental-aerochrome-blue", "e6-standard", rgb=[GREYS[2], LEAF, RED])[0]
+    assert np.ptp(grey) < 0.08
+    assert leaf[2] > 2 * leaf[1] > leaf[0]
+    assert red[1] < 0.1
+
+
+def test_giant_grain_changes_the_grain_only():
+    from filmsim.sim.calibrate import calibrate
+
+    lib = Library()
+    dev = lib.resolve("c41-standard").model
+    a, b = (calibrate(lib.resolve(p).model, dev) for p in ("portra-400-style", "experimental-portra-giant-grain"))
+    assert 3 < b.rms_granularity / a.rms_granularity < 5
+    x, y = (render(p, "c41-standard", rgb=[*GREYS, RED])[0] for p in ("portra-400-style", "experimental-portra-giant-grain"))
+    assert np.abs(x - y).max() < 0.03
+
+
+def test_strong_couplers_give_purer_colours_and_the_same_grey():
+    x, y = (render(p, "c41-standard", rgb=[GREYS[2], RED, GREEN])[0] for p in ("ektar-100-style", "experimental-ektar-strong-couplers"))
+    assert np.abs(x[0] - y[0]).max() < 0.02
+    assert (np.ptp(y[1:], axis=1) > np.ptp(x[1:], axis=1) + 0.05).all()

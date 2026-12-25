@@ -23,6 +23,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Portra 800, Astia 100F, FP4 Plus and six Polaroid presets** (2026-12-23), see below.
 - **The rest of the library: 26 more stock presets** (2026-12-23), see below.
 - **Four intermediate films from Kodak** (2026-12-25), see below.
+- **Eight more experimental stocks** (2026-12-25), B&W Ektachrome and B&W Kodachrome among them, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -299,6 +300,15 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Redscale* is a switch for any colour film: `optics.through_base`. The layers are met in reverse, with the masking couplers in the way, and the scanner stays set up for
     normally loaded film, so the cast shows. It comes out yellow-orange; real redscale is often described as redder. The filter density (0.4) and the absorptances are assumed.
   - *Tri-X grain* makes the green layer's granularity only 20% higher than Portra's, because dye clouds stand in for the silver.
+- **Eight more experiments** (user's request, built 2026-12-25, same tool). Run it again after refitting Ektachrome E100, Kodachrome 64, Aerochrome, Portra 400 or Ektar 100.
+  - *B&W Ektachrome* (`experimental-ektachrome-bw`, E-6): E100 with a black dye in all three layers. *B&W Kodachrome* (`experimental-kodachrome-bw`): K64 with a silver image. K-14 brings the dyes in its colour developers, so a film
+    can't be B&W in it; hence the development `k14-bw`, the same model with another name. How much of the black each layer makes decides how dark colours come out: 0.3, 0.5, 0.2 (R, G, B) and 0.5, 0.3, 0.2, both chosen.
+  - *Black layer* (`experimental-ektachrome-black-layer`): 70% of E100's dye and a fourth, black layer. For it the light box now accepts layers besides the three with cyan, magenta and yellow: it reads their density as if the three dyes had made it. So the black is mixed from those dyes; silver there would look slightly yellow. With the accurate light path the black is still up to 0.1 D weaker in blue at a density of 1.
+  - *Two-colour slide* and *split-tone slide*: two layers each, with dyes mixed from E100's. Two dyes can't go through the light box's solver, so they carry a matrix fitted to E100's light box.
+    The two-colour film's is also fitted to its own greys. It is a matrix and not a table, so saturated colours are approximate.
+  - *Blue Aerochrome*: infrared forms yellow dye, green light magenta, red light cyan. The infrared layer is about a stop faster than Aerochrome's, or greys would be olive. Skies turn green, because the film doesn't see blue.
+  - *Giant grain*: diameters and clouds × 4, number and quantum efficiency ÷ 16, which keeps speed and tones. *Strong couplers*: Ektar's inhibition between layers × 4, reaching 60 µm instead of 30; bright tones are flatter.
+  - *Thought of, not built:* Autochrome and other mosaic screens (the engine has no colour screen), a slide with a negative's latitude, solarisation (one layer negative, the next positive: reversal belongs to the development).
 - **LomoChrome Purple** (user's request, built 2026-12-23, `lomochrome-purple-style`, same tool). There is no datasheet, and Lomography doesn't say how it works. The stock is Superia X-TRA 400
   with the dyes of the blue- and green-sensitive layers exchanged, no yellow filter, no orange mask, and a greenish base.
   - *Fitted to a colour chart* (same day; the user found Lomography's picture of a ColorChecker on the film, ISO 100). `tools/film_data/lomochrome-purple-chart.json` has the patches. Lomography: "blue becomes green, green
