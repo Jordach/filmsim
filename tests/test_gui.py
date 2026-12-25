@@ -464,6 +464,7 @@ def test_export_blocked_by_errors(win, no_dialogs, tmp_path):
 
 def test_film_format_preset_and_grain_scale(win, qtbot):
     from filmsim.gui.widgets.film_format import FilmFormatEditor
+    from filmsim.schema.models import FILM_FORMATS
 
     win.doc.set_session("session-bw-example")
     start = win.renderer.renders
@@ -483,6 +484,10 @@ def test_film_format_preset_and_grain_scale(win, qtbot):
     start = win.renderer.renders
     qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
     assert "120 6×7 film (69.5×56 mm)" in win.preview.canvas.note
+    for k, name in enumerate(FILM_FORMATS):  # the fields don't round the size away
+        fe.preset.activated.emit(k)
+        assert fe.preset.currentIndex() == k
+        assert tuple(fe.form.editors[f].editor.value() for f in ("width_mm", "height_mm")) == FILM_FORMATS[name]
     # an edited size no longer matches a preset
     win.doc.set_session_value(("film", "format", "width_mm"), 60.0, "w", merge=False)
     assert fe.preset.currentText() == "Custom"

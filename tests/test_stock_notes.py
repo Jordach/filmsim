@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from filmsim.presets.library import Library
+from filmsim.schema.models import FILM_FORMATS
 
 STOCKS = sorted(p.stem for p in (Path(__file__).parents[1] / "presets/stocks").glob("*.json"))
 
@@ -20,6 +21,12 @@ def test_stocks_with_a_film_format(lib):
     found = {p: lib.resolve(p).model.film_format for p in STOCKS}
     assert found.pop("daguerreotype-plate") == "Sixth plate" and found.pop("tintype-plate") == "Carte-de-visite plate"
     assert all((f or "").startswith("Polaroid") == p.startswith("polaroid") for p, f in found.items())
+
+
+def test_film_formats():
+    assert all(w >= h > 0 for w, h in FILM_FORMATS.values())
+    assert len(set(FILM_FORMATS.values())) == len(FILM_FORMATS)  # the list finds a format by its size
+    assert FILM_FORMATS["Half plate"] == (140, 108)
 
 
 @pytest.mark.parametrize("pid", STOCKS)
