@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["microphen-standard"],
+  "tags": ["B&W", "Street", "Everyday"],
   "box_iso": 200,
   "base": {
     "material": "triacetate",

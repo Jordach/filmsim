@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Everyday", "Fine grain"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

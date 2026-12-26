@@ -27,6 +27,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Autochrome** (2026-12-25): the engine can simulate a colour screen (`Stock.screen`), see below. The user sees it as the last of the vintage and experimental stocks.
 - **Ferrania P30, P33 and Orto** (2026-12-25), from two private tests, see below.
 - **Six more Fujifilm films** (2026-12-26): Fujicolor 100 (Industrial 100), Natura 1600, Nexia 400, Nexia Zoom Master 800, Fujichrome 100ix and Neopan Ortho, see below.
+- **Tags on the films, and a filter for them** (user, 2026-12-26), see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -249,6 +250,15 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Preset groups** (built 2026-12-23; `presets/groups.py`, `tools/preset_groups.py`). A free text field `group` in every preset is its heading in the lists; it never
   affects the picture. Order: the user's own presets (whatever their group), No simulation, Generic, Experimental, the makers by name, Vintage.
   A new built-in preset needs an entry in `tools/preset_groups.py`; the tools stop without one.
+- **Tags** (user, 2026-12-26; `presets/tags.py`, `gui/widgets/tag_filter.py`). A list `tags` in every film, e.g. Portraits, Architecture, Moody. *Tags* above the film list ticks them; a film must have all of the ticked ones.
+  They never affect the picture. Papers have none. The search doesn't look at tags: "portra" would find everything tagged Portraits.
+  - *Built-in films*: the tags are in `tools/preset_text.json`; a test wants Colour or B&W on each and no unknown ones. *Own films*: right-click > Tags, any text can be a tag, and a derived film has its parent's until changed.
+  - *Subject tags, Moody, Cinematic, Vintage and Unusual colours* are Claude's choice, not from a source. The user hasn't judged them.
+  - *Vivid, Muted, High contrast, Fine and Coarse grain* follow this app's own pictures, not the films' reputation: the test chart through each film with `scan-neutral` and the daylight filter.
+    C = mean chroma of the hue sweep, L = its mean lightness. Vivid: C at least 60 or C/L at least 1.46. Muted: C/L below 0.92, and the Ektachrome with a black layer.
+    High contrast: at least 42 L* between one stop under and one over grey. q = RMS granularity (x1000) / average gradient. Fine: q at most 13.2 and ISO at most 200. Coarse: RMS at least 13, q at least 19, and ISO at least 250 or q at least 25.
+    So Ektar 100 isn't Vivid: it comes out like Portra 400 (C 55 and 53).
+  - *No Warm or Cool*: the neutral scan balances nearly every film to the same grey.
 - **Papers have their own tab** in the preset browser (user: papers among the film stocks were confusing). Choosing one sets the print's paper, never the film.
   From a scan, that changes the output to a print, in one undo step. The tabs follow the inspector's order: Film, Development, Output, Paper, Sessions (user).
 - **The Stock tab is the film's** (user, 2026-12-23: with passthrough there is no need for a paper mode there). Papers are chosen on the Output tab only, where *Print* starts on

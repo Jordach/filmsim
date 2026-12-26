@@ -7,6 +7,7 @@
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
   "inherits": "vision3-500t-style",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Street", "Night", "Moody", "Vivid", "Cinematic"],
   "box_iso": 800,
   "base": {
     "antihalation": { "type": "none", "strength": 0.0 }

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["ilfotec-hc-standard"],
+  "tags": ["B&W", "Landscape", "Architecture", "Fine grain"],
   "box_iso": 50,
   "base": {
     "material": "triacetate",

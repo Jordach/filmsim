@@ -2056,6 +2056,22 @@
       "description": "Development presets for this stock, the preferred one first. Shown in the preset list",
       "title": "Developers"
     },
+    "tags": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Tags for the filter in the film list, e.g. Portraits or Moody",
+      "title": "Tags"
+    },
     "film_format": {
       "anyOf": [
         {

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Travel", "Everyday", "Vivid", "Fine grain"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

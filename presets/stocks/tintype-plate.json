@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["collodion-iron"],
+  "tags": ["B&W", "Portraits", "Moody", "Coarse grain", "Vintage"],
   "film_format": "Carte-de-visite plate",
   "box_iso": 1.0,
   "base": {

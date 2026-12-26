@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d96-standard"],
+  "tags": ["B&W", "Fine grain"],
   "box_iso": 2,
   "base": {
     "material": "polyester (ESTAR)",

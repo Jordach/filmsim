@@ -238,6 +238,7 @@ tooltip,Stock.group,Heading in the preset list,,ta17754cd
 tooltip,Stock.kind,Film or print paper,,tb3e849f2
 tooltip,Stock.process_type,"Type of film or paper, passthrough = no film simulation",,tb262f22e
 tooltip,Stock.developers,"Development presets for this stock, the preferred one first. Shown in the preset list",,t54c62369
+tooltip,Stock.tags,"Tags for the filter in the film list, e.g. Portraits or Moody",,t8e6e5a9f
 tooltip,Stock.film_format,"Film format of this stock, or its most usual one, set when the stock is chosen, blank = any",,t4a9f045b
 tooltip,Stock.box_iso,Nominal speed in box ISO,,t9a546a17
 tooltip,Stock.balance,"Light for which the film is balanced. tungsten: 3200 K, daylight turns blue",,t710147c0
@@ -608,24 +609,26 @@ app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,t9
 app,gui/widgets/population_table.py line 90,"
 per-population sensitivity set",,t6d61bd4a
 app,gui/widgets/population_table.py line 144,Remove population {pid},,t91936d1a
-app,gui/widgets/preset_browser.py line 46,Preset id (kebab-case):,,tec894110
-app,gui/widgets/preset_browser.py line 51,"Use lowercase letters, digits and single hyphens, e.g. my-stock-400",,te03faee1
-app,gui/widgets/preset_browser.py line 55,"is a built-in preset, which can't be replaced/modified",,tb8f1d4ad
-app,gui/widgets/preset_browser.py line 56,"{text!r} {what}, please choose another id",,t1fbf5f6f
-app,gui/widgets/preset_browser.py line 74,{('Colour' if colour else 'B&W')} {('print' if d.get('reversal') else 'negative')},,t786fe28c
-app,gui/widgets/preset_browser.py line 91,"Searches all tabs by id, name, group and developer",,t81acaf20
-app,gui/widgets/preset_browser.py line 104,Double-click to use. Double-click again to reset. Right-click for more. 🔒 built-in · ⚠ replaces a built-in · ● unsaved,,tc0250dbf
-app,gui/widgets/preset_browser.py line 191,  |  {' / '.join(devs)},,tb7853fe9
-app,gui/widgets/preset_browser.py line 199,(not saved yet),,tb79b0ae7
-app,gui/widgets/preset_browser.py line 201,Shadows built-in {e.shadows.path},,t48a7eef2
-app,gui/widgets/preset_browser.py line 234,New preset based on this one,,t411efb87
-app,gui/widgets/preset_browser.py line 239,Reveal in file manager,,t4c370012
-app,gui/widgets/preset_browser.py line 296,Derive from {e.id},,tfdbcbdb4
-app,gui/widgets/preset_browser.py line 320,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
-app,gui/widgets/preset_browser.py line 349,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
-app,gui/widgets/preset_browser.py line 352,Cannot delete the session preset already in use,,t1e15240b
-app,gui/widgets/preset_browser.py line 369,Import: id exists,,tacff257b
-app,gui/widgets/preset_browser.py line 383,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
+app,gui/widgets/preset_browser.py line 48,Preset id (kebab-case):,,tec894110
+app,gui/widgets/preset_browser.py line 53,"Use lowercase letters, digits and single hyphens, e.g. my-stock-400",,te03faee1
+app,gui/widgets/preset_browser.py line 57,"is a built-in preset, which can't be replaced/modified",,tb8f1d4ad
+app,gui/widgets/preset_browser.py line 58,"{text!r} {what}, please choose another id",,t1fbf5f6f
+app,gui/widgets/preset_browser.py line 76,{('Colour' if colour else 'B&W')} {('print' if d.get('reversal') else 'negative')},,t786fe28c
+app,gui/widgets/preset_browser.py line 93,"Searches all tabs by id, name, group and developer",,t81acaf20
+app,gui/widgets/preset_browser.py line 116,Double-click to use. Double-click again to reset. Right-click for more. 🔒 built-in · ⚠ replaces a built-in · ● unsaved,,tc0250dbf
+app,gui/widgets/preset_browser.py line 208,  |  {' / '.join(devs)},,tb7853fe9
+app,gui/widgets/preset_browser.py line 217,"Tags: {', '.join(tags[e.id])}",,tfbf215cc
+app,gui/widgets/preset_browser.py line 218,(not saved yet),,tb79b0ae7
+app,gui/widgets/preset_browser.py line 220,Shadows built-in {e.shadows.path},,t48a7eef2
+app,gui/widgets/preset_browser.py line 255,New preset based on this one,,t411efb87
+app,gui/widgets/preset_browser.py line 262,Reveal in file manager,,t4c370012
+app,gui/widgets/preset_browser.py line 330,Derive from {e.id},,tfdbcbdb4
+app,gui/widgets/preset_browser.py line 341,{('Add' if on else 'Remove')} tag {tag},,tde037d2c
+app,gui/widgets/preset_browser.py line 367,"These presets still inherit {old_id!r}: {', '.join(refs)}, update them by hand",,tb1e571fe
+app,gui/widgets/preset_browser.py line 396,Delete {e.id!r} ({e.path})? This cannot be undone,,tef235b5d
+app,gui/widgets/preset_browser.py line 399,Cannot delete the session preset already in use,,t1e15240b
+app,gui/widgets/preset_browser.py line 416,Import: id exists,,tacff257b
+app,gui/widgets/preset_browser.py line 430,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
 app,gui/widgets/preview.py line 62,No image yet,,tffb949fb
 app,gui/widgets/preview.py line 288,Fit to window,,ta95440af
 app,gui/widgets/preview.py line 290,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
@@ -650,6 +653,9 @@ app,gui/widgets/spectral_overview.py line 34,"logarithmic scale, as in datasheet
 app,gui/widgets/spectral_overview.py line 35,"Log10 of the sensitivity per photon, datasheets use sensitivity per energy, where blue is slightly lower",,t587d13f3
 app,gui/widgets/spectral_overview.py line 38,Solid: layer sensitivity · dashed: with the layers above · dotted: filter transmittance,,td59984bf
 app,gui/widgets/spectral_overview.py line 47,log10 of sensitivity / transmittance,,t606376be
+app,gui/widgets/tag_filter.py line 59,Show only films with all of the ticked tags,,tb9e35f54
+app,gui/widgets/tag_filter.py line 70,Show all films,,tb402083e
+app,gui/widgets/tag_filter.py line 121,"{t.replace('&', '&&')}  ({n})",,t80a0045f
 app,gui/widgets/validation_panel.py line 23,{n} {what}{('' if n == 1 else 's')},,tb1b70f88
 app,gui/widgets/validation_panel.py line 51,"{_count(n_err, 'error')}, saving and rendering are blocked",,t5660bb5e
 app,gui/widgets/validation_panel.py line 52,"{_count(n_warn, 'warning')}, nothing is blocked",,t72dc9d50

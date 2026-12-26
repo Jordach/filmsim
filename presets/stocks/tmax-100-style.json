@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard", "tmax-standard"],
+  "tags": ["B&W", "Landscape", "Architecture", "Fine grain"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

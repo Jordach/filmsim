@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard"],
+  "tags": ["B&W", "Architecture", "Street"],
   "box_iso": 160,
   "base": {
     "material": "triacetate",

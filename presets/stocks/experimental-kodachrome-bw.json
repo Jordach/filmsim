@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["k14-bw"],
+  "tags": ["B&W", "Fine grain", "Vintage"],
   "box_iso": 64,
   "base": {
     "material": "triacetate",

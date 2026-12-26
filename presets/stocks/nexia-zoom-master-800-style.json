@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Night", "Everyday"],
   "film_format": "APS-H",
   "box_iso": 800,
   "base": {

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["ecn2-standard"],
+  "tags": ["Colour", "Landscape", "Architecture", "Fine grain", "Cinematic"],
   "box_iso": 50,
   "base": {
     "material": "triacetate",

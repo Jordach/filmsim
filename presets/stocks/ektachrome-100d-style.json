@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Landscape", "Travel", "Vivid", "High contrast", "Fine grain", "Cinematic"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

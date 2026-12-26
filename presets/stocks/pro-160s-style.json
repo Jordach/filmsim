@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Portraits", "Architecture", "Fine grain"],
   "box_iso": 160,
   "base": {
     "material": "triacetate",

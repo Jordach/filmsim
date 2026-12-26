@@ -145,6 +145,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Presets (left):** double-click to use a preset for the open image. 🔒 marks a
   built-in, ⚠ a user preset that shadows a built-in id, ● unsaved changes.
   Right-click for the rest: *Derive* creates a child that inherits the preset. The search box (Ctrl+F) searches all tabs.
+  *Tags* above the film list shows only films with all of the ticked tags, e.g. Moody and B&W. To tag your own films, right-click one and choose *Tags*.
   Each stock shows its developers, the preferred one first. Your own stocks can have them too: add
   `"developers": ["d76-standard", "tmax-standard"]` to the preset file.
   Polaroid stocks and the vintage plates also set the film format. Your own can too: add `"film_format": "120 6×7"`, with a name from the format list on the Stock tab.

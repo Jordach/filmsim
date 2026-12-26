@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Architecture", "Night", "High contrast", "Fine grain", "Cinematic"],
   "box_iso": 64,
   "balance": "tungsten",
   "daylight_filter_ev": [1.46, -1.88],

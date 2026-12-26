@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard"],
+  "tags": ["B&W", "Street", "Night", "Moody", "High contrast", "Coarse grain"],
   "box_iso": 1600,
   "base": {
     "material": "triacetate",

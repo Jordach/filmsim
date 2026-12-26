@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["bw-reversal"],
+  "tags": ["Colour", "Landscape", "Muted", "Coarse grain", "Vintage"],
   "film_format": "9×12 cm plate",
   "box_iso": 0.25,
   "base": {

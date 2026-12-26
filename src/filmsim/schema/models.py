@@ -439,6 +439,7 @@ class Stock(Base):
         "colour_negative", "colour_reversal", "bw_negative", "bw_reversal", "colour_paper", "bw_paper", "passthrough"
     ] = F("colour_negative", desc="Type of film or paper, passthrough = no film simulation")
     developers: list[str] = F([], desc="Development presets for this stock, the preferred one first. Shown in the preset list")
+    tags: list[str] = F([], desc="Tags for the filter in the film list, e.g. Portraits or Moody")
     film_format: FilmFormatName | None = F(None, desc="Film format of this stock, or its most usual one, set when the stock is chosen, blank = any")
     box_iso: float = F(400, ge=0.001, le=100000, soft=(6, 3200), step=1, desc="Nominal speed in box ISO")
     balance: Literal["daylight", "tungsten"] = F("daylight", desc="Light for which the film is balanced. tungsten: 3200 K, daylight turns blue")

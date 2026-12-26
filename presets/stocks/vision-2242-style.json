@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["ecn2-standard"],
+  "tags": ["Colour", "Vivid", "Fine grain"],
   "box_iso": 1.2,
   "base": {
     "material": "polyester (ESTAR)",

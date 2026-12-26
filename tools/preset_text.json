@@ -4,12 +4,26 @@
   "developers": [
    "d76-standard",
    "microfine-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
   ]
  },
  "cinestill-800t-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night",
+   "Moody",
+   "Vivid",
+   "Cinematic"
   ]
  },
  "crystal-archive-style": {
@@ -29,19 +43,39 @@
   "developers": [
    "daguerreotype-mercury"
   ],
-  "film_format": "Sixth plate"
+  "film_format": "Sixth plate",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Vintage"
+  ]
  },
  "delta-3200-style": {
   "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
   "developers": [
    "ilfotec-ddx-standard",
    "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Night",
+   "Moody",
+   "High contrast",
+   "Coarse grain"
   ]
  },
  "ektar-100-style": {
   "notes": "C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Travel",
+   "Fine grain"
   ]
  },
  "endura-premier-style": {
@@ -54,30 +88,50 @@
   "notes": "C-41, Portra 400 without red sensitivity",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Muted",
+   "Unusual colours"
   ]
  },
  "experimental-portra-no-antihalation": {
   "notes": "C-41, Portra 400 without the antihalation layer",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour"
   ]
  },
  "experimental-redscale-gold": {
   "notes": "C-41, Gold 200 exposed from the reverse side",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "Unusual colours"
   ]
  },
  "experimental-swapped-dyes": {
   "notes": "C-41, Portra 400 with the dyes swapped between layers",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Unusual colours"
   ]
  },
  "experimental-tri-x-colour": {
   "notes": "C-41, Portra 400 with Tri-X 400 grain",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour"
   ]
  },
  "fomapan-100-style": {
@@ -85,12 +139,21 @@
   "developers": [
    "microphen-standard",
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture"
   ]
  },
  "fomapan-200-style": {
   "notes": "Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",
   "developers": [
    "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Everyday"
   ]
  },
  "fomapan-400-style": {
@@ -98,24 +161,43 @@
   "developers": [
    "microphen-standard",
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Moody"
   ]
  },
  "generic-bw-pan-400": {
   "notes": "B&W, not based on a real film",
   "developers": [
    "bw-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Everyday",
+   "Coarse grain"
   ]
  },
  "generic-colour-neg-400": {
   "notes": "C-41, not based on a real film",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday"
   ]
  },
  "generic-colour-reversal-100": {
   "notes": "E-6, not based on a real film",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Fine grain"
   ]
  },
  "generic-ra4-paper": {
@@ -134,42 +216,91 @@
   "notes": "C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
   ]
  },
  "hp5-plus-style": {
   "notes": "ILFOTEC HC, based on datasheet Ilford HP5 Plus (2018); grain size, granularity and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Moody",
+   "Coarse grain"
   ]
  },
  "impossible-no-yellow-filter": {
   "notes": "C-41, generic colour negative without the yellow filter",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Muted",
+   "Unusual colours"
   ]
  },
  "kodachrome-200-style": {
   "notes": "K-14, based on datasheet Kodachrome 200 E-55 (2009); grain size and edge effect are estimated",
   "developers": [
    "k14-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Moody",
+   "Vintage"
   ]
  },
  "kodachrome-25-style": {
   "notes": "K-14, based on datasheet Kodachrome 25 E-55 (2009); grain size and edge effect are estimated",
   "developers": [
    "k14-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Vivid",
+   "Fine grain",
+   "Vintage"
   ]
  },
  "kodachrome-64-style": {
   "notes": "K-14, based on datasheet Kodachrome 64 E-55 (2009); grain size and edge effect are estimated",
   "developers": [
    "k14-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Landscape",
+   "Street",
+   "Travel",
+   "Vivid",
+   "Fine grain",
+   "Vintage"
   ]
  },
  "lomochrome-purple-style": {
   "notes": "C-41, no datasheet; Superia X-TRA 400 with swapped dyes and no orange mask, colours matched to a colour chart and a scan, expose at ISO 100 to 400",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Muted",
+   "Unusual colours"
   ]
  },
  "multigrade-iv-rc-style": {
@@ -182,12 +313,25 @@
   "notes": "ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
   ]
  },
  "paper-negative-multigrade": {
   "notes": "B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",
   "developers": [
    "bw-paper-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "High contrast",
+   "Fine grain",
+   "Vintage"
   ]
  },
  "passthrough": {
@@ -198,30 +342,60 @@
   "developers": [
    "hc110-standard",
    "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Vintage"
   ]
  },
  "portra-160-style": {
   "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted",
+   "Fine grain"
   ]
  },
  "portra-400-style": {
   "notes": "C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Travel",
+   "Everyday"
   ]
  },
  "pro-400h-style": {
   "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits"
   ]
  },
  "provia-100f-style": {
   "notes": "E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Travel",
+   "Fine grain"
   ]
  },
  "salt-paper": {
@@ -234,25 +408,53 @@
   "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain size and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
   ]
  },
  "autochrome-style": {
   "notes": "Colour plate from 1907, ISO 0.25, a mosaic of dyed starch grains over a B&W emulsion; grain colours measured by Lavédrine and Gandolfo, tones are estimated",
-  "developers": ["bw-reversal"],
-  "film_format": "9×12 cm plate"
+  "developers": [
+   "bw-reversal"
+  ],
+  "film_format": "9×12 cm plate",
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Muted",
+   "Coarse grain",
+   "Vintage"
+  ]
  },
  "tintype-plate": {
   "notes": "Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",
   "developers": [
    "collodion-iron"
   ],
-  "film_format": "Carte-de-visite plate"
+  "film_format": "Carte-de-visite plate",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Moody",
+   "Coarse grain",
+   "Vintage"
+  ]
  },
  "tmax-100-style": {
   "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",
   "developers": [
    "d76-standard",
    "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
   ]
  },
  "tmax-400-style": {
@@ -260,6 +462,12 @@
   "developers": [
    "d76-standard",
    "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Street"
   ]
  },
  "tri-x-400-style": {
@@ -267,6 +475,13 @@
   "developers": [
    "d76-standard",
    "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Moody",
+   "Coarse grain"
   ]
  },
  "tri-x-pan-1999-style": {
@@ -274,30 +489,63 @@
   "developers": [
    "d76-standard",
    "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Moody",
+   "Coarse grain",
+   "Vintage"
   ]
  },
  "velvia-100-style": {
   "notes": "E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "High contrast",
+   "Fine grain"
   ]
  },
  "velvia-50-style": {
   "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Vivid",
+   "Fine grain"
   ]
  },
  "vision3-250d-style": {
   "notes": "ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Cinematic"
   ]
  },
  "vision3-500t-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Cinematic"
   ]
  },
  "bw-paper-standard": {
@@ -383,18 +631,33 @@
   "developers": [
    "c41-cross-process",
    "k14-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "High contrast"
   ]
  },
  "portra-800-style": {
   "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night"
   ]
  },
  "astia-100f-style": {
   "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Fine grain"
   ]
  },
  "ferrania-p30-style": {
@@ -402,24 +665,50 @@
   "developers": [
    "d76-standard",
    "xtol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Street",
+   "High contrast",
+   "Fine grain",
+   "Cinematic",
+   "Vintage"
   ]
  },
  "ferrania-p33-style": {
   "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain size and sharpness are estimated",
   "developers": [
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Street"
   ]
  },
  "ferrania-orto-style": {
   "notes": "D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain size and sharpness are estimated",
   "developers": [
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Fine grain",
+   "Vintage"
   ]
  },
  "fp4-plus-style": {
   "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Architecture"
   ]
  },
  "polaroid-600-style": {
@@ -427,42 +716,87 @@
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid 600"
+  "film_format": "Polaroid 600",
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Vivid",
+   "High contrast",
+   "Vintage"
+  ]
  },
  "polaroid-669-style": {
   "notes": "Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-690-style": {
   "notes": "Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Vivid",
+   "High contrast",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-667-style": {
   "notes": "Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Night",
+   "Moody",
+   "High contrast",
+   "Vintage"
+  ]
  },
  "polaroid-55-style": {
   "notes": "The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid 4×5"
+  "film_format": "Polaroid 4×5",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-55-negative-style": {
   "notes": "The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated",
   "developers": [
    "instant-negative"
   ],
-  "film_format": "Polaroid 4×5"
+  "film_format": "Polaroid 4×5",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Architecture",
+   "High contrast",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "instant-print": {
   "notes": "For the prints of the Polaroid films"
@@ -474,42 +808,84 @@
   "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
   ]
  },
  "superia-100-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Fine grain"
   ]
  },
  "superia-200-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Fine grain"
   ]
  },
  "superia-xtra-800-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Everyday"
   ]
  },
  "superia-1600-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Coarse grain"
   ]
  },
  "fujicolor-100-style": {
   "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain size and coupler strength are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vivid",
+   "Fine grain"
   ]
  },
  "natura-1600-style": {
   "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Coarse grain"
   ]
  },
  "nexia-400-style": {
@@ -517,67 +893,136 @@
   "developers": [
    "c41-standard"
   ],
-  "film_format": "APS-H"
+  "film_format": "APS-H",
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vivid"
+  ]
  },
  "nexia-zoom-master-800-style": {
   "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
   ],
-  "film_format": "APS-H"
+  "film_format": "APS-H",
+  "tags": [
+   "Colour",
+   "Night",
+   "Everyday"
+  ]
  },
  "reala-100-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Landscape",
+   "Travel",
+   "Vivid"
   ]
  },
  "pro-160s-style": {
   "notes": "C-41, based on datasheet Fujicolor Pro 160S AF3-174E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Architecture",
+   "Fine grain"
   ]
  },
  "pro-160c-style": {
   "notes": "C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
   ]
  },
  "pro-800z-style": {
   "notes": "C-41, based on datasheet Fujicolor Pro 800Z AF3-177E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night"
   ]
  },
  "vision3-200t-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Fine grain",
+   "Cinematic"
   ]
  },
  "vision3-50d-style": {
   "notes": "ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain",
+   "Cinematic"
   ]
  },
  "provia-400x-style": {
   "notes": "E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Vivid",
+   "High contrast"
   ]
  },
  "velvia-100f-style": {
   "notes": "E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Vivid",
+   "High contrast",
+   "Fine grain"
   ]
  },
  "sensia-100-style": {
   "notes": "E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Everyday",
+   "Fine grain"
   ]
  },
  "fujichrome-100ix-style": {
@@ -585,72 +1030,146 @@
   "developers": [
    "e6-standard"
   ],
-  "film_format": "APS-H"
+  "film_format": "APS-H",
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
  },
  "t64-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Night",
+   "Fine grain"
   ]
  },
  "ektachrome-e100-style": {
   "notes": "E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Fine grain"
   ]
  },
  "ektachrome-100d-style": {
   "notes": "E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "High contrast",
+   "Fine grain",
+   "Cinematic"
   ]
  },
  "ektachrome-64t-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Night",
+   "High contrast",
+   "Fine grain",
+   "Cinematic"
   ]
  },
  "vision-2242-style": {
   "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); coupler strength is estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "Fine grain"
   ]
  },
  "vision3-2254-style": {
   "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and coupler strength are estimated",
   "developers": [
    "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "Fine grain"
   ]
  },
  "kodak-2234-style": {
   "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain size is estimated",
   "developers": [
    "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Fine grain"
   ]
  },
  "kodak-2366-style": {
   "notes": "D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain size is estimated",
   "developers": [
    "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Fine grain"
   ]
  },
  "double-x-style": {
   "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",
   "developers": [
    "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Moody",
+   "Coarse grain",
+   "Cinematic"
   ]
  },
  "neopan-400-style": {
   "notes": "D-76, based on datasheet Fujifilm Neopan 400 AF3-706E; grain and sharpness are estimated",
   "developers": [
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Coarse grain"
   ]
  },
  "neopan-1600-style": {
   "notes": "D-76, based on datasheet Fujifilm Neopan 1600 AF3-608E; grain and sharpness are estimated",
   "developers": [
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Night",
+   "Moody",
+   "High contrast",
+   "Coarse grain"
   ]
  },
  "neopan-ortho-style": {
@@ -658,12 +1177,24 @@
   "developers": [
    "d76-standard"
   ],
-  "film_format": "4×5 sheet"
+  "film_format": "4×5 sheet",
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Vintage"
+  ]
  },
  "tri-x-reversal-style": {
   "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain size is estimated",
   "developers": [
    "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Moody",
+   "High contrast",
+   "Cinematic"
   ]
  },
  "polaroid-64t-style": {
@@ -671,28 +1202,54 @@
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Vivid",
+   "High contrast",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-664-style": {
   "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-665-style": {
   "notes": "The print of Polaroid 665, B&W, ISO 80, based on its datasheet; grain is estimated",
   "developers": [
    "instant-print"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Fine grain",
+   "Vintage"
+  ]
  },
  "polaroid-665-negative-style": {
   "notes": "The negative of Polaroid 665, B&W, exposed together with the print at ISO 80, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated",
   "developers": [
    "instant-negative"
   ],
-  "film_format": "Polaroid pack"
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Vintage"
+  ]
  },
  "d96-standard": {
   "notes": "Kodak D-96, 21 °C, for B&W cine film"
@@ -704,6 +1261,14 @@
   "notes": "E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Vivid",
+   "High contrast",
+   "Fine grain",
+   "Unusual colours"
   ]
  },
  "hie-style": {
@@ -711,60 +1276,119 @@
   "developers": [
    "d76-standard",
    "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Moody",
+   "High contrast",
+   "Coarse grain"
   ]
  },
  "sfx-200-style": {
   "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
   "developers": [
    "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Moody",
+   "Coarse grain"
   ]
  },
  "experimental-ektachrome-bw": {
   "notes": "E-6, Ektachrome E100 with black dye in all three layers",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Fine grain"
   ]
  },
  "experimental-kodachrome-bw": {
   "notes": "K-14 with a B&W developer, Kodachrome 64 with a silver image instead of dyes, more sensitive to red",
   "developers": [
    "k14-bw"
+  ],
+  "tags": [
+   "B&W",
+   "Fine grain",
+   "Vintage"
   ]
  },
  "experimental-ektachrome-black-layer": {
   "notes": "E-6, Ektachrome E100 with less dye and a fourth layer that forms black, muted colours",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Moody",
+   "Muted",
+   "Fine grain"
   ]
  },
  "experimental-two-colour-slide": {
   "notes": "E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Muted",
+   "Fine grain",
+   "Vintage",
+   "Unusual colours"
   ]
  },
  "experimental-split-tone-slide": {
   "notes": "E-6, B&W slide with blue shadows and brown highlights",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Moody",
+   "Fine grain",
+   "Unusual colours"
   ]
  },
  "experimental-aerochrome-blue": {
   "notes": "E-6, Aerochrome with the dyes swapped, foliage turns blue; infrared is estimated from colour",
   "developers": [
    "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Muted",
+   "High contrast",
+   "Fine grain",
+   "Unusual colours"
   ]
  },
  "experimental-portra-giant-grain": {
   "notes": "C-41, Portra 400 with grains and dye clouds four times larger",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Coarse grain"
   ]
  },
  "experimental-ektar-strong-couplers": {
   "notes": "C-41, Ektar 100 with DIR couplers four times stronger between the layers",
   "developers": [
    "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "Fine grain"
   ]
  },
  "k14-bw": {

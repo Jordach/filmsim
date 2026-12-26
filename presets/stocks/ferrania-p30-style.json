@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard", "xtol-standard"],
+  "tags": ["B&W", "Architecture", "Street", "High contrast", "Fine grain", "Cinematic", "Vintage"],
   "box_iso": 80,
   "base": {
     "material": "triacetate",

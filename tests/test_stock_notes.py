@@ -1,4 +1,4 @@
-"""Every built-in stock names the developers it wants."""
+"""Every built-in stock names the developers it wants, and has tags."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from filmsim.presets.library import Library
+from filmsim.presets import sidecar
+from filmsim.presets.groups import is_paper
+from filmsim.presets.library import Library, PresetEntry
+from filmsim.presets.tags import SECTIONS, in_sections, tags_of
 from filmsim.schema.models import FILM_FORMATS
 
 STOCKS = sorted(p.stem for p in (Path(__file__).parents[1] / "presets/stocks").glob("*.json"))
@@ -40,3 +43,29 @@ def test_developers(lib, pid):
     assert names or stock.process_type == "passthrough"
     if stock.published_development:  # the first set is the one that the grains are fitted to
         assert names == [p.developer for p in stock.published_development]
+
+
+def test_every_film_has_tags(lib):
+    known = {t for tags in SECTIONS.values() for t in tags}
+    for pid in STOCKS:
+        tags = tags_of(lib, pid)
+        if is_paper(lib, pid) or pid == "passthrough":
+            assert not tags, pid
+            continue
+        assert len(set(tags) & {"Colour", "B&W"}) == 1 and set(tags) <= known, pid
+        assert len(set(tags) & {"Vivid", "Muted"}) < 2 and len(set(tags) & {"Fine grain", "Coarse grain"}) < 2, pid
+    assert known == {t for pid in STOCKS for t in tags_of(lib, pid)}  # none is empty
+
+
+def test_tags_are_inherited_and_tidied(lib):
+    child = PresetEntry("x", "stock", {"id": "x", "type": "stock", "inherits": "portra-400-style"})
+    own = PresetEntry("y", "stock", {"id": "y", "type": "stock", "tags": [" moody", "Moody", "my  dog", "", 3]})
+    v = lib.view([child, own, PresetEntry("z", "stock", {"id": "z", "type": "stock", "tags": "Moody"})])
+    assert tags_of(v, "x") == tags_of(lib, "portra-400-style")
+    assert tags_of(v, "y") == ["Moody", "my dog"] and tags_of(v, "z") == []
+    assert in_sections(["my dog", "Moody", "B&W"]) == [("Type", ["B&W"]), ("Look", ["Moody"]), ("My tags", ["my dog"])]
+
+
+def test_tags_do_not_change_the_look(lib):
+    now = sidecar.snapshot(lib, "velvia-50-style")
+    assert sidecar.same_look({k: v for k, v in now.items() if k != "tags"}, now) and sidecar.same_look(now | {"tags": ["x"]}, now)

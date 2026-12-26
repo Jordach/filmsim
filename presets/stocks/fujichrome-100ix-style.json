@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Travel", "Everyday", "Fine grain"],
   "film_format": "APS-H",
   "box_iso": 100,
   "base": {

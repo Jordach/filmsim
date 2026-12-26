@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Landscape", "Vivid", "High contrast", "Fine grain", "Unusual colours"],
   "box_iso": 40,
   "lens_filter": "12",
   "base": {

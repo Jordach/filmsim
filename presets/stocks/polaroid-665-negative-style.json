@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["instant-negative"],
+  "tags": ["B&W", "Portraits", "Architecture", "Vintage"],
   "film_format": "Polaroid pack",
   "box_iso": 80,
   "base": {

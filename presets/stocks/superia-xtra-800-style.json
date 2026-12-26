@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Night", "Everyday"],
   "box_iso": 800,
   "base": {
     "material": "triacetate",

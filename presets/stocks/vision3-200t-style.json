@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["ecn2-standard"],
+  "tags": ["Colour", "Night", "Fine grain", "Cinematic"],
   "box_iso": 200,
   "balance": "tungsten",
   "daylight_filter_ev": [0.98, -1.33],

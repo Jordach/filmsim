@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["k14-standard"],
+  "tags": ["Colour", "Landscape", "Architecture", "Vivid", "Fine grain", "Vintage"],
   "box_iso": 25,
   "base": {
     "material": "triacetate",

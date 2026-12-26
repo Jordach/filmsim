@@ -7,6 +7,7 @@
   "notes": "C-41, generic colour negative without the yellow filter",
   "inherits": "generic-colour-neg-400",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Muted", "Unusual colours"],
   "layers": [
     { "id": "yellow_filter", "remove": true }
   ]

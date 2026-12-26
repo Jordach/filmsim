@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d96-standard"],
+  "tags": ["B&W", "Street", "Moody", "Coarse grain", "Cinematic"],
   "box_iso": 250,
   "base": {
     "material": "triacetate",

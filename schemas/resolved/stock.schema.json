@@ -1719,6 +1719,15 @@
       "title": "Developers",
       "type": "array"
     },
+    "tags": {
+      "default": [],
+      "description": "Tags for the filter in the film list, e.g. Portraits or Moody",
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
     "film_format": {
       "anyOf": [
         {

@@ -33,9 +33,11 @@ from PySide6.QtWidgets import (
 from ...presets import jsonio, paths, sidecar
 from ...presets.groups import grouped, is_paper
 from ...presets.library import PresetEntry, entry_from_data, load_file, new_entry, write_atomic
+from ...presets.tags import SECTIONS, clean, tags_of
 from ...presets.templates import derived_preset, new_preset
 from ...schema.models import PRESET_ID_PATTERN, TYPE_DIRS
 from ..document import Document
+from .tag_filter import TagFilter, TagMenu
 
 PAPER = "paper"  # a tab of its own: stocks that are printed on, not exposed in a camera
 TABS = (("stock", "Film"), ("development", "Development"), ("output", "Output"), (PAPER, "Paper"), ("session", "Sessions"))
@@ -99,7 +101,17 @@ class PresetBrowser(QWidget):
             lw.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             lw.customContextMenuRequested.connect(lambda pos, w=lw: self._show_menu(w, pos))
             self.lists[t] = lw
-            self.tabs.addTab(lw, title)
+            page: QWidget = lw
+            if t == "stock":  # only films have tags
+                page = QWidget()
+                self.tags = TagFilter()
+                self.tags.changed.connect(self.refresh)
+                pl = QVBoxLayout(page)
+                pl.setContentsMargins(0, 0, 0, 0)
+                pl.setSpacing(0)
+                pl.addWidget(self.tags)
+                pl.addWidget(lw)
+            self.tabs.addTab(page, title)
         lay.addWidget(self.tabs)
         hint = "Double-click to use. Double-click again to reset. Right-click for more. 🔒 built-in · ⚠ replaces a built-in · ● unsaved"
         self.setToolTip(hint)
@@ -143,7 +155,7 @@ class PresetBrowser(QWidget):
 
     def _searched(self) -> None:
         self.refresh()
-        if self.search.text().strip() and not self._found(self.current_tab()):  # go where the matches are
+        if self.search.text().strip() and not self._found(self.current_tab()) and not (self.current_tab() == "stock" and self.tags.chosen):  # go where the matches are
             i = next((i for i, (t, _) in enumerate(TABS) if self._found(t)), None)
             if i is not None:
                 self.tabs.setCurrentIndex(i)
@@ -170,10 +182,15 @@ class PresetBrowser(QWidget):
                     known[e.id] = developers(self.lib, e.id) if e.type == "stock" else []
                 return known[e.id]
 
-            for heading, members in grouped(self.lib, [e for e in self.lib.by_type("stock" if t == PAPER else t) if self.tab_of(e) == t]):
+            entries = [e for e in self.lib.by_type("stock" if t == PAPER else t) if self.tab_of(e) == t]
+            tags = {e.id: tags_of(self.lib, e.id) for e in entries} if t == "stock" else {}
+            if t == "stock":
+                self.tags.set_films(tags.values())
+                entries = [e for e in entries if self.tags.matches(tags[e.id])]
+            for heading, members in grouped(self.lib, entries):
                 if members := [e for e in members if self._matches(e, heading, devs_of(e))]:
                     rows += [heading, *members]
-            if not rows and self.search.text().strip():
+            if not rows and (self.search.text().strip() or (t == "stock" and self.tags.chosen)):
                 rows = ["No matches"]
             for e in rows:
                 if isinstance(e, str):
@@ -196,6 +213,8 @@ class PresetBrowser(QWidget):
                 tip = [e.name] if named else []
                 if e.data.get("notes"):
                     tip.append(str(e.data["notes"]))
+                if tags.get(e.id):
+                    tip.append(f"Tags: {', '.join(tags[e.id])}")
                 tip.append(str(e.path) if e.path else "(not saved yet)")
                 if e.shadows is not None:
                     tip.append(f"Shadows built-in {e.shadows.path}")
@@ -216,6 +235,8 @@ class PresetBrowser(QWidget):
         lw = self.lists[tab]
         if not any(lw.item(i).data(Qt.ItemDataRole.UserRole) == preset_id for i in range(lw.count())):
             self.search.clear()  # it may be hiding the preset
+            if tab == "stock":
+                self.tags.clear()
         for i in range(lw.count()):
             if lw.item(i).data(Qt.ItemDataRole.UserRole) == preset_id:
                 lw.setCurrentRow(i)
@@ -234,6 +255,8 @@ class PresetBrowser(QWidget):
             m.addAction("Derive", lambda: self.derive()).setToolTip("New preset based on this one")
             m.addAction("Rename", self.rename).setEnabled(own)  # built-in presets are read-only
             m.addAction("Delete", self.delete).setEnabled(own)
+            if tab == "stock" and e is not None:
+                m.addMenu(self._tag_menu(m, e))
             m.addSeparator()
             m.addAction("Export…", self.export)
             m.addAction("Reveal in file manager", self.reveal)
@@ -242,6 +265,17 @@ class PresetBrowser(QWidget):
         m.addAction("Import…", self.import_)
         m.setToolTipsVisible(True)
         return m
+
+    def _tag_menu(self, parent: QMenu, e: PresetEntry) -> QMenu:
+        """The film's tags, to tick.  Built-in presets are read-only."""
+        sub = TagMenu("Tags", parent)
+        sub.setEnabled(not e.builtin)
+        known = {t for tags in SECTIONS.values() for t in tags}
+        known |= {t for x in self.lib.by_type("stock") for t in tags_of(self.lib, x.id)}
+        sub.add_tags(known, tags_of(self.lib, e.id), lambda t, on: self.set_tag(e, t, on))
+        sub.addSeparator()
+        sub.addAction("New tag…", lambda: self.new_tag(e))
+        return sub
 
     def _show_menu(self, lw: QListWidget, pos) -> None:
         m = self.menu(lw.itemAt(pos))
@@ -297,6 +331,19 @@ class PresetBrowser(QWidget):
         if not pid:
             return None
         return self._create(derived_preset(e.type or "stock", pid, e.id, pid))
+
+    def set_tag(self, e: PresetEntry, tag: str, on: bool) -> None:
+        """An edit to the preset like any other: it can be undone, and is saved with the preset."""
+        now = tags_of(self.lib, e.id)
+        if e.builtin or on == (tag in now):
+            return
+        new = [*now, tag] if on else [t for t in now if t != tag]
+        self.doc.edit(e, f"{'Add' if on else 'Remove'} tag {tag}", lambda d: d.update(tags=new))
+
+    def new_tag(self, e: PresetEntry) -> None:
+        text, ok = QInputDialog.getText(self, "New tag", "Tag:")
+        if ok and (tag := clean(text)):
+            self.set_tag(e, tag, True)
 
     def rename(self) -> None:
         e = self.current_entry()

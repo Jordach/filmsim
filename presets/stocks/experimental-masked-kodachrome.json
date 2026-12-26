@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["c41-cross-process", "k14-standard"],
+  "tags": ["Colour", "Vivid", "High contrast"],
   "box_iso": 64,
   "base": {
     "material": "triacetate",

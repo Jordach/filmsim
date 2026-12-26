@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["bw-reversal"],
+  "tags": ["B&W", "Street", "Moody", "High contrast", "Cinematic"],
   "box_iso": 200,
   "base": {
     "material": "triacetate",

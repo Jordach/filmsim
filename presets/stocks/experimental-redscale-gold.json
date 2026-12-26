@@ -7,5 +7,6 @@
   "notes": "C-41, Gold 200 exposed from the reverse side",
   "inherits": "gold-200-style",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Vivid", "Unusual colours"],
   "optics": { "through_base": true }
 }

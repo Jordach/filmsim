@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard"],
+  "tags": ["B&W", "Landscape", "Architecture", "Moody", "Coarse grain"],
   "box_iso": 200,
   "lens_filter": "89B",
   "base": {

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["e6-standard"],
+  "tags": ["Colour", "Moody", "Fine grain", "Unusual colours"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

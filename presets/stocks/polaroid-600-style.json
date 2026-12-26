@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["instant-print"],
+  "tags": ["Colour", "Portraits", "Everyday", "Vivid", "High contrast", "Vintage"],
   "film_format": "Polaroid 600",
   "box_iso": 640,
   "base": {

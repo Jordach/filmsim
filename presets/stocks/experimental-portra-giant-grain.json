@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
+  "tags": ["Colour", "Coarse grain"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

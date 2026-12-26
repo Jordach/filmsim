@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["k14-standard"],
+  "tags": ["Colour", "Street", "Travel", "Moody", "Vintage"],
   "box_iso": 200,
   "base": {
     "material": "triacetate",

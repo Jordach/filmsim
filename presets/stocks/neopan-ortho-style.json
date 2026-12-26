@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["d76-standard"],
+  "tags": ["B&W", "Architecture", "Vintage"],
   "film_format": "4×5 sheet",
   "box_iso": 20,
   "base": {

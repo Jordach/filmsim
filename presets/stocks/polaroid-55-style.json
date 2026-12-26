@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["instant-print"],
+  "tags": ["B&W", "Portraits", "Architecture", "Fine grain", "Vintage"],
   "film_format": "Polaroid 4×5",
   "box_iso": 50,
   "base": {

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["microphen-standard", "d76-standard"],
+  "tags": ["B&W", "Architecture"],
   "box_iso": 100,
   "base": {
     "material": "triacetate",

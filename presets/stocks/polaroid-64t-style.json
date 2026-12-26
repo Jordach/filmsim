@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_reversal",
   "developers": ["instant-print"],
+  "tags": ["Colour", "Architecture", "Vivid", "High contrast", "Fine grain", "Vintage"],
   "film_format": "Polaroid pack",
   "box_iso": 64,
   "balance": "tungsten",

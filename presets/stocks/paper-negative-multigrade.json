@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["bw-paper-standard"],
+  "tags": ["B&W", "Architecture", "High contrast", "Fine grain", "Vintage"],
   "box_iso": 6.0,
   "base": {
     "material": "rc_paper",

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_reversal",
   "developers": ["instant-print"],
+  "tags": ["B&W", "Night", "Moody", "High contrast", "Vintage"],
   "film_format": "Polaroid pack",
   "box_iso": 3000,
   "base": {

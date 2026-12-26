@@ -7,6 +7,8 @@ import json
 
 import numpy as np
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox
 
 from filmsim.gui import main_window as mw_mod
@@ -965,8 +967,6 @@ def test_a_fault_in_a_panel_does_not_stop_the_preview(win, monkeypatch):
 
 
 def _rows(lw):
-    from PySide6.QtCore import Qt
-
     return [(lw.item(i).text(), lw.item(i).data(Qt.ItemDataRole.UserRole)) for i in range(lw.count())]
 
 
@@ -1112,3 +1112,64 @@ def test_closing_right_after_an_edit_starts_no_render(win, qtbot):
     win.doc.set_session_value(("render", "seed"), 6, "Seed", merge=False)
     qtbot.wait(300)
     assert win.renderer.gen == gen and not win.renderer.timer.isActive() and win.renderer.pool.activeThreadCount() == 0
+
+
+# ---------------------------------------------------------------- tags
+
+
+def _films(b):
+    return {pid for _, pid in _rows(b.lists["stock"]) if pid}
+
+
+def _tick(menu, tag):
+    """As a click does: with the mouse, the menu open."""
+    a = next(a for a in menu.actions() if a.data() == tag)
+    QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(a).center())
+
+
+def test_films_are_filtered_by_tags(win):
+    b = win.browser
+    everything, papers = _films(b), _rows(b.lists["paper"])
+    menu = b.tags.menu
+    menu.popup(win.mapToGlobal(win.rect().topLeft()))
+    _tick(menu, "Moody")
+    moody = _films(b)
+    assert menu.isVisible() and "tri-x-400-style" in moody and "portra-160-style" not in moody and moody < everything
+    n = next(a.text() for a in menu.actions() if a.data() == "B&W")
+    _tick(menu, "B&W")  # both
+    both = _films(b)
+    assert n == f"B&&W  ({len(both)})" and "cinestill-800t-style" in moody - both
+    assert not next(a for a in menu.actions() if a.data() == "Colour").isEnabled()  # no film has all three
+    menu.close()
+    assert b.tags.text.text() == "Moody, B&W" and _rows(b.lists["paper"]) == papers
+    b.search.setText("hp5")
+    assert _films(b) == {"hp5-plus-style"}
+    b.search.setText("velvia")  # hidden by the tags: stay here and say so
+    assert _rows(b.lists["stock"]) == [("No matches", None)] and b.current_tab() == "stock"
+    b.select("stock", "velvia-50-style")
+    assert b.current_entry().id == "velvia-50-style" and not b.tags.chosen and _films(b) == everything
+    b.tags.set_tag("Night", True)
+    b.tags.clear_button.click()
+    assert _films(b) == everything
+
+
+def test_tags_of_own_films(win, ids, monkeypatch):
+    b = win.browser
+    tag_menu = lambda: next(a.menu() for a in b.menu(b.lists["stock"].currentItem()).actions() if a.menu())  # noqa: E731
+    b.select("stock", "portra-400-style")
+    assert not tag_menu().isEnabled()  # built-in
+    ids.append("my-film")
+    b.derive()
+    m = tag_menu()
+    assert m.isEnabled() and next(a for a in m.actions() if a.data() == "Portraits").isChecked()  # its parent's
+    next(a for a in m.actions() if a.data() == "Moody").trigger()
+    b.tags.set_tag("Moody", True)
+    assert "my-film" in _films(b) and win.doc.library.get("my-film").dirty
+    monkeypatch.setattr(pb_mod.QInputDialog, "getText", staticmethod(lambda *a, **k: ("  Holiday 2026 ", True)))
+    b.new_tag(b.current_entry())
+    assert b.tags.count("Holiday 2026") == 1
+    b.tags.clear()
+    b.tags.set_tag("Holiday 2026", True)
+    assert _films(b) == {"my-film"}
+    win.doc.undo_stack.undo()  # the tag is gone, and with it the filter
+    assert not b.tags.chosen and "gold-200-style" in _films(b)

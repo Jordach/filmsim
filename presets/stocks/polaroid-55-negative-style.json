@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["instant-negative"],
+  "tags": ["B&W", "Portraits", "Landscape", "Architecture", "High contrast", "Fine grain", "Vintage"],
   "film_format": "Polaroid 4×5",
   "box_iso": 50,
   "base": {

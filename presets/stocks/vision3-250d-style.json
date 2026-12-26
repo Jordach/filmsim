@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["ecn2-standard"],
+  "tags": ["Colour", "Portraits", "Cinematic"],
   "box_iso": 250,
   "base": {
     "material": "triacetate",

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["microphen-standard", "d76-standard"],
+  "tags": ["B&W", "Street", "Moody"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

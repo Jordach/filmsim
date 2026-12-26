@@ -7,6 +7,7 @@
   "notes": "C-41, Portra 400 without the antihalation layer",
   "inherits": "portra-400-style",
   "developers": ["c41-standard"],
+  "tags": ["Colour"],
   "base": {
     "antihalation": { "type": "none", "strength": 0.0 }
   },

@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["hc110-standard", "tmax-standard"],
+  "tags": ["B&W", "Portraits", "Architecture", "Vintage"],
   "box_iso": 125,
   "base": {
     "material": "triacetate",

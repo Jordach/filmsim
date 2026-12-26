@@ -9,6 +9,7 @@
   "kind": "film",
   "process_type": "bw_negative",
   "developers": ["bw-standard"],
+  "tags": ["B&W", "Everyday", "Coarse grain"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",
