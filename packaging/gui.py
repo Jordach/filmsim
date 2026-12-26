@@ -13,6 +13,7 @@ def check() -> int:
     app = QApplication(sys.argv[:1])
     win = MainWindow()
     win.renderer.rendered.connect(lambda out, msg: app.exit(1 if out is None else 0))
+    win.renderer.blocked.connect(lambda msg: app.exit(4))  # errors in the settings, or no presets
     QTimer.singleShot(500_000, lambda: app.exit(2))  # the first render compiles the loops
     win.show()
     return app.exec()
