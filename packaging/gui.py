@@ -1,8 +1,31 @@
 import multiprocessing
+import os
 import sys
 
-from filmsim.gui.app import main
+
+def check() -> int:
+    """``--check``, for tools/package_windows.py: 0 if the window opens and shows a render of the test chart."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+
+    from filmsim.gui.main_window import MainWindow
+
+    app = QApplication(sys.argv[:1])
+    win = MainWindow()
+    win.renderer.rendered.connect(lambda out, msg: app.exit(1 if out is None else 0))
+    QTimer.singleShot(500_000, lambda: app.exit(2))  # the first render compiles the loops
+    win.show()
+    return app.exec()
+
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    if "--check" in sys.argv:
+        code = 3
+        try:
+            code = check()
+        finally:
+            os._exit(code)  # an error would open a message box, and nobody is there to close it
+    from filmsim.gui.app import main
+
     sys.exit(main())

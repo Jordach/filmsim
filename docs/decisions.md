@@ -688,6 +688,8 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
 - **LibRaw's X-Trans decode isn't repeatable:** two decodes of one RAF differ in about 1 pixel in 3000, by up to 0.06 in a few. So two exports of a RAF are not the same file. The render itself repeats exactly.
 - **Windows package** (user, 2026-12-24; `tools/package_windows.py`, `packaging/`): PyInstaller, one folder with `filmsim-gui.exe` and `filmsim.exe`, 128 MB as a zip, not signed. The app's code is in it as `.py` files, since numba
   only keeps compiled loops for those; the first render on a computer compiles them (17 s here). Instructions: `docs/install.md`. The user tests Linux on a machine without a screen.
+- **Releases** (user, 2026-12-26): `do-windows-release.cmd` runs `tools/release_windows.py`: everything committed, ruff, all tests, then the package from a clean copy of the commit, with the commit in the zip's name.
+  `filmsim-gui.exe --check` opens the packaged window unseen and waits for its first render. It doesn't tag or upload; there is no remote.
 - The old CUDA code is kept in `tools/opencl_prototype/` to compare with.
 
 ### Faster Monte Carlo grain, and the developed film is kept (user, 2026-12-24)

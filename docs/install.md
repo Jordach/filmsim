@@ -48,8 +48,13 @@ Nothing to set up on Windows: OpenCL comes with the normal driver. *Edit › Pre
 
 ## Making the Windows package
 
-```sh
-python tools/package_windows.py
-```
+Double-click `do-windows-release.cmd` in the project's folder, or run it in a terminal. It needs the installation from source with `.[dev]`, see above.
 
-This takes about two minutes and needs the internet for the parts it is made of. The zip is put into a new folder in `dist/`.
+1. It stops if there are changes that aren't committed.
+2. It runs ruff and all tests, and stops if one fails. `--skip-tests` leaves this out.
+3. It makes the package from a clean copy of the commit, renders a picture with it and opens its window unseen.
+
+The zip, `filmsim-<version>-<commit>-windows.zip`, is put into a new folder in `dist/`. Nothing is uploaded or tagged. The version is in `pyproject.toml`.
+The internet is needed for the parts the package is made of.
+
+`python tools/package_windows.py` does only the last step, with the files as they are, committed or not. It takes about two minutes.
