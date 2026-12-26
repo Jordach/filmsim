@@ -21,6 +21,8 @@ def test_stocks_with_a_film_format(lib):
     found = {p: lib.resolve(p).model.film_format for p in STOCKS}
     assert found.pop("daguerreotype-plate") == "Sixth plate" and found.pop("tintype-plate") == "Carte-de-visite plate"
     assert found.pop("autochrome-style") == "9×12 cm plate"
+    assert {found.pop(p) for p in ("nexia-400-style", "nexia-zoom-master-800-style", "fujichrome-100ix-style")} == {"APS-H"}  # sold for APS only
+    assert found.pop("neopan-ortho-style") == "4×5 sheet"
     assert all((f or "").startswith("Polaroid") == p.startswith("polaroid") for p, f in found.items())
 
 

@@ -176,6 +176,7 @@ def ferrania(name: str, data: dict) -> dict:
 ASSUMED_RMS = {
     "neopan-400": 17.0,  # as Kodak gives for Tri-X 400, a cubic film of the same speed
     "neopan-1600": 18.0,  # as assumed for Delta 3200
+    "neopan-ortho": 8.0,  # as assumed for Pan F Plus
 }
 
 
@@ -190,6 +191,26 @@ def ilford(name: str, data: dict) -> dict:
         charts[v["chart"]] = {"curves": {t: [[a + shift, b] for a, b in zip(curve(pts)[0].tolist(), np.maximum.accumulate(curve(pts)[1]).tolist(), strict=True)]
                                          for t, pts in ch[v["chart"]]["curves"].items()}}
     return data | {"charts": charts, "granularity": {"rms_x1000": rms}}
+
+
+ARTDOL_GRADIENT = {"5": 0.47, "7": 0.53, "10": 0.57}  # printed beside the curves
+
+
+def neopan_ortho(data: dict) -> dict:
+    """The sheet's curves are for Artdol.  D-76 has only a chart of average gradient against time: its curves are Artdol's of the same gradient.
+
+    Below Artdol's lowest gradient, that curve with its density above fog scaled down.
+    """
+    ch = data["charts"]
+    artdol = [curve(ch["tone_artdol"]["curves"][t]) for t in ARTDOL_GRADIENT]
+    known, x = np.array(list(ARTDOL_GRADIENT.values())), artdol[0][0]
+    family = {}
+    for t in (8, 10, 12, 13):
+        g = float(np.interp(t, *curve(ch["gradient"]["curves"]["D-76"])))
+        d = np.array([np.interp(g, known, row) for row in np.stack([d for _, d in artdol], axis=1)])
+        d = d[0] + (d - d[0]) * min(g / known[0], 1.0)
+        family[str(t)] = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(x, np.maximum.accumulate(d), strict=True)]
+    return data | {"charts": {"tone_d76": {"curves": family}, "log_sensitivity": unlit(ch["spectrogram"], 3200.0)}, "granularity": {"rms_x1000": ASSUMED_RMS["neopan-ortho"]}}
 
 
 REAGENT = "Polaroid reagent"  # the developer in the pod
@@ -255,6 +276,8 @@ def load(name: str) -> dict:
         return ilford(name, data)
     if name in FERRANIA:
         return ferrania(name, data)
+    if name == "neopan-ortho":
+        return neopan_ortho(data)
     if "lamp_k" in data:
         return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
@@ -308,7 +331,7 @@ class Film:
 
 # Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
 SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5,
-           "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5}
+           "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5, "neopan-ortho": 8.5}
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -384,6 +407,10 @@ FILMS = {
         geometry=((1.3, 8.0), (0.55, 3.0), (0.42, 1.0)),
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [18.0, 40.0, 45.0], "quantum_efficiency": [0.025, 0.008, 0.0005],
                "max_density": 2.6}),
+    "neopan-ortho": Film("neopan-ortho-style", "Neopan Ortho style (sheet film)", 20, base_um=175, base={"material": "polyester (PET)"}, label="Orthochromatic emulsion",
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.01, 0.003, 0.0004],
+               "max_density": 2.4}),
     "double-x": Film("double-x-style", "Double-X style", 250,
         geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
     # Printing films, on 4.7 mil ESTAR.  Box ISO: from their own curves, in daylight.  2234's base is grey; 2366's is clear, and a yellow

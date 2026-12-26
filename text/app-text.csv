@@ -35,6 +35,8 @@ preset notes,stocks: fomapan-100-style,"Microphen / D-76, based on leaflet Fomap
 preset notes,stocks: fomapan-200-style,"Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",,fomapan-200-style
 preset notes,stocks: fomapan-400-style,"Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",,fomapan-400-style
 preset notes,stocks: fp4-plus-style,"ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",,fp4-plus-style
+preset notes,stocks: fujichrome-100ix-style,"E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain size and coupler strength are estimated",,fujichrome-100ix-style
+preset notes,stocks: fujicolor-100-style,"C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain size and coupler strength are estimated",,fujicolor-100-style
 preset notes,stocks: generic-bw-pan-400,"B&W, not based on a real film",,generic-bw-pan-400
 preset notes,stocks: generic-colour-neg-400,"C-41, not based on a real film",,generic-colour-neg-400
 preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film",,generic-colour-reversal-100
@@ -51,8 +53,12 @@ preset notes,stocks: kodak-2234-style,"D-96, film for copying B&W negatives, ver
 preset notes,stocks: kodak-2366-style,"D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain size is estimated",,kodak-2366-style
 preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes and no orange mask, colours matched to a colour chart and a scan, expose at ISO 100 to 400",,lomochrome-purple-style
 preset notes,stocks: multigrade-iv-rc-style,"B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-iv-rc-style
+preset notes,stocks: natura-1600-style,"C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",,natura-1600-style
 preset notes,stocks: neopan-1600-style,"D-76, based on datasheet Fujifilm Neopan 1600 AF3-608E; grain and sharpness are estimated",,neopan-1600-style
 preset notes,stocks: neopan-400-style,"D-76, based on datasheet Fujifilm Neopan 400 AF3-706E; grain and sharpness are estimated",,neopan-400-style
+preset notes,stocks: neopan-ortho-style,"D-76, ISO 20, sensitive to blue and green only, based on datasheet Fujifilm Neopan Ortho 163Ai073A (1995); D-76 curves, grain and sharpness are estimated",,neopan-ortho-style
+preset notes,stocks: nexia-400-style,"C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain size, coupler strength and the density of the fourth layer are estimated",,nexia-400-style
+preset notes,stocks: nexia-zoom-master-800-style,"C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain size, coupler strength and the density of the fourth layer are estimated",,nexia-zoom-master-800-style
 preset notes,stocks: pan-f-plus-style,"ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",,pan-f-plus-style
 preset notes,stocks: paper-negative-multigrade,"B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
 preset notes,stocks: passthrough,Special passthrough that does no development or film simulation,,passthrough

@@ -20,7 +20,7 @@ GROUPS = {
     "Experimental": ("experimental-", "impossible-", "aerochrome-", "hie-", "sfx-"),
     "No simulation": ("passthrough",),
     "Kodak": ("tri-x-", "tmax-1", "tmax-4", "plus-x-", "portra-", "ektar-", "gold-", "kodak-2", "vision-", "vision3-", "kodachrome-", "endura-", "royal-gold-", "ektachrome-", "double-x-"),
-    "Fujifilm": ("acros-", "superia-", "reala-", "pro-", "velvia-", "provia-", "astia-", "sensia-", "t64-", "neopan-", "crystal-archive-"),
+    "Fujifilm": ("acros-", "superia-", "reala-", "pro-", "velvia-", "provia-", "astia-", "sensia-", "t64-", "neopan-", "crystal-archive-", "fujicolor-", "fujichrome-", "natura-", "nexia-"),
     "Ilford": ("hp5-", "pan-f-", "fp4-", "delta-", "multigrade-", "paper-negative-"),
     "Ferrania": ("ferrania-",),
     "Foma": ("fomapan-",),

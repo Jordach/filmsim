@@ -500,6 +500,32 @@
    "c41-standard"
   ]
  },
+ "fujicolor-100-style": {
+  "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "natura-1600-style": {
+  "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",
+  "developers": [
+   "c41-standard"
+  ]
+ },
+ "nexia-400-style": {
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain size, coupler strength and the density of the fourth layer are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "film_format": "APS-H"
+ },
+ "nexia-zoom-master-800-style": {
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "film_format": "APS-H"
+ },
  "reala-100-style": {
   "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [
@@ -553,6 +579,13 @@
   "developers": [
    "e6-standard"
   ]
+ },
+ "fujichrome-100ix-style": {
+  "notes": "E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain size and coupler strength are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "film_format": "APS-H"
  },
  "t64-style": {
   "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
@@ -619,6 +652,13 @@
   "developers": [
    "d76-standard"
   ]
+ },
+ "neopan-ortho-style": {
+  "notes": "D-76, ISO 20, sensitive to blue and green only, based on datasheet Fujifilm Neopan Ortho 163Ai073A (1995); D-76 curves, grain and sharpness are estimated",
+  "developers": [
+   "d76-standard"
+  ],
+  "film_format": "4×5 sheet"
  },
  "tri-x-reversal-style": {
   "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain size is estimated",

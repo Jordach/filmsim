@@ -315,6 +315,8 @@ class Film:
 # Tungsten films: red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
 DAYLIGHT_FILTER = {"vision3-500t": [0.97, -1.29], "vision3-200t": [0.98, -1.33], "t64": [0.93, -1.39], "ektachrome-64t": [1.46, -1.88], "polaroid-64t": [0.51, -1.51]}
 
+APS_BASE, APS_BASE_UM = "polyethylene naphthalate (PEN)", 90  # the material is on the sheets, its thickness is not (assumed)
+
 FILMS = {
     "portra-400": Film("portra-400-style", "Portra 400 style", 400, "E-4050"),
     "portra-160": Film("portra-160-style", "Portra 160 style", 160, "E-4051"),
@@ -330,6 +332,10 @@ FILMS = {
     "superia-200": Film("superia-200-style", "Superia 200 style", 200, "AF3-008E", maker="Fujifilm", base_um=122, year=1998, at_box_speed=True),
     "superia-xtra-800": Film("superia-xtra-800-style", "Superia X-TRA 800 style", 800, "AF3-068E", maker="Fujifilm", base_um=122, year=2000, at_box_speed=True),
     "superia-1600": Film("superia-1600-style", "Superia 1600 style", 1600, "AF3-145E", maker="Fujifilm", base_um=122, year=2003, at_box_speed=True),
+    "fujicolor-100": Film("fujicolor-100-style", "Fujicolor 100 / Industrial 100 style", 100, "013AR0317A", maker="Fujifilm", base_um=122, year=2007, at_box_speed=True),
+    "natura-1600": Film("natura-1600-style", "Natura 1600 style", 1600, "013AR313B", maker="Fujifilm", base_um=122, year=2006, at_box_speed=True),
+    "nexia-400": Film("nexia-400-style", "Nexia 400 style (APS)", 400, "013Ai183A", maker="Fujifilm", base_um=APS_BASE_UM, material=APS_BASE, year=2001, at_box_speed=True),
+    "nexia-800": Film("nexia-zoom-master-800-style", "Nexia Zoom Master 800 style (APS)", 800, "013Ai179A", maker="Fujifilm", base_um=APS_BASE_UM, material=APS_BASE, year=2000, at_box_speed=True),
     "reala-100": Film("reala-100-style", "Reala 100 style", 100, "AF3-967E", maker="Fujifilm", base_um=122, year=2000, at_box_speed=True),
     "pro-160s": Film("pro-160s-style", "Pro 160S style", 160, "AF3-174E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
     "pro-160c": Film("pro-160c-style", "Pro 160C style", 160, "AF3-175E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
@@ -521,7 +527,7 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
         """Room above the chart's last point, after what the other layers' couplers hold back."""
         for i, c in enumerate(RGB):
             others = fit["inhibition"][c] * sum(s for k, s in who[c].items() if k != c)
-            fit["layers"][c]["max_density"] = round((float(top[i]) + 0.4) * math.exp(others), 2)
+            fit["layers"][c]["max_density"] = min(round((float(top[i]) + 0.4) * math.exp(others), 2), 6.0)  # the most the schema allows
         fourth_layer()
 
     def fourth_layer() -> None:

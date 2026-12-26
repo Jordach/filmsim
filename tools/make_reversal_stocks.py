@@ -76,6 +76,7 @@ class Film:
     process: str = "e6-standard"
     balance: str = "daylight"
     lens_filter: str | None = None
+    material: str = "triacetate"
     hits: float = 4  # a grain needs this many photons: more make a steeper curve
 
 
@@ -90,11 +91,12 @@ FILMS = {
     "provia-400x": Film("provia-400x-style", "Provia 400X style", 400, "AF3-0213E (2006)"),
     "velvia-100f": Film("velvia-100f-style", "Velvia 100F style", 100, "AF3-148E"),
     "sensia-100": Film("sensia-100-style", "Sensia 100 style", 100, "AF3-091E"),
+    "fujichrome-100ix": Film("fujichrome-100ix-style", "Fujichrome 100ix style (APS)", 100, "163Ai079A (1997)", base_um=cs.APS_BASE_UM, material=cs.APS_BASE),
     "t64": Film("t64-style", "Fujichrome T64 style", 64, "AF3-178E (2005)", balance="tungsten"),
     "ektachrome-e100": Film("ektachrome-e100-style", "Ektachrome E100 style", 100, "5294/7294", maker="Kodak"),
     "ektachrome-100d": Film("ektachrome-100d-style", "Ektachrome 100D style", 100, "H-1-5285 (2000)", maker="Kodak"),
     "ektachrome-64t": Film("ektachrome-64t-style", "Ektachrome 64T style", 64, "H-1-7280 (2005)", maker="Kodak", balance="tungsten"),
-    "aerochrome": Film("aerochrome-style", "Kodak Aerochrome infrared style", 40, "AS-77", base_um=102, maker="Kodak", lens_filter="12", hits=12),
+    "aerochrome": Film("aerochrome-style", "Kodak Aerochrome infrared style", 40, "AS-77", base_um=102, maker="Kodak", lens_filter="12", material="polyester (ESTAR)", hits=12),
 }
 
 
@@ -194,7 +196,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         "kind": "film", "process_type": "colour_reversal", "box_iso": film.box_iso,
         **({} if film.balance == "daylight" else {"balance": film.balance, "daylight_filter_ev": cs.DAYLIGHT_FILTER[name]}),
         **({"lens_filter": film.lens_filter} if film.lens_filter else {}),
-        "base": {"material": "polyester (ESTAR)" if film.lens_filter else "triacetate", "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
+        "base": {"material": film.material, "thickness_um": film.base_um, "base_density": round(base_density(data), 3),
                  "antihalation": {"type": "remjet", "strength": 0.99} if film.process == "k14-standard" else {"type": "dyed_base", "strength": 0.9}, "halation": {"mode": "derived", "back_reflectance": 0.04}},
         "layers": layers,
         "couplers": {"dir": [

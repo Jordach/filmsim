@@ -25,7 +25,7 @@ DATA = {name: cs.load(name) for name in cs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
 INTERMEDIATE = ("vision-2242", "vision3-2254")  # exposed through a printer's filters, or by a recorder's lasers
 # Fujifilm's two charts disagree about D-min, mostly in green
-D_MIN_OFF = {"superia-100": 0.18, "superia-200": 0.19, "superia-xtra-800": 0.16, "superia-1600": 0.28, "reala-100": 0.12, "pro-160s": 0.11, "pro-160c": 0.21}
+D_MIN_OFF = {"superia-100": 0.18, "superia-200": 0.19, "superia-xtra-800": 0.16, "superia-1600": 0.28, "natura-1600": 0.29, "reala-100": 0.12, "pro-160s": 0.11, "pro-160c": 0.21}
 
 
 @each
@@ -33,9 +33,9 @@ def test_sheet_agrees_with_itself(name):
     d = DATA[name]
     x, want = cs.tone(d)
     spectra = d["charts"]["dyes"]["curves"]
-    # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12, Portra 800's by 0.10
+    # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12, Portra 800's by 0.10, the Nexias' by 0.3
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
-    assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
+    assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
     fuji = cs.FILMS[name].maker == "Fujifilm"  # 1.0 above D-min, and only relative between the layers
     diff = []
@@ -59,10 +59,10 @@ def test_stock_matches_its_datasheet(name):
     x, want = cs.tone(DATA[name])
     fm = prepare(res.model, cs.development(name))
     got = cs.film_status_m(fm, x)
-    assert np.abs((got - got[0]) - (want - want[0])).max() < (0.035 if name == "reala-100" else 0.03)  # above D-min
+    assert np.abs((got - got[0]) - (want - want[0])).max() < (0.035 if name in ("reala-100", "natura-1600") else 0.03)  # above D-min
     assert np.abs(got[0] - want[0]).max() < D_MIN_OFF.get(name, 0.1)  # D-min itself comes from the dye chart
     cal = calibrate(res.model, cs.development(name))
-    assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=0.1 if name in ("superia-100", "superia-200", "pro-160c") else 0.08)
+    assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=0.1 if name in ("superia-100", "superia-200", "pro-160c", "fujicolor-100") else 0.08)
     if cs.FILMS[name].at_box_speed:
         assert cs.sheet_iso(x, want) == pytest.approx(res.model.box_iso, rel=0.01)
     goal = cs.layer_rms(name)

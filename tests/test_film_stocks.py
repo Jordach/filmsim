@@ -20,7 +20,7 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
-TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto"}  # their charts are small pictures, so the traced curves are a little rough
+TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -112,6 +112,16 @@ def test_ferrania_strips_and_speeds():
     # one P30, two developers and two tests: about the same speed, a third of what the box says
     speeds = [0.8 / 10 ** stocks.speed_point(*stocks.at_time(*curves("ferrania-p30", d)))[0] for d in ("D-76", "XTOL")]
     assert speeds == pytest.approx([28, 28], rel=0.06)
+
+
+def test_neopan_orthos_d76_curves():
+    # made from Artdol's curves by average gradient; the sheet says EI 20 at 12 min in D-76
+    family, minutes = curves("neopan-ortho", "D-76")
+    assert 0.8 / 10 ** stocks.speed_point(*stocks.at_time(family, minutes))[0] == pytest.approx(20, rel=0.15)
+    raw = json.loads((REPO / "tools/film_data/neopan-ortho.json").read_text(encoding="utf-8"))["charts"]["tone_artdol"]["curves"]
+    d5, d7, made = (np.array(c)[:, 1] for c in (raw["5"], raw["7"], family["12"]))
+    assert (made >= np.minimum(d5, d7) - 1e-3).all() and (made <= np.maximum(d5, d7) + 1e-3).all()  # gradient 0.50, between 0.47 and 0.53
+    assert stocks.curve(DATA["neopan-ortho"]["charts"]["log_sensitivity"]["curves"]["0.3 above fog"])[0].max() < 570  # blind to red
 
 
 def test_sensitivity_is_converted_to_photons():

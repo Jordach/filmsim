@@ -26,6 +26,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Eight more experimental stocks** (2026-12-25), B&W Ektachrome and B&W Kodachrome among them, see below.
 - **Autochrome** (2026-12-25): the engine can simulate a colour screen (`Stock.screen`), see below. The user sees it as the last of the vintage and experimental stocks.
 - **Ferrania P30, P33 and Orto** (2026-12-25), from two private tests, see below.
+- **Six more Fujifilm films** (2026-12-26): Fujicolor 100 (Industrial 100), Natura 1600, Nexia 400, Nexia Zoom Master 800, Fujichrome 100ix and Neopan Ortho, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -314,6 +315,13 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Spectrograms from a photo* (`trace_strip`): the photo's tone curve and the sensitivities are solved together from all bands. The lamp isn't named; 2850 K is assumed, as for Ilford and Foma. If the lamp was bluer than that, the films are less sensitive to blue than the presets.
   - *Left out*: step 20, where the wedge ends, and the older P30, of which there is only a tone curve.
   - New development `xtol-standard`.
+- **Six more Fujifilm films** (2026-12-26), from Japanese sheets the user added (`datasheets/datasheet_*_01.pdf`). Four have vector charts; 100ix and Neopan Ortho are scans.
+  - *Fujicolor 100* also stands for Industrial 100, so there is one preset with both names. Shops and reviewers say it is the same film; Fujifilm doesn't, as far as was found.
+  - *100ix is a slide film*, Fujichrome, so it is made by the slide tool. Its own curves give ISO 97.
+  - *APS films* (both Nexias and 100ix) set the format APS-H when chosen, and Neopan Ortho sets 4×5, as they were sold in nothing else. Their PEN base is on the sheets; its 90 µm are assumed.
+  - *Nexia dye charts:* D-min is an even 0.3 above the tone charts. Read as printed and shifted to the tone chart. X-TRA 800's trick (a scale of 0 to 2) makes the difference uneven, so it is not used.
+  - *Neopan Ortho in D-76:* the sheet has curves for Artdol and Copinal, and for D-76 only average gradient against time. D-76's curves are Artdol's of the same gradient; they give ISO 18 at the sheet's 12 min, which says 20.
+    Its filter factors for SC-48 and SC-52 seem to be swapped.
 - **Autochrome** (`autochrome-style`, 2026-12-25; `sim/screen.py`, made by `tools/make_vintage_stocks.py`). A mosaic of orange, green and violet starch grains over a B&W emulsion, reversed and seen through the same mosaic.
   - *How*: the emulsion is developed once per grain colour, with that colour as a filter in front. Each pixel then adds up the three, by the share of it that grains of each colour cover. This is the same sum at every scale, and it reuses the CPU and OpenCL code as it is. Only the mosaic is new; it runs on the CPU (1.7 s for 26 MP).
   - *The mosaic*: discs at hashed places, cut straight where they meet, black where none lies. Colours are drawn at random, so they clump, as on real plates. With 15 µm and 6200 per mm² the black comes out as 11%, it isn't set.
