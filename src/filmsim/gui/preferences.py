@@ -102,6 +102,15 @@ def size_box() -> QComboBox:
     return box
 
 
+def grain_box() -> QComboBox:
+    """For the grain of exported pictures, set to the preferences' choice."""
+    box = QComboBox()
+    for g in settings.GRAIN_CHOICES:
+        box.addItem("As set for each image" if g == "image" else f"Always {CHOICE_LABELS[g]}", g)
+    box.setCurrentIndex(box.findData(settings.export().grain))
+    return box
+
+
 class ExportPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
@@ -123,9 +132,7 @@ class ExportPage(QWidget):
         row.addWidget(browse)
         form.addRow("Folder", row)
         form.addRow(_note("Defaults for the export and batch windows"))
-        self.grain = QComboBox()
-        for g in settings.GRAIN_CHOICES:
-            self.grain.addItem("As set for each image" if g == "image" else f"Always {CHOICE_LABELS[g]}", g)
+        self.grain = grain_box()
         form.addRow("Grain", self.grain)
         form.addRow(_note("Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours"))
         self.quality = QSpinBox()

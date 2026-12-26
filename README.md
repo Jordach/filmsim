@@ -119,7 +119,7 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
 - **Variation:** *manufacturing variation* on the Stock tab and *development variation* on the Development tab add small random differences, as between two real
   rolls. The same seed always gives the same differences. Seeds are kept with the image and in session presets, so a batch under one preset is like one roll.
 - **Batch:** *File → Batch…* gives many images a session preset, each in its own sidecar,
-  and exports them. Double-click an image in the list to open and correct it first.
+  and exports them. The size and grain chosen there, such as 2x with Monte Carlo, are for those exports only. Double-click an image in the list to open and correct it first.
   It asks first and says how many images change. Images you have adjusted (orange dot) are left alone unless you tick *Also replace adjusted images*.
 - **White balance:** *Pick neutral…*, then click something that should be grey. *Edit as
   temperature* turns the result into temperature and tint sliders.

@@ -34,9 +34,8 @@ from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
-from .preferences import size_box
+from .preferences import grain_box, size_box
 from .render_controller import STEPS, about_left, time_left
-from .widgets.form import CHOICE_LABELS
 from .widgets.image_strip import IMAGE_FILTER
 
 FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
@@ -83,11 +82,11 @@ class BatchTime:
 
 
 class _ExportJob(QRunnable):
-    def __init__(self, lib, images, folder, ext, scale, overwrite, token, signals):
+    def __init__(self, lib, images, folder, ext, scale, grain, overwrite, token, signals):
         super().__init__()
         self.args = (lib, images, folder, ext, scale)
         self.overwrite, self.token, self.signals = overwrite, token, signals
-        self.grain = settings.export().grain
+        self.grain = grain
 
     def run(self) -> None:
         try:
@@ -170,10 +169,12 @@ class BatchWindow(QDialog):
         self.format = QComboBox()
         for name, ext in FORMATS:
             self.format.addItem(name, ext)
-        self.size = size_box()
+        self.size, self.grain = size_box(), grain_box()
         self.use_export_defaults()
         row.addWidget(self.format)
         row.addWidget(self.size)
+        row.addWidget(QLabel("Grain"))
+        row.addWidget(self.grain)
         self.replace_files = QCheckBox("Replace existing pictures")
         row.addWidget(self.replace_files)
         row.addStretch(1)
@@ -181,10 +182,9 @@ class BatchWindow(QDialog):
         self.export_btn.clicked.connect(self.export)
         row.addWidget(self.export_btn)
         v.addLayout(row)
-        self.grain_note = QLabel()
-        self.grain_note.setStyleSheet("color: #888;")
-        v.addWidget(self.grain_note)
-        self._show_grain()
+        note = QLabel("Size and grain are for exports from this window, the images keep their own settings")
+        note.setStyleSheet("color: #888;")
+        v.addWidget(note)
         lay.addWidget(self.export_box)
 
         row = QHBoxLayout()
@@ -219,14 +219,10 @@ class BatchWindow(QDialog):
             self.format.setCurrentIndex(self.format.findData(f".{x.format}"))
         if before is None or self.size.currentData() == before.size:
             self.size.setCurrentIndex(self.size.findData(x.size))
+        if before is None or self.grain.currentData() == before.grain:
+            self.grain.setCurrentIndex(self.grain.findData(x.grain))
         if before is None or self.folder.text().strip() == before.folder:
             self.folder.setText(x.folder)
-        if before is not None:
-            self._show_grain()
-
-    def _show_grain(self) -> None:
-        g = settings.export().grain
-        self.grain_note.setText("Grain as set for each image" if g == "image" else f"Grain {CHOICE_LABELS[g]} for all images, as set in the preferences")
 
     # ------------------------------------------------------------ the list
 
@@ -355,7 +351,7 @@ class BatchWindow(QDialog):
         self._set_enabled()
         lib = self.main.library
         frozen = lib.view([replace(e) for e in lib.entries.values()])  # edits meanwhile must not reach the worker
-        self.pool.start(_ExportJob(frozen, images, folder, self.format.currentData(), self.size.currentData(), self.replace_files.isChecked(),
+        self.pool.start(_ExportJob(frozen, images, folder, self.format.currentData(), self.size.currentData(), self.grain.currentData(), self.replace_files.isChecked(),
                                    self.token, self.signals))
 
     def cancel(self) -> None:

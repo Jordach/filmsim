@@ -255,16 +255,22 @@ def test_a_folder_that_does_not_exist_is_refused(dialog, monkeypatch, tmp_path):
 # ---------------------------------------------------------------- grain of exports
 
 
+class Modes(list):
+    scales: list  # of the same renders
+
+
 @pytest.fixture
 def modes(monkeypatch):
     """The grain mode of every full-size render, without the wait."""
     from filmsim.render.interface import DisplayImage
 
-    seen = []
+    seen, scales = Modes(), []
+    seen.scales = scales
 
     class Quick:
         def render(self, rs, img, *a, **k):
             seen.append(rs.session.render.grain)
+            scales.append(a[1])
             return DisplayImage(data=np.zeros((4, 4, 3), np.float32), before=None, clipped=None, before_clipped=None, placeholder=False, note="")
 
     monkeypatch.setattr(physical, "select_renderer", lambda rs, roots: (Quick(), ""))
@@ -289,7 +295,7 @@ def test_render_tab_exports_and_names_the_grain(win, qtbot, modes, monkeypatch, 
     change(monkeypatch, win, lambda d: d.export.grain.setCurrentIndex(d.export.grain.findData("analytic_preview")))
     assert "Analytic grain for every image" in p.export_note.text() and export() == "analytic_preview"
     assert win.doc.sres.resolved.session.render.grain == "monte_carlo"  # the image keeps its own
-    assert "Analytic for all" in win.batch.grain_note.text()
+    assert win.batch.grain.currentData() == "analytic_preview"
 
 
 def test_the_preview_is_always_analytic(win, qtbot, modes, monkeypatch):
@@ -301,14 +307,18 @@ def test_the_preview_is_always_analytic(win, qtbot, modes, monkeypatch):
     assert win.doc.sres.resolved.session.render.grain == "monte_carlo"  # what the image keeps, and exports use
 
 
-def test_batch_uses_the_preferred_grain(win, qtbot, modes, tmp_path):
+def test_batch_uses_the_grain_and_size_chosen_in_its_window(win, qtbot, modes, tmp_path):
     from filmsim import batch
+    from filmsim.presets import sidecar
 
     src = tmp_path / "a.tif"
     save_image(src, np.full((20, 30, 3), 0.5, np.float32))
     batch.apply_preset(win.library, [src], "session-bw-example")
-    for grain, want in (("monte_carlo", "monte_carlo"), ("image", "analytic_preview")):
-        settings.save_preferences(Export(folder=str(tmp_path / "out"), grain=grain))
+    side = sidecar.sidecar_path(src)
+    own = side.read_bytes()
+    for grain, size, want in (("monte_carlo", 2, "monte_carlo"), ("image", 1, "analytic_preview")):
+        win.batch.grain.setCurrentIndex(win.batch.grain.findData(grain))
+        win.batch.size.setCurrentIndex(win.batch.size.findData(size))
         win.batch.folder.setText(str(tmp_path / "out"))
         win.batch.replace_files.setChecked(True)
         win.batch.add([str(src)])
@@ -318,7 +328,15 @@ def test_batch_uses_the_preferred_grain(win, qtbot, modes, tmp_path):
         assert win.batch.bar.maximum() == 1000
         qtbot.waitUntil(lambda: win.batch.token is None, timeout=60000)
         assert said[0] == "Exporting image 1 of 1: Opening the image"
-        assert "1 done" in win.batch.status.text() and modes[-1] == want
+        assert "1 done" in win.batch.status.text() and (modes[-1], modes.scales[-1]) == (want, size)
+    assert side.read_bytes() == own and settings.export() == Export()  # only for the exports
+
+
+def test_batch_keeps_the_grain_chosen_there(win, monkeypatch):
+    b = win.batch.grain
+    b.setCurrentIndex(b.findData("monte_carlo"))
+    change(monkeypatch, win, lambda d: d.export.quality.setValue(70))
+    assert b.currentData() == "monte_carlo"
 
 
 def test_grain_names_in_the_window_and_in_the_files(win, monkeypatch):
