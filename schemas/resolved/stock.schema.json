@@ -1020,13 +1020,23 @@
           "title": "Mode",
           "type": "string"
         },
+        "acts_on": {
+          "default": "density",
+          "description": "What the matrix mixes, density = the film's densities, light = the picture's light after the scan, as in a digital camera",
+          "enum": [
+            "density",
+            "light"
+          ],
+          "title": "Acts On",
+          "type": "string"
+        },
         "r": {
           "default": [
             1.0,
             0.0,
             0.0
           ],
-          "description": "Red output (log)",
+          "description": "Red output",
           "maxItems": 3,
           "minItems": 3,
           "prefixItems": [
@@ -1049,7 +1059,7 @@
             1.0,
             0.0
           ],
-          "description": "Green output (log)",
+          "description": "Green output",
           "maxItems": 3,
           "minItems": 3,
           "prefixItems": [
@@ -1072,7 +1082,7 @@
             0.0,
             1.0
           ],
-          "description": "Blue output (log)",
+          "description": "Blue output",
           "maxItems": 3,
           "minItems": 3,
           "prefixItems": [

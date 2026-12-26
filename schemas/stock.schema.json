@@ -862,6 +862,23 @@
           "description": "Slide film: Status A densities above clear film; only their proportions count, empty = equal densities look grey",
           "title": "Neutral"
         },
+        "acts_on": {
+          "anyOf": [
+            {
+              "enum": [
+                "density",
+                "light"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the matrix mixes, density = the film's densities, light = the picture's light after the scan, as in a digital camera",
+          "title": "Acts On"
+        },
         "r": {
           "anyOf": [
             {
@@ -885,7 +902,7 @@
             }
           ],
           "default": null,
-          "description": "Red output (log)",
+          "description": "Red output",
           "title": "R"
         },
         "g": {
@@ -911,7 +928,7 @@
             }
           ],
           "default": null,
-          "description": "Green output (log)",
+          "description": "Green output",
           "title": "G"
         },
         "b": {
@@ -937,7 +954,7 @@
             }
           ],
           "default": null,
-          "description": "Blue output (log)",
+          "description": "Blue output",
           "title": "B"
         },
         "image": {

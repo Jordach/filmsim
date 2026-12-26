@@ -40,6 +40,9 @@ preset notes,stocks: fujicolor-100-style,"C-41, also for Industrial 100, which i
 preset notes,stocks: generic-bw-pan-400,"B&W, not based on a real film",,generic-bw-pan-400
 preset notes,stocks: generic-colour-neg-400,"C-41, not based on a real film",,generic-colour-neg-400
 preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film",,generic-colour-reversal-100
+preset notes,stocks: generic-debias-100,"C-41, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-100
+preset notes,stocks: generic-debias-slide-100,"E-6, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-slide-100
+preset notes,stocks: generic-pan-debias-100,"Any B&W developer, records brightness as the camera did, for grain without a film's own tones; not based on a real film",,generic-pan-debias-100
 preset notes,stocks: generic-ra4-paper,"RA-4, not based on a real paper",,generic-ra4-paper
 preset notes,stocks: generic-vc-bw-paper,"B&W paper, not based on a real paper; contrast is set by the enlarger's filter",,generic-vc-bw-paper
 preset notes,stocks: gold-200-style,"C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and coupler strength are estimated",,gold-200-style
@@ -206,9 +209,7 @@ tooltip,ColourScreen.grain_um,Mean diameter of the coloured grains,,t713ea350
 tooltip,ColourScreen.grain_sigma,"How much the diameters differ, as a share of the mean",,ta90cab1c
 tooltip,ColourScreen.per_mm2,"Number of coloured grains, what they leave open is black",,t5345208d
 tooltip,DyesProfile.neutral,"Slide film: Status A densities above clear film; only their proportions count, empty = equal densities look grey",,t75390725
-tooltip,MatrixProfile.r,Red output (log),,tcc863120
-tooltip,MatrixProfile.g,Green output (log),,t39ec5740
-tooltip,MatrixProfile.b,Blue output (log),,tfd64962a
+tooltip,MatrixProfile.acts_on,"What the matrix mixes, density = the film's densities, light = the picture's light after the scan, as in a digital camera",,t5104e080
 tooltip,PlateProfile.image,"Colour of an area fully covered by silver, as linear R, G and B",,t44fa25a6
 tooltip,PlateProfile.backing,"Colour of the bare plate, as linear R, G and B",,tf3b15324
 tooltip,DevelopmentCurve.minutes,Development time of this curve,,te1c2097d
@@ -223,17 +224,17 @@ tooltip,Reciprocity.layers,"The same for single layers that lose more or less, b
 tooltip,Envelope.schema_version,File format version,,t9dea216c
 tooltip,Envelope.id,Unique kebab-case id (like-this-example-here),,ta69441a9
 tooltip,Envelope.inherits,Parent preset id of the same type,,taff99a01
-tooltip,schema/models.py line 383,135 half frame,,te3d13a38
-tooltip,schema/models.py line 401,Super 8 cine,,t0f91805c
-tooltip,schema/models.py line 402,16 mm cine,,t0b6e19ab
-tooltip,schema/models.py line 403,Super 16 cine,,t483fa3d1
-tooltip,schema/models.py line 404,"35 mm cine, Academy",,ta9947a5c
-tooltip,schema/models.py line 405,"35 mm cine, Super 35",,t4435dce2
-tooltip,schema/models.py line 406,"35 mm cine, VistaVision",,t6496b027
-tooltip,schema/models.py line 407,65 mm cine,,t598e4d07
-tooltip,schema/models.py line 408,"65 mm cine, IMAX",,t1be8973a
-tooltip,schema/models.py line 423,9×12 cm plate,,t73e41716
-tooltip,schema/models.py line 424,13×18 cm plate,,t4b97e21a
+tooltip,schema/models.py line 384,135 half frame,,te3d13a38
+tooltip,schema/models.py line 402,Super 8 cine,,t0f91805c
+tooltip,schema/models.py line 403,16 mm cine,,t0b6e19ab
+tooltip,schema/models.py line 404,Super 16 cine,,t483fa3d1
+tooltip,schema/models.py line 405,"35 mm cine, Academy",,ta9947a5c
+tooltip,schema/models.py line 406,"35 mm cine, Super 35",,t4435dce2
+tooltip,schema/models.py line 407,"35 mm cine, VistaVision",,t6496b027
+tooltip,schema/models.py line 408,65 mm cine,,t598e4d07
+tooltip,schema/models.py line 409,"65 mm cine, IMAX",,t1be8973a
+tooltip,schema/models.py line 424,9×12 cm plate,,t73e41716
+tooltip,schema/models.py line 425,13×18 cm plate,,t4b97e21a
 tooltip,Stock.group,Heading in the preset list,,ta17754cd
 tooltip,Stock.kind,Film or print paper,,tb3e849f2
 tooltip,Stock.process_type,"Type of film or paper, passthrough = no film simulation",,tb262f22e
@@ -283,7 +284,7 @@ tooltip,Viewing.illuminant,Light in which the print is viewed,,tb8d43d57
 tooltip,Viewing.flare,"Room light reflected by the print, as a share of paper white, lifts black values. 0 is default, a real print has about 0.01",,t85fea0cd
 tooltip,Print.paper_stock,Stock id of 'paper',,tf40394db
 tooltip,Print.paper_development,Development id for the paper,,t2f434083
-tooltip,Print.source,"film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper, otherwise film, paper negatives always use a scan",,t4a754c4d
+tooltip,Print.source,"film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper and for the neutral debias films, otherwise film, paper negatives always use a scan",,t6d9df724
 tooltip,Output.mode,"Simulate scanning the film, or printing it on paper",,t8e46822d
 tooltip,Noise.denoise_strength,"Camera noise reduction before the film, 0 = off",,t2a738763
 tooltip,Highlights.reconstruction,"Clipped highlights, inpaint = colour from the surroundings, extend = also estimates brightness, up to 2 stops",,t314c44e8
@@ -813,35 +814,35 @@ message,presets/validate.py line 358,"{ref!r} is a {e.type}, not a {want}",,t30a
 message,presets/validate.py line 361,white_balance 'custom' needs custom_wb multipliers,,te8f8b6dc
 message,presets/validate.py line 363,custom_wb multipliers must be above 0,,tfbd2ae74
 message,presets/validate.py line 365,"camera_ssf can't be used, smooth is used instead: {why}",,t6c5ed44a
-message,render/physical.py line 66,the paper has no emulsion layer,,tf7194a5f
-message,render/physical.py line 68,no scan settings,,t64623fdc
-message,render/physical.py line 71,stock has no emulsion layer,,t65dfffde
-message,render/physical.py line 73,a colour screen needs a silver image behind it,,t05d3ed7e
-message,render/physical.py line 114,"graphics card failed, using the CPU: %s",,t4f69ea38
-message,render/physical.py line 146,"graphics card failed, starting again on the CPU: %s",,t84041848
-message,render/physical.py line 204,No. {stock.lens_filter} filter,,t9cc57474
-message,render/physical.py line 209,this film sees almost nothing through the filter,,t69c4a7b3
-message,render/physical.py line 211,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
-message,render/physical.py line 214,infrared is estimated from colour,,t2dc47386
-message,render/physical.py line 218,", without halation",,t0d11c5a0
-message,render/physical.py line 218,exposed through the base,,t63991848
-message,render/physical.py line 222,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 228,light from outside the region is not included,,t1603905d
-message,render/physical.py line 233,its driver gives another picture than the CPU,,t53717dfd
-message,render/physical.py line 262,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 273,seen through a screen of {mosaic.grain_um:g} µm grains,,tbcb95ae2
-message,render/physical.py line 284,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 292,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 294,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 296,Monte Carlo grain,,tda77a321
-message,render/physical.py line 300,"{ENGINE_LABEL} · {('colour' if fm.is_colour or mosaic else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,ta8754421
-message,render/physical.py line 400,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 403,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 448,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 450,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 452,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 463,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 489,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 67,the paper has no emulsion layer,,tf7194a5f
+message,render/physical.py line 69,no scan settings,,t64623fdc
+message,render/physical.py line 72,stock has no emulsion layer,,t65dfffde
+message,render/physical.py line 74,a colour screen needs a silver image behind it,,t05d3ed7e
+message,render/physical.py line 116,"graphics card failed, using the CPU: %s",,t4f69ea38
+message,render/physical.py line 148,"graphics card failed, starting again on the CPU: %s",,t84041848
+message,render/physical.py line 206,No. {stock.lens_filter} filter,,t9cc57474
+message,render/physical.py line 211,this film sees almost nothing through the filter,,t69c4a7b3
+message,render/physical.py line 213,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
+message,render/physical.py line 216,infrared is estimated from colour,,t2dc47386
+message,render/physical.py line 220,", without halation",,t0d11c5a0
+message,render/physical.py line 220,exposed through the base,,t63991848
+message,render/physical.py line 224,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 230,light from outside the region is not included,,t1603905d
+message,render/physical.py line 235,its driver gives another picture than the CPU,,t53717dfd
+message,render/physical.py line 264,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 275,seen through a screen of {mosaic.grain_um:g} µm grains,,tbcb95ae2
+message,render/physical.py line 286,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 294,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 296,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 298,Monte Carlo grain,,tda77a321
+message,render/physical.py line 302,"{ENGINE_LABEL} · {('colour' if fm.is_colour or mosaic else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,ta8754421
+message,render/physical.py line 402,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 405,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 450,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 452,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 454,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 465,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 491,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 161,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
@@ -855,7 +856,7 @@ message,sim/gpu.py line 67,"{name} can't be used, its driver draws other grains 
 message,sim/gpu.py line 69,{name}: {type(e).__name__}: {e},,t37ab27c3
 message,sim/gpu.py line 138,Only Monte Carlo grain uses %s: %s,,tdf136916
 message,sim/gpu_film.py line 527,more layers than the card's kernels are made for,,tad8213bf
-message,sim/gpu_film.py line 567,no kernel for {type(view).__name__},,t0c1df0fb
+message,sim/gpu_film.py line 569,no kernel for {type(view).__name__},,t0c1df0fb
 message,sim/lens.py line 55,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
 message,sim/lens.py line 59,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
 message,sim/lens.py line 61,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
@@ -866,8 +867,8 @@ message,sim/pipeline.py line 517,a plate can't be seen by reflected light when i
 message,sim/pipeline.py line 520,no scan profile: it needs three dyes,,t061850d7
 message,sim/pipeline.py line 530,no scan profile: a channel doesn't respond,,t37237a3e
 message,sim/pipeline.py line 535,no scan profile: the dyes can't be told apart,,td84aac06
-message,sim/positive.py line 202,no scan profile: it needs three layers with three dyes,,tc093d3e3
-message,sim/positive.py line 211,no scan profile: the dyes can't be told apart,,t0bab8205
+message,sim/positive.py line 212,no scan profile: it needs three layers with three dyes,,tc093d3e3
+message,sim/positive.py line 221,no scan profile: the dyes can't be told apart,,t0bab8205
 message,sim/printing.py line 275,no filters give a neutral grey with this film and paper,,ta2628441
 message,sim/printing.py line 280,contrast filters are for B&W paper,,tb0189801
 message,sim/published.py line 58,{film} has no published development curves,,ta92d4669
@@ -881,7 +882,7 @@ message,sim/published.py line 90,"; outside that, the general model takes over",
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
 message,sim/reciprocity.py line 41,no reciprocity data for this film,,tfd10b59d
 message,sim/reciprocity.py line 46,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
-message,sim/scan.py line 145,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
+message,sim/scan.py line 149,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
 message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
 message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58
 message,sim/upsample.py line 319,the channels can't be told apart,,t25c23d49

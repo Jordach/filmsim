@@ -200,6 +200,48 @@
    "Fine grain"
   ]
  },
+ "generic-debias-100": {
+  "notes": "C-41, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "generic-debias-slide-100": {
+  "notes": "E-6, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "generic-pan-debias-100": {
+  "notes": "Any B&W developer, records brightness as the camera did, for grain without a film's own tones; not based on a real film",
+  "developers": [
+   "d76-standard",
+   "hc110-standard",
+   "tmax-standard",
+   "xtol-standard",
+   "ilfotec-hc-standard",
+   "ilfotec-ddx-standard",
+   "microphen-standard",
+   "microfine-standard",
+   "d96-standard",
+   "bw-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
  "generic-ra4-paper": {
   "notes": "RA-4, not based on a real paper",
   "developers": [

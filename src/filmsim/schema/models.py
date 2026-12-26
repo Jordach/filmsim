@@ -331,9 +331,10 @@ class DyesProfile(Base):
 
 class MatrixProfile(Base):
     mode: Literal["matrix"] = "matrix"
-    r: tuple[float, float, float] = F((1.0, 0.0, 0.0), desc="Red output (log)")
-    g: tuple[float, float, float] = F((0.0, 1.0, 0.0), desc="Green output (log)")
-    b: tuple[float, float, float] = F((0.0, 0.0, 1.0), desc="Blue output (log)")
+    acts_on: Literal["density", "light"] = F("density", desc="What the matrix mixes, density = the film's densities, light = the picture's light after the scan, as in a digital camera")
+    r: tuple[float, float, float] = F((1.0, 0.0, 0.0), desc="Red output")
+    g: tuple[float, float, float] = F((0.0, 1.0, 0.0), desc="Green output")
+    b: tuple[float, float, float] = F((0.0, 0.0, 1.0), desc="Blue output")
 
 
 class PlateProfile(Base):
@@ -569,7 +570,7 @@ class Viewing(Base):
 class Print(Base):
     paper_stock: str = F(..., desc="Stock id of 'paper'")
     paper_development: str = F(..., desc="Development id for the paper")
-    source: Literal["auto", "film", "scan"] = F("auto", desc="film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper, otherwise film, paper negatives always use a scan")
+    source: Literal["auto", "film", "scan"] = F("auto", desc="film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper and for the neutral debias films, otherwise film, paper negatives always use a scan")
     enlarger: Enlarger = F(default_factory=Enlarger)
     viewing: Viewing = F(default_factory=Viewing)
     output_colourspace: Colourspace = F("sRGB", desc="Colour space of exported files, as the preview is always sRGB")

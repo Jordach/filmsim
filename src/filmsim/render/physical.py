@@ -35,6 +35,7 @@ from ..sim.pipeline import (
     develop_layers,
     exposure,
     filter_gain,
+    light_profile,
     mean_density,
     metered_grey_density,
     prepare,
@@ -86,8 +87,9 @@ def prints_from_scan(rs: ResolvedSession) -> bool:
     if rs.stock.screen is not None:  # the mosaic would have to line up with the paper's grains
         return True
     source = rs.output.print.source
-    if source == "auto":  # a slide on ordinary paper would print as a negative
-        return rs.development.reversal and not rs.paper_development.reversal
+    if source == "auto":  # a slide on ordinary paper would print as a negative, and only a scan has a matrix on light to separate the layers with
+        p = rs.stock.scan_profile
+        return (rs.development.reversal or (p is not None and p.mode == "matrix" and p.acts_on == "light")) and not rs.paper_development.reversal
     return source == "scan"
 
 
@@ -487,13 +489,15 @@ class PhysicalRenderer:
             if plate is not None:
                 img, n = every_tile(negative_hint=False, view=plate)
                 return img, ["plate seen by reflected light", *([n] if n else [])]
+        light = None
         if sc.film_profile and not dev.reversal:
             profile, n = (C41_PROFILE, "") if c41 else scan_profile(fm_normal)
+            light = None if c41 else light_profile(fm_normal)
         elif sc.film_profile and sc.invert != "always":
             view, n = positive.view(fm_normal, ref.d_clear)
         if n:
             notes.append(n)
-        img, n = every_tile(negative_hint=not dev.reversal, held=held, profile=profile, view=view)
+        img, n = every_tile(negative_hint=not dev.reversal, held=held, profile=profile, view=view, light=light)
         if n:
             notes.append(n)
         return img, notes

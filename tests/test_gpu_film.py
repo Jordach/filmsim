@@ -79,7 +79,8 @@ SCANS = [("portra-400-style", "c41-standard"), ("generic-colour-neg-400", "c41-s
          ("hp5-plus-style", "ilfotec-ddx-standard"), ("tri-x-reversal-style", "bw-reversal"), ("aerochrome-style", "e6-standard"), ("hie-style", "d76-standard"),
          ("tintype-plate", "collodion-iron"), ("autochrome-style", "bw-reversal"), ("experimental-redscale-gold", "c41-standard"), ("lomochrome-purple-style", "c41-standard"),
          ("experimental-ektachrome-bw", "e6-standard"), ("experimental-kodachrome-bw", "k14-bw"), ("experimental-ektachrome-black-layer", "e6-standard"),
-         ("experimental-two-colour-slide", "e6-standard"), ("experimental-portra-giant-grain", "c41-standard")]
+         ("experimental-two-colour-slide", "e6-standard"), ("experimental-portra-giant-grain", "c41-standard"),
+         ("generic-debias-100", "c41-standard"), ("generic-debias-slide-100", "e6-standard"), ("generic-pan-debias-100", "d76-standard")]
 
 
 @pytest.mark.parametrize("film,dev", SCANS)

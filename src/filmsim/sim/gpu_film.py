@@ -559,6 +559,8 @@ class Film:
             view, way, m, fog, box, more = su.view, 0, rows, 0.0, [0.0], 1.0
             if isinstance(view, positive.LogMatrix):
                 way, m = 1, [f4(r) for r in view.matrix]
+            elif isinstance(view, positive.LightMatrix):
+                way, m = 4, [f4(r) for r in view.matrix]
             elif isinstance(view, positive.LightBox):
                 way, box = 2, view.table
             elif isinstance(view, positive.Plate):
@@ -592,7 +594,8 @@ class Film:
                 x = self.part(t, *outer)
                 if su.invert:
                     y = Plane(self, (*x.shape[:2], 3))
-                    self.run("invert", y.size // 3, x.buf, *how, f4(su.slope), *rows, f4(shift), f4(su.black(shift)), F(scan.SHOULDER_START), y.buf)
+                    self.run("invert", y.size // 3, x.buf, *how, f4(su.slope), *rows, f4(shift), f4(su.black(shift)), F(scan.SHOULDER_START),
+                             I(su.light is not None), *(f4(r) for r in (np.eye(3) if su.light is None else su.light)), y.buf)
                 else:
                     y = positive_light(x)
                     if su.balance:

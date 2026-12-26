@@ -432,16 +432,17 @@ static inline float3 exposures(__global const float *t, size_t i, int channels, 
 
 /* fast.invert */
 __kernel void invert(__global const float *t, int channels, float4 offset, float4 slope, float4 m0, float4 m1, float4 m2, float4 shift, float4 black, float shoulder,
-                     __global float *out) {
+                     int mixed, float4 l0, float4 l1, float4 l2, __global float *out) {
     size_t i = get_global_id(0);
     float3 e = exposures(t, i, channels, offset, slope, m0, m1, m2, shift);
     float3 y = max((0.18f * exp2(clamp(e, -8.0f, 8.0f) * LOG2_10) - black.xyz) * (0.18f / (0.18f - black.xyz)), 0.0f);
+    if (mixed) y = max((float3)(dot(l0.xyz, y), dot(l1.xyz, y), dot(l2.xyz, y)), 0.0f);
     float room = 1.0f - shoulder;
     float3 rolled = shoulder + room * (1.0f - exp(-(y - shoulder) / room));
     vstore3(select(rolled, y, islessequal(y, (float3)shoulder)), i, out);
 }
 
-/* a positive: the density above clear film through the profile (``way`` 1: a matrix, 2: the light box's table, 3: a plate, 0: as it is) */
+/* a positive: the density above clear film through the profile (``way`` 1: a matrix, 2: the light box's table, 3: a plate, 4: a matrix on the light, 0: as it is) */
 __kernel void positive(__global const float *t, int channels, float4 offset, float gain, int way, float4 m0, float4 m1, float4 m2, float fog,
                        __global const float *box, float start, float step_, int nodes, __global float *out) {
     size_t i = get_global_id(0);
@@ -457,6 +458,7 @@ __kernel void positive(__global const float *t, int channels, float4 offset, flo
     else {
         if (way == 1) d = (float3)(dot(m0.xyz, d), dot(m1.xyz, d), dot(m2.xyz, d));
         y = exp2(-LOG2_10 * d);
+        if (way == 4) y = max((float3)(dot(m0.xyz, y), dot(m1.xyz, y), dot(m2.xyz, y)), 0.0f);
     }
     vstore3(y * gain, i, out);
 }

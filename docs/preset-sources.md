@@ -168,6 +168,18 @@ Developer: c41-standard. Illustrative starter values. Not calibrated to any real
 
 Developer: e6-standard. Illustrative starter values. Not calibrated to any real stock. About ISO 100, with ordinary slide contrast. No published film.
 
+### generic-debias-100
+
+Developer: c41-standard. Not a real film and not possible as one. Made by `tools/make_debias_stocks.py` to give back the RAW's colours and tones with a fine-grained negative's grain. Sensitivities are solved from the CIE observer; the dyes each stop one third of the spectrum; the grains are fitted until the neutral scan returns the light that came in, with a gradient of 0.6. The matrix in the scan profile acts on light and separates the layers. The granularity of 5 is chosen, near Ektar 100's.
+
+### generic-debias-slide-100
+
+Developer: e6-standard. As generic-debias-100, with a gradient of 1 instead of a slide film's usual 1.5 to 2, so that the slide itself has the tones of the scene. The granularity of 8 is chosen, near that of ordinary ISO 100 slide films.
+
+### generic-pan-debias-100
+
+Developer: any B&W negative developer (fitted in d76-standard). Not a real film. Its sensitivity is the eye's, so it records the luminance of the RAW. The grains are fitted as for generic-debias-100. The granularity of 7.5 is chosen, near Acros 100's.
+
 ### generic-ra4-paper
 
 Developer: ra4-standard. Illustrative starter values. Not calibrated to any real stock. Silver-chloride emulsions: the red and green layers have little native blue response, so no yellow filter is needed. The cyan dye density is read from curves/generic-cyan-dye.csv.

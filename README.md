@@ -93,7 +93,7 @@ src/filmsim/
   cli.py
 presets/     built-in presets (read-only; illustrative values, not calibrated)
 schemas/     exported JSON Schema (checked in; a test fails if stale)
-tools/       make_builtin_presets.py makes the generic presets; make_*_stocks.py those that follow a datasheet, the vintage processes and the experiments,
+tools/       make_builtin_presets.py makes the generic presets, make_debias_stocks.py the neutral ones; make_*_stocks.py those that follow a datasheet, the vintage processes and the experiments,
              from curves that trace_datasheet.py reads out of its PDF (tools/film_data/)
 ```
 

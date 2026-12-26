@@ -100,6 +100,16 @@ class LogMatrix:
         return 10.0 ** -(d @ self.matrix.T.astype(d.dtype))
 
 
+class LightMatrix:
+    """The stock's own 3×3 matrix, on the channels' light."""
+
+    def __init__(self, matrix: np.ndarray):
+        self.matrix = matrix
+
+    def __call__(self, d: np.ndarray) -> np.ndarray:
+        return np.maximum(10.0**-d @ self.matrix.T.astype(d.dtype), 0.0)
+
+
 class Plate:
     """Silver density above the clearest part of the plate → linear light."""
 
@@ -180,13 +190,13 @@ def dyes_for(f: Callable[[np.ndarray], np.ndarray], density: np.ndarray) -> np.n
 _CACHE: dict[int, tuple[FilmModel, LightBox | LogMatrix | None, str]] = {}
 
 
-def view(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | LogMatrix | None, str]:
+def view(fm: FilmModel, d_clear: np.ndarray) -> tuple[LightBox | LogMatrix | LightMatrix | None, str]:
     """(profile, note) for a positive on this film; None without one: the channels are shown as they are."""
     p = fm.stock.scan_profile
     if p is None or not fm.is_colour:
         return None, ""
     if p.mode == "matrix":
-        return LogMatrix(np.array([p.r, p.g, p.b], float)), ""
+        return (LightMatrix if p.acts_on == "light" else LogMatrix)(np.array([p.r, p.g, p.b], float)), ""
     hit = _CACHE.get(id(fm))
     if hit is not None and hit[0] is fm:
         return hit[1], hit[2]

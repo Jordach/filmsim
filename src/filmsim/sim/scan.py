@@ -33,6 +33,9 @@ characteristic curve, which the model knows exactly:
 * **Film profile**: a 3×3 matrix on the channels' log exposures ``L``, from the
   stock (``pipeline.scan_profile``), undoes the dyes' overlap between channels.
   Its rows add up to 1, so greys don't change.
+* **Light matrix** (``MatrixProfile.acts_on`` = light): a 3×3 matrix on the linear light instead, before the
+  display shoulder, as a camera's colour matrix.  It lets a film whose layers see mixtures of red, green and blue
+  give them back exactly, which no matrix on densities can.
 * **No invert** shows the film as it looks on a light box: ``T / T_clear``.
   For a slide with a film profile, that is worked out from its dyes and the eye
   (``positive.py``) instead of showing the three channels as they are.
@@ -121,6 +124,7 @@ class SetUp:
     view: Callable[[np.ndarray], np.ndarray] | None
     balance: bool
     note: str = ""
+    light: np.ndarray | None = None  # matrix on the light of an inverted picture; a positive has it in ``view``
 
     def black(self, shift: np.ndarray) -> np.ndarray:
         """Light of clear film, which becomes black.  Mid-grey stays 0.18."""
@@ -129,7 +133,7 @@ class SetUp:
 
 
 def set_up(ref: ReferenceCurve, sc: Scan, negative_hint: bool | None = None, held: np.ndarray | None = None,
-           profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None) -> SetUp:
+           profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None, light: np.ndarray | None = None) -> SetUp:
     """See ``scan``."""
     gamma = ref.gamma
     is_negative = bool(gamma.mean() > 0) if negative_hint is None else negative_hint
@@ -147,20 +151,20 @@ def set_up(ref: ReferenceCurve, sc: Scan, negative_hint: bool | None = None, hel
     shift = np.zeros(3)
     if held is not None:
         shift = shift + _hold_shift(m @ ((held - ref.d_mid) / g * ones))
-    return SetUp(True, (ref.d_mid + moved) * ones, 1.0 / g * ones, m, shift, m @ ((ref.d_clear - ref.d_mid) / g * ones), 1.0, None, sc.auto_balance, note)
+    return SetUp(True, (ref.d_mid + moved) * ones, 1.0 / g * ones, m, shift, m @ ((ref.d_clear - ref.d_mid) / g * ones), 1.0, None, sc.auto_balance, note, light)
 
 
 def scan(
     t: np.ndarray, ref: ReferenceCurve, sc: Scan, scale: float,
     negative_hint: bool | None = None, held: np.ndarray | None = None,
-    profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None,
+    profile: np.ndarray | None = None, view: Callable[[np.ndarray], np.ndarray] | None = None, light: np.ndarray | None = None,
 ) -> tuple[np.ndarray, str]:
     """``t``: total transmittance, H×W or H×W×3.  Returns (display sRGB H×W×3, note).
 
     ``held``: density per channel of the grey to hold at mid-grey, if any.
     ``view``: density above clear film → linear light, for a positive.
     """
-    su = set_up(ref, sc, negative_hint, held, profile, view)
+    su = set_up(ref, sc, negative_hint, held, profile, view, light)
     return scan_by(su, t, sc, scale), su.note
 
 
@@ -186,7 +190,8 @@ def scan_by(su: SetUp, t: np.ndarray, sc: Scan, scale: float, mean_light: np.nda
             shift = shift + mean - mean.mean()
         lin = np.empty((*t.shape[:2], 3), np.float32)
         fast.invert(np.ascontiguousarray(t, np.float32).reshape(-1, 3 if t.ndim == 3 else 1), su.offset.astype(np.float32), su.slope.astype(np.float32),
-                    su.matrix.astype(np.float32), shift.astype(np.float32), su.black(shift).astype(np.float32), np.float32(SHOULDER_START), lin.reshape(-1, 3))
+                    su.matrix.astype(np.float32), shift.astype(np.float32), su.black(shift).astype(np.float32), np.float32(SHOULDER_START), lin.reshape(-1, 3),
+                    None if su.light is None else su.light.astype(np.float32))
     else:
         above = density()
         lin = 10.0**-above if su.view is None else su.view(above)

@@ -28,6 +28,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Ferrania P30, P33 and Orto** (2026-12-25), from two private tests, see below.
 - **Six more Fujifilm films** (2026-12-26): Fujicolor 100 (Industrial 100), Natura 1600, Nexia 400, Nexia Zoom Master 800, Fujichrome 100ix and Neopan Ortho, see below.
 - **Tags on the films, and a filter for them** (user, 2026-12-26), see below.
+- **Three neutral films** (user, 2026-12-26): `generic-pan-debias-100`, `generic-debias-100` and `generic-debias-slide-100`, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -93,6 +94,23 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Neutral ("debias") films** (user's request, built 2026-12-26, `tools/make_debias_stocks.py`): ordinary grain and development, with the RAW's own colours and tones.
+  `generic-pan-debias-100` for any B&W negative developer, `generic-debias-100` for C-41, `generic-debias-slide-100` for E-6.
+
+  | Film | Tones, stops off the input | Mean ΔE: ColorChecker / two RAFs | RMS granularity |
+  |---|---|---|---|
+  | `generic-pan-debias-100` | 0.06, from 6 under to 3 over mid-grey | 0.6 / 0.1–0.2 (against luminance) | 7.5 (D-76) |
+  | `generic-debias-100` | 0.04, from 6 under to 3 over | 1.2 / 0.3–0.6 | 5.0 |
+  | `generic-debias-slide-100` | 0.05, from 5 under to 2 over, then white | 1.9 / 0.5–1.0 | 8.0 |
+
+  For comparison, Portra 400: 6.6 / 7–8. The RAF figures leave out tones above the scan's shoulder, which rolls off highlights on negatives as with every film (display 243 comes out as 233).
+  - *Colours:* layers that see red, green or blue alone would need negative sensitivities. The best single bands gave a mean ΔE of 4 and 14 on yellow. So the layers see mixtures, and a matrix on *light* separates them, as in a
+    digital camera: new field `scan_profile.acts_on` (`density` as before, or `light`), in the CPU and OpenCL scans. The result hardly depends on the upsampling method, but `smooth` clamps vivid colours and is a little off there.
+  - *The price* is grain in colour: the matrix makes red's noise about 1.8 times stronger, green's and blue's 1.1 to 1.2. A fifth of each sensitivity's negative part is cut off to keep it that low.
+  - *Prints:* an enlarger has no such matrix, so `auto` prints these films from a scan. They then come within ΔE 1–1.5 of a passthrough print; what is left is the paper's look. `print.source: film` gives wrong colours.
+  - *Rated 100, but not by the ISO rule:* straight shadows need a toe far below mid-grey, so `calibrate` reports ISO 2000 to 3000 for the negatives. They are metered at 100.
+  - *Limits:* pushing gives C-41's usual colour cast. B&W reversal gives a flat, weak slide, because the pan film has a negative's contrast. Silver grain scans up to 6/255 too bright at full resolution, as with Acros.
+  - The grain (granularity, sizes) is chosen, not measured.
 - **Upsampling methods `smits`, `jakob_hanika` and `camera_ssf`** (built 2026-12-23, `sim/upsample.py`). `smooth` was the default until Phase 8. No field is marked "no preview" any more.
   - *The same for all:* greys are flat, so metering and neutral tones don't change, and exposure is proportional to the light, so exposure never shifts a colour. All are flat beyond 400 and 700 nm.
   - *Smits:* the seven spectra are solved for our light and observer, not taken from the paper's table, which is for other primaries.

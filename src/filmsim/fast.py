@@ -69,11 +69,12 @@ BLOCK = 512  # pixels: the channels are pulled apart, so that each loop runs alo
 
 
 @njit(cache=True, nogil=True, fastmath=MATH, error_model="numpy")
-def invert(t, offset, slope, matrix, shift, black, shoulder, out):
+def invert(t, offset, slope, matrix, shift, black, shoulder, out, light=None):
     """Transmittance (pixels × 1 or 3) → linear light for the display: ``scan`` for negatives.
 
     density d = −log10 t − ``offset``; exposure L = ``matrix`` · (d · ``slope``) − ``shift``;
-    light 0.18 · 10^L, with ``black`` taken to 0 and 0.18 kept; then the shoulder above ``shoulder``.
+    light 0.18 · 10^L, with ``black`` taken to 0 and 0.18 kept; then ``light`` · light, if there is
+    such a matrix; then the shoulder above ``shoulder``.
     """
     n, channels = t.shape
     lg = np.empty((3, BLOCK), np.float32)
@@ -98,9 +99,15 @@ def invert(t, offset, slope, matrix, shift, black, shoulder, out):
             for i in range(e):
                 x = m0 * l0[i] + m1 * l1[i] + m2 * l2[i] - less
                 y = max((F(0.18) * exp2(min(max(x, F(-8.0)), F(8.0)) * LOG2_10) - y0) * gain, ZERO)
-                v[i] = y if y <= shoulder else shoulder + room * (ONE - exp2(-(y - shoulder) * bend))
+                v[i] = y if y <= shoulder or light is not None else shoulder + room * (ONE - exp2(-(y - shoulder) * bend))
             for i in range(e):
                 out[b + i, c] = v[i]
+        if light is not None:
+            for i in range(b, b + e):
+                y0, y1, y2 = out[i, 0], out[i, 1], out[i, 2]
+                for c in range(3):
+                    y = max(light[c, 0] * y0 + light[c, 1] * y1 + light[c, 2] * y2, ZERO)
+                    out[i, c] = y if y <= shoulder else shoulder + room * (ONE - exp2(-(y - shoulder) * bend))
 
 
 @njit(cache=True, nogil=True, fastmath=MATH, error_model="numpy")

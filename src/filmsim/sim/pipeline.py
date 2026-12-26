@@ -512,7 +512,7 @@ def scan_profile(fm: FilmModel) -> tuple[np.ndarray | None, str]:
     if p is None or not fm.is_colour:
         return None, ""
     if p.mode == "matrix":
-        return np.array([p.r, p.g, p.b], float), ""
+        return None if p.acts_on == "light" else np.array([p.r, p.g, p.b], float), ""
     if p.mode == "plate":
         return None, "a plate can't be seen by reflected light when its image is made of dyes"
     forms = list(dict.fromkeys(m.dye for m in fm.layers if m.is_dye))
@@ -534,6 +534,12 @@ def scan_profile(fm: FilmModel) -> tuple[np.ndarray | None, str]:
     if sorted(order) != [0, 1, 2] or np.linalg.cond(share) > 50:
         return None, "no scan profile: the dyes can't be told apart"
     return np.linalg.inv(share)[order], ""
+
+
+def light_profile(fm: FilmModel) -> np.ndarray | None:
+    """The stock's 3×3 matrix on the light of an inverted scan, if it has one."""
+    p = fm.stock.scan_profile
+    return np.array([p.r, p.g, p.b], float) if fm.is_colour and p is not None and p.mode == "matrix" and p.acts_on == "light" else None
 
 
 def reference_curve(fm: FilmModel) -> ReferenceCurve:
