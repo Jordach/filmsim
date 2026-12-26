@@ -1217,6 +1217,18 @@ under "Start here".
   The hard limits on k1 and k2 are wider, because long lenses need large values
   in these units; above 30% at the corner the render says to check them. Not
   supported: k3, tangential terms (p1, p2) and an off-centre optical axis.
+  - *The k1 and k2 sliders follow the focal length and sensor width* (2026-12-26): their ends are always 12% and 5% at the corner. With fixed ends,
+    k1 reached only 1.4% at 42 mm on APS-C and k2 nothing visible. Only the slider's range changes, never the stored values.
+  - The tab says how much is corrected at the corner, and that nothing is while k1 and k2 are 0: a focal length and a sensor width alone
+    don't tell a lens's distortion, so none is made up.
+- **Lens profiles from Lensfun** (`correction: lensfun`, 2026-12-26), as in darktable, where the focal length slider works because a lens is chosen and
+  the camera's crop factor is looked up. *Choose lens…* on the Input tab lists the Lensfun database on the computer (darktable installs one; or another folder).
+  - The database is CC BY-SA and not bundled. The chosen profile is copied into the sidecar, which stands alone.
+  - *Sensor width* comes from the file (focal plane resolution in a RAF's EXIF data) when a lens is chosen or with *Use*, so nobody has to know it.
+  - *Focal length:* interpolated linearly between the measured ones. Outside them, a speed booster or teleconverter is assumed: a 35 mm lens recorded
+    as 25 mm uses the 35 mm profile, out to 35/25 of the radius.
+  - Checked with the XF16-50 on the X-T5: at the corner −10.2% at 16 mm against −9.5% in the camera's own profile, 3.7% against 3.5% at 40.8 mm.
+  - Only distortion. Lensfun's vignetting and colour fringing data is not used.
 - **Contrast and gamma before the film** (`input.tone`) act on scene luminance
   after the exposure offset: contrast pivots on mid-grey, gamma on white.
 - **Brightness, saturation and hue** (user request, 2026-12-22) follow in the same

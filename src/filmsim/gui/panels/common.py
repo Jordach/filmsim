@@ -14,7 +14,7 @@ from ...presets.paths import IdPath
 from ..document import Document
 
 REFRESHABLE = ("FieldEditor", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
-               "SpectralOverview", "RefCombo", "WhiteBalanceEditor", "VariationRow")
+               "SpectralOverview", "RefCombo", "WhiteBalanceEditor", "LensEditor", "VariationRow")
 
 
 ITEM_FLAGS = Qt.ItemDataRole.UserRole - 1  # where Qt's standard item model keeps an item's flags

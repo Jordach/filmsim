@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
@@ -16,10 +18,11 @@ from PySide6.QtWidgets import (
 
 from ...presets import paths
 from ...schema.models import Input, Lens
-from ...sim.lens import usable
+from ...sim.lens import corner_radius, factor_fn, usable
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
+from ..widgets.lens_picker import LensPicker
 from .common import refresh_tree
 
 WB_FIELDS = ("white_balance", "custom_wb", "wb_temperature_k", "wb_tint", "wb_red_ev", "wb_blue_ev", "daylight_filter")
@@ -61,7 +64,11 @@ class InputPanel(QWidget):
 
 
 class LensEditor(QGroupBox):
-    """Lens correction, with the focal length recorded in the opened file on offer."""
+    """Lens correction, with the focal length recorded in the opened file on offer.
+
+    The k1 and k2 sliders follow the focal length and sensor width, so that their
+    ends always correct the same amount at the corner, whatever units k1 and k2 are in.
+    """
 
     PATH = ("input", "lens")
 
@@ -70,24 +77,85 @@ class LensEditor(QGroupBox):
         self.doc = doc
         lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 4, 6, 4)
+        row = QHBoxLayout()
+        self.chosen = QLabel()
+        self.chosen.setWordWrap(True)
+        row.addWidget(self.chosen, 1)
+        self.choose_btn = QPushButton("Choose lens…")
+        self.choose_btn.setToolTip("Correct with a lens profile from a Lensfun database, such as the one installed with darktable. "
+                                   "Uses the focal length and sensor width in metadata")
+        self.choose_btn.clicked.connect(self._choose)
+        row.addWidget(self.choose_btn)
+        lay.addLayout(row)
         self.form = ModelForm(doc, "session", Lens, ("input", "lens"))
         lay.addWidget(self.form)
+        self.effect = QLabel()
+        self.effect.setWordWrap(True)
+        lay.addWidget(self.effect)
         row = QHBoxLayout()
         self.info = QLabel()
         self.info.setStyleSheet("color: #888;")
         self.info.setWordWrap(True)
         row.addWidget(self.info, 1)
         self.use_btn = QPushButton()
-        self.use_btn.setToolTip("Set the focal length to the one in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual")
+        self.use_btn.setToolTip("Set the focal length and sensor width to those in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual")
         self.use_btn.clicked.connect(self._use)
         row.addWidget(self.use_btn)
         lay.addLayout(row)
         self.focal: float | None = None
         self.profiled = False
+        self.profile = None
+        self.hw = (2, 3)
+        self.sensor: float | None = None
+        self.name = ""
         self.set_file_lens(None, "")
 
-    def set_file_lens(self, focal: float | None, name: str, profile=None) -> None:
+    def _lens(self) -> Lens | None:
+        """The settings in use, or None while they are invalid."""
+        t = self.doc.target("session")
+        try:
+            return Lens(**{k: t.get((*self.PATH, k), ed.default) for k, ed in self.form.editors.items()},
+                        profile=t.get((*self.PATH, "profile"), None))
+        except ValueError:
+            return None
+
+    def refresh(self) -> None:
+        lens = self._lens()
+        if lens is None:
+            self.effect.hide()
+            return
+        a = corner_radius(lens, *self.hw) ** 2
+        for key, unit in (("k1", a), ("k2", a * a)):
+            ed = self.form.editors[key]
+            m = ed.meta
+            lo, hi = max(m.soft_min / unit, m.hard_min), min(m.soft_max / unit, m.hard_max)
+            step = min(m.step * 10.0 ** math.floor(math.log10(hi / m.soft_max)), hi / 50)
+            if ed.editor.soft != (lo, hi):
+                ed.editor.set_soft(lo, hi, step)
+        self.chosen.setText(f"Lens: {lens.profile.name}" if lens.profile is not None else "No lens chosen")
+        for key, modes in (("focal_length_mm", ("none", "lensfun", "manual")), ("sensor_width_mm", ("none", "lensfun", "manual")),
+                           ("k1", ("none", "manual")), ("k2", ("none", "manual"))):
+            self.form.editors[key].setVisible(lens.correction in modes)
+        self.effect.setText(self._effect(lens))
+        self.effect.setVisible(lens.correction != "none")
+
+    def _effect(self, lens: Lens) -> str:
+        if lens.correction == "manual" and lens.k1 == 0 and lens.k2 == 0:
+            return "Nothing corrected yet, choose a lens, or set k1 or k2"
+        fn, note = factor_fn(lens, self.profile, self.hw)
+        if fn is None:
+            return note[:1].upper() + note[1:]
+        d = float(fn(1.0) / fn(0.0)) - 1.0
+        kind = "barrel" if d < 0 else "pincushion"
+        return f"Corrects {abs(d):.2%} {kind} at the corner"
+
+    def set_file_lens(self, focal: float | None, name: str, profile=None, hw: tuple[int, int] = (2, 3),
+                      sensor: float | None = None) -> None:
         self.focal = focal
+        self.sensor = sensor
+        self.name = name
+        self.profile = profile
+        self.hw = hw
         self.profiled = usable(profile)
         known = focal is not None
         self.info.setText(f"File: {name or 'unnamed lens'}, {focal:g} mm" if known else "No focal length in metadata")
@@ -97,6 +165,7 @@ class LensEditor(QGroupBox):
         if ed.suggested != focal:
             ed.suggested = focal
             ed.refresh()
+        self.refresh()
 
     def _use(self) -> None:
         if self.focal is None:
@@ -105,10 +174,31 @@ class LensEditor(QGroupBox):
 
         def fn(d: dict) -> None:
             paths.set_(d, (*self.PATH, "focal_length_mm"), self.focal)
+            if self.sensor is not None:
+                paths.set_(d, (*self.PATH, "sensor_width_mm"), self.sensor)
             if off:
                 paths.set_(d, (*self.PATH, "correction"), "embedded" if self.profiled else "manual")
 
         self.doc.edit(self.doc.session_entry, "Focal length from file", fn)
+
+    def _choose(self) -> None:
+        dlg = LensPicker(self, self.name)
+        if dlg.exec() and (profile := dlg.chosen()) is not None:
+            self.use_profile(profile)
+
+    def use_profile(self, profile: dict) -> None:
+        """Correct with ``profile``, at the focal length in the file unless one is set already."""
+        t = self.doc.target("session")
+        focal = t.get((*self.PATH, "focal_length_mm"), None) or self.focal or profile["points"][0]["focal_mm"]
+
+        def fn(d: dict) -> None:
+            paths.set_(d, (*self.PATH, "correction"), "lensfun")
+            paths.set_(d, (*self.PATH, "profile"), profile)
+            paths.set_(d, (*self.PATH, "focal_length_mm"), focal)
+            if self.sensor is not None:
+                paths.set_(d, (*self.PATH, "sensor_width_mm"), self.sensor)
+
+        self.doc.edit(self.doc.session_entry, f"Lens {profile['name']}", fn)
 
 
 class WhiteBalanceEditor(QGroupBox):

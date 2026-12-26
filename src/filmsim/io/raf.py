@@ -1,4 +1,4 @@
-"""Lens distortion profile and focal length in Fujifilm RAF files, read without opening the RAW itself.
+"""Lens distortion profile, focal length and sensor size in Fujifilm RAF files, read without opening the RAW itself.
 
 The camera writes the lens's own correction into the raw IFD (tag 0xf00b,
 "GeometricDistortionParams"): a scale, n radii (1 = the image corner) and n
@@ -20,6 +20,8 @@ TAG_RAW_IFD = 0xF000
 TAG_DISTORTION = 0xF00B
 SRATIONAL = 10
 EXIF_IFD, FOCAL_LENGTH = 0x8769, 0x920A
+PLANE_X_RESOLUTION, PLANE_UNIT, PIXELS_X, PIXELS_Y = 0xA20E, 0xA210, 0xA002, 0xA003
+UNIT_MM = {2: 25.4, 3: 10.0}
 JPEG_HEAD = 1 << 18  # bytes, enough for the EXIF data of the camera's JPEG
 
 
@@ -73,19 +75,38 @@ def lens_distortion(path: str | Path) -> tuple[np.ndarray, np.ndarray] | None:
         return None
 
 
-def focal_length(path: str | Path) -> float | None:
-    """In mm, as recorded in the camera's JPEG inside the RAF.  LibRaw says the same, but takes half a second."""
+def _exif(path: str | Path) -> dict:
+    """Of the camera's JPEG inside the RAF, empty if there is none."""
     from PIL import Image
 
     try:
         with open(path, "rb") as fh:
             head = fh.read(108)
             if not head.startswith(MAGIC):
-                return None
+                return {}
             at, size = struct.unpack(">II", head[84:92])
             fh.seek(at)
             with Image.open(io.BytesIO(fh.read(min(size, JPEG_HEAD)))) as im:
-                mm = float(im.getexif().get_ifd(EXIF_IFD).get(FOCAL_LENGTH) or 0.0)
+                return dict(im.getexif().get_ifd(EXIF_IFD))
     except (OSError, ValueError, TypeError, ZeroDivisionError, SyntaxError, struct.error):
+        return {}
+
+
+def focal_length(path: str | Path) -> float | None:
+    """In mm.  LibRaw says the same, but takes half a second."""
+    try:
+        mm = float(_exif(path).get(FOCAL_LENGTH) or 0.0)
+    except (ValueError, TypeError, ZeroDivisionError):
         return None
     return round(mm, 1) if math.isfinite(mm) and mm > 0 else None
+
+
+def sensor_width(path: str | Path, aspect: float = 1.5) -> float | None:
+    """Long edge of the sensor in mm.  ``aspect``: of the RAW, as the JPEG may be cropped to another."""
+    e = _exif(path)
+    try:
+        x, y = float(e[PIXELS_X]), float(e[PIXELS_Y])
+        mm = max(x, y, min(x, y) * aspect) / float(e[PLANE_X_RESOLUTION]) * UNIT_MM[e[PLANE_UNIT]]
+    except (KeyError, ValueError, TypeError, ZeroDivisionError):
+        return None
+    return round(mm, 1) if 4 <= mm <= 100 else None

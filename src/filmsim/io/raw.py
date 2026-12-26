@@ -21,7 +21,7 @@ from numba import njit, prange
 from .. import fast, parallel
 from ..render.interface import LinearImage
 from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
-from .raf import lens_distortion
+from .raf import lens_distortion, sensor_width
 
 RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
 RASTER_EXTS = {".tif", ".tiff", ".png", ".jpg", ".jpeg"}
@@ -231,6 +231,8 @@ class RawSource(Source):
 
     def _metadata(self, raw, daylight: list[float]) -> None:
         self.focal, self.lens_name = _lens_info(raw)
+        edges = sorted((raw.sizes.width, raw.sizes.height))
+        self.sensor_mm = sensor_width(self.path, edges[1] / max(edges[0], 1))
         self.daylight = np.asarray(daylight[:3], float)
         self.as_shot = np.asarray(_as_shot_wb(raw)[:3], float) / self.daylight
         try:
@@ -283,7 +285,7 @@ class RawSource(Source):
         # half_size output is ceil(sensor / 2); measure the scale on the long edge
         return LinearImage(data, self.clipped, self.name, wb.mode, True, 0.5 if self.half_size else 1.0,
                            self.before() if with_reference and not plain else None, self.lens_profile, self.focal,
-                           self.lens_name, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz, camera_to_srgb=self.to_srgb)
+                           self.lens_name, self.sensor_mm, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz, camera_to_srgb=self.to_srgb)
 
     def _filtered(self, wb: WhiteBalance, g: np.ndarray, highlights: str) -> np.ndarray:
         if highlights != "none" and self.to_srgb is None:

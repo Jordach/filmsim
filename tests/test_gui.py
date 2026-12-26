@@ -28,7 +28,9 @@ from filmsim.presets import paths
 from filmsim.presets.issues import Issue
 from filmsim.presets.library import Library, PresetEntry, load_file
 from filmsim.presets.paths import Ident
+from filmsim.schema.models import Lens
 from filmsim.settings import spectral_grid
+from filmsim.sim.lens import factor_fn
 
 
 @pytest.fixture
@@ -772,6 +774,37 @@ def test_using_the_files_focal_length_turns_correction_on(win):
     lens.set_file_lens(33.0, "HELIOS BOOST")
     lens.use_btn.click()
     assert now()["correction"] == "embedded" and now()["focal_length_mm"] == 33
+    win.renderer.timer.stop()
+    win.renderer.wait()
+
+
+def test_lens_sliders_follow_focal_length_and_sensor(win):
+    ev(win, TAB_INPUT)
+    win.renderer.timer.stop()
+    win.renderer.wait()
+    lens = win.input_panel.lens
+    hw = (5178, 7752)
+    k1, k2 = (field(win, "session", ("input", "lens", k)) for k in ("k1", "k2"))
+    now = lambda: Lens(**win.doc.sres.session.data["input"]["lens"])  # noqa: E731
+    lens.set_file_lens(42.0, "HELIOS BOOST", None, hw)
+    assert k1.editor.soft == pytest.approx((-0.12, 0.12))  # no focal length: relative to the corner
+    lens.use_btn.click()
+    assert "Nothing corrected" in lens.effect.text()
+    for focal, sensor in ((8.0, 23.5), (42.0, 23.5), (42.0, 36.0), (100.0, 23.5)):
+        win.doc.set_session_value(("input", "lens", "focal_length_mm"), focal, merge=False)
+        win.doc.set_session_value(("input", "lens", "sensor_width_mm"), sensor, merge=False)
+        for ed, most in ((k1, 0.12), (k2, 0.05)):
+            for pos, want in ((0, -most), (ed.editor.STEPS * 3 // 4, most / 2), (ed.editor.STEPS, most)):
+                ed.editor.slider.setValue(pos)
+                fn, _ = factor_fn(now(), None, hw)
+                assert float(fn(1.0)) - 1 == pytest.approx(want, rel=0.03)
+                assert f"{abs(float(fn(1.0)) - 1):.2%}" in lens.effect.text()
+            set_spin(ed, 0.0)
+    set_spin(k1, 0.2)
+    win.doc.set_session_value(("input", "lens", "focal_length_mm"), 25.0, merge=False)
+    assert now().k1 == 0.2  # calibrated values stay as they are
+    win.doc.set_session_value(("input", "lens", "focal_length_mm"), None, merge=False)
+    assert k1.editor.soft == pytest.approx((-0.12, 0.12))
     win.renderer.timer.stop()
     win.renderer.wait()
 

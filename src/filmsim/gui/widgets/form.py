@@ -168,6 +168,8 @@ class SpinSlider(QWidget):
     def __init__(self, meta: FieldMeta, integer: bool = False):
         super().__init__()
         self.meta = meta
+        self.soft = (meta.soft_min, meta.soft_max)
+        self.step = meta.step or 0.0
         self.integer = integer
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -201,16 +203,22 @@ class SpinSlider(QWidget):
             self.slider.valueChanged.connect(self._slider_moved)
         self.spin.valueChanged.connect(lambda v: self.valueEdited.emit(float(v), False))
 
+    def set_soft(self, lo: float, hi: float, step: float) -> None:
+        """Another slider range and step, for a field whose useful values depend on other fields.  The value stays."""
+        self.soft, self.step = (lo, hi), step
+        self.spin.setSingleStep(step)
+        self.setValue(self.value())
+
     def _to_slider(self, v: float) -> int:
-        lo, hi = self.meta.soft_min, self.meta.soft_max
+        lo, hi = self.soft
         return int(round((min(max(v, lo), hi) - lo) / (hi - lo) * self.STEPS))  # type: ignore[operator]
 
     def _slider_moved(self, pos: int) -> None:
         if self.slider is None or self.slider.signalsBlocked():
             return
-        lo, hi = self.meta.soft_min, self.meta.soft_max
+        lo, hi = self.soft
         v = lo + (hi - lo) * pos / self.STEPS  # type: ignore[operator]
-        step = self.meta.step or 0.0
+        step = self.step
         if step:
             v = round(round(v / step) * step, 10)
         if self.integer:

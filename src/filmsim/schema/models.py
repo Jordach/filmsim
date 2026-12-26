@@ -611,10 +611,24 @@ class Highlights(Base):
     reconstruction: Literal["none", "inpaint", "extend"] = F("none", desc="Clipped highlights, inpaint = colour from the surroundings, extend = also estimates brightness, up to 2 stops")
 
 
+class LensPoint(Base):
+    focal_mm: float = F(..., unit="mm", gt=0, desc="Focal length it was measured at")
+    model: Literal["poly3", "poly5", "ptlens"] = F(..., desc="Lensfun distortion model")
+    coefficients: list[float] = F(..., min_length=1, max_length=3, desc="k1, or k1 and k2, or a, b and c")
+
+
+class LensProfile(Base):
+    name: str = F(..., desc="Lens the profile was measured with")
+    crop_factor: float = F(..., gt=0, desc="Crop factor of the camera it was measured with")
+    aspect: float = F(1.5, gt=0, desc="Aspect ratio of the camera it was measured with")
+    points: list[LensPoint] = F(..., min_length=1, desc="Distortion at each measured focal length")
+
+
 class Lens(Base):
-    correction: Literal["none", "embedded", "manual"] = F(
-        "none", desc="Lens distortion correction, embedded = profile in the RAW file, manual = k1 and k2")
-    focal_length_mm: float | None = F(None, unit="mm", ge=1, le=5000, soft=(8, 400), step=0.5, desc="Focal length for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length")
+    correction: Literal["none", "embedded", "lensfun", "manual"] = F(
+        "none", desc="Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2")
+    profile: LensProfile | None = F(None, desc="The chosen lens, kept with the image")
+    focal_length_mm: float | None = F(None, unit="mm", ge=1, le=5000, soft=(8, 400), step=0.5, desc="Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length")
     sensor_width_mm: float = F(23.5, unit="mm", ge=1, le=300, soft=(4, 60), step=0.1, desc="Long edge of the sensor: 23.5 = APS-C, 36 = full frame, 43.8 = med format/GFX, 17.3 Micro Four Thirds")
     k1: float = F(0.0, ge=-50, le=50, soft=(-0.12, 0.12), step=0.001, desc="Main distortion term, negative values correct barrel, positive values correct pincushion")
     k2: float = F(0.0, ge=-1000, le=1000, soft=(-0.05, 0.05), step=0.001, desc="Distortion term for the corners")

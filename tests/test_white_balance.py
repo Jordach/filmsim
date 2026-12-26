@@ -78,7 +78,7 @@ def _raw_source(cam, clipped=None) -> RawSource:
     s._camera = np.asarray(cam, np.float32)
     s._plain = np.clip(np.minimum(s._camera, 1) @ m.T.astype(np.float32), 0, 1)
     s.clipped = np.zeros(s._camera.shape[:2], bool) if clipped is None else clipped
-    s.lens_profile, s.focal, s.lens_name = None, None, ""
+    s.lens_profile, s.focal, s.lens_name, s.sensor_mm = None, None, "", None
     return s
 
 

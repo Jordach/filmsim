@@ -8,6 +8,7 @@ radius r is read from radius ``r · f(r)``:
   lens calibration (OpenCV): the radius is measured in focal lengths, on a
   sensor ``sensor_width_mm`` wide, and centred on the image.  The mapping is the
   same (undistorted → distorted), so calibrated values can be used as they are;
+* ``lensfun``: the chosen lens's profile from a Lensfun database, see ``profile_fn``;
 * ``embedded``: the profile the camera wrote into the file (``io/raf.py``).
 
 ``fill_frame`` scales the result to the largest view with no empty edges.
@@ -23,10 +24,11 @@ import math
 import numpy as np
 from numba import njit, prange
 
-from ..schema.models import Lens
+from ..schema.models import Lens, LensPoint
 
 R2_MAX = 6.0  # table range in r², room for fill_frame scales
 TABLE = 8192
+FULL_FRAME_HALF_DIAGONAL = math.hypot(36.0, 24.0) / 2.0  # mm, what a crop factor is relative to
 STRONG = 0.3  # corner distortion beyond which manual values are probably a mistake
 
 
@@ -42,6 +44,43 @@ def usable(profile) -> bool:
     return profile is not None and not np.allclose(np.asarray(profile[1], float), 1.0, atol=1e-6)
 
 
+def _point_fn(p: LensPoint, r):
+    """Lensfun's distorted / undistorted radius, r in half short edges of the camera the lens was measured with."""
+    c = p.coefficients
+    if p.model == "poly3":
+        return 1.0 - c[0] + c[0] * r**2
+    if p.model == "poly5":
+        return 1.0 + c[0] * r**2 + c[1] * r**4
+    a, b, c = c
+    return 1.0 - a - b - c + c * r + b * r**2 + a * r**3
+
+
+def profile_fn(lens: Lens, h: int, w: int):
+    """f(r²) of the chosen lens at the focal length, r = 1 at the corner.
+
+    Between two measured focal lengths it is interpolated.  Outside them, as with
+    a 35 mm lens recorded as 25 mm, a speed booster or teleconverter scaled the
+    lens's picture, so the nearest one is used at the radius it had in front of that.
+    """
+    prof = lens.profile
+    pts = sorted(prof.points, key=lambda p: p.focal_mm)
+    focal = lens.focal_length_mm or pts[0].focal_mm
+    near = min(max(focal, pts[0].focal_mm), pts[-1].focal_mm)
+    i = next(i for i, p in enumerate(pts) if p.focal_mm >= near)
+    hi, lo = pts[i], pts[max(i - 1, 0)]
+    t = (near - lo.focal_mm) / (hi.focal_mm - lo.focal_mm) if hi is not lo else 1.0
+    short_mm = FULL_FRAME_HALF_DIAGONAL / prof.crop_factor / math.hypot(1.0, max(prof.aspect, 1.0 / prof.aspect))
+    corner_mm = lens.sensor_width_mm * math.hypot(h, w) / max(h, w) / 2.0
+    k = corner_mm * near / focal / short_mm
+    r_end = math.hypot(1.0, max(prof.aspect, 1.0 / prof.aspect))  # nothing was measured beyond that camera's corner
+
+    def fn(u):
+        r = np.minimum(np.sqrt(u) * k, r_end)
+        return (1.0 - t) * _point_fn(lo, r) + t * _point_fn(hi, r)
+
+    return fn
+
+
 def factor_fn(lens: Lens, profile, hw: tuple[int, int] = (2, 3)) -> tuple[object, str]:
     """(f(r²) or None for no correction, note), r = 1 at the corner of an image of shape ``hw``."""
     if lens.correction == "manual":
@@ -54,6 +93,10 @@ def factor_fn(lens: Lens, profile, hw: tuple[int, int] = (2, 3)) -> tuple[object
         if abs(edge) > STRONG:
             note = f"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width"
         return (lambda u: 1.0 + k1 * u + k2 * u * u), note
+    if lens.correction == "lensfun":
+        if lens.profile is None:
+            return None, "no lens chosen: distortion not corrected"
+        return profile_fn(lens, *hw), ""
     if lens.correction == "embedded":
         if profile is None:
             return None, "no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected"

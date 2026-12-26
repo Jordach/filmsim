@@ -377,14 +377,27 @@
       "properties": {
         "correction": {
           "default": "none",
-          "description": "Lens distortion correction, embedded = profile in the RAW file, manual = k1 and k2",
+          "description": "Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2",
           "enum": [
             "none",
             "embedded",
+            "lensfun",
             "manual"
           ],
           "title": "Correction",
           "type": "string"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LensProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The chosen lens, kept with the image"
         },
         "focal_length_mm": {
           "anyOf": [
@@ -398,7 +411,7 @@
             }
           ],
           "default": null,
-          "description": "Focal length for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
+          "description": "Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
           "soft_max": 400,
           "soft_min": 8,
           "step": 0.5,
@@ -447,6 +460,84 @@
         }
       },
       "title": "Lens",
+      "type": "object"
+    },
+    "LensPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "focal_mm": {
+          "description": "Focal length it was measured at",
+          "exclusiveMinimum": 0,
+          "title": "Focal Mm",
+          "type": "number",
+          "unit": "mm"
+        },
+        "model": {
+          "description": "Lensfun distortion model",
+          "enum": [
+            "poly3",
+            "poly5",
+            "ptlens"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "coefficients": {
+          "description": "k1, or k1 and k2, or a, b and c",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Coefficients",
+          "type": "array"
+        }
+      },
+      "required": [
+        "focal_mm",
+        "model",
+        "coefficients"
+      ],
+      "title": "LensPoint",
+      "type": "object"
+    },
+    "LensProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Lens the profile was measured with",
+          "title": "Name",
+          "type": "string"
+        },
+        "crop_factor": {
+          "description": "Crop factor of the camera it was measured with",
+          "exclusiveMinimum": 0,
+          "title": "Crop Factor",
+          "type": "number"
+        },
+        "aspect": {
+          "default": 1.5,
+          "description": "Aspect ratio of the camera it was measured with",
+          "exclusiveMinimum": 0,
+          "title": "Aspect",
+          "type": "number"
+        },
+        "points": {
+          "description": "Distortion at each measured focal length",
+          "items": {
+            "$ref": "#/$defs/LensPoint"
+          },
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "crop_factor",
+        "points"
+      ],
+      "title": "LensProfile",
       "type": "object"
     },
     "Noise": {

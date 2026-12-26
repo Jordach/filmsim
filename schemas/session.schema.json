@@ -1,5 +1,44 @@
 {
   "$defs": {
+    "LensPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "focal_mm": {
+          "description": "Focal length it was measured at",
+          "exclusiveMinimum": 0,
+          "title": "Focal Mm",
+          "type": "number",
+          "unit": "mm"
+        },
+        "model": {
+          "description": "Lensfun distortion model",
+          "enum": [
+            "poly3",
+            "poly5",
+            "ptlens"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "coefficients": {
+          "description": "k1, or k1 and k2, or a, b and c",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Coefficients",
+          "type": "array"
+        }
+      },
+      "required": [
+        "focal_mm",
+        "model",
+        "coefficients"
+      ],
+      "title": "LensPoint",
+      "type": "object"
+    },
     "PartialCameraCurves": {
       "additionalProperties": false,
       "properties": {
@@ -595,6 +634,7 @@
               "enum": [
                 "none",
                 "embedded",
+                "lensfun",
                 "manual"
               ],
               "type": "string"
@@ -604,8 +644,20 @@
             }
           ],
           "default": null,
-          "description": "Lens distortion correction, embedded = profile in the RAW file, manual = k1 and k2",
+          "description": "Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2",
           "title": "Correction"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartialLensProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The chosen lens, kept with the image"
         },
         "focal_length_mm": {
           "anyOf": [
@@ -619,7 +671,7 @@
             }
           ],
           "default": null,
-          "description": "Focal length for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
+          "description": "Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
           "soft_max": 400,
           "soft_min": 8,
           "step": 0.5,
@@ -696,6 +748,71 @@
         }
       },
       "title": "PartialLens",
+      "type": "object"
+    },
+    "PartialLensProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lens the profile was measured with",
+          "title": "Name"
+        },
+        "crop_factor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Crop factor of the camera it was measured with",
+          "title": "Crop Factor"
+        },
+        "aspect": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Aspect ratio of the camera it was measured with",
+          "title": "Aspect"
+        },
+        "points": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/LensPoint"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distortion at each measured focal length",
+          "title": "Points"
+        }
+      },
+      "title": "PartialLensProfile",
       "type": "object"
     },
     "PartialNoise": {

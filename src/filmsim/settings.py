@@ -153,6 +153,20 @@ def remember_folder(folder: str | Path) -> None:
             pass
 
 
+def lensfun_folder() -> str:
+    """Lens database chosen by the user, empty: look in the usual places."""
+    d = _config().get("lensfun_folder")
+    return d if isinstance(d, str) else ""
+
+
+def remember_lensfun_folder(folder: str) -> None:
+    """As ``remember_folder``."""
+    try:
+        _save({"lensfun_folder": folder})
+    except (OSError, ValueError):
+        pass
+
+
 def _save(parts: dict) -> None:
     """Keeps whatever else is in the file."""
     path = _config_path()

@@ -98,6 +98,7 @@ class LinearImage:
     lens_profile: tuple[np.ndarray, np.ndarray] | None = None
     focal_length_mm: float | None = None  # as recorded in the file
     lens_name: str = ""
+    sensor_width_mm: float | None = None  # long edge, as recorded in the file
     # the white-balance filter in ``data``: gains relative to daylight (green = 1),
     # and XYZ → the channels they act on
     wb_gains: tuple[float, float, float] = (1.0, 1.0, 1.0)
