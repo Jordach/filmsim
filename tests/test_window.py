@@ -515,3 +515,10 @@ def test_a_click_selects_and_a_double_click_opens(w, raws, qtbot):
     assert opened(w) == "c.raf"
     w.close_image()
     assert not any("Open now" in tip(i) for i in range(3))
+
+
+def test_exposure_slider_reaches_ten_stops(w):
+    ed = field(w, "exposure_offset_ev").editor
+    for pos, stops in ((ed.STEPS, 10), (ed.STEPS // 2, 0), (0, -10)):
+        ed.slider.setValue(pos)
+        assert ed.value() == stops and w.doc.target("session").get(("input", "exposure_offset_ev")) == stops

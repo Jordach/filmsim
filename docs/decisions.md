@@ -94,6 +94,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **The exposure offset slider goes to ±10 EV** (user, 2026-12-26), it was ±5: some films take a great deal of light, 5 stops are too few for an underexposed RAW, and gamma flattens fine contrast.
+  Typing a number still goes to ±12.
 - **Highlights and shadows sliders** (user, 2026-12-26), under tone on the Input tab (`input.tone.highlights`, `input.tone.shadows`), as on Fujifilm cameras: -2 to +4 in steps of 0.5, 0 = unchanged,
   plus is harder (brighter highlights, darker shadows), minus is softer. They act before the film, after exposure, contrast and gamma, each on its own side of mid-grey, which stays fixed.
   Fujifilm publishes no curves, so the strength is our choice (`SIDE_STEP` in `sim/tone.py`): white moves -0.5 stop at -2 and +1.1 stops at +4. The camera bends a finished picture between fixed

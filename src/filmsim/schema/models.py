@@ -649,7 +649,7 @@ class Tone(Base):
 
 class Input(Base):
     path: str | None = F(None, desc="RAW (or TIFF/PNG) file")
-    exposure_offset_ev: float = F(0.0, unit="EV", ge=-12, le=12, soft=(-5, 5), step=0.1, desc="Exposure offset applied to the current image")
+    exposure_offset_ev: float = F(0.0, unit="EV", ge=-12, le=12, soft=(-10, 10), step=0.1, desc="Exposure offset applied to the current image")
     white_balance: Literal["none", "as_shot", "temperature", "custom"] = F(
         "none", desc="Filter in front of the film, none = no filter, as_shot = the camera's white balance, temperature = temperature and tint, custom = multipliers or the neutral picker"
     )
