@@ -51,7 +51,7 @@ tried so far. Without a usable card everything runs on the CPU: a full-size expo
 and Monte Carlo grain takes hours instead of a minute.
 
 *Edit › Preferences…* sets how many CPU threads are used, whether the graphics card is, and
-the export defaults: format, folder, JPEG quality and PNG compression.
+the export defaults: format, size, folder, JPEG quality and PNG compression.
 
 PySide6 is capped below 6.10 because Anaconda's bundled MSVC runtime is too
 old for newer wheels (see `docs/decisions.md`).
@@ -162,6 +162,9 @@ User presets live in the platform user-data dir (`…/filmsim/presets`). Set
   pixel, and for prints the paper and filters). Anything else shows the red **PLACEHOLDER RENDER** badge and the
   reason. Try the `session-bw-example` session. The preview always uses
   analytic grain; Monte Carlo grain (Render tab) is for exports.
+- **Export size** (Render tab and batch window): 2x renders the film at twice the width and height, like a finer scan. It shows more of the
+  grain, best with Monte Carlo, but adds no detail to the image itself. Fast B&W films get much
+  harsher grain and lighter mid-greys at 2x, colour film suits it better. On the command line: `--scale 2`.
 - **Toolbar → "Edits … go to":** *This image / session* (default) leaves preset
   files untouched. Use *Presets → Save overrides as new preset* to turn the
   overrides into a child preset. *The preset file* edits the preset itself;

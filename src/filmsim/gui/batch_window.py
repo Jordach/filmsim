@@ -34,6 +34,7 @@ from .. import batch, settings
 from ..presets import sidecar
 from ..render.interface import CancelToken
 from .panels.common import fill_combo
+from .preferences import size_box
 from .render_controller import STEPS, about_left, time_left
 from .widgets.form import CHOICE_LABELS
 from .widgets.image_strip import IMAGE_FILTER
@@ -82,9 +83,9 @@ class BatchTime:
 
 
 class _ExportJob(QRunnable):
-    def __init__(self, lib, images, folder, ext, overwrite, token, signals):
+    def __init__(self, lib, images, folder, ext, scale, overwrite, token, signals):
         super().__init__()
-        self.args = (lib, images, folder, ext)
+        self.args = (lib, images, folder, ext, scale)
         self.overwrite, self.token, self.signals = overwrite, token, signals
         self.grain = settings.export().grain
 
@@ -155,7 +156,7 @@ class BatchWindow(QDialog):
         row.addWidget(self.apply_btn)
         lay.addWidget(self.apply_box)
 
-        self.export_box = QGroupBox("2. Export at full size, each image with its own settings")
+        self.export_box = QGroupBox("2. Export, each image with its own settings")
         v = QVBoxLayout(self.export_box)
         row = QHBoxLayout()
         self.folder = QLineEdit()
@@ -169,8 +170,10 @@ class BatchWindow(QDialog):
         self.format = QComboBox()
         for name, ext in FORMATS:
             self.format.addItem(name, ext)
+        self.size = size_box()
         self.use_export_defaults()
         row.addWidget(self.format)
+        row.addWidget(self.size)
         self.replace_files = QCheckBox("Replace existing pictures")
         row.addWidget(self.replace_files)
         row.addStretch(1)
@@ -214,6 +217,8 @@ class BatchWindow(QDialog):
         x = settings.export()
         if before is None or self.format.currentData() == f".{before.format}":
             self.format.setCurrentIndex(self.format.findData(f".{x.format}"))
+        if before is None or self.size.currentData() == before.size:
+            self.size.setCurrentIndex(self.size.findData(x.size))
         if before is None or self.folder.text().strip() == before.folder:
             self.folder.setText(x.folder)
         if before is not None:
@@ -350,7 +355,7 @@ class BatchWindow(QDialog):
         self._set_enabled()
         lib = self.main.library
         frozen = lib.view([replace(e) for e in lib.entries.values()])  # edits meanwhile must not reach the worker
-        self.pool.start(_ExportJob(frozen, images, folder, self.format.currentData(), self.replace_files.isChecked(),
+        self.pool.start(_ExportJob(frozen, images, folder, self.format.currentData(), self.size.currentData(), self.replace_files.isChecked(),
                                    self.token, self.signals))
 
     def cancel(self) -> None:

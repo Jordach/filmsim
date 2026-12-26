@@ -215,8 +215,8 @@ class MainWindow(QMainWindow):
         f.addSeparator()
         self.act_new = f.addAction("New session preset", self.new_session)
         self.act_open = f.addAction("Open session preset", self.open_session)
-        self.act_export = f.addAction("Export at full size", self.export_image, QKeySequence("Ctrl+E"))
-        self.act_export.setToolTip("Save and render the current settings at full resolution")
+        self.act_export = f.addAction("Export", self.export_image, QKeySequence("Ctrl+E"))
+        self.act_export.setToolTip("Render with the current settings and save, the size is set on the Render tab")
         self.render_panel.export_btn.setDefaultAction(self.act_export)
         f.addAction("Batch…", self.open_batch, QKeySequence("Ctrl+B"))
         f.addSeparator()
@@ -316,6 +316,9 @@ class MainWindow(QMainWindow):
         if done and dlg.export_changed:
             self._last_export_dir = ""
             self.batch.use_export_defaults(dlg.before[1])
+            size = self.render_panel.export_size
+            if size.currentData() == dlg.before[1].size:
+                size.setCurrentIndex(size.findData(settings.export().size))
             self.render_panel.refresh()
         if done and dlg.performance_changed:
             self.renderer.schedule()  # the picture stays the same, but a slow render may now be a quick one
@@ -572,10 +575,10 @@ class MainWindow(QMainWindow):
         return str(Path(chosen or Path.home()) / f"test-chart.{x.format}")
 
     def export_image(self, path: str | None = None) -> None:
-        """Ask for a file, then render at full size in the background and save it."""
+        """Ask for a file, then render in the background and save it."""
         if path is None:
             path, flt = QFileDialog.getSaveFileName(
-                self, "Export full size", self._default_export_path(),
+                self, "Export", self._default_export_path(),
                 ";;".join(EXPORT_FILTERS.values()), EXPORT_FILTERS[settings.export().format])
             if not path:
                 return
@@ -585,14 +588,15 @@ class MainWindow(QMainWindow):
         if image is not None and batch.same_file(Path(path), image):
             QMessageBox.warning(self, "Export", "The export would replace the image itself, choose another name")
             return
-        err = self.renderer.export(path)
+        size = self.render_panel.export_size.currentData()
+        err = self.renderer.export(path, size)
         if err:
             QMessageBox.warning(self, "Export", err)
             return
         self._last_export_dir = str(Path(path).parent)
         grain = self.render_panel.export_grain()
-        slow = ", Monte Carlo grain takes " + ("a few minutes" if gpu.available() else "hours at full size without the GPU (see Edit > Preferences)") if grain == "monte_carlo" else ""
-        self._export_text = f"Rendering {Path(path).name} at full size{slow}"
+        slow = ", Monte Carlo grain takes " + ("a few minutes" if gpu.available() else "hours without the GPU (see Edit > Preferences)") if grain == "monte_carlo" else ""
+        self._export_text = f"Rendering {Path(path).name} at {size}x{slow}"
         dlg = QProgressDialog(f"{self._export_text}\n", "Cancel", 0, 0, self)
         self._export_bar = QProgressBar()
         self._export_bar.setRange(0, 1000)

@@ -92,6 +92,16 @@ class PerformancePage(QWidget):
         return settings.Performance(self.threads.value(), self.gpu.isChecked() if self._forced is None else before.gpu)
 
 
+def size_box() -> QComboBox:
+    """For the size of exported pictures, set to the preferences' choice."""
+    box = QComboBox()
+    for n in settings.SIZE_CHOICES:
+        box.addItem("1x, as the image" if n == 1 else f"{n}x, {n * n} times the pixels", n)
+    box.setToolTip("2x = twice the width and height. Shows finer grain, best with Monte Carlo, but adds no detail to the image itself")
+    box.setCurrentIndex(box.findData(settings.export().size))
+    return box
+
+
 class ExportPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
@@ -100,6 +110,8 @@ class ExportPage(QWidget):
         for ext, name in (("jpg", "JPEG"), ("png", "PNG"), ("tif", "TIFF 16-bit")):
             self.format.addItem(name, ext)
         form.addRow("Format", self.format)
+        self.size = size_box()
+        form.addRow("Size", self.size)
         self.folder = QLineEdit()
         self.folder.setPlaceholderText("Beside the image")
         self.folder.setClearButtonEnabled(True)
@@ -134,13 +146,14 @@ class ExportPage(QWidget):
     def show_values(self, x: settings.Export) -> None:
         self.format.setCurrentIndex(self.format.findData(x.format))
         self.folder.setText(x.folder)
+        self.size.setCurrentIndex(self.size.findData(x.size))
         self.quality.setValue(x.jpeg_quality)
         self.grain.setCurrentIndex(self.grain.findData(x.grain))
         self.compression.setValue(x.png_compression)
 
     def values(self) -> settings.Export:
         return settings.Export(self.format.currentData(), self.folder.text().strip(), self.quality.value(), self.compression.value(),
-                               self.grain.currentData())
+                               self.grain.currentData(), self.size.currentData())
 
 
 class PreferencesDialog(QDialog):

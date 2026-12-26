@@ -111,7 +111,52 @@ def _enlarge(small, s, pad, out):
             out[y, x] = (1 - a) * ((1 - b) * small[i, j] + b * small[i, j + 1]) + a * ((1 - b) * small[i + 1, j] + b * small[i + 1, j + 1])
 
 
+@njit(cache=True)
+def _cubic(n, size, scale):
+    """Per output pixel: the source pixel before it, and the Catmull-Rom weights of the four around it."""
+    first, weights = np.empty(size, np.int64), np.empty((size, 4), np.float32)
+    for i in range(size):
+        x = (i + 0.5) / scale - 0.5
+        k = math.floor(x)
+        t = x - k
+        first[i] = k
+        weights[i, 0] = ((2.0 - t) * t - 1.0) * t / 2
+        weights[i, 1] = ((3.0 * t - 5.0) * t * t + 2.0) / 2
+        weights[i, 2] = ((4.0 - 3.0 * t) * t + 1.0) * t / 2
+        weights[i, 3] = (t - 1.0) * t * t / 2
+    return first, weights
+
+
+@njit(cache=True, parallel=True)
+def _enlarge_smooth(src, nh, nw):
+    h, w, n = src.shape
+    out = np.empty((nh, nw, n), np.float32)
+    ys, wy = _cubic(h, nh, nh / h)
+    xs, wx = _cubic(w, nw, nw / w)
+    for y in prange(nh):
+        rows = np.empty((4, w, n), np.float32)
+        for i in range(4):
+            rows[i] = src[min(max(ys[y] + i - 1, 0), h - 1)]
+        line, low, high = np.empty((w, n), np.float32), np.empty((w, n), np.float32), np.empty((w, n), np.float32)
+        for x in range(w):
+            for c in range(n):
+                a, b = rows[1, x, c], rows[2, x, c]
+                line[x, c] = wy[y, 0] * rows[0, x, c] + wy[y, 1] * a + wy[y, 2] * b + wy[y, 3] * rows[3, x, c]
+                low[x, c], high[x, c] = min(a, b), max(a, b)
+        for x in range(nw):
+            k = xs[x]
+            i0, i1, i2, i3 = max(k - 1, 0), max(k, 0), min(k + 1, w - 1), min(k + 2, w - 1)
+            for c in range(n):
+                v = wx[x, 0] * line[i0, c] + wx[x, 1] * line[i1, c] + wx[x, 2] * line[i2, c] + wx[x, 3] * line[i3, c]
+                out[y, x, c] = min(max(v, min(low[i1, c], low[i2, c])), max(high[i1, c], high[i2, c]))
+    return out
+
+
 def resize(img: np.ndarray, scale: float) -> np.ndarray:
+    """Smaller: the mean over each new pixel's area.  Larger: cubic, but never outside the four pixels around a point.
+
+    Otherwise the light would fall below zero beside a highlight, and film would show that as a black edge.
+    """
     if abs(scale - 1.0) < 1e-6:
         return img
     h, w = img.shape[:2]
@@ -119,7 +164,11 @@ def resize(img: np.ndarray, scale: float) -> np.ndarray:
     if img.ndim == 2:
         if img.dtype == bool:
             return np.asarray(Image.fromarray(img.astype(np.uint8) * 255).resize((nw, nh), Image.NEAREST)) > 127
+        if scale > 1.0:
+            return _enlarge_smooth(np.ascontiguousarray(img[..., None], np.float32), nh, nw)[..., 0]
         return np.asarray(Image.fromarray(img.astype(np.float32)).resize((nw, nh), Image.BOX))
+    if scale > 1.0:
+        return _enlarge_smooth(np.ascontiguousarray(img, np.float32), nh, nw)
     out = np.empty((nh, nw, img.shape[2]), np.float32)
 
     def channel(c):

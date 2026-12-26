@@ -145,7 +145,7 @@ def test_single_export_suggests_the_images_name(b, photos, monkeypatch):
     settings.save_preferences(settings.Export(format="tif"))
     assert Path(w._default_export_path()) == photos / "a_2.tif"  # not the image itself
     started = []
-    monkeypatch.setattr(w.renderer, "export", lambda p: started.append(p) or "stop here")
+    monkeypatch.setattr(w.renderer, "export", lambda p, scale: started.append(p) or "stop here")
     for chosen in ("a.tif", "my name.tif"):
         monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, c=chosen: (str(photos / c), "")))
         w.export_image()

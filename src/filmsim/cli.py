@@ -290,8 +290,8 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
 
 def _scale(text: str) -> float:
     v = float(text)
-    if not 0 < v <= 1:
-        raise argparse.ArgumentTypeError("must be above 0 and at most 1")
+    if not 0 < v <= 2:
+        raise argparse.ArgumentTypeError("must be above 0 and at most 2")
     return v
 
 
@@ -317,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     rd.add_argument("session", help="an image (rendered with its .rdv sidecar if it has one), a sidecar, or a session file or id")
     rd.add_argument("-o", "--out", required=True, help="output .png or .tif (16-bit)")
     rd.add_argument("--input", help="image to render instead of the session's input.path")
-    rd.add_argument("--scale", type=float, help="render scale relative to the full-resolution RAW; 1 = every sensor pixel (default: session preview_scale)")
+    rd.add_argument("--scale", type=float, help="render scale relative to the full-resolution RAW; 1 = every sensor pixel, 2 = twice the width and height (default: session preview_scale)")
     rd.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="override render.grain")
     rd.add_argument("--seed", type=int, help="override render.seed")
     rd.add_argument("--roi", help="x,y,w,h in scale-1 pixels")
@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     be.add_argument("images", nargs="+", help="images, or folders (their RAW files)")
     be.add_argument("-o", "--out", required=True, help="output folder")
     be.add_argument("--format", choices=["jpg", "png", "tif"], default="jpg")
-    be.add_argument("--scale", type=_scale, default=1.0, help="relative to the full-resolution RAW (default: 1)")
+    be.add_argument("--scale", type=_scale, default=1.0, help="relative to the full-resolution RAW, 2 = twice the width and height (default: 1)")
     be.add_argument("--grain", choices=["analytic_preview", "monte_carlo"], help="for all images, instead of each one's own setting")
     be.add_argument("--overwrite", action="store_true", help="replace existing output files")
     b.set_defaults(fn=cmd_batch)

@@ -222,7 +222,7 @@ def test_export_window_starts_with_the_preferences(win, monkeypatch, tmp_path):
 
 def test_a_name_without_an_ending_gets_the_chosen_format(win, monkeypatch, tmp_path):
     out = []
-    monkeypatch.setattr(win.renderer, "export", lambda p: out.append(p) or "stop here")
+    monkeypatch.setattr(win.renderer, "export", lambda p, scale: out.append(p) or "stop here")
     monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a: None))
     for flt in ("PNG (*.png)", ""):
         monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *a, f=flt: (str(tmp_path / "x"), f)))
@@ -328,3 +328,19 @@ def test_grain_names_in_the_window_and_in_the_files(win, monkeypatch):
     assert [combo.itemText(i) for i in range(combo.count())] == ["Analytic", "Monte Carlo"]
     combo.setCurrentIndex(1)
     assert win.doc.sres.resolved.session.render.grain == "monte_carlo"
+
+
+def test_the_export_size_is_a_default_for_both_windows(win, monkeypatch, config):
+    tab, many = win.render_panel.export_size, win.batch.size
+    assert (tab.currentData(), many.currentData()) == (1, 1)
+    change(monkeypatch, win, lambda d: d.export.size.setCurrentIndex(d.export.size.findData(2)))
+    assert settings.export().size == 2 and (tab.currentData(), many.currentData()) == (2, 2)
+    tab.setCurrentIndex(tab.findData(1))  # chosen here, so it stays
+    change(monkeypatch, win, lambda d: d.export.quality.setValue(70))
+    assert (tab.currentData(), many.currentData()) == (1, 2)
+
+
+@pytest.mark.parametrize("size", [0, 3, True, "2", 1.5])
+def test_nonsense_export_sizes_mean_the_default(config, size):
+    config.write_text(json.dumps({"export": {"size": size}}), encoding="utf-8")
+    assert settings.export().size == 1

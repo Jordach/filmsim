@@ -455,10 +455,26 @@ def test_export_full_size(win, qtbot, tmp_path, name):
     assert win.act_export.isEnabled()
 
 
+def test_export_at_twice_the_size(win, qtbot, tmp_path):
+    import tifffile
+    from PIL import Image
+
+    src, out = tmp_path / "frame.tif", tmp_path / "out.png"
+    tifffile.imwrite(src, np.full((40, 60, 3), 0.18, np.float32), photometric="rgb")
+    win.doc.set_session_value(("input", "path"), str(src), "Open image", merge=False)
+    size = win.render_panel.export_size
+    assert size.currentData() == 1
+    size.setCurrentIndex(size.findData(2))
+    with qtbot.waitSignal(win.renderer.exported, timeout=60000):
+        win.export_image(str(out))
+    with Image.open(out) as im:
+        assert im.size == (120, 80)
+
+
 def test_export_dialog_shows_soon_and_never_after_the_export(win, qtbot, monkeypatch):
     from PySide6.QtWidgets import QProgressDialog
 
-    monkeypatch.setattr(win.renderer, "export", lambda path: None)
+    monkeypatch.setattr(win.renderer, "export", lambda path, scale: None)
     win.export_image("quick.jpg")
     win._exported("quick.jpg", "Exported")  # before the dialog was shown
     qtbot.waitUntil(lambda: not win.findChildren(QProgressDialog), timeout=1000)

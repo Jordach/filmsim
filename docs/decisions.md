@@ -191,6 +191,11 @@ the file is the history, by phase. Where they disagree, this section wins.
     take 15, 26 and 67 MB; PNG 0, 6 and 9 take 120, 65 and 61 MB in 0.8, 2.5 and 8.6 s.
   - *Grain for exports* (user, 2026-12-23): as set for each image (default), always analytic or always Monte Carlo, for the export and batch windows. The command line has `--grain` instead, also for
     `batch export`. The Render tab has the export button and says which grain it will use. The app shows `analytic_preview` as "Analytic", since exports use it too; files keep the old name.
+- **Export size 1x or 2x** (user, 2026-12-26): on the Render tab and in the batch window, default in the preferences (`Export.size`), `--scale 2` on the command line. Previews stay at 1 or less.
+  - The film is scanned at half the µm per pixel: finer grain, no more detail of the scene. Same grains as at 1x with Monte Carlo.
+  - *Enlarging the light:* Catmull-Rom (`imageops.resize`), kept within the four pixels around each point, or a highlight would get a black edge. It was a box filter, which repeats pixels. The sensor's noise is taken out before.
+  - *Measured,* 40 MP RAF, Monte Carlo, RTX 3090, 1x → 2x: Velvia 50 51 → 72 s, HP5+ 87 → 99 s; peak memory 1.8 → 5.0 GB and 1.3 → 3.6 GB; JPEG 35 → 125 MB and 26 → 133 MB.
+  - *Known limit:* a B&W negative is inverted pixel by pixel, so stronger grain per pixel moves the mean. HP5+ mid-grey at scale 0.25, 0.5, 1, 2: 118, 119, 123, 134 of 255, the same with both kinds of grain. Velvia 50 moves by 1. Not changed.
 - **Default preview scale 0.5** (user, 2026-12-23), was 0.125: 1.0 to 1.4 s for a 40 MP RAF with analytic grain, and the largest that uses the quick half-size decode. For new images; sidecars and the user's own
   presets keep the scale they have.
 - **Cancelling and quitting** (fixed 2026-12-23). A preview could still start just after the window closed, and Monte Carlo on the CPU looked for a cancel only between large steps (up to a

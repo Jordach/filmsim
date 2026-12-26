@@ -58,8 +58,11 @@ def _film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, 
     cancel.check()
     lin, clip, note = lens.correct(image.data, image.clipped, inp.lens, image.lens_profile)
     cancel.check()
-    lin, clip = resize(_crop(lin, roi), k), resize(_crop(clip, roi), k)
-    lin = denoise(lin, inp.noise.denoise_strength)
+    lin, clip = _crop(lin, roi), resize(_crop(clip, roi), k)
+    if k > 1.0:  # the noise is the sensor's, so it goes before its pixels are spread over several
+        lin = resize(denoise(lin, inp.noise.denoise_strength), k)
+    else:
+        lin = denoise(resize(lin, k), inp.noise.denoise_strength)
     lin = apply_tone(lin, inp.tone, inp.exposure_offset_ev)
     cancel.check()
     return FilmInput(lin, clip, before, before_clipped, [note] if note else [])

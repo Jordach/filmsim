@@ -203,7 +203,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     cancel = cancel or CancelToken()
     parallel.limit_here()
     rs = _with_grain(rs, grain)
-    _plan(rs, out, cancel)
+    _plan(rs, out, cancel, scale)
     cancel.begin("open")
     img = _open(rs, image, scale)
     data, why = _render(rs, img, roots, scale, cancel)
@@ -219,15 +219,16 @@ def _with_grain(rs: ResolvedSession, grain: str) -> ResolvedSession:
     return replace(rs, session=rs.session.model_copy(update={"render": rs.session.render.model_copy(update={"grain": grain})}))
 
 
-def _plan(rs: ResolvedSession, out: str | Path, cancel: CancelToken) -> None:
-    """Seconds at 40 MP, for the progress bar: only their proportions matter."""
+def _plan(rs: ResolvedSession, out: str | Path, cancel: CancelToken, scale: float) -> None:
+    """Seconds for a 40 MP image, for the progress bar: only their proportions matter."""
     from .sim import gpu
 
     card = gpu.available()
-    film_s = 0.4 if card else 2.0 * min(len(rs.stock.layers), 3)
+    area = scale * scale  # Monte Carlo takes its time per grain, the rest per pixel
+    film_s = area * (0.4 if card else 2.0 * min(len(rs.stock.layers), 3))
     grain_s = film_s if rs.session.render.grain != "monte_carlo" else 50.0 if card else 5000.0
-    output = {"print": 0.6 if card else 5.0} if rs.output.mode == "print" else {"scan": 0.3}
-    cancel.plan(open=2.5, light=0.5 if card else 1.5, grain=grain_s, **output, save=2.5 if Path(out).suffix.lower() == ".png" else 0.4)
+    output = {"print": area * (0.6 if card else 5.0)} if rs.output.mode == "print" else {"scan": area * 0.3}
+    cancel.plan(open=2.5, light=area * (0.5 if card else 1.5), grain=grain_s, **output, save=area * (2.5 if Path(out).suffix.lower() == ".png" else 0.4))
 
 
 def _open(rs: ResolvedSession, image: str | Path | None, scale: float) -> LinearImage:
@@ -364,7 +365,7 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
                     continue
                 rs, out = todo
                 try:
-                    _plan(rs, out, cancel)
+                    _plan(rs, out, cancel, scale)
                     cancel.begin("open")
                     try:
                         img = opened.result()

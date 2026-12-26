@@ -159,17 +159,17 @@ class _ExportSignals(QObject):
 
 
 class ExportJob(QRunnable):
-    """Render the current settings at full size (every sensor pixel) and save."""
+    """Render the current settings and save.  ``scale`` 1: every sensor pixel."""
 
-    def __init__(self, rs, image_key, roots, out_path, token, signals):
+    def __init__(self, rs, image_key, roots, out_path, scale, token, signals):
         super().__init__()
         self.rs, self.image_key, self.roots = rs, image_key, roots
-        self.out_path, self.token, self.signals = out_path, token, signals
+        self.out_path, self.scale, self.token, self.signals = out_path, scale, token, signals
         self.grain = settings.export().grain
 
     def run(self) -> None:
         try:
-            (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, cancel=self.token, grain=self.grain)
+            (h, w), why = render_file(self.rs, self.image_key[0], self.out_path, self.roots, self.scale, cancel=self.token, grain=self.grain)
             note = f" Placeholder render ({why}): not a simulation" if why else ""
             self.signals.done.emit(str(self.out_path), f"Exported {Path(self.out_path).name} ({w}×{h}).{note}")
         except Cancelled:
@@ -270,8 +270,8 @@ class RenderController(QObject):
         self._began = time.monotonic()
         self.pool.start(job)
 
-    def export(self, out_path: str) -> str | None:
-        """Start a full-size export of the current settings; an error message if blocked."""
+    def export(self, out_path: str, scale: float = 1.0) -> str | None:
+        """Start an export of the current settings; an error message if blocked."""
         if self.export_token is not None:
             return "An export is already running"
         sres = self.doc.sres
@@ -282,7 +282,7 @@ class RenderController(QObject):
         self.export_token = CancelToken(self.export_signals.progress.emit)
         self._export_began = time.monotonic()
         self.export_pool.start(ExportJob(rs, self._image_key(rs), self.doc.library.curve_roots,
-                                         out_path, self.export_token, self.export_signals))
+                                         out_path, scale, self.export_token, self.export_signals))
         return None
 
     def cancel_export(self) -> None:

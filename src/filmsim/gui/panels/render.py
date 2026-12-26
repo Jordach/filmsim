@@ -4,11 +4,20 @@ from __future__ import annotations
 
 import random
 
-from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ... import settings
 from ...schema.models import Render
 from ..document import Document
+from ..preferences import size_box
 from ..widgets.form import CHOICE_LABELS, ModelForm
 from .common import refresh_tree
 
@@ -26,6 +35,11 @@ class RenderPanel(QWidget):
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
         lay.addWidget(note)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Export size"))
+        self.export_size = size_box()
+        row.addWidget(self.export_size, 1)
+        lay.addLayout(row)
         self.export_btn = QToolButton()  # shows the File menu's action, which the main window gives it
         self.export_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         lay.addWidget(self.export_btn)
