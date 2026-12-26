@@ -96,6 +96,9 @@ FILMS = {
     "ektachrome-e100": Film("ektachrome-e100-style", "Ektachrome E100 style", 100, "5294/7294", maker="Kodak"),
     "ektachrome-100d": Film("ektachrome-100d-style", "Ektachrome 100D style", 100, "H-1-5285 (2000)", maker="Kodak"),
     "ektachrome-64t": Film("ektachrome-64t-style", "Ektachrome 64T style", 64, "H-1-7280 (2005)", maker="Kodak", balance="tungsten"),
+    "rsx-ii-50": Film("agfachrome-rsx-ii-50-style", "Agfachrome RSX II 50 style", 50, "F-PF-E4 (2004)", maker="Agfa", base_um=120),
+    "rsx-ii-100": Film("agfachrome-rsx-ii-100-style", "Agfachrome RSX II 100 style", 100, "F-PF-E4 (2004)", maker="Agfa", base_um=120),
+    "rsx-ii-200": Film("agfachrome-rsx-ii-200-style", "Agfachrome RSX II 200 style", 200, "F-PF-E4 (2004)", maker="Agfa", base_um=120),
     "aerochrome": Film("aerochrome-style", "Kodak Aerochrome infrared style", 40, "AS-77", base_um=102, maker="Kodak", lens_filter="12", material="polyester (ESTAR)", hits=12),
 }
 

@@ -213,6 +213,46 @@ def neopan_ortho(data: dict) -> dict:
     return data | {"charts": {"tone_d76": {"curves": family}, "log_sensitivity": unlit(ch["spectrogram"], 3200.0)}, "granularity": {"rms_x1000": ASSUMED_RMS["neopan-ortho"]}}
 
 
+# ISO speed of the sheets, in the first developer's normal time.  By their curves the APX films are 1.1 to 2 times as fast, so the exposures are taken as relative.
+# Aviphot Pan 80 and 400S keep theirs: they come out at 57 and 521, near enough to the 80 and 400 they are sold as
+AGFA_ISO = {"apx-25": 25, "apx-100": 100, "apx-400": 400, "apx-200-s": 200, "rollei-superpan-200": 200}
+
+
+def moved(points: list, shift: float) -> list:
+    return [[round(a + shift, 3), round(b, 4)] for a, b in points]
+
+
+def agfa(name: str, data: dict) -> dict:
+    """Agfa's sheets → absolute charts for every developer.
+
+    The 1995 sheets have one tone curve, taken as Refinal's.  Other times and Rodinal get its shape with the density above fog scaled to
+    the gamma-time chart, and each developer is as fast as its exposure index says.
+    """
+    ch, first = data["charts"], data["developments"][0]
+    if name in AGFA_ISO:
+        family = {t: [[x, float(d)] for x, d in zip(curve(pts)[0].tolist(), np.maximum.accumulate(curve(pts)[1]), strict=True)] for t, pts in ch["tone"]["curves"].items()}
+        shift = math.log10(0.8 / AGFA_ISO[name]) - speed_point(*at_time(family, first["minutes"]))[0]
+        ch = ch | {"tone": {"curves": {t: moved(pts, shift) for t, pts in family.items()}}}
+    if "gamma" in ch:
+        ((_, drawn),) = ch["tone"]["curves"].items()
+        x, d = curve(drawn)
+        gamma = {k: curve(v) for k, v in ch["gamma"]["curves"].items()}
+        at_first = float(np.interp(first["minutes"], *gamma[first["developer"]]))
+        for v in data["developments"]:
+            t, g = gamma[v["developer"]]
+            family = {f"{m:g}": d[0] + (d - d[0]) * float(np.interp(m, t, g)) / at_first for m in sorted({float(v["minutes"]), t[0], t[-1], round(t[0] + t[-1]) / 2})}
+            shift = math.log10(0.8 / data["exposure_index"][v["developer"]]) - speed_point(x, family[f"{v['minutes']:g}"])[0]
+            ch = ch | {v["chart"]: {"curves": {m: moved(list(zip(x.tolist(), row.tolist(), strict=True)), shift) for m, row in family.items()}}}
+    if "fog" in data:  # the curves start above the unexposed film
+        family = {}
+        for t, pts in ch["tone"]["curves"].items():
+            x, d = curve(pts)
+            least, down = data["fog"][t][0][1], x[0] - np.arange(1.0, 0.0, -0.1)
+            family[t] = moved(list(zip(np.r_[down, x].tolist(), np.r_[least + (d[0] - least) * 10.0 ** (TOE * (down - x[0])), np.maximum.accumulate(d)].tolist(), strict=True)), 0.0)
+        ch = ch | {"tone": {"curves": family}, "fog": data["fog"]}
+    return data | {"charts": ch}
+
+
 REAGENT = "Polaroid reagent"  # the developer in the pod
 INSTANT_GREY = 0.75  # density of a print for mid-grey at the box speed: assumed
 
@@ -278,6 +318,8 @@ def load(name: str) -> dict:
         return ferrania(name, data)
     if name == "neopan-ortho":
         return neopan_ortho(data)
+    if name.startswith(("apx-", "rollei-")):
+        return agfa(name, data)
     if "lamp_k" in data:
         return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
@@ -323,6 +365,7 @@ class Film:
     base_um: float = 125
     lens_filter: str | None = None  # infrared film: the filter it is meant for
     label: str = "Panchromatic emulsion"
+    toe_weight: float = 1.0  # how much more the toe counts in the fit, where the speed is measured
     base: dict = field(default_factory=dict)  # what is different about it
     start: dict = field(default_factory=lambda: {
         "log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423],
@@ -453,6 +496,28 @@ FILMS = {
     "hie": Film("hie-style", "Kodak HIE infrared style", 50, geometry=((1.14, 6.0), (0.5, 2.0), (0.4, 1.0)), base_um=102, lens_filter="25",
         base={"material": "polyester (ESTAR)", "antihalation": {"type": "dyed_base", "strength": 0.39}}),
     "sfx-200": Film("sfx-200-style", "Ilford SFX 200 style", 200, geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0)), lens_filter="89B"),
+    "apx-25": Film("agfapan-apx-25-style", "Agfapan APX 25 style", 25, base_um=120,
+        geometry=((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.01, 0.003, 0.0004],
+               "max_density": 2.6}),
+    "apx-100": Film("agfapan-apx-100-style", "Agfapan APX 100 style", 100, base_um=120,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.8}),
+    "apx-400": Film("agfapan-apx-400-style", "Agfapan APX 400 style", 400, base_um=120,
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    "apx-200-s": Film("agfapan-apx-200-s-style", "Agfapan APX 200 S style", 200, base_um=100, base={"material": "polyester (PET)"}, label="Extended red emulsion",
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    "rollei-infrared-400": Film("rollei-infrared-400-style", "Rollei Infrared 400 style", 400, base_um=100, base={"material": "polyester (PET)"}, lens_filter="89B",  # a long, flat curve with little grain: takes flat grains of many sizes
+        toe_weight=10.0, geometry=((1.45, 20.0), (0.5, 6.0), (0.3, 1.5)),
+        start={"log_sigma": [0.7, 0.8, 0.6], "per_um2": [50.0, 300.0, 200.0], "quantum_efficiency": [0.6, 0.02, 0.0004],
+               "max_density": 2.6}),
+    "rollei-retro-80s": Film("rollei-retro-80s-style", "Rollei Retro 80S style", 80, base_um=100, base={"material": "polyester (PET)"}, label="Extended red emulsion",
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0004],
+               "max_density": 2.8}),
+    "rollei-superpan-200": Film("rollei-superpan-200-style", "Rollei Superpan 200 style", 200, base_um=100, base={"material": "polyester (PET)"}, label="Extended red emulsion",
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),
@@ -494,6 +559,7 @@ def fit_film(film: Film, data: dict, last: dict | None = None) -> dict:
                 "quantum_efficiency": np.clip(q, 1e-7, 1).tolist(), "max_density": float(np.clip(math.exp(p[9]), start["max_density"] - 0.2, start["max_density"] + 0.6)),
                 "fog_probability": float(np.clip(math.exp(p[10]), 0, 0.2)), "base_density": round(base, 3)}
 
+    weight = np.where(want < want[0] + 0.25, film.toe_weight, 1.0)
     exact = 1.0  # exact granularity ÷ the quick one used while fitting
 
     def loss(p) -> float:
@@ -508,7 +574,7 @@ def fit_film(film: Film, data: dict, last: dict | None = None) -> dict:
             at = analytic_granularity(fm, float(np.interp(net, cal.density - cal.d_min, cal.log_h)))
             shape += math.log(at / cal.rms_granularity / math.sqrt(net)) ** 2
         away = sum((math.log(a / b)) ** 2 for k in ("log_sigma",) for a, b in zip(f[k], start[k], strict=True))
-        return float(np.mean((d - want) ** 2) + (3e-2 * math.log(cal.rms_granularity * exact * 1000 / rms)) ** 2
+        return float(np.average((d - want) ** 2, weights=weight) + (3e-2 * math.log(cal.rms_granularity * exact * 1000 / rms)) ** 2
                      + 1e-4 * shape + 1e-5 * away + 1e-5 * math.log(f["max_density"] / start["max_density"]) ** 2)
 
     begin = [np.log([*start["log_sigma"], *start["per_um2"], *start["quantum_efficiency"], start["max_density"], fog / start["max_density"]])]

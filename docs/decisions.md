@@ -30,6 +30,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Tags on the films, and a filter for them** (user, 2026-12-26), see below.
 - **Three neutral films** (user, 2026-12-26): `generic-pan-debias-100`, `generic-debias-100` and `generic-debias-slide-100`, see below.
 - **Wolfen NC500** (user, 2026-12-26), from a sheet that has only tone curves, see below.
+- **21 films from Agfa's sheets** (user, 2026-12-26): Agfacolor, Vista, Ultra, RSX II, Agfapan APX, Scala and three Rollei films, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -68,7 +69,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   a slider moves: not needed since the analytic render is on the card (user, 2026-12-24).
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **B&W films of ISO 400 stay as grainy as they are** (user, 2026-12-24): HP5+ is naturally chunky however well it is exposed and developed.
-- **Infrared, what is left** (skipped for now, user, 2026-12-24)**:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 400S fits Rollei's own chart better than Pan 200 and its sheet has tone curves, in G 74 c; an inference, see `reports/Agfa film stocks to add.md`), a brush to mark what is
+- **Infrared, what is left** (skipped for now, user, 2026-12-24)**:** a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures. RAWs from converted cameras do hold infrared: mixed into R, G and B, or nearly alone behind a 720 or
   850 nm filter. Such a RAW could expose the infrared films directly, instead of the estimate.
 - **Ilford's spectrograms:** SFX 200's only fits its own filter factors when it is *not* divided by the 2850 K lamp. HP5 Plus, FP4 Plus, Pan F Plus and Delta 3200 are divided.
@@ -81,7 +82,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Not made, because a close relative is in the library:* EXR 50D (5245), Vision2 500T (5218), 5230 500T, 5274 (a scan), Plus-X 5231, Provia 400F, and most Polaroids (72, 59, 559, 809, P100, Studio, 804).
     None of the Polaroid sheets has dye spectra. SX-70 Time-Zero, 611 and 689 have no charts.
   - *Not in it:* Portra, infrared films, Ilfochrome, still-photo papers.
-- **Agfa films** (user, 2026-12-26): ranked list with links to the sheets in `reports/Agfa film stocks to add.md`. The user is collecting the sheets in `datasheets/`; none is built yet. The B&W ones need Refinal, which the app doesn't have.
+- **Agfa, what is left:** CP30, a print film (its sheet is there; it needs a kind of output that the app doesn't have, like Kodak 2383), and Agfaortho 25 (its sheet isn't in `datasheets/`; [a copy](https://www.bonavolta.ch/hobby/files/AgfaOrtho25.pdf)).
 - **XP2 Super**: its sheet has a tone curve and a spectrogram, but it is a B&W film whose image is dye. The engine takes any film with dye for a colour film, so this needs a change there first.
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
@@ -362,7 +363,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *From its sheet* (`datasheets/Datenblatt-Wolfen-NC500.pdf`, InovisCoat): the C-41 tone curves with their D-min, a 125 µm grey triacetate base, no remjet, ISO 400. That is all the sheet has. Error 0.015 D, ISO 411.
   - *From Agfacolor Portrait 160* (`film_data/portrait-160.json`): colour sensitivities, dyes and MTF. The sheet, Agfa F-PF-E4 (August 2004; its page footers still say F-PF-E3), is on [Tate's site](https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf), all charts vector. The setting is `colours_from`.
     NC500 is reported to come from Agfa's cinema film XT320 (1985 to 1995); the makers' sheets don't say so, and no XT320 sheet is public. Of Agfa's C-41 films with charts, Portrait 160 is the one with the older red sensitivity (peak 650 nm).
-    Its layers' speeds stand in the same relation as NC500's in daylight, within 0.05 log H. It is not a stock of its own yet, though its sheet has all that one needs. The same goes for Optima 100, 200 and 400, and for Vista and Ultra ([F-AF-E6](https://125px.com/docs/unsorted/agfa/F-AF-E6_en.pdf)).
+    Its layers' speeds stand in the same relation as NC500's in daylight, within 0.05 log H. It is now a stock of its own too, `agfacolor-portrait-160-style`.
   - *Mask:* reviewers say it has none, but the sheet's D-min is 0.33, 0.56 and 0.98 (R, G, B), nearly as orange as other films'. The sheet is followed: Portrait 160's masks and base are scaled to that D-min.
   - *Speed:* read as printed, the curves give ISO 990, so it is placed at its box speed. Users recommend one or two stops more light.
   - *Grain:* no figure. A visual RMS of 7 is assumed, as for Superia 1600 and Natura 1600, because reviewers find it very grainy. Its RMS per layer is 10.8, but the film is flat, so after the scan it looks as grainy as those; hence the tag Coarse grain, against the rule under Tags.
@@ -370,6 +371,16 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Halation:* the grey base is the only protection the sheet names, so the strength is the B&W films' 0.62 and not C-41 films' 0.9. Not measured by anyone, as far as was found.
   - *Colours:* greens are strong, skies greyish and highlights yellowish, as in reviews. They also call it muted; here it is about as colourful as Portra 400 (C 56 and 53), so it has no Muted tag. Not tuned by eye.
   - *ECN-2* gives lower contrast, says the sheet, without curves.
+- **Agfa's films** (user, built 2026-12-26). Sources and assumptions for each are in `docs/preset-sources.md`, why these and not others in `reports/Agfa film stocks to add.md`.
+  - *C-41:* Portrait 160, Ultra 50, Optima II 100, 200 and 400, Vista 100, 200, 400 and 800, Ultra 100. *E-6:* RSX II 50, 100 and 200. *B&W:* APX 25, 100, 400 and 200 S, Scala 200x (slides). *Rollei:* Infrared 400, Retro 80S, Superpan 200, from the Aviphot aerial films.
+  - *Speed:* the negatives' curves, read as printed, give 1.1 to 3.3 times the box speed, so all are placed at box speed. RSX II's are kept as printed (ISO 41, 76 and 161).
+  - *Refinal and Rodinal* are new developers (Claude's choice; the user hasn't answered). The APX sheets have one tone curve each. It is taken as Refinal at the normal time; other times and Rodinal 1+25 and 1+50 are that curve, scaled to the sheet's contrast chart. The three Rodinal curves are therefore estimates.
+  - *G 74 c* is Agfa's developer for aerial film, the only one with curves for the Rollei films. They are sold for ordinary developers, so toe and shoulder may differ.
+  - *Rollei Infrared 400 = Aviphot Pan 400S* is inferred. Against it: by Agfa's chart the 89B filter costs 6.2 stops, and Rollei says 4. It is in the group Experimental, like the other infrared films.
+  - *Ultra 100's tone curves* on the sheet are Optima 100's, so its contrast may be wrong.
+  - *RSX II 200's edge effect* is RSX II 50's (0.37); fitted freely it ran to the end of its range.
+  - *Farthest from their curves:* RSX II 200 (0.053 D), Vista 800 (0.036), Rollei Infrared 400 (0.052, with its toe weighted for the speed).
+  - *Not built, as duplicates:* CTprecisa (RSX II), APS star (Vista), XPS 160 (Portrait 160), and the Optima of 2003 (close to Vista).
 - **Autochrome** (`autochrome-style`, 2026-12-25; `sim/screen.py`, made by `tools/make_vintage_stocks.py`). A mosaic of orange, green and violet starch grains over a B&W emulsion, reversed and seen through the same mosaic.
   - *How*: the emulsion is developed once per grain colour, with that colour as a filter in front. Each pixel then adds up the three, by the share of it that grains of each colour cover. This is the same sum at every scale, and it reuses the CPU and OpenCL code as it is. Only the mosaic is new; it runs on the CPU (1.7 s for 26 MP).
   - *The mosaic*: discs at hashed places, cut straight where they meet, black where none lies. Colours are drawn at random, so they clump, as on real plates. With 15 µm and 6200 per mm² the black comes out as 11%, it isn't set.
@@ -644,7 +655,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 | False colour | **LomoChrome Purple**, Kodak Aerochrome | Purple: made, as a reconstruction fitted to a colour chart. Aerochrome: made, with estimated infrared. |
 | Reversal | **Fuji Velvia 50**, **Kodachrome 64**, Fuji Provia 100F and Astia 100F, Kodak Ektachrome E100 | Made: Velvia 50 and 100, Provia 100F, Astia 100F, Kodachrome 25, 64 and 200, Ektachrome E100, 100D and 64T, Provia 400X, Velvia 100F, Sensia 100, T64, Tri-X Reversal. |
 | Instant | **Polaroid** (asked for 2026-12-23) | Made: 600, 669, 690, 667, 64T, 664, and 55 and 665 as print and as negative. |
-| Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | Made: HIE and SFX 200, with estimated infrared. |
+| Infrared B&W | Kodak HIE, Ilford SFX 200, Rollei Infrared | Made: HIE, SFX 200 and Rollei Infrared 400, with estimated infrared. |
 
 **Experiments** (all made: masked Kodachrome, redscale, Tri-X in colour, no antihalation, swapped dyes, orthochromatic)
 

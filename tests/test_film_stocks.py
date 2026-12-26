@@ -20,7 +20,7 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
-TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho"}  # their charts are small pictures, so the traced curves are a little rough
+TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho", "rollei-infrared-400", "rollei-retro-80s", "rollei-superpan-200"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -58,7 +58,7 @@ def test_stock_matches_its_datasheet(name):
     assert not res.issues
     first = DATA[name]["developments"][0]
     x, want = stocks.at_time(*curves(name, first["developer"]))
-    limit = 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
+    limit = 0.053 if name == "rollei-infrared-400" else 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200", "apx-100", "apx-400") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
     # 2366: the most is where its chart starts and the toe that was added below it ends
     assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < limit
     cal = calibrate(res.model, stocks.development())
@@ -72,6 +72,7 @@ def test_developer_presets_follow_the_sheet(name, developer):
     stock = lib.resolve(stocks.FILMS[name].id).model
     dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "D-96": "d96-standard", "Microphen": "microphen-standard",
                        "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard", "XTOL": "xtol-standard",
+                       "Refinal": "refinal-standard", "Rodinal 1+25": "rodinal-1-25", "Rodinal 1+50": "rodinal-1-50", "G 74 c": "g74c-standard",
                        stocks.REAGENT: "instant-negative"}[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
@@ -112,6 +113,23 @@ def test_ferrania_strips_and_speeds():
     # one P30, two developers and two tests: about the same speed, a third of what the box says
     speeds = [0.8 / 10 ** stocks.speed_point(*stocks.at_time(*curves("ferrania-p30", d)))[0] for d in ("D-76", "XTOL")]
     assert speeds == pytest.approx([28, 28], rel=0.06)
+
+
+@pytest.mark.parametrize("name", ["apx-25", "apx-100", "apx-400"])
+def test_agfas_other_times_and_developers(name):
+    # one printed curve: the others have its shape, the contrast of the gamma-time chart and the speed of the exposure index
+    raw = json.loads((REPO / f"tools/film_data/{name}.json").read_text(encoding="utf-8"))
+    ((_, drawn),) = raw["charts"]["tone"]["curves"].items()
+    drawn = np.array(drawn)
+    chart = {k: np.array(v) for k, v in raw["charts"]["gamma"]["curves"].items()}
+    normal = np.interp(raw["developments"][0]["minutes"], *chart["Refinal"].T)
+    for v in raw["developments"]:
+        family, minutes = curves(name, v["developer"])
+        assert 0.8 / 10 ** stocks.speed_point(*stocks.at_time(family, minutes))[0] == pytest.approx(raw["exposure_index"][v["developer"]], rel=0.01)
+        for t, pts in family.items():
+            net = np.ptp(np.array(pts)[:, 1]) / np.ptp(drawn[:, 1])
+            assert net == pytest.approx(np.interp(float(t), *chart[v["developer"]].T) / normal, rel=0.01)
+    assert normal == pytest.approx(0.65, abs=0.01)  # the contrast Agfa's normal times aim at
 
 
 def test_neopan_orthos_d76_curves():

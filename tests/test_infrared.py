@@ -1,4 +1,4 @@
-"""Infrared film: the estimate from colour, filters on the lens, and the three stocks."""
+"""Infrared film: the estimate from colour, filters on the lens, and the stocks."""
 
 import copy
 import json
@@ -12,7 +12,7 @@ from filmsim.settings import spectral_grid
 from filmsim.sim import infrared, upsample
 from filmsim.sim.pipeline import InfraredScene, exposure, filter_gain, prepare
 
-FILMS = {"aerochrome-style": "e6-standard", "hie-style": "d76-standard", "sfx-200-style": "d76-standard"}
+FILMS = {"aerochrome-style": "e6-standard", "hie-style": "d76-standard", "sfx-200-style": "d76-standard", "rollei-infrared-400-style": "g74c-standard"}
 GREY, LEAF, SKY, SOIL = (0.18, 0.18, 0.18), (0.05, 0.09, 0.035), (0.12, 0.2, 0.45), (0.3, 0.2, 0.12)
 
 
@@ -74,7 +74,7 @@ def test_populations_keep_their_own_light():
     assert got["red"] > 2.0 * got["green"]
 
 
-@pytest.mark.parametrize("name", ["hie-style", "sfx-200-style"])
+@pytest.mark.parametrize("name", ["hie-style", "sfx-200-style", "rollei-infrared-400-style"])
 def test_leaves_are_brighter_than_on_ordinary_film(name):
     def ratio(fm):
         lin = np.array([[LEAF, GREY]], np.float32).repeat(3, 0)
@@ -91,6 +91,7 @@ def test_filters_cost_what_the_makers_say():
 
     assert stops("sfx-200-style", "none", "89B") == pytest.approx(4.0, abs=0.3)
     assert stops("sfx-200-style", "none", "25") == pytest.approx(1.5, abs=0.3)
+    assert stops("rollei-infrared-400-style", "none", "89B") == pytest.approx(6.2, abs=0.3)  # by Agfa's sensitivity chart; Rollei's sheet says 4
     assert stops("tri-x-400-style", "none", "25") == pytest.approx(3.0, abs=0.6)
     assert stops("hie-style", "25", "87") == pytest.approx(1.0, abs=0.7)
     assert stops("hie-style", "25", "87C") == pytest.approx(2.3, abs=0.7)

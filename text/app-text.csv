@@ -1,6 +1,24 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",,acros-100-ii-style
 preset notes,stocks: aerochrome-style,"E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",,aerochrome-style
+preset notes,stocks: agfa-scala-200x-style,"B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain size is estimated",,agfa-scala-200x-style
+preset notes,stocks: agfa-ultra-100-style,"C-41, based on datasheet Agfa Ultra 100, F-AF-E6 (2003), whose tone curves are Optima 100's; grain size and coupler strength are estimated",,agfa-ultra-100-style
+preset notes,stocks: agfa-vista-100-style,"C-41, based on datasheet Agfa Vista 100, F-AF-E6 (2003); grain size and coupler strength are estimated",,agfa-vista-100-style
+preset notes,stocks: agfa-vista-200-style,"C-41, based on datasheet Agfa Vista 200, F-AF-E6 (2003); grain size and coupler strength are estimated",,agfa-vista-200-style
+preset notes,stocks: agfa-vista-400-style,"C-41, based on datasheet Agfa Vista 400, F-AF-E6 (2003); grain size and coupler strength are estimated",,agfa-vista-400-style
+preset notes,stocks: agfa-vista-800-style,"C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain size and coupler strength are estimated",,agfa-vista-800-style
+preset notes,stocks: agfachrome-rsx-ii-100-style,"E-6, based on datasheet Agfachrome RSX II 100, F-PF-E4 (2004); grain size and coupler strength are estimated",,agfachrome-rsx-ii-100-style
+preset notes,stocks: agfachrome-rsx-ii-200-style,"E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain size and coupler strength are estimated",,agfachrome-rsx-ii-200-style
+preset notes,stocks: agfachrome-rsx-ii-50-style,"E-6, based on datasheet Agfachrome RSX II 50, F-PF-E4 (2004); grain size and coupler strength are estimated",,agfachrome-rsx-ii-50-style
+preset notes,stocks: agfacolor-optima-ii-100-style,"C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain size and coupler strength are estimated",,agfacolor-optima-ii-100-style
+preset notes,stocks: agfacolor-optima-ii-200-style,"C-41, based on datasheet Agfacolor Optima II 200, Technical Data PF (1998); grain size and coupler strength are estimated",,agfacolor-optima-ii-200-style
+preset notes,stocks: agfacolor-optima-ii-400-style,"C-41, based on datasheet Agfacolor Optima II 400, Technical Data PF (1998); grain size and coupler strength are estimated",,agfacolor-optima-ii-400-style
+preset notes,stocks: agfacolor-portrait-160-style,"C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain size and coupler strength are estimated",,agfacolor-portrait-160-style
+preset notes,stocks: agfacolor-ultra-50-style,"C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain size and coupler strength are estimated",,agfacolor-ultra-50-style
+preset notes,stocks: agfapan-apx-100-style,"Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain size and Rodinal's curves are estimated",,agfapan-apx-100-style
+preset notes,stocks: agfapan-apx-200-s-style,"Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain size is estimated",,agfapan-apx-200-s-style
+preset notes,stocks: agfapan-apx-25-style,"Refinal / Rodinal, based on datasheet Agfapan APX 25 (1995); grain size and Rodinal's curves are estimated",,agfapan-apx-25-style
+preset notes,stocks: agfapan-apx-400-style,"Refinal / Rodinal, based on datasheet Agfapan APX 400 (1995); grain size and Rodinal's curves are estimated",,agfapan-apx-400-style
 preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",,astia-100f-style
 preset notes,stocks: autochrome-style,"Colour plate from 1907, ISO 0.25, a mosaic of dyed starch grains over a B&W emulsion; grain colours measured by Lavédrine and Gandolfo, tones are estimated",,autochrome-style
 preset notes,stocks: cinestill-800t-style,"WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",,cinestill-800t-style
@@ -86,6 +104,9 @@ preset notes,stocks: pro-800z-style,"C-41, based on datasheet Fujicolor Pro 800Z
 preset notes,stocks: provia-100f-style,"E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",,provia-100f-style
 preset notes,stocks: provia-400x-style,"E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain size and coupler strength are estimated",,provia-400x-style
 preset notes,stocks: reala-100-style,"C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",,reala-100-style
+preset notes,stocks: rollei-infrared-400-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",,rollei-infrared-400-style
+preset notes,stocks: rollei-retro-80s-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 80 (2004), said to be the same film; grain size is estimated",,rollei-retro-80s-style
+preset notes,stocks: rollei-superpan-200-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain size is estimated",,rollei-superpan-200-style
 preset notes,stocks: royal-gold-400-style,"C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",,royal-gold-400-style
 preset notes,stocks: salt-paper,"Fixed and washed, printed from a B&W negative with print-salt; colour and contrast are estimated",,salt-paper
 preset notes,stocks: sensia-100-style,"E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",,sensia-100-style
@@ -113,7 +134,7 @@ preset notes,stocks: vision3-500t-style,"WB fix: tick Daylight on tungsten film 
 preset notes,stocks: vision3-50d-style,"ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",,vision3-50d-style
 preset notes,stocks: wolfen-nc500-style,"C-41, tone curves based on datasheet Wolfen NC500 (2023); colour sensitivity, dyes and sharpness are Agfacolor Portrait 160's, grain is estimated",,wolfen-nc500-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
-preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal",,bw-reversal
+preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal and Scala 200x",,bw-reversal
 preset notes,development: c41-cross-process,"Slide film developed as a negative: high contrast, colour shifts. Based on the film's E-6 curves",,c41-cross-process
 preset notes,development: collodion-iron,"Iron sulphate developer, for tintype-plate",,collodion-iron
 preset notes,development: cyanotype-wash,"Washed in water, for cyanotype-paper",,cyanotype-wash
@@ -122,6 +143,7 @@ preset notes,development: d96-standard,"Kodak D-96, 21 °C, for B&W cine film",,
 preset notes,development: daguerreotype-mercury,"Mercury vapour, for daguerreotype-plate",,daguerreotype-mercury
 preset notes,development: e6-standard,"Colour slides, first developer 6 min at 38 °C, push 1 stop: push 1, time 1.33, push 2 stops: push 2, time 1.92",,e6-standard
 preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 41 °C",,ecn2-standard
+preset notes,development: g74c-standard,"Agfa G 74 c, a developer for aerial film",,g74c-standard
 preset notes,development: hc110-standard,"Kodak HC-110 dilution B, 20 °C",,hc110-standard
 preset notes,development: ilfotec-ddx-standard,"Ilford ILFOTEC DD-X 1+4, 20 °C",,ilfotec-ddx-standard
 preset notes,development: ilfotec-hc-standard,"Ilford ILFOTEC HC 1+31, 20 °C",,ilfotec-hc-standard
@@ -134,6 +156,9 @@ preset notes,development: microphen-standard,"Ilford Microphen, undiluted, 20 °
 preset notes,development: passthrough-development,No development effects. For use with passthrough film stock,,passthrough-development
 preset notes,development: ra4-reversal,"Prints slides directly on RA-4 paper: high contrast. Based on the paper's normal curves, not measured",,ra4-reversal
 preset notes,development: ra4-standard,"Colour paper, 45 s at 35 °C",,ra4-standard
+preset notes,development: refinal-standard,"Agfa Refinal, 20 °C",,refinal-standard
+preset notes,development: rodinal-1-25,"Agfa Rodinal 1+25, 20 °C",,rodinal-1-25
+preset notes,development: rodinal-1-50,"Agfa Rodinal 1+50, 20 °C",,rodinal-1-50
 preset notes,development: salt-print-fix,"Fixed and washed, for salt-paper",,salt-print-fix
 preset notes,development: tmax-standard,"Kodak T-MAX developer 1:4, 20 or 24 °C depending on the film",,tmax-standard
 preset notes,development: xtol-standard,"Kodak XTOL, 20 °C",,xtol-standard

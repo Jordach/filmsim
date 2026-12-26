@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "agfapan-apx-200-s-style",
+  "name": "Agfapan APX 200 S style",
+  "group": "Agfa",
+  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain size is estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "developers": ["refinal-standard"],
+  "tags": ["B&W", "Landscape", "Street"],
+  "box_iso": 200,
+  "base": {
+    "material": "polyester (PET)",
+    "thickness_um": 100,
+    "base_density": 0.12,
+    "antihalation": { "type": "dyed_base", "strength": 0.62 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Extended red emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.9857, 0.9697, 0.9473, 0.9188, 0.8884, 0.858, 0.8299, 0.8069, 0.7874, 0.7669, 0.7396, 0.7031, 0.6606, 0.615, 0.5692, 0.5223, 0.4684, 0.3997, 0.3478, 0.3086, 0.2725, 0.24, 0.2125, 0.1912, 0.1776, 0.173, 0.1752, 0.184, 0.189, 0.1949, 0.2011, 0.2068, 0.2113, 0.2146, 0.2168, 0.2202, 0.2275, 0.2402, 0.2608, 0.2863, 0.3037, 0.3148, 0.3207, 0.3226, 0.3181, 0.3008, 0.2759, 0.2574, 0.246, 0.24, 0.2388, 0.2419, 0.2488, 0.2593, 0.2742, 0.2935, 0.3155, 0.3388, 0.3622, 0.3843, 0.4035, 0.4184, 0.4275, 0.429, 0.4237, 0.4126, 0.3945, 0.3686, 0.3344, 0.2919, 0.2416, 0.1853, 0.1253, 0.06584, 0.03015, 0.01399, 0.00652, 0.003048, 0.001428, 0.00067]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005543,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.95,
+            "log_sigma": 0.7008,
+            "per_um2": 33.66,
+            "quantum_efficiency": 0.01015,
+            "hits_to_develop": 4,
+            "aspect_ratio": 5.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.45,
+            "log_sigma": 0.5376,
+            "per_um2": 197.8,
+            "quantum_efficiency": 0.002188,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.37,
+            "log_sigma": 0.6946,
+            "per_um2": 165.7,
+            "quantum_efficiency": 0.0001454,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.6,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [2.5, 1.0],
+          [5.0, 1.0],
+          [10.0, 1.0],
+          [15.0, 1.0],
+          [20.0, 1.0],
+          [25.0, 0.977],
+          [30.0, 0.932],
+          [40.0, 0.788],
+          [50.0, 0.666],
+          [60.0, 0.568],
+          [70.0, 0.492]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0],
+      [0.5, 0]
+    ]
+  },
+  "published_development": [
+    {
+      "developer": "Refinal",
+      "conditions": "20 °C, drum",
+      "source": "Agfa, Datenblatt F-APX200S-DE1, July 2001",
+      "normal_minutes": 7,
+      "curves": [
+        {
+          "minutes": 7.0,
+          "points": [
+            [-4.061, 0.017],
+            [-3.961, 0.0172],
+            [-3.861, 0.0176],
+            [-3.761, 0.0181],
+            [-3.661, 0.0189],
+            [-3.561, 0.0199],
+            [-3.461, 0.0211],
+            [-3.361, 0.0227],
+            [-3.261, 0.0248],
+            [-3.161, 0.0272],
+            [-3.061, 0.0307],
+            [-2.961, 0.0358],
+            [-2.861, 0.0429],
+            [-2.761, 0.0525],
+            [-2.661, 0.065],
+            [-2.561, 0.0809],
+            [-2.461, 0.1011],
+            [-2.361, 0.1264],
+            [-2.261, 0.1581],
+            [-2.161, 0.1975],
+            [-2.061, 0.2387],
+            [-1.961, 0.279],
+            [-1.861, 0.3203],
+            [-1.761, 0.3649],
+            [-1.661, 0.4137],
+            [-1.561, 0.4664],
+            [-1.461, 0.522],
+            [-1.361, 0.5791],
+            [-1.261, 0.6325],
+            [-1.161, 0.682],
+            [-1.061, 0.7285],
+            [-0.961, 0.7732],
+            [-0.861, 0.8175],
+            [-0.761, 0.8628],
+            [-0.661, 0.9107],
+            [-0.561, 0.9625],
+            [-0.461, 1.0196],
+            [-0.361, 1.0837],
+            [-0.261, 1.156],
+            [-0.161, 1.2342],
+            [-0.061, 1.3154],
+            [0.039, 1.3975],
+            [0.139, 1.479],
+            [0.239, 1.5585],
+            [0.339, 1.6353],
+            [0.439, 1.7091],
+            [0.539, 1.7797],
+            [0.639, 1.8469],
+            [0.739, 1.9109],
+            [0.839, 1.9718],
+            [0.939, 2.0266],
+            [1.039, 2.0774],
+            [1.139, 2.1256],
+            [1.239, 2.1712],
+            [1.339, 2.2143],
+            [1.439, 2.2547],
+            [1.539, 2.292],
+            [1.639, 2.3256],
+            [1.739, 2.3547]
+          ]
+        }
+      ]
+    }
+  ]
+}

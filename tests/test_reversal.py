@@ -270,7 +270,7 @@ def test_stock_matches_its_datasheet(name):
     fm = prepare(st, rs.development(name))
     x, want = rs.tone(DATA[name])
     got = rs.film_status_a(fm, x)
-    assert np.abs(got - want).max() < {"ektachrome-e100": 0.075, "provia-400x": 0.055, "aerochrome": 0.11}.get(name, 0.05)
+    assert np.abs(got - want).max() < {"ektachrome-e100": 0.075, "provia-400x": 0.055, "rsx-ii-200": 0.055, "aerochrome": 0.11}.get(name, 0.05)
     rms, gross = DATA[name]["granularity"]["rms_x1000"], "gross_density" in DATA[name]["granularity"]
     if isinstance(rms, dict):  # one for each of the red, green and blue readings
         assert {c: v * 1000 for c, v in rs.channel_rms(fm, gross).items()} == pytest.approx(rms, rel=0.05)

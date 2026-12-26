@@ -234,7 +234,11 @@
    "microphen-standard",
    "microfine-standard",
    "d96-standard",
-   "bw-standard"
+   "bw-standard",
+   "refinal-standard",
+   "rodinal-1-25",
+   "rodinal-1-50",
+   "g74c-standard"
   ],
   "tags": [
    "B&W",
@@ -1310,7 +1314,7 @@
   "notes": "Kodak D-96, 21 °C, for B&W cine film"
  },
  "bw-reversal": {
-  "notes": "Turns B&W film into slides, made for Tri-X Reversal"
+  "notes": "Turns B&W film into slides, made for Tri-X Reversal and Scala 200x"
  },
  "aerochrome-style": {
   "notes": "E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",
@@ -1448,5 +1452,280 @@
  },
  "k14-bw": {
   "notes": "For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached"
+ },
+ "agfacolor-portrait-160-style": {
+  "notes": "C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "agfacolor-ultra-50-style": {
+  "notes": "C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "agfacolor-optima-ii-100-style": {
+  "notes": "C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Fine grain"
+  ]
+ },
+ "agfacolor-optima-ii-200-style": {
+  "notes": "C-41, based on datasheet Agfacolor Optima II 200, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "agfacolor-optima-ii-400-style": {
+  "notes": "C-41, based on datasheet Agfacolor Optima II 400, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "agfa-vista-100-style": {
+  "notes": "C-41, based on datasheet Agfa Vista 100, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "agfa-vista-200-style": {
+  "notes": "C-41, based on datasheet Agfa Vista 200, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "agfa-vista-400-style": {
+  "notes": "C-41, based on datasheet Agfa Vista 400, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "agfa-vista-800-style": {
+  "notes": "C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night",
+   "Vivid"
+  ]
+ },
+ "agfa-ultra-100-style": {
+  "notes": "C-41, based on datasheet Agfa Ultra 100, F-AF-E6 (2003), whose tone curves are Optima 100's; grain size and coupler strength are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "agfachrome-rsx-ii-50-style": {
+  "notes": "E-6, based on datasheet Agfachrome RSX II 50, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Vivid",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "agfachrome-rsx-ii-100-style": {
+  "notes": "E-6, based on datasheet Agfachrome RSX II 100, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "agfachrome-rsx-ii-200-style": {
+  "notes": "E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "agfapan-apx-25-style": {
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 25 (1995); grain size and Rodinal's curves are estimated",
+  "developers": [
+   "refinal-standard",
+   "rodinal-1-25",
+   "rodinal-1-50"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "agfapan-apx-100-style": {
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain size and Rodinal's curves are estimated",
+  "developers": [
+   "refinal-standard",
+   "rodinal-1-25",
+   "rodinal-1-50"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Everyday"
+  ]
+ },
+ "agfapan-apx-400-style": {
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 400 (1995); grain size and Rodinal's curves are estimated",
+  "developers": [
+   "refinal-standard",
+   "rodinal-1-25",
+   "rodinal-1-50"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Coarse grain"
+  ]
+ },
+ "agfapan-apx-200-s-style": {
+  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain size is estimated",
+  "developers": [
+   "refinal-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Street"
+  ]
+ },
+ "agfa-scala-200x-style": {
+  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain size is estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Street",
+   "Moody",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "rollei-infrared-400-style": {
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "developers": [
+   "g74c-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Moody"
+  ]
+ },
+ "rollei-retro-80s-style": {
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 80 (2004), said to be the same film; grain size is estimated",
+  "developers": [
+   "g74c-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "rollei-superpan-200-style": {
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain size is estimated",
+  "developers": [
+   "g74c-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Street"
+  ]
+ },
+ "refinal-standard": {
+  "notes": "Agfa Refinal, 20 °C"
+ },
+ "rodinal-1-25": {
+  "notes": "Agfa Rodinal 1+25, 20 °C"
+ },
+ "rodinal-1-50": {
+  "notes": "Agfa Rodinal 1+50, 20 °C"
+ },
+ "g74c-standard": {
+  "notes": "Agfa G 74 c, a developer for aerial film"
  }
 }

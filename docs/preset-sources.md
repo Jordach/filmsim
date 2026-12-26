@@ -12,6 +12,78 @@ Developer: d76-standard (preferred; 7¼ min, published for 4 to 10) or microfine
 
 Developer: e6-standard. Unofficial approximation, made from Kodak's data sheet AS-77 (TI2562) for Aerochrome III Infrared 1443. From the sheet: the tone curves, speed 40, granularity 23, the sensitivities to 900 nm, the dyes, MTF and base. False colour: infrared turns red, red turns green, green turns blue. Everything is measured behind a No. 12 filter, which the film always needs. The curves are for the AR-5 process; in E-6 the real film had more contrast. The 400 nm point of the sensitivities is from the sheet of Ektachrome EIR. Assumed: couplers, layer thickness and absorption, grain and dye cloud sizes. Infrared is estimated from the colours of the picture.
 
+### agfa-scala-200x-style
+
+Developer: bw-reversal. Slides in black and white. Unofficial approximation, made from Agfa's Technical Data F-SW12-E6 (August 2000). From the sheet: the standard process's tone curve, spectral sensitivity, MTF and granularity 11 at a density of 1.0. The exposure axis is about 1.7 log units off the film's speed, so it is placed at ISO 200 by the rule for slides (ISO 2240). The sheet's pushed and pulled curves are traced but not used: push and pull are the model's own. Assumed: grain sizes, antihalation, and that the first developer runs evenly (no exhaustion).
+
+### agfa-ultra-100-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-AF-E6 (May 2003). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 3.8 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 176. The sheet prints Optima 100's characteristic curves for this film (the same to 0.03 D as in F-PF-E4), so its contrast may be wrong; the other charts are its own. The two charts disagree about D-min by an even 0.2. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfa-vista-100-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-AF-E6 (May 2003). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.0 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 204. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfa-vista-200-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-AF-E6 (May 2003). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.3 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 310. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfa-vista-400-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-AF-E6 (May 2003). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.5 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 549. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfa-vista-800-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-AF-E6 (May 2003). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 5.0 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 1037. The finished film is up to 0.04 D off the curves. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfachrome-rsx-ii-100-style
+
+Developer: e6-standard. Unofficial approximation, made from Agfa's Technical Data F-PF-E4 (August 2004). From the sheet: characteristic curves (Status A), spectral sensitivities, the three dyes and their neutral, one MTF curve for the whole film and granularity 10. The exposures are used as printed. Agfa prints the same sensitivities and dyes for RSX II 50. Assumed, as for the other slide films: which layer inhibits which, the first developer's fog, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds.
+
+### agfachrome-rsx-ii-200-style
+
+Developer: e6-standard. Unofficial approximation, made from Agfa's Technical Data F-PF-E4 (August 2004). From the sheet: characteristic curves (Status A), spectral sensitivities, the three dyes and their neutral, one MTF curve for the whole film and granularity 12. The exposures are used as printed. Its MTF curve falls from the start, so it can't be split into blur and edge effect: the edge effect is RSX II 50's. Assumed, as for the other slide films: which layer inhibits which, the first developer's fog, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds.
+
+### agfachrome-rsx-ii-50-style
+
+Developer: e6-standard. Unofficial approximation, made from Agfa's Technical Data F-PF-E4 (August 2004). From the sheet: characteristic curves (Status A), spectral sensitivities, the three dyes and their neutral, one MTF curve for the whole film and granularity 10. The exposures are used as printed. The lowest value on the sensitivity axis is misprinted -0.1 and read as -1.0. Assumed, as for the other slide films: which layer inhibits which, the first developer's fog, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds.
+
+### agfacolor-optima-ii-100-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data PF, 1st edition (September 1998). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.0 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 133. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfacolor-optima-ii-200-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data PF, 1st edition (September 1998). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.5 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 225. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfacolor-optima-ii-400-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data PF, 1st edition (September 1998). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.5 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 726. This chart's exposure axis starts a quarter of a unit further left than its neighbours'; read off its own grid. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfacolor-portrait-160-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data F-PF-E4 (August 2004). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 3.5 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 178. The two charts disagree about D-min by up to 0.11 (the tone chart is denser). Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfacolor-ultra-50-style
+
+Developer: c41-standard. Unofficial approximation, made from Agfa's Technical Data PF, 1st edition (September 1998). From the sheet: characteristic curves, spectral sensitivities, dye density, one MTF curve for the whole film and granularity 4.3 (a visual reading through all layers). The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 166. The two charts disagree about D-min by up to 0.18 (the tone chart is denser). Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The halation layer's strength is assumed.
+
+### agfapan-apx-100-style
+
+Developer: refinal-standard (preferred), rodinal-1-25 or rodinal-1-50 (6, 8 and 17 min at 20 °C in a small tank). Unofficial approximation, made from Agfa's sheet of August 1995. From the sheet: one tone curve, spectral sensitivity, MTF, granularity 9 (Refinal), the gamma-time curves and an exposure index per developer. The sheet doesn't say how the tone curve was developed; it is taken as Refinal at its normal time. Other times and Rodinal have its shape, with the density above fog scaled to the gamma-time chart, at the speed of the exposure index. Later Agfa sheets print some of APX 100's charts for APX 25 and 400, so they are not used. Assumed: grain sizes, layer thickness and antihalation.
+
+### agfapan-apx-200-s-style
+
+Developer: refinal-standard (7 min). Unofficial approximation, made from Agfa's sheet F-APX200S-DE1 (July 2001). From the sheet: one tone curve, spectral sensitivity (to 780 nm), MTF, granularity 11 and the 100 µm polyester base. The curve's time is not named; the German text and the granularity have 7 min, the English text 9. Placed at ISO 200; by the sheet's own scale it would be 138. Assumed: grain sizes and antihalation.
+
+### agfapan-apx-25-style
+
+Developer: refinal-standard (preferred), rodinal-1-25 or rodinal-1-50 (6, 6 and 10 min at 20 °C in a small tank). Unofficial approximation, made from Agfa's sheet of August 1995. From the sheet: one tone curve, spectral sensitivity, MTF, granularity 7 (Refinal), the gamma-time curves and an exposure index per developer. The sheet doesn't say how the tone curve was developed; it is taken as Refinal at its normal time. Other times and Rodinal have its shape, with the density above fog scaled to the gamma-time chart, at the speed of the exposure index. Later Agfa sheets print some of APX 100's charts for APX 25 and 400, so they are not used. Assumed: grain sizes, layer thickness and antihalation.
+
+### agfapan-apx-400-style
+
+Developer: refinal-standard (preferred), rodinal-1-25 or rodinal-1-50 (6, 7 and 11 min at 20 °C in a small tank). Unofficial approximation, made from Agfa's sheet of August 1995. From the sheet: one tone curve, spectral sensitivity, MTF, granularity 14 (Refinal), the gamma-time curves and an exposure index per developer. The sheet doesn't say how the tone curve was developed; it is taken as Refinal at its normal time. Other times and Rodinal have its shape, with the density above fog scaled to the gamma-time chart, at the speed of the exposure index. Later Agfa sheets print some of APX 100's charts for APX 25 and 400, so they are not used. Assumed: grain sizes, layer thickness and antihalation.
+
 ### astia-100f-style
 
 Follows Fujifilm's datasheet AF3-149E (2003), whose charts are drawn as vectors: tone curves, dyes, spectral sensitivities, MTF and the RMS granularity of 7, which is read at a gross density of 1.0. Its dyes and MTF set the look; which layer inhibits which, grain sizes, layer thicknesses and the yellow filter are assumptions, as for the other slides.
@@ -352,6 +424,18 @@ Developer: e6-standard. Unofficial approximation, made from Fujifilm's bulletin 
 
 Developer: c41-standard. Unofficial approximation, made from Fujifilm's bulletin AF3-967E (2000). From the bulletin: characteristic curves, mid-scale and D-min spectra, relative spectral sensitivities, one MTF curve for the whole film, and the RMS granularity of 4, taken as a visual reading through all layers. Fujifilm draws its tone charts over the same exposures for every film, so films of ISO 100 and 800 look equally fast on them; the exposures are taken as relative and the film is placed at its box speed. It has a fourth, cyan-sensitive layer, whose sensitivity is on the sheet; how dense its magenta image gets and how strongly it inhibits the red layer are assumed, as for pro-400h-style. The DIR couplers' strength comes from the edge effect in the MTF curve; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts.
 
+### rollei-infrared-400-style
+
+Developer: g74c-standard. Unofficial approximation, made from Agfa's sheet for its aerial film Aviphot Pan 400S (January 2006). That this is the same film is inferred, not confirmed: Rollei's sensitivity chart and resolution match it. From Agfa's sheet: tone curves in G 74 c at 30 °C for 20, 42 and 70 s, fog, spectral sensitivity to 820 nm, and MTF. The normal time is 25 s, which gives the contrast of 0.65 that Rollei's developing times aim at; the speed is then ISO 520, as printed. Granularity 11 is Rollei's; Agfa's 14 is for a contrast of 0.90. The finished film is up to 0.05 D off the curve, as its short toe counts more in the fit, for the right speed (ISO 570). Meant for a No. 89B filter. By Agfa's sensitivity chart that filter costs 6.2 stops, but Rollei's sheet says 4: a point against the match. The picture's brightness doesn't depend on it, only the change when the filter is taken off. Rollei's developers are others, so toe and shoulder may differ. Grain sizes and antihalation are assumed, infrared light is estimated from colour.
+
+### rollei-retro-80s-style
+
+Developer: g74c-standard. Unofficial approximation, made from Agfa's sheet for its aerial film Aviphot Pan 80 (March 2004). Wikipedia says that it is the same film; Rollei doesn't. From Agfa's sheet: tone curves in G 74 c at 30 °C for 20, 30, 40 and 70 s, spectral sensitivity to 775 nm, MTF at 20 s, and granularity 9, read off its chart (Rollei says 14). The normal time is the shortest, 20 s: an average gradient of 0.77, still steeper than the 0.65 that Rollei aims at. By these curves the film is ISO 57, so at 80 its shadows are dark. Grain sizes and antihalation are assumed.
+
+### rollei-superpan-200-style
+
+Developer: g74c-standard. Unofficial approximation, made from Agfa's sheet for its aerial film Aviphot Pan 200 (February 2004). Rollei's sensitivity chart and resolution match it. From Agfa's sheet: tone curves in G 74 c at 20 °C, by hand, for 10, 15 and 20 min, spectral sensitivity to 775 nm, and MTF at the lowest contrast. The normal time is 10 min: an average gradient of 0.76, steeper than the 0.65 that Rollei aims at. Exposures are relative, so the film is placed at ISO 200. Granularity 14 is Rollei's; Agfa's chart has 19 at a contrast of 1.20. Grain sizes and antihalation are assumed.
+
 ### royal-gold-400-style
 
 Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-7007 (2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index (39 for 4 × 6 inch prints) relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness is the model's own estimate and the DIR couplers' strength comes from Portra 400's sheet. That they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts.
@@ -464,7 +548,7 @@ Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always 
 
 ### bw-reversal
 
-B&W film turned into a slide: first developer, bleach, a second exposure and a second developer. tri-x-reversal-style is fitted to Kodak's curve with it, 60 s at 24 °C on the sheet. Other B&W films can be put through it too; that is the model's own guess, as real recipes differ. Exhaustion is left at 0.
+B&W film turned into a slide: first developer, bleach, a second exposure and a second developer. tri-x-reversal-style is fitted to Kodak's curve with it, 60 s at 24 °C on the sheet, and agfa-scala-200x-style to Agfa's, for the Scala process. Other B&W films can be put through it too; that is the model's own guess, as real recipes differ. Exhaustion is left at 0.
 
 ### c41-cross-process
 
@@ -497,6 +581,10 @@ Process E-6 (also CR-56 and equivalents), for colour slides: first developer 6 m
 ### ecn2-standard
 
 Kodak's process for motion picture negative film: 3 min of colour developer at 41 °C. Kodak: one stop of push gives less than a third of a stop of real speed, two about a half. The exhaustion values are assumptions, the same as in c41-standard.
+
+### g74c-standard
+
+Agfa G 74 c, for processing machines and aerial film, for the Rollei films made from Agfa's Aviphot sheets: 25 s and 20 s at 30 °C for rollei-infrared-400-style and rollei-retro-80s-style, 10 min at 20 °C for rollei-superpan-200-style. How the developer runs out locally is assumed, as for D-76.
 
 ### hc110-standard
 
@@ -541,6 +629,18 @@ For printing slides straight onto RA-4 paper, as some do at home: a B&W develope
 ### ra4-standard
 
 Colour paper: 45 s at 35 °C, always the same. The filters and the exposure do the rest.
+
+### refinal-standard
+
+Agfa Refinal at 20 °C, for the APX films. APX 25, 100 and 400 take 6 min in a small tank, APX 200 S 7 min in a drum. How the developer runs out locally is assumed, as for D-76.
+
+### rodinal-1-25
+
+Agfa Rodinal 1+25 at 20 °C: 6 min for APX 25, 8 for APX 100, 7 for APX 400. The curves are made from Refinal's by contrast and speed, see the films. It has no silver solvent, so the grain is a little coarser than in Refinal; how much is the model's guess.
+
+### rodinal-1-50
+
+Agfa Rodinal 1+50 at 20 °C: 10 min for APX 25, 17 for APX 100, 11 for APX 400. Otherwise like rodinal-1-25.
 
 ### salt-print-fix
 

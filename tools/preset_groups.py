@@ -17,11 +17,13 @@ RECIPROCITY = json.loads(Path(__file__).with_name("reciprocity.json").read_text(
 
 GROUPS = {
     "Generic": ("generic-", "session-"),
-    "Experimental": ("experimental-", "impossible-", "aerochrome-", "hie-", "sfx-"),
+    "Experimental": ("experimental-", "impossible-", "aerochrome-", "hie-", "sfx-", "rollei-infrared-"),
     "No simulation": ("passthrough",),
     "Kodak": ("tri-x-", "tmax-1", "tmax-4", "plus-x-", "portra-", "ektar-", "gold-", "kodak-2", "vision-", "vision3-", "kodachrome-", "endura-", "royal-gold-", "ektachrome-", "double-x-"),
     "Fujifilm": ("acros-", "superia-", "reala-", "pro-", "velvia-", "provia-", "astia-", "sensia-", "t64-", "neopan-", "crystal-archive-", "fujicolor-", "fujichrome-", "natura-", "nexia-"),
     "Ilford": ("hp5-", "pan-f-", "fp4-", "delta-", "multigrade-", "paper-negative-"),
+    "Agfa": ("agfacolor-", "agfachrome-", "agfapan-", "agfa-"),
+    "Rollei": ("rollei-retro-", "rollei-superpan-"),
     "Ferrania": ("ferrania-",),
     "Foma": ("fomapan-",),
     "CineStill": ("cinestill-",),
@@ -30,7 +32,7 @@ GROUPS = {
     "Wolfen": ("wolfen-",),
     "Vintage": ("autochrome-", "daguerreotype-", "tintype-", "cyanotype-", "salt-", "collodion-"),
     "Colour film": ("c41-", "e6-", "ecn2-", "k14-standard"),
-    "B&W film": ("bw-standard", "bw-reversal", "k14-bw", "d76-", "d96-", "tmax-standard", "hc110-", "microphen-", "ilfotec-", "microfine-", "xtol-"),
+    "B&W film": ("bw-standard", "bw-reversal", "k14-bw", "d76-", "d96-", "tmax-standard", "hc110-", "microphen-", "ilfotec-", "microfine-", "xtol-", "refinal-", "rodinal-", "g74c-"),
     "Instant film": ("instant-",),
     "Paper": ("ra4-", "bw-paper-"),
     "Scans": ("scan-",),

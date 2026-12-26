@@ -184,6 +184,88 @@ def fuji(film, source, process, rms, page, tone, layers, dye, mtf, notes="", sli
 FOURTH = "C is the fourth, cyan-sensitive layer. "
 
 
+# Agfa's sheets: vector charts in columns, their axes at the same heights on a page.  Exposures are absolute (daylight), sensitivities are "related to equal-energy spectrum"
+AGFA_PF_1998 = "Agfa Technical Data PF, 1st edition, September 1998"
+AGFA_PF_2004 = "Agfa Professional Films, Technical Data F-PF-E4, August 2004"
+AGFA_AF = "Agfa standard films, Technical Data F-AF-E6"
+AGFA_RMS = {"gross_density": 1.0, "aperture_um": 48}
+AGFA_NOTES = "One MTF curve, measured through a visual filter, stands for the whole film. "
+
+
+def agfa_colour(film, source, process, rms, page, sens, dye, mtf, tone, notes="", above=1.0):
+    """Each chart: (its x axis, its y axis, curves); ``tone`` has a frame or ticks."""
+    slide = process.startswith("AP 44")
+    kinds = {"tone": A_TONE if slide else STATUS_M, "log_sensitivity": {"kind": f"nm → log10 sensitivity to an equal-energy spectrum, for {above} above D-min", "at": np.arange(380, 721, 5)},
+             "dyes": KODAK_SLIDE_DYES if slide else {"kind": "nm → diffuse spectral density", "at": np.arange(400, 716, 5)},
+             "mtf": {"kind": "cycles/mm → response (%)", "at": CYCLES, "log": True}}
+    if slide:
+        kinds["log_sensitivity"]["kind"] = "nm → log10 sensitivity to an equal-energy spectrum, for a density of 1.0"
+    return {
+        "film": film, "source": source, "process": process, "granularity": {"rms_x1000": rms} | AGFA_RMS, "notes": notes + AGFA_NOTES,
+        "charts": {k: kinds[k] | {"page": page, "x_ticks": x, "y_ticks": y, "curves": c}
+                   for k, (x, y, c) in (("tone", tone), ("log_sensitivity", sens), ("dyes", dye), ("mtf", mtf))},
+    }
+
+
+def agfa_1998(film, iso_rms, page, column, sens_y, curves, tone_x, notes=""):
+    """A film of the 1998 booklet.  ``curves``: numbers of B, G, R; D-min, mid; MTF; R, G, B."""
+    a = 176.2 * column + (0 if page == 7 else -17.0)
+    b, g, r, low, mid, mtf, tr, tg, tb = curves
+    return agfa_colour(film, AGFA_PF_1998, "AP 70 (C-41)", iso_rms, page,
+                       (ticks(86.2 + a, 181.0 + a, values=(400, 700)), sens_y, {b: "B", g: "G", r: "R"}),
+                       (ticks(86.5 + a, 181.0 + a, values=(400, 700)), ticks(290.4, 227.5, values=(0, 2)), {low: "d_min", mid: "midscale"}),
+                       (ticks(70.4 + a, 196.8 + a, values=(2, 100), log=True), ticks(425.4, 339.8, values=(10, 150), log=True), {mtf: "all"}),
+                       (tone_x, ticks(576.1, 476.1, values=(0, 4)), {tr: "R", tg: "G", tb: "B"}), notes)
+
+
+def agfa_vista(film, rms, page, column, sens_y, curves, notes=""):
+    """A film of the sheet for amateur films.  Bluish-green sensitivity below the chart's edge is left out by the sheet; a tuple is a curve in two pieces."""
+    a, d = 184.2 * column, 0.0 if page == 5 else -0.1
+    b, g, r, low, mid, mtf, tr, tg, tb = curves
+    tone_y = ticks(574.7, 470.5, values=(0, 4)) if page == 5 else ticks(575.3, 471.1, values=(0, 4))
+    return agfa_colour(film, AGFA_AF, "AP 70 (C-41)", rms, page,
+                       (ticks(96.6 + a, 195.2 + a, values=(400, 700)), sens_y, {b: "B", g: "G", r: "R"}),
+                       (ticks(96.6 + a, 195.2 + a, values=(400, 700)), ticks(298.9 + d, 233.2 + d, values=(0, 2)), {low: "d_min", mid: "midscale"}),
+                       (ticks(80.1 + a, 211.7 + a, values=(2, 100), log=True), ticks(428.6 + d, 339.5 + d, values=(10, 150), log=True), {mtf: "all"}),
+                       (ticks(81.3 + a, 211.4 + a, values=(-4, 1)), tone_y, {tr: "R", tg: "G", tb: "B"}), notes, above=0.5)
+
+
+def agfa_rsx(speed, rms, column, curves, grid_y, notes=""):
+    """A slide film of the 2004 booklet.  ``curves``: B, G, R; Y, M, C, neutral; MTF; R, G, B."""
+    a = (0.0, 176.2, 351.3)[column]
+    t = (0.0, 176.3, 351.3)[column]
+    b, g, r, y, m, c, grey, mtf, tr, tg, tb = curves
+    return agfa_colour(f"Agfachrome RSX II {speed}", AGFA_PF_2004, "AP 44 (E-6)", rms, 8,
+                       (ticks(69.0 + a, 164.4 + a, values=(400, 700)), ticks(174.8, 79.5, values=(-1, 2)), {b: "B", g: "G", r: "R"}),
+                       (ticks(69.0 + a, 164.4 + a, values=(400, 700)), ticks(284.0, 220.4, values=(0, 1.5)), {y: "Y", m: "M", c: "C", grey: "neutral"}),
+                       (ticks(53.1 + a, 180.2 + a, values=(2, 100), log=True), ticks(*grid_y, values=(20, 100), log=True), {mtf: "all"}),
+                       (ticks(79.6 + t, 129.9 + t, values=(-2, 0)), ticks(562.1, 461.4, values=(0, 4)), {tr: "R", tg: "G", tb: "B"}), notes)
+
+
+REFINAL, RODINAL_25, RODINAL_50 = "Refinal", "Rodinal 1+25", "Rodinal 1+50"
+AGFA_BW_NOTES = ("One tone curve, whose developer is not named: taken as Refinal at its normal time, as the granularity is. "
+                 "Other times and developers have only their contrast (gamma-time chart) and an exposure index. ")
+
+
+def agfapan(film, iso, rms, tone, sens, mtf, gamma, times, indices, notes="", low=(1.0, -2.0)):
+    """The 1995 sheets.  ``gamma``: (frame, curves); ``times``: normal minutes of the three developers in a small tank."""
+    names = (REFINAL, RODINAL_25, RODINAL_50)
+    return {
+        "film": film, "source": f"Agfa, Technical Data {film.removeprefix('Agfapan ')}, 1st edition, August 1995", "granularity": {"rms_x1000": rms} | AGFA_RMS,
+        "developments": [dev(n, f"tone_{n.lower().replace(' 1+', '_')}", t, "20 °C, small tank" if n == REFINAL else f"{n.split()[1]}, 20 °C, small tank")
+                         for n, t in zip(names, times, strict=True)],
+        "exposure_index": dict(zip(names, indices, strict=True)), "notes": AGFA_BW_NOTES + notes,
+        "charts": {
+            "tone": TONE | {"page": 2, "at": np.round(np.arange(-4.0, 2.01, 0.1), 3), "x": (-4, 2), "y": (0, 3), "frame": (66.1, 523.8, 274.4, 629.1), "curves": {tone: str(times[0])}},
+            "gamma": {"kind": "min → gamma", "page": 2, "at": np.arange(2.5, 18.1, 0.5), "x": (2, 18), "y": (0.55, 0.75), "frame": gamma[0], "curves": dict(zip(gamma[1], names, strict=True))},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "page": 2, "at": np.arange(380, 721, 5), "x_ticks": ticks(85.3, 255.0, values=(400, 700)),
+                                "y_ticks": ticks(93.3, 262.9, values=low), "curves": {sens: "0.3 above fog"}},
+            "mtf": {"kind": "cycles/mm → response (%)", "page": 2, "at": CYCLES, "log": True, "x_ticks": ticks(65.5, 274.8, values=(2, 100), log=True),
+                    "y_ticks": ticks(462.2, 321.1, values=(10, 150), log=True), "curves": {mtf: "mtf"}},
+        },
+    }
+
+
 SHEETS = {
     "kodachrome-25": kodachrome(25, 9, "1/25 s", 3, (-2, 2), (86.6, 135.4), (86.7, 402.8), (368.4, 191.0, 418.8), ((2, 1, 0), (6, 4, 5))),
     "kodachrome-64": kodachrome(64, 10, "1/50 s", 4, (-3, 1), (72.1, 117.5), (74.7, 386.8), (350.8, 176.9, 404.8), ((2, 0, 1), (6, 5, 4))),
@@ -1246,6 +1328,96 @@ SHEETS = {
                      "x_ticks": ticks(421.0, 516.4, values=(400, 700)), "y_ticks": ticks(283.2, 219.6, values=(0, 2)), "curves": {9: "d_min", 10: "midscale"}},
             "mtf": {"kind": "cycles/mm → response (%)", "page": 6, "at": CYCLES, "log": True, "x_ticks": ticks(405.1, 532.3, values=(2, 100), log=True),
                     "y_ticks": ticks(415.2, 329.1, values=(10, 150), log=True), "curves": {11: "all"}},
+        },
+    },
+    "ultra-50": agfa_1998("Agfacolor Ultra 50", 4.3, 8, 1, ticks(175.0, 80.2, values=(-1, 2)), (9, 10, 11, 12, 13, 14, 15, 16, 17), ticks(243.4, 318.3, values=(-3, 0))),
+    "optima-ii-100": agfa_1998("Agfacolor Optima II 100", 4.0, 7, 0, ticks(159.2, 96.0, values=(0, 2)), (0, 1, 2, 4, 3, 5, 6, 7, 8), ticks(71.6, 171.6, values=(-4, 0))),
+    "optima-ii-200": agfa_1998("Agfacolor Optima II 200", 4.5, 7, 1, ticks(159.2, 96.0, values=(0, 2)), (9, 10, 11, 13, 12, 14, 15, 16, 17), ticks(247.8, 347.8, values=(-4, 0))),
+    # its exposure axis starts a quarter of a unit further left than its neighbours'
+    "optima-ii-400": agfa_1998("Agfacolor Optima II 400", 4.5, 7, 2, ticks(159.2, 96.0, values=(0, 2)), (18, 19, 20, 21, 22, 23, 25, 26, 24), ticks(455.0, 529.9, values=(-3, 0))),
+    "vista-100": agfa_vista("Agfa Vista 100", 4.0, 5, 0, ticks(192.2, 93.6, values=(-1, 2)), (21, 20, (23, 22), 25, 24, 26, 29, 30, 28)),
+    "vista-200": agfa_vista("Agfa Vista 200", 4.3, 5, 1, ticks(175.7, 110.0, values=(0, 2)), (0, 1, (3, 2), 5, 4, 6, 8, 9, 10)),
+    "vista-400": agfa_vista("Agfa Vista 400", 4.5, 5, 2, ticks(175.7, 110.0, values=(0, 2)), (11, 12, 13, 14, 15, 16, 19, 17, 18)),
+    "vista-800": agfa_vista("Agfa Vista 800", 5.0, 6, 0, ticks(175.6, 109.9, values=(0, 2)), (0, 1, 2, 3, 4, 5, 7, 8, 6)),
+    "ultra-100": agfa_vista("Agfa Ultra 100", 3.8, 6, 1, ticks(192.0, 93.4, values=(-1, 2)), (22, (20, 21), 23, 25, 24, 26, 28, 29, 30)),
+    "rsx-ii-50": agfa_rsx(50, 10.0, 0, (0, 1, 2, 18, 20, 19, 17, 21, 31, 30, 32), (392.4, 340.7), "The lowest value on the sensitivity axis is misprinted -0.1; it is -1. "),
+    "rsx-ii-100": agfa_rsx(100, 10.0, 1, (3, 4, 5, 14, 16, 15, 13, 22, 28, 27, 29), (393.2, 341.5)),
+    "rsx-ii-200": agfa_rsx(200, 12.0, 2, (6, 7, 8, 10, 12, 11, 9, 23, 26, 25, 24), (393.3, 341.6),
+                           "Its MTF curve falls from the start, so it can't be split into blur and edge effect; the latter is RSX II 50's. ") | {"edge_effect": 0.37},
+    "apx-25": agfapan("Agfapan APX 25", 25, 7.0, 20, 15, 14, ((329.1, 94.0, 538.5, 263.6), (17, 18, 19)), (6, 6, 10), (25, 20, 25)),
+    "apx-100": agfapan("Agfapan APX 100", 100, 9.0, 16, 15, 14, ((328.7, 93.4, 539.0, 263.5), (18, 19, 20)), (6, 8, 17), (100, 100, 100), low=(2.0, -1.0)),
+    "apx-400": agfapan("Agfapan APX 400", 400, 14.0, 16, 15, 14, ((328.7, 94.0, 538.5, 264.1), (18, 19, 20)), (6, 7, 11), (400, 320, 320), low=(2.0, -1.0)),
+    "apx-200-s": {
+        "film": "Agfapan APX 200 S", "source": "Agfa, Datenblatt F-APX200S-DE1, July 2001", "granularity": {"rms_x1000": 11.0} | AGFA_RMS,
+        "developments": [dev(REFINAL, "tone", 7, "20 °C, drum")],
+        "notes": "The German text gives 7 minutes for ISO 200, as beside the granularity, and the English one 9. The curve's time is not named: taken as the 7. ",
+        "charts": {
+            "tone": TONE | {"page": 2, "at": np.round(np.arange(-4.0, 2.01, 0.1), 3), "x": (-4, 2), "y": (0, 3), "frame": (58.3, 294.5, 267.6, 399.9), "curves": {16: "7"}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "page": 2, "at": np.arange(380, 791, 5), "x_ticks": ticks(68.3, 252.6, values=(400, 800)),
+                                "y_ticks": ticks(232.1, 47.9, values=(-2, 2)), "curves": {15: "0.3 above fog"}},
+            "mtf": {"kind": "cycles/mm → response (%)", "page": 2, "at": CYCLES, "log": True, "x_ticks": ticks(321.7, 531.1, values=(2, 100), log=True),
+                    "y_ticks": ticks(190.3, 49.0, values=(10, 150), log=True), "curves": {14: "mtf"}},
+        },
+    },
+    "scala-200x": {
+        "film": "Agfa Scala 200x", "source": "Agfa, Technical Data F-SW12-E6, 6th edition, August 2000", "process": "Scala", "granularity": {"rms_x1000": 11.0} | AGFA_RMS,
+        "notes": "Curves for the standard process and for one pull and three pushes. ",
+        "charts": {
+            "tone": {"kind": "log H (lux·s, daylight) → visual density", "page": 2, "at": np.round(np.arange(-2.0, 3.01, 0.05), 3), "x_ticks": ticks(56.4, 265.1, values=(-3, 3)),
+                     "y_ticks": ticks(698.4, 593.2, values=(0, 3)), "curves": {0: "print", 1: "pull 1", 2: "push 1", 3: "push 2", 4: "push 3"}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "page": 2, "at": np.arange(380, 721, 5), "x_ticks": ticks(341.2, 511.3, values=(400, 700)),
+                                "y_ticks": ticks(698.3, 528.2, values=(-1, 2)), "curves": {20: "print"}},
+            "mtf": {"kind": "cycles/mm → response (%)", "page": 2, "at": CYCLES, "log": True, "x_ticks": ticks(321.3, 531.2, values=(2, 100), log=True),
+                    "y_ticks": ticks(470.1, 328.6, values=(10, 150), log=True), "curves": {19: "all"}},
+        },
+    },
+    # Agfa's aerial films, sold by Rollei for cameras.  The curves are for a processing machine's developer, but where its time gives the 0.65 that Rollei develops to, or the nearest to it
+    "rollei-infrared-400": {
+        "film": "Agfa Aviphot Pan 400S (Rollei Infrared 400)", "source": "Agfa, Aviphot Pan 400S, January 2006; Rollei Infrared data sheet R012101", "granularity": {"rms_x1000": 11.0, "gross_density": 1.0, "aperture_um": 50}, "fog": {"0.333": [[0.0, 0.08]], "0.7": [[0.0, 0.09]], "1.167": [[0.0, 0.12]]},
+        "developments": [dev("G 74 c", "tone", 0.42, "30 °C, processing machine")],
+        "notes": "That the two are one film is inferred: their sensitivity charts and resolutions match. Granularity is Rollei's; Agfa has 14, at a contrast of 0.90. The curves start above the unexposed film, whose density is in a table. ",
+        "charts": {
+            "tone": {"kind": "log H (lux·s) → diffuse density", "at": np.round(np.arange(-3.0, -0.1, 0.1), 3), "page": 4, "grid": 0, "snap": (3, 6), "dark": True,
+                    "x_ticks": ticks(82, 656, values=(-3, 0)), "y_ticks": ticks(497, 40, values=(0, 2.4)),
+                    "images": {"0.333": (0, ((84, 475), (103, 473), (122, 468), (141, 461), (160, 451), (179, 439.5), (198, 427.5), (217, 415), (236, 403.5), (255, 393), (274, 382), (293, 371.5), (312, 361), (331, 351.5), (350, 341), (369, 331.5), (388, 322), (407, 312), (426, 301.5), (445, 291.5), (464, 281.5), (483, 271.5), (502, 259.5), (521, 247.5), (540, 235.5), (559, 223), (578, 212), (597, 203), (616, 195))), "0.7": (0, ((84, 467), (103, 455.5), (122, 444), (141, 429.5), (160, 411.5), (179, 391.5), (198, 370.5), (217, 351), (236, 333.5), (255, 318), (274, 303.5), (293, 290.5), (312, 277.5), (331, 263.5), (350, 245.5), (369, 228.5), (388, 213), (407, 199), (426, 185), (445, 171.5), (464, 157), (483, 144), (502, 131), (521, 117.5), (540, 104), (559, 89), (578, 73.5), (597, 59.5), (616, 49.5))), "1.167": (0, ((84, 451.5), (103, 435.5), (122, 421.5), (141, 403.5), (160, 383.5), (179, 363.5), (198, 343.5), (217, 325.5), (236, 300), (255, 278), (274, 258.5), (293, 237), (312, 214.5), (331, 193.5), (350, 167), (369, 139.5), (388, 113.5), (407, 89.5), (426, 69.5), (445, 51.5)))}},
+            "log_sensitivity": {"kind": "nm → log10 1/(mJ/m²), for 1.0 above fog", "at": np.arange(380, 816, 5), "page": 2, "grid": 0, "snap": (2, 5), "dark": True,
+                    "x_ticks": ticks(129, 633, values=(350, 800)), "y_ticks": ticks(501, 45, values=(0, 3.5)),
+                    "images": {"0.3 above fog": (0, ((148, 77), (160, 82), (168, 84.5), (175, 80), (184, 81.5), (196, 85), (220, 89), (244, 95), (256, 100.5), (268, 110.5), (280, 120), (292, 123), (304, 121), (316, 113), (328, 104), (336, 100), (352, 96), (376, 91.5), (388, 89.5), (400, 91.5), (412, 94), (430, 94.5), (448, 90.5), (460, 86), (472, 82), (482, 79), (496, 88), (503, 97), (508, 111), (513, 140), (518, 155), (524, 157.5), (538, 161), (544, 165), (556, 189), (567, 227), (573, 262), (580, 306), (585, 325), (592, 344), (604, 374), (616, 403), (628, 431.5), (640, 458.5), (652, 484)))}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([2.1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 79]), "page": 2, "grid": 1, "snap": (2, 7), "dark": True, "log": True,
+                    "x_ticks": ticks(128.5, 193.5, 258.5, 323.5, 388.5, 453.5, 519, values=(2, 5, 10, 20, 40, 60, 80), log=True), "y_ticks": ticks(393, 150, values=(1, 100), log=True),
+                    "images": {"mtf": (1, ((130, 138.5), (162, 138.5), (194, 138.5), (210, 137.5), (242, 137.5), (258, 136.5), (290, 135.5), (322, 135.5), (338, 137.5), (354, 141.5), (370, 144), (386, 148), (402, 151.5), (418, 157), (434, 161.5), (450, 167.5), (466, 172.5), (482, 178), (498, 183.5), (517, 190)))}},
+        },
+    },
+    "rollei-retro-80s": {
+        "film": "Agfa Aviphot Pan 80 (Rollei Retro 80S)", "source": "Agfa, Aviphot Pan 80, March 2004", "granularity": {"rms_x1000": 9.0, "gross_density": 1.0, "aperture_um": 50},
+        "developments": [dev("G 74 c", "tone", 0.333, "30 °C, processing machine")],
+        "notes": "The sensitivity chart's scale is absolute. Granularity is read off its chart (42 s), where Rollei says 14 without a density. ",
+        "charts": {
+            "tone": {"kind": "log H (lux·s) → diffuse density", "at": np.round(np.arange(-3.0, -0.2, 0.1), 3), "page": 4, "grid": 1, "snap": (4, 9), "dark": True,
+                    "x_ticks": ticks(125.5, 986, values=(-3, 0)), "y_ticks": ticks(746, 61, values=(0, 2.4)),
+                    "images": {"0.333": (1, ((132, 724), (190, 725), (306, 722), (364, 720.5), (393, 716.5), (422, 710), (451, 698.5), (480, 680.5), (509, 657), (538, 633), (567, 606.5), (596, 585), (625, 563), (654, 542), (683, 520.5), (741, 478), (799, 432.5), (857, 387), (915, 342), (922, 336))), "0.5": (1, ((132, 724), (190, 725), (306, 721.5), (364, 717), (393, 712.5), (422, 704), (451, 686.5), (480, 665), (509, 637.5), (538, 609), (567, 577), (596, 544.5), (625, 514.5), (683, 458), (712, 430), (741, 404), (770, 377.5), (828, 328), (886, 278), (915, 254), (922, 248))), "0.667": (1, ((132, 724), (190, 725), (306, 720.5), (335, 717.5), (364, 713), (393, 709.5), (422, 698), (451, 677), (480, 653), (509, 625), (538, 585.5), (567, 544), (596, 503.5), (625, 465.5), (654, 430.5), (683, 400.5), (712, 372.5), (741, 345), (770, 320), (799, 296.5), (828, 272), (857, 248), (886, 223), (915, 197), (922, 191))), "1.167": (1, ((132, 724), (190, 725), (277, 719), (306, 715.5), (335, 710), (364, 701.5), (393, 690), (422, 672), (451, 650), (480, 619), (509, 583), (538, 532.5), (567, 472.5), (596, 411.5), (625, 363), (654, 322), (683, 287.5), (712, 256), (741, 228), (770, 202), (799, 178), (828, 155.5), (857, 132), (886, 109), (915, 82), (922, 76)))}},
+            "log_sensitivity": {"kind": "nm → log10 1/(mJ/m²), for 1.0 above fog", "at": np.arange(380, 776, 5), "page": 2, "grid": 2, "snap": (2, 5), "dark": True,
+                    "x_ticks": ticks(53, 498, values=(300, 800)), "y_ticks": ticks(360, 32, values=(0, 3)),
+                    "images": {"0.3 above fog": (2, ((104, 266.5), (113, 256), (122, 246), (127, 240), (131, 232), (140, 225), (149, 218), (158, 215.5), (194, 215.5), (203, 217.5), (212, 222.5), (219, 226), (230, 226.5), (239, 215.5), (248, 208), (257, 203.5), (284, 202.5), (293, 194.5), (302, 187.5), (311, 183.5), (320, 183.5), (329, 194), (338, 206.5), (343, 212), (352, 211), (356, 212), (365, 206.5), (374, 201), (383, 193), (392, 189), (401, 187.5), (410, 182), (419, 177.5), (428, 176.5), (437, 176.5), (442, 181), (446, 195), (455, 233.5), (464, 279.5), (473, 322.5), (477, 340)))}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([2.6, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 99]), "page": 2, "grid": 1, "snap": (2, 5), "dark": True, "log": True,
+                    "x_ticks": ticks(83, 537, values=(1, 100), log=True), "y_ticks": ticks(504, 116, values=(10, 100), log=True),
+                    "images": {"mtf": (1, ((174, 99.5), (195, 99), (212, 99), (229, 99), (246, 100), (263, 101.5), (280, 104.5), (297, 107.5), (314, 111), (331, 115), (348, 119.5), (365, 124), (382, 131), (399, 138), (416, 148), (433, 159), (450, 172), (467, 186), (484, 200.5), (501, 215), (518, 229.5), (537, 246)))}},
+        },
+    },
+    "rollei-superpan-200": {
+        "film": "Agfa Aviphot Pan 200 (Rollei Superpan 200)", "source": "Agfa, Aviphot Pan 200, February 2004; Rollei Superpan 200 data sheet, July 2021", "granularity": {"rms_x1000": 14.0, "gross_density": 1.0, "aperture_um": 50},
+        "developments": [dev("G 74 c", "tone", 10, "20 °C, by hand on a rewind unit")],
+        "notes": "Exposures are relative. Granularity is Rollei's; Agfa's chart has 19, at a contrast of 1.20. MTF for the lowest contrast (0.8). ",
+        "charts": {
+            "tone": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.1, 3.0, 0.1), 3), "page": 8, "grid": 2, "snap": (3, 6), "dark": True,
+                    "x_ticks": ticks(82, 654, values=(0, 3)), "y_ticks": ticks(497, 42, values=(0, 2.5)),
+                    "images": {"10": (2, ((86, 478), (105, 476), (124, 474), (143, 472), (162, 469), (181, 465), (200, 460), (219, 454), (238, 447), (257, 438), (276, 426.5), (295, 411), (314, 392.5), (333, 375), (352, 359.5), (371, 343.5), (390, 328), (428, 299.5), (466, 271), (504, 240.5), (542, 212), (561, 199), (580, 187), (618, 165), (637, 154), (652, 146))), "15": (2, ((86, 476.5), (105, 473), (124, 469), (143, 466), (162, 461), (181, 454), (200, 444.5), (219, 432), (238, 415.5), (257, 398.5), (276, 382.5), (314, 351), (352, 316.5), (390, 281.5), (428, 243.5), (466, 207), (504, 173), (542, 139.5), (580, 109), (618, 80.5), (652, 56))), "20": (2, ((86, 464.5), (105, 462), (124, 458), (143, 451), (162, 439), (181, 426), (200, 412), (219, 398), (238, 381), (257, 364), (276, 345.5), (314, 305.5), (333, 283), (352, 258.5), (371, 234.5), (390, 213.5), (428, 176), (466, 142), (504, 112), (542, 84), (599, 45)))}},
+            "log_sensitivity": {"kind": "nm → log10 1/(mJ/m²), for 1.0 above fog", "at": np.arange(380, 776, 5), "page": 2, "grid": 1, "snap": (2, 5), "dark": True,
+                    "x_ticks": ticks(53, 498, values=(300, 800)), "y_ticks": ticks(360, 32, values=(0, 3)),
+                    "images": {"0.3 above fog": (1, ((96, 291), (106, 263), (116, 245), (126, 231.5), (136, 221), (146, 213.5), (156, 210.5), (166, 209.5), (180, 209.5), (190, 211), (206, 214.5), (226, 216.5), (236, 216.5), (246, 213), (256, 207.5), (266, 196.5), (276, 185.5), (286, 179.5), (296, 174.5), (306, 171.5), (316, 174), (326, 175.5), (336, 176.5), (346, 181.5), (356, 185), (366, 186.5), (376, 185), (386, 178), (396, 180), (411, 180.5), (416, 177), (426, 168), (436, 162), (442, 165), (446, 172.5), (456, 225.5), (466, 289), (474, 340)))}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([2.6, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 99]), "page": 3, "grid": 2, "snap": (2, 5), "dark": True, "log": True,
+                    "x_ticks": ticks(82, 536, values=(1, 100), log=True), "y_ticks": ticks(504, 116, values=(10, 100), log=True),
+                    "images": {"mtf": (2, ((182, 90.5), (210, 91.5), (227, 92), (244, 93), (278, 94), (295, 95), (312, 96), (329, 99), (346, 102), (363, 105.5), (380, 109.5), (397, 115), (414, 121), (431, 128), (448, 136.5), (465, 147), (482, 160), (499, 172), (516, 183), (533, 195), (536, 197)))}},
         },
     },
     "wolfen-nc500": {

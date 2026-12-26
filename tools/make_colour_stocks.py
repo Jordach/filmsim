@@ -1,4 +1,4 @@
-"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm, InovisCoat).
+"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm, Agfa, InovisCoat).
 
     python tools/make_colour_stocks.py [--fit [film …]]
 
@@ -339,12 +339,19 @@ class Film:
     colours_from: str | None = None  # the traced film whose sensitivities, dyes and MTF stand in when the sheet has only tone curves
     layers_um: float | None = None  # all layers on the base together, if not THICKNESS's 15
     assumed_rms: float | None = None  # its granularity then, as a visual reading through all layers
+    turns: int = TURNS  # of the fit, if the couplers haven't settled by then
 
 
 # Tungsten films: red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
 DAYLIGHT_FILTER = {"vision3-500t": [0.97, -1.29], "vision3-200t": [0.98, -1.33], "t64": [0.93, -1.39], "ektachrome-64t": [1.46, -1.88], "polaroid-64t": [0.51, -1.51]}
 
 APS_BASE, APS_BASE_UM = "polyethylene naphthalate (PEN)", 90  # the material is on the sheets, its thickness is not (assumed)
+
+
+def agfa(name: str, iso: float, sheet: str, year: int) -> Film:
+    """The speed is measured on the very curves the sheet shows, but by those they are 1.1 to 3.3 times as fast as the box says: so their exposures are taken as relative."""
+    return Film(name.lower().replace(" ", "-") + "-style", f"{name} style", iso, sheet, maker="Agfa", year=year, base_um=120, at_box_speed=True)
+
 
 FILMS = {
     "portra-400": Film("portra-400-style", "Portra 400 style", 400, "E-4050"),
@@ -371,6 +378,16 @@ FILMS = {
     "pro-800z": Film("pro-800z-style", "Pro 800Z style", 800, "AF3-177E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
     "vision3-200t": Film("vision3-200t-style", "Vision3 200T style", 200, "H-1-5213", year=2015, process="ecn2-standard", balance="tungsten"),
     "vision3-50d": Film("vision3-50d-style", "Vision3 50D style", 50, "H-1-5203", year=2015, process="ecn2-standard"),
+    "portrait-160": agfa("Agfacolor Portrait 160", 160, "F-PF-E4", 2004),
+    "ultra-50": agfa("Agfacolor Ultra 50", 50, "PF (1998)", 1998),
+    "optima-ii-100": agfa("Agfacolor Optima II 100", 100, "PF (1998)", 1998),
+    "optima-ii-200": replace(agfa("Agfacolor Optima II 200", 200, "PF (1998)", 1998), turns=10),
+    "optima-ii-400": agfa("Agfacolor Optima II 400", 400, "PF (1998)", 1998),
+    "vista-100": agfa("Agfa Vista 100", 100, "F-AF-E6", 2003),
+    "vista-200": agfa("Agfa Vista 200", 200, "F-AF-E6", 2003),
+    "vista-400": agfa("Agfa Vista 400", 400, "F-AF-E6", 2003),
+    "vista-800": agfa("Agfa Vista 800", 800, "F-AF-E6", 2003),
+    "ultra-100": agfa("Agfa Ultra 100", 100, "F-AF-E6", 2003),
     # Layers: Agfa's films of ISO 400 have 19 µm of them, Vista 800 has 22, so 20 for the 500 in this film's name (user, 2026-12-26).
     # The grey base is its only known antihalation: as strong as for the B&W films, which have one too.  Granularity: Superia 1600's and
     # Natura 1600's, the highest on any colour negative sheet here, because reviewers call it the grainiest colour negative they know
@@ -581,7 +598,8 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
     ex = dev.developer.exhaustion
     each = isinstance(data.get("granularity", {}).get("rms_x1000"), dict)
     goals = layer_rms(name) if each else dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)  # of each layer's dye, so that its scanner channel gets this
-    for turn in range(TURNS):
+    turns = FILMS[name].turns
+    for turn in range(turns):
         fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
         models = {c: fm.layers[fm.index(LAYERS[c])] for c in order(data)}
         h = 10.0**x
@@ -653,7 +671,7 @@ def fit_film(name: str, data: dict, target: dict[str, float]) -> dict:
         sheet = layer_rms(name) if each else dict.fromkeys(RGB, PORTRA_400_RMS / 1000 * ratio)
         goals = {c: g * sheet[c] / made[c].rms_granularity for c, g in goals.items()}
         clear_cache()
-        if turn < TURNS - 2:
+        if turn < turns - 2:
             # couplers: they run out in the midtones, and each layer gets the strength that gives its edge effect
             fm = prepare(Stock.model_validate(stock(name, data, fit)), dev)
             mid = float(np.interp(sp["midscale"]["G"], want[:, 1], x))

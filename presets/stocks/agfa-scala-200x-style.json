@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "agfa-scala-200x-style",
+  "name": "Agfa Scala 200x style",
+  "group": "Agfa",
+  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain size is estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["bw-reversal"],
+  "tags": ["B&W", "Architecture", "Street", "Moody", "High contrast", "Fine grain"],
+  "box_iso": 200,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.067,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.987, 0.8946, 0.795, 0.7033, 0.6261, 0.5629, 0.5108, 0.4704, 0.4416, 0.4203, 0.4028, 0.3859, 0.367, 0.3445, 0.3175, 0.2897, 0.2623, 0.2354, 0.2089, 0.1861, 0.1678, 0.1542, 0.1462, 0.1591, 0.1798, 0.1998, 0.2151, 0.2241, 0.2251, 0.2271, 0.2436, 0.2687, 0.2998, 0.3373, 0.3832, 0.4347, 0.4631, 0.4048, 0.2966, 0.216, 0.1728, 0.155, 0.152, 0.154, 0.1566, 0.155, 0.1498, 0.1427, 0.1393, 0.1343, 0.125, 0.1052, 0.06635, 0.03006, 0.0103, 0.004504, 0.001744, 0.0006752, 0.0002614, 0.0001012, 3.92e-05, 1.518e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.15,
+            "per_um2": 3.21,
+            "quantum_efficiency": 0.1226,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.3783,
+            "per_um2": 7.413,
+            "quantum_efficiency": 0.05005,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.15,
+            "per_um2": 11.42,
+            "quantum_efficiency": 0.4789,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.965,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [2.5, 1.0],
+          [5.0, 1.0],
+          [10.0, 0.937],
+          [15.0, 0.817],
+          [20.0, 0.701],
+          [25.0, 0.597],
+          [30.0, 0.505],
+          [40.0, 0.356],
+          [50.0, 0.262]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0],
+      [0.5, 0],
+      [1, 0.5],
+      [10, 1],
+      [100, 2]
+    ]
+  }
+}

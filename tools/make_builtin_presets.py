@@ -217,6 +217,8 @@ presets["development/microfine-standard"] = dev("microfine-standard", "Microfine
 presets["development/xtol-standard"] = dev("xtol-standard", "XTOL, normal time", "XTOL", 0.35, 60, 0.15,
                                             developer="XTOL") | {
     "match_published": True}
+for pid, name, solvent in (("refinal-standard", "Refinal", 0.15), ("rodinal-1-25", "Rodinal 1+25", 0.0), ("rodinal-1-50", "Rodinal 1+50", 0.0), ("g74c-standard", "G 74 c", 0.15)):
+    presets[f"development/{pid}"] = dev(pid, f"{name}, normal time", name, 0.35, 60, solvent, developer=name) | {"match_published": True}  # Rodinal has no silver solvent
 presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "ECN-2", 0.2, 40) | {
     }
 presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4", 0.05, 20) | {

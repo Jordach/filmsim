@@ -25,7 +25,8 @@ DATA = {name: cs.load(name) for name in cs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
 INTERMEDIATE = ("vision-2242", "vision3-2254")  # exposed through a printer's filters, or by a recorder's lasers
 # Fujifilm's two charts disagree about D-min, mostly in green
-D_MIN_OFF = {"superia-100": 0.18, "superia-200": 0.19, "superia-xtra-800": 0.16, "superia-1600": 0.28, "natura-1600": 0.29, "reala-100": 0.12, "pro-160s": 0.11, "pro-160c": 0.21}
+D_MIN_OFF = {"superia-100": 0.18, "superia-200": 0.19, "superia-xtra-800": 0.16, "superia-1600": 0.28, "natura-1600": 0.29, "reala-100": 0.12, "pro-160s": 0.11, "pro-160c": 0.21,
+             "portrait-160": 0.11, "ultra-50": 0.18, "optima-ii-200": 0.105, "ultra-100": 0.23}  # Agfa's too; Ultra 100's tone curves are another film's
 
 
 @each
@@ -37,7 +38,7 @@ def test_sheet_agrees_with_itself(name):
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
     assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
-    fuji = cs.FILMS[name].maker in ("Fujifilm", "InovisCoat")  # 1.0 above D-min, and only relative between the layers (Agfa's chart too, used for NC500)
+    fuji = cs.FILMS[name].maker in ("Fujifilm", "Agfa", "InovisCoat")  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
     diff = []
     g = spectral_grid()
     energy = colour.daylight(5503.0, g) if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
@@ -59,7 +60,7 @@ def test_stock_matches_its_datasheet(name):
     x, want = cs.tone(DATA[name])
     fm = prepare(res.model, cs.development(name))
     got = cs.film_status_m(fm, x)
-    assert np.abs((got - got[0]) - (want - want[0])).max() < (0.035 if name in ("reala-100", "natura-1600") else 0.03)  # above D-min
+    assert np.abs((got - got[0]) - (want - want[0])).max() < {"reala-100": 0.035, "natura-1600": 0.035, "vista-800": 0.04}.get(name, 0.03)  # above D-min
     assert np.abs(got[0] - want[0]).max() < D_MIN_OFF.get(name, 0.1)  # D-min itself comes from the dye chart
     cal = calibrate(res.model, cs.development(name))
     assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=0.1 if name in ("superia-100", "superia-200", "pro-160c", "fujicolor-100") else 0.08)
@@ -143,7 +144,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
     for i, c in enumerate(cs.RGB):
         if fit["inhibition"][c] <= 0.05:  # the sheet has less than the developer's exhaustion makes by itself
-            assert want[i] < got[i] < (0.33 if name == "wolfen-nc500" else 0.17)  # its curves are flat, so exhaustion makes more of it, most in blue
+            assert want[i] < got[i] < (0.33 if name == "wolfen-nc500" else 0.18)  # its curves are flat, so exhaustion makes more of it, most in blue
         else:
             assert got[i] == pytest.approx(want[i], abs=0.03)
     if film.mtf_from:

@@ -1,4 +1,4 @@
-"""Make the stock presets for Polaroid prints, and for Tri-X reversal film, that follow Polaroid's datasheets.
+"""Make the stock presets for Polaroid prints, and for B&W slide film, that follow the makers' datasheets.
 
     python tools/make_instant_stocks.py [--fit [film …]]
 
@@ -9,7 +9,7 @@ An instant print is made of what the developed grains don't hold back: where lig
 in the negative, and the rest moves over to the paper.  So the print is built from the grains that did *not* develop,
 which is what the engine does for reversal film.  The negatives of T-55 and T-665 are made by ``make_film_stocks.py``.
 
-Tri-X reversal film is silver of one layer, so it is fitted the same way.  Kodak's sheet has absolute exposures and a granularity.
+Tri-X reversal film and Agfa Scala are silver of one layer, so they are fitted the same way.  Kodak's sheet has absolute exposures and a granularity.
 
 From the sheet:
 
@@ -26,6 +26,7 @@ layer thicknesses, absorptances and the yellow filter.  The dyes and silver are 
 from __future__ import annotations
 
 import json
+import math
 import sys
 from dataclasses import dataclass
 
@@ -70,6 +71,7 @@ FILMS = {
     "polaroid-664": Film("polaroid-664-style", "Polaroid 664 style", 100, 8.0, colour=False, mtf_from="polaroid-664"),
     "polaroid-665": Film("polaroid-665-style", "Polaroid 665 style (print)", 80, 8.0, colour=False, mtf_from="polaroid-665"),
     "tri-x-reversal": Film("tri-x-reversal-style", "Tri-X Reversal style", 200, 18.0, colour=False, mtf_from="tri-x-reversal", process="bw-reversal"),
+    "scala-200x": Film("agfa-scala-200x-style", "Agfa Scala 200x style", 200, 11.0, colour=False, mtf_from="scala-200x", process="bw-reversal"),
 }
 
 DEVELOPMENTS = {
@@ -96,6 +98,11 @@ def development(name: str) -> Development:
     return Development.model_validate(DEVELOPMENTS[FILMS[name].process])
 
 
+def slide_iso(x: np.ndarray, d: np.ndarray) -> float:
+    """ISO 2240 speed from a falling curve: 0.2 and 2.0 above the lowest density."""
+    return 10 / 10 ** float(np.mean(np.interp([-d[-1] - 2.0, -d[-1] - 0.2], -d, x)))
+
+
 def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     """(log H, N×3 or N×1 density), falling, with the unexposed print continued to the left."""
     ch = data["charts"]["tone"]["curves"]
@@ -104,6 +111,8 @@ def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     d = np.stack([np.minimum.accumulate(np.interp(x, *cs.curve(ch[c]))) for c in names], axis=1)
     if is_print(name):  # the others have absolute exposures
         x = x + fs.instant_shift(x, d[:, len(names) // 2], FILMS[name].box_iso)
+    elif name == "scala-200x":  # printed over exposures from 0.001 to 1000 lux·s, 1.7 log units off its speed: taken as relative
+        x = x + math.log10(slide_iso(x, d[:, 0]) / FILMS[name].box_iso)
     dark = x[0] - np.arange(1.5, 0.0, -0.3)
     return np.concatenate([dark, x]), np.concatenate([np.repeat(d[:1], len(dark), axis=0), d])
 
