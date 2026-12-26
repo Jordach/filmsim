@@ -1234,7 +1234,7 @@ SHEETS = {
     },
     # Not a stock by itself: the nearest film with charts to Wolfen NC500, which has only tone curves
     "portrait-160": {
-        "film": "Agfacolor Portrait 160", "source": "Agfa Professional Films, Technical Data F-PF-E3, 2003", "process": "AP 70 (C-41)",
+        "film": "Agfacolor Portrait 160", "source": "Agfa Professional Films, Technical Data F-PF-E4, August 2004", "process": "AP 70 (C-41)",
         "granularity": {"rms_x1000": 3.5, "gross_density": 1.0, "aperture_um": 48},
         "notes": "The sheet calls its other colour negatives (Optima) films with a new red sensitivity; this one still has the older kind, with its peak at 650 nm. "
                  "One MTF curve, measured through a visual filter, stands for the whole film. ",

@@ -68,7 +68,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   a slider moves: not needed since the analytic render is on the card (user, 2026-12-24).
 - **Phase 7, UI and UX polish**: the first part is built, see below. More as the user finds it.
 - **B&W films of ISO 400 stay as grainy as they are** (user, 2026-12-24): HP5+ is naturally chunky however well it is exposed and developed.
-- **Infrared, what is left** (skipped for now, user, 2026-12-24)**:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 200 curve is in the infrared notes, a tone curve is missing), a brush to mark what is
+- **Infrared, what is left** (skipped for now, user, 2026-12-24)**:** a stock for Rollei Infrared 400 (Agfa's Aviphot Pan 400S fits Rollei's own chart better than Pan 200 and its sheet has tone curves, in G 74 c; an inference, see `reports/Agfa film stocks to add.md`), a brush to mark what is
   foliage, and a test against real pairs of colour and infrared pictures. RAWs from converted cameras do hold infrared: mixed into R, G and B, or nearly alone behind a 720 or
   850 nm filter. Such a RAW could expose the infrared films directly, instead of the estimate.
 - **Ilford's spectrograms:** SFX 200's only fits its own filter factors when it is *not* divided by the 2850 K lamp. HP5 Plus, FP4 Plus, Pan F Plus and Delta 3200 are divided.
@@ -81,6 +81,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Not made, because a close relative is in the library:* EXR 50D (5245), Vision2 500T (5218), 5230 500T, 5274 (a scan), Plus-X 5231, Provia 400F, and most Polaroids (72, 59, 559, 809, P100, Studio, 804).
     None of the Polaroid sheets has dye spectra. SX-70 Time-Zero, 611 and 689 have no charts.
   - *Not in it:* Portra, infrared films, Ilfochrome, still-photo papers.
+- **Agfa films** (user, 2026-12-26): ranked list with links to the sheets in `reports/Agfa film stocks to add.md`. The user is collecting the sheets in `datasheets/`; none is built yet. The B&W ones need Refinal, which the app doesn't have.
 - **XP2 Super**: its sheet has a tone curve and a spectrogram, but it is a B&W film whose image is dye. The engine takes any film with dye for a colour film, so this needs a change there first.
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
@@ -359,7 +360,7 @@ the file is the history, by phase. Where they disagree, this section wins.
     Its filter factors for SC-48 and SC-52 seem to be swapped.
 - **Wolfen NC500** (user's request, built 2026-12-26, `wolfen-nc500-style`, `tools/make_colour_stocks.py`).
   - *From its sheet* (`datasheets/Datenblatt-Wolfen-NC500.pdf`, InovisCoat): the C-41 tone curves with their D-min, a 125 µm grey triacetate base, no remjet, ISO 400. That is all the sheet has. Error 0.015 D, ISO 411.
-  - *From Agfacolor Portrait 160* (`film_data/portrait-160.json`): colour sensitivities, dyes and MTF. The sheet, Agfa F-PF-E3 (2003), is on [Tate's site](https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf), all charts vector. The setting is `colours_from`.
+  - *From Agfacolor Portrait 160* (`film_data/portrait-160.json`): colour sensitivities, dyes and MTF. The sheet, Agfa F-PF-E4 (August 2004; its page footers still say F-PF-E3), is on [Tate's site](https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf), all charts vector. The setting is `colours_from`.
     NC500 is reported to come from Agfa's cinema film XT320 (1985 to 1995); the makers' sheets don't say so, and no XT320 sheet is public. Of Agfa's C-41 films with charts, Portrait 160 is the one with the older red sensitivity (peak 650 nm).
     Its layers' speeds stand in the same relation as NC500's in daylight, within 0.05 log H. It is not a stock of its own yet, though its sheet has all that one needs. The same goes for Optima 100, 200 and 400, and for Vista and Ultra ([F-AF-E6](https://125px.com/docs/unsorted/agfa/F-AF-E6_en.pdf)).
   - *Mask:* reviewers say it has none, but the sheet's D-min is 0.33, 0.56 and 0.98 (R, G, B), nearly as orange as other films'. The sheet is followed: Portrait 160's masks and base are scaled to that D-min.
