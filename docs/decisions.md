@@ -1223,7 +1223,7 @@ under "Start here".
     don't tell a lens's distortion, so none is made up.
 - **Lens profiles from Lensfun** (`correction: lensfun`, 2026-12-26), as in darktable, where the focal length slider works because a lens is chosen and
   the camera's crop factor is looked up. *Choose lens…* on the Input tab lists the Lensfun database on the computer (darktable installs one; or another folder).
-  - The database is CC BY-SA and not bundled. The chosen profile is copied into the sidecar, which stands alone.
+  - The database is CC BY-SA and not bundled. *Download…* opens Lensfun's own zip on GitHub in the browser, *Folder…* takes the extracted folder (user, 2026-12-26). The chosen profile is copied into the sidecar, which stands alone.
   - *Sensor width* comes from the file (focal plane resolution in a RAF's EXIF data) when a lens is chosen or with *Use*, so nobody has to know it.
   - *Focal length:* interpolated linearly between the measured ones. Outside them, a speed booster or teleconverter is assumed: a 35 mm lens recorded
     as 25 mm uses the 35 mm profile, out to 35/25 of the radius.

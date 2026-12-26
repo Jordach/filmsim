@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ..schema.models import LensPoint, LensProfile
 
+DOWNLOAD_URL = "https://github.com/lensfun/lensfun/archive/refs/heads/master.zip"  # Lensfun itself, the profiles are in data/db
 COEFFICIENTS = {"poly3": ("k1",), "poly5": ("k1", "k2"), "ptlens": ("a", "b", "c")}
 
 
@@ -35,11 +36,13 @@ def folders() -> list[Path]:
 
 
 def _files(folder: Path) -> list[Path]:
-    """The XML files of the newest version in ``folder``, or in ``folder`` itself."""
+    """The XML files of the newest version in ``folder``, of the extracted download in or just below it, or in ``folder`` itself."""
     try:
-        for d in (*sorted(folder.glob("version_*"), reverse=True), folder):
-            if files := sorted(d.glob("*.xml")):
-                return files
+        for pattern in ("version_*", "data/db", "*/data/db", "*/*/data/db"):
+            for d in sorted(folder.glob(pattern), reverse=True):
+                if files := sorted(d.glob("*.xml")):
+                    return files
+        return sorted(folder.glob("*.xml"))
     except OSError:
         pass
     return []

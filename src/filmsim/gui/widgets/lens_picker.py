@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -47,8 +50,12 @@ class LensPicker(QDialog):
         self.info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         row = QHBoxLayout()
         row.addWidget(self.info, 1)
+        self.download = QPushButton("Download…")
+        self.download.setToolTip("Download the Lensfun database as a zip in your browser. Extract it, then choose its folder with Folder…")
+        self.download.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(lensfun.DOWNLOAD_URL)))
+        row.addWidget(self.download)
         folder = QPushButton("Folder…")
-        folder.setToolTip("Choose another folder with the XML files of a Lensfun database")
+        folder.setToolTip("Choose the folder of a Lensfun database, such as the extracted download")
         folder.clicked.connect(self._pick_folder)
         row.addWidget(folder)
         lay.addLayout(row)
@@ -64,7 +71,7 @@ class LensPicker(QDialog):
         folder = lensfun.find_folder(settings.lensfun_folder())
         self.found = lensfun.profiles(folder) if folder is not None else []
         self.info.setText(f"{len(self.found)} lenses in {folder}" if folder is not None
-                          else "No Lensfun database found, install darktable or choose a folder")
+                          else "No Lensfun database found. Press Download…, extract the zip, then choose its folder with Folder…")
         self.search.setText(lensfun.first_search(self.found, self.file_lens))
         self._fill()
 
@@ -79,6 +86,9 @@ class LensPicker(QDialog):
     def _pick_folder(self) -> None:
         d = QFileDialog.getExistingDirectory(self, "Folder of a Lensfun database", settings.lensfun_folder())
         if d:
+            if not lensfun.profiles(Path(d)):
+                self.info.setText(f"No lens profiles found in {d}, if it is a zip, extract it first")
+                return
             settings.remember_lensfun_folder(d)
             self._load()
 

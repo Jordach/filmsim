@@ -5,6 +5,8 @@ import json
 import numpy as np
 import pytest
 from PIL import Image
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QFileDialog
 
 from filmsim import settings
 from filmsim.gui.widgets.lens_picker import LensPicker
@@ -124,3 +126,26 @@ def test_choosing_a_lens(win, db):  # noqa: F811
     assert settings.lensfun_folder() == str(db)
     win.renderer.timer.stop()
     win.renderer.wait()
+
+
+def test_without_a_database_it_can_be_downloaded(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setattr(lensfun, "folders", lambda: [])
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(lambda u: opened.append(u.toString())))
+    dlg = LensPicker(None, "FLEK")
+    qtbot.addWidget(dlg)
+    assert dlg.list.count() == 0 and not dlg.ok.isEnabled() and "No Lensfun database" in dlg.info.text()
+    dlg.download.click()
+    assert opened == [lensfun.DOWNLOAD_URL]
+    pick = lambda d: (monkeypatch.setattr(QFileDialog, "getExistingDirectory", staticmethod(lambda *a: str(d))), dlg._pick_folder())  # noqa: E731
+    pick(tmp_path)  # nothing in it
+    assert "No lens profiles found" in dlg.info.text() and settings.lensfun_folder() == ""
+    top = tmp_path / "extracted"
+    db = top / "lensfun-master/data/db"
+    db.mkdir(parents=True)
+    (db / "a.xml").write_text(XML, encoding="utf-8")
+    (top / "lensfun-master/other.xml").write_text("<x/>", encoding="utf-8")
+    for d in (top, top / "lensfun-master", db):
+        assert len(lensfun.profiles(d)) == 2
+    pick(top)
+    assert settings.lensfun_folder() == str(top) and dlg.list.count() == 1 and dlg.ok.isEnabled()
