@@ -58,6 +58,37 @@ def test_tone_pivots_and_keeps_hue():
     assert np.allclose(out / out[..., :1], c / c[..., :1], rtol=1e-4)
 
 
+def test_highlights_and_shadows():
+    stops = np.linspace(-10, 6, 321, dtype=np.float32)
+    ramp = np.repeat(0.18 * 2.0 ** stops[None, :, None], 3, -1).astype(np.float32)
+    up, down = stops > 0.01, stops < -0.01
+
+    def moved(ev=0.0, **kw):
+        out = apply_tone(ramp / 2.0**ev, Tone(**kw), ev)
+        assert out.dtype == np.float32
+        return np.log2(out[0, :, 0] * 2.0**ev / 0.18) - stops
+
+    # each acts on its own side of mid-grey only; plus is harder, as on the camera
+    for name, own, other, sign in (("highlights", up, down, 1), ("shadows", down, up, -1)):
+        for n in (-2.0, -0.5, 0.5, 4.0):
+            d = moved(**{name: n})
+            assert (d[own] * sign * n > 0).all() and np.abs(d[other]).max() < 1e-4
+            assert np.allclose(moved(ev=1.5, **{name: n}), d, atol=1e-4)  # after the exposure offset
+    # tones keep their order and the slope has no jump at mid-grey
+    for h in (-2, 4):
+        for s in (-2, 4):
+            slope = np.gradient(moved(highlights=h, shadows=s) + stops, stops)
+            assert slope.min() > 0.65 and slope.max() < 1.65 and np.abs(np.diff(slope)).max() < 0.1
+    # white moves by about half a stop at -2 and one stop at +4
+    white = np.ones((1, 1, 3), np.float32)
+    assert np.allclose(np.log2(apply_tone(white, Tone(highlights=-2))), -0.53, atol=0.02)
+    assert np.allclose(np.log2(apply_tone(white, Tone(highlights=4))), 1.06, atol=0.03)
+    c = np.array([[[0.8, 0.4, 0.2], [0.04, 0.02, 0.01]]], np.float32)
+    out = apply_tone(c, Tone(highlights=3, shadows=-2))
+    assert np.allclose(out / out[..., :1], c / c[..., :1], rtol=1e-4)  # colours stay
+    assert np.array_equal(apply_tone(np.zeros((2, 2, 3), np.float32), Tone(shadows=-2)), np.zeros((2, 2, 3)))
+
+
 def test_brightness_saturation_and_hue():
     rng = np.random.default_rng(3)
     c = rng.random((50, 40, 3), np.float32)

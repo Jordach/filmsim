@@ -1,10 +1,15 @@
 """Scene tone and colour, applied to the linear image before the film.
 
-Contrast and gamma act on scene luminance after the exposure offset, and scale
+Contrast, gamma, highlights and shadows act on scene luminance after the exposure offset, and scale
 R, G and B together, so hue and saturation stay put:
 
 * ``contrast`` c: ``Y → 0.18 · (Y / 0.18)^c``.  Mid-grey is fixed.
 * ``gamma`` g: ``Y → Y^(1/g)``.  White (1.0) is fixed; g > 1 lifts the shadows.
+* ``highlights`` and ``shadows``, -2 to +4 as on Fujifilm cameras, then change the
+  contrast on one side of mid-grey: ``x → x + 0.15 · n · x² / (|x| + 1)`` for
+  highlights, minus for shadows, with x in stops from mid-grey.  The slope is 1
+  at mid-grey, so the two sides join smoothly, and tends to 1 + 0.15 n: 0.7 at
+  -2, 1.6 at +4.  It never reaches 0, so tones keep their order.
 
 ``brightness`` then multiplies the light, and ``saturation`` and ``hue`` change
 colour at constant luminance.
@@ -21,6 +26,7 @@ from ..schema.models import Tone
 
 MID_GREY = 0.18
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
+SIDE_STEP = 0.15  # change of slope for each step of highlights or shadows, far from mid-grey (our choice: Fujifilm publishes no curves)
 FLOOR = 2.0**-16  # below this the gain is held constant
 
 
@@ -35,17 +41,28 @@ M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
 
 def apply_tone(lin: np.ndarray, tone: Tone, exposure_ev: float = 0.0) -> np.ndarray:
     """``lin`` excludes the exposure offset, and so does the result."""
-    if tone.contrast != 1.0 or tone.gamma != 1.0:
+    sides = tone.highlights != 0.0 or tone.shadows != 0.0
+    if tone.contrast != 1.0 or tone.gamma != 1.0 or sides:
         ev = 2.0**exposure_ev
         y = np.maximum((lin @ LUMA) * ev, FLOOR)
         log_y = np.log(y)
         log_out = (np.log(MID_GREY) + tone.contrast * (log_y - np.log(MID_GREY))) / tone.gamma
+        if sides:
+            log_out = _sides(log_out, tone.highlights, tone.shadows)
         lin = (lin * np.exp(log_out - log_y)[..., None]).astype(np.float32)
     if tone.brightness != 1.0:
         lin = lin * np.float32(tone.brightness)
     if tone.saturation != 1.0 or tone.hue % 360.0 != 0.0:
         lin = _colour(lin, tone.saturation, tone.hue)
     return lin
+
+
+def _sides(log_y: np.ndarray, highlights: float, shadows: float) -> np.ndarray:
+    """Harder (+) or softer (-) highlights and shadows, on natural log luminance."""
+    x = (log_y - math.log(MID_GREY)) / math.log(2.0)
+    bend = x * x / (np.abs(x) + 1.0)
+    x = x + SIDE_STEP * np.where(x > 0, highlights * bend, -shadows * bend)
+    return (x * math.log(2.0) + math.log(MID_GREY)).astype(log_y.dtype)
 
 
 def _colour(lin: np.ndarray, saturation: float, hue_deg: float) -> np.ndarray:

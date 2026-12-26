@@ -94,6 +94,10 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Highlights and shadows sliders** (user, 2026-12-26), under tone on the Input tab (`input.tone.highlights`, `input.tone.shadows`), as on Fujifilm cameras: -2 to +4 in steps of 0.5, 0 = unchanged,
+  plus is harder (brighter highlights, darker shadows), minus is softer. They act before the film, after exposure, contrast and gamma, each on its own side of mid-grey, which stays fixed.
+  Fujifilm publishes no curves, so the strength is our choice (`SIDE_STEP` in `sim/tone.py`): white moves -0.5 stop at -2 and +1.1 stops at +4. The camera bends a finished picture between fixed
+  black and white; here the scene is changed and the film's own shoulder and toe follow, so the numbers don't match a camera JPEG exactly.
 - **Neutral ("debias") films** (user's request, built 2026-12-26, `tools/make_debias_stocks.py`): ordinary grain and development, with the RAW's own colours and tones.
   `generic-pan-debias-100` for any B&W negative developer, `generic-debias-100` for C-41, `generic-debias-slide-100` for E-6.
 

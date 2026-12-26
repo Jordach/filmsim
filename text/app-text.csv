@@ -302,6 +302,8 @@ tooltip,Infrared.lens_filter,"Kodak Wratten filter on the lens, film = the one t
 tooltip,Infrared.foliage,"Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",,t50001496
 tooltip,Tone.brightness,"Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more",,tecbb984a
 tooltip,Tone.contrast,"Contrast before the film, around mid-grey",,t1c275fde
+tooltip,Tone.highlights,"Contrast of the tones above mid-grey, before the film: positive = harder and brighter, negative = softer and darker",,tc22e3f9e
+tooltip,Tone.shadows,"Contrast of the tones below mid-grey, before the film: positive = harder and darker, negative = softer and brighter",,t2d425c0c
 tooltip,Tone.gamma,Gamma before the film where values above 1 lift shadows and mid-tones,,tebabb080
 tooltip,Tone.saturation,Saturation before the film,,t8d993444
 tooltip,Tone.hue,Hue shift before the film simulation,,t1a1066d6

@@ -944,6 +944,42 @@
           "step": 0.01,
           "title": "Contrast"
         },
+        "highlights": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": -2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Contrast of the tones above mid-grey, before the film: positive = harder and brighter, negative = softer and darker",
+          "soft_max": 4,
+          "soft_min": -2,
+          "step": 0.5,
+          "title": "Highlights"
+        },
+        "shadows": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": -2,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Contrast of the tones below mid-grey, before the film: positive = harder and darker, negative = softer and brighter",
+          "soft_max": 4,
+          "soft_min": -2,
+          "step": 0.5,
+          "title": "Shadows"
+        },
         "gamma": {
           "anyOf": [
             {

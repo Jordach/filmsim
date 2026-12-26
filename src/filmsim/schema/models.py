@@ -640,6 +640,8 @@ class Infrared(Base):
 class Tone(Base):
     brightness: float = F(1.0, ge=0, le=8, soft=(0.25, 2), step=0.01, desc="Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more")
     contrast: float = F(1.0, ge=0.1, le=4, soft=(0.5, 2), step=0.01, desc="Contrast before the film, around mid-grey")
+    highlights: float = F(0.0, ge=-2, le=4, soft=(-2, 4), step=0.5, desc="Contrast of the tones above mid-grey, before the film: positive = harder and brighter, negative = softer and darker")
+    shadows: float = F(0.0, ge=-2, le=4, soft=(-2, 4), step=0.5, desc="Contrast of the tones below mid-grey, before the film: positive = harder and darker, negative = softer and brighter")
     gamma: float = F(1.0, ge=0.1, le=5, soft=(0.5, 2), step=0.01, desc="Gamma before the film where values above 1 lift shadows and mid-tones")
     saturation: float = F(1.0, ge=0, le=4, soft=(0, 2), step=0.01, desc="Saturation before the film")
     hue: float = F(0.0, unit="°", ge=-180, le=180, soft=(-180, 180), step=1, desc="Hue shift before the film simulation")
