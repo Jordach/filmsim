@@ -111,6 +111,7 @@ preset notes,stocks: vision3-2254-style,"ECN-2, film for digital recorders, very
 preset notes,stocks: vision3-250d-style,"ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",,vision3-250d-style
 preset notes,stocks: vision3-500t-style,"WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",,vision3-500t-style
 preset notes,stocks: vision3-50d-style,"ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",,vision3-50d-style
+preset notes,stocks: wolfen-nc500-style,"C-41, tone curves based on datasheet Wolfen NC500 (2023); colour sensitivity, dyes and sharpness are Agfacolor Portrait 160's, grain is estimated",,wolfen-nc500-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
 preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal",,bw-reversal
 preset notes,development: c41-cross-process,"Slide film developed as a negative: high contrast, colour shifts. Based on the film's E-6 curves",,c41-cross-process

@@ -27,6 +27,7 @@ GROUPS = {
     "CineStill": ("cinestill-",),
     "Lomography": ("lomochrome-",),
     "Polaroid": ("polaroid-",),
+    "Wolfen": ("wolfen-",),
     "Vintage": ("autochrome-", "daguerreotype-", "tintype-", "cyanotype-", "salt-", "collodion-"),
     "Colour film": ("c41-", "e6-", "ecn2-", "k14-standard"),
     "B&W film": ("bw-standard", "bw-reversal", "k14-bw", "d76-", "d96-", "tmax-standard", "hc110-", "microphen-", "ilfotec-", "microfine-", "xtol-"),

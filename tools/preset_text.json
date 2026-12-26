@@ -918,6 +918,19 @@
    "Fine grain"
   ]
  },
+ "wolfen-nc500-style": {
+  "notes": "C-41, tone curves based on datasheet Wolfen NC500 (2023); colour sensitivity, dyes and sharpness are Agfacolor Portrait 160's, grain is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Moody",
+   "Coarse grain",
+   "Vintage"
+  ]
+ },
  "natura-1600-style": {
   "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",
   "developers": [

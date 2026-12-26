@@ -1232,6 +1232,27 @@ SHEETS = {
             "mtf": COLOUR_MTF | {"frame": (347.6, 358.2, 550.1, 511.2), "curves": {39: "B", 40: "G", 41: "R"}},
         },
     },
+    # Not a stock by itself: the nearest film with charts to Wolfen NC500, which has only tone curves
+    "portrait-160": {
+        "film": "Agfacolor Portrait 160", "source": "Agfa Professional Films, Technical Data F-PF-E3, 2003", "process": "AP 70 (C-41)",
+        "granularity": {"rms_x1000": 3.5, "gross_density": 1.0, "aperture_um": 48},
+        "notes": "The sheet calls its other colour negatives (Optima) films with a new red sensitivity; this one still has the older kind, with its peak at 650 nm. "
+                 "One MTF curve, measured through a visual filter, stands for the whole film. ",
+        "charts": {
+            "tone": STATUS_M | {"page": 6, "x": (-3.5, 1.5), "y": (0, 4), "frame": (406.5, 461.4, 532.3, 562.1), "curves": {12: "R", 13: "G", 14: "B"}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum, for 1.0 above D-min", "page": 6, "at": np.arange(380, 721, 5),
+                                "x_ticks": ticks(421.0, 516.4, values=(400, 700)), "y_ticks": ticks(174.7, 79.4, values=(-1, 2)), "curves": {6: "B", 7: "G", 8: "R"}},
+            "dyes": {"kind": "nm → diffuse spectral density", "page": 6, "at": np.arange(400, 716, 5),
+                     "x_ticks": ticks(421.0, 516.4, values=(400, 700)), "y_ticks": ticks(283.2, 219.6, values=(0, 2)), "curves": {9: "d_min", 10: "midscale"}},
+            "mtf": {"kind": "cycles/mm → response (%)", "page": 6, "at": CYCLES, "log": True, "x_ticks": ticks(405.1, 532.3, values=(2, 100), log=True),
+                    "y_ticks": ticks(415.2, 329.1, values=(10, 150), log=True), "curves": {11: "all"}},
+        },
+    },
+    "wolfen-nc500": {
+        "film": "Wolfen NC500", "source": "InovisCoat, Datenblatt WOLFEN NC500, undated (2023)", "process": C41,
+        "notes": "The sheet has only the tone curves, the base (125 µm triacetate, grey) and ISO 400. Its colour charts are portrait-160's, see make_colour_stocks.py. ",
+        "charts": {"tone": STATUS_M | {"page": 2, "x": (-4, 1), "y": (0, 4), "frame": (87.2, 163.4, 283.7, 339.6), "curves": {0: "R", 1: "G", 2: "B"}}},
+    },
     "gold-200": {
         "film": "Kodak Gold 200", "source": "Kodak Alaris publication E-7022, revised February 2016", "process": C41,
         "notes": "The sheet has no MTF chart.",

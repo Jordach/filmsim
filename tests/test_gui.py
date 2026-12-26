@@ -1010,7 +1010,7 @@ def test_lists_are_grouped_and_papers_have_their_own_tab(win, ids):
     b.derive()
     film, paper = _rows(b.lists["stock"]), _rows(b.lists["paper"])
     headings = [t for t, pid in film if pid is None]
-    assert headings == ["My presets", "No simulation", "Generic", "Experimental", "CineStill", "Ferrania", "Foma", "Fujifilm", "Ilford", "Kodak", "Lomography", "Polaroid", "Vintage"]
+    assert headings == ["My presets", "No simulation", "Generic", "Experimental", "CineStill", "Ferrania", "Foma", "Fujifilm", "Ilford", "Kodak", "Lomography", "Polaroid", "Wolfen", "Vintage"]
     assert film[1][1] == "my-film"
     papers = {pid for _, pid in paper if pid}
     assert "endura-premier-style" in papers and not papers & {pid for _, pid in film}

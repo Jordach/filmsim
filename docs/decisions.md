@@ -29,6 +29,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Six more Fujifilm films** (2026-12-26): Fujicolor 100 (Industrial 100), Natura 1600, Nexia 400, Nexia Zoom Master 800, Fujichrome 100ix and Neopan Ortho, see below.
 - **Tags on the films, and a filter for them** (user, 2026-12-26), see below.
 - **Three neutral films** (user, 2026-12-26): `generic-pan-debias-100`, `generic-debias-100` and `generic-debias-slide-100`, see below.
+- **Wolfen NC500** (user, 2026-12-26), from a sheet that has only tone curves, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -356,6 +357,18 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Nexia dye charts:* D-min is an even 0.3 above the tone charts. Read as printed and shifted to the tone chart. X-TRA 800's trick (a scale of 0 to 2) makes the difference uneven, so it is not used.
   - *Neopan Ortho in D-76:* the sheet has curves for Artdol and Copinal, and for D-76 only average gradient against time. D-76's curves are Artdol's of the same gradient; they give ISO 18 at the sheet's 12 min, which says 20.
     Its filter factors for SC-48 and SC-52 seem to be swapped.
+- **Wolfen NC500** (user's request, built 2026-12-26, `wolfen-nc500-style`, `tools/make_colour_stocks.py`).
+  - *From its sheet* (`datasheets/Datenblatt-Wolfen-NC500.pdf`, InovisCoat): the C-41 tone curves with their D-min, a 125 µm grey triacetate base, no remjet, ISO 400. That is all the sheet has. Error 0.015 D, ISO 411.
+  - *From Agfacolor Portrait 160* (`film_data/portrait-160.json`): colour sensitivities, dyes and MTF. The sheet, Agfa F-PF-E3 (2003), is on [Tate's site](https://www.tate.org.uk/documents/598/page_6_7_agfa_stocks_0.pdf), all charts vector. The setting is `colours_from`.
+    NC500 is reported to come from Agfa's cinema film XT320 (1985 to 1995); the makers' sheets don't say so, and no XT320 sheet is public. Of Agfa's C-41 films with charts, Portrait 160 is the one with the older red sensitivity (peak 650 nm).
+    Its layers' speeds stand in the same relation as NC500's in daylight, within 0.05 log H. It is not a stock of its own yet, though its sheet has all that one needs. The same goes for Optima 100, 200 and 400, and for Vista and Ultra ([F-AF-E6](https://125px.com/docs/unsorted/agfa/F-AF-E6_en.pdf)).
+  - *Mask:* reviewers say it has none, but the sheet's D-min is 0.33, 0.56 and 0.98 (R, G, B), nearly as orange as other films'. The sheet is followed: Portrait 160's masks and base are scaled to that D-min.
+  - *Speed:* read as printed, the curves give ISO 990, so it is placed at its box speed. Users recommend one or two stops more light.
+  - *Grain:* no figure. A visual RMS of 7 is assumed, as for Superia 1600 and Natura 1600, because reviewers find it very grainy. Its RMS per layer is 10.8, but the film is flat, so after the scan it looks as grainy as those; hence the tag Coarse grain, against the rule under Tags.
+  - *Layer thickness:* 20 µm in all, from Agfa's films of ISO 400 (19 µm) and 800 (22 µm), for the 500 in the name (user, 2026-12-26). The other colour films here have an assumed 15. It changes nothing in the picture: sharpness comes from the MTF chart, and halation only asks for the layers' proportions.
+  - *Halation:* the grey base is the only protection the sheet names, so the strength is the B&W films' 0.62 and not C-41 films' 0.9. Not measured by anyone, as far as was found.
+  - *Colours:* greens are strong, skies greyish and highlights yellowish, as in reviews. They also call it muted; here it is about as colourful as Portra 400 (C 56 and 53), so it has no Muted tag. Not tuned by eye.
+  - *ECN-2* gives lower contrast, says the sheet, without curves.
 - **Autochrome** (`autochrome-style`, 2026-12-25; `sim/screen.py`, made by `tools/make_vintage_stocks.py`). A mosaic of orange, green and violet starch grains over a B&W emulsion, reversed and seen through the same mosaic.
   - *How*: the emulsion is developed once per grain colour, with that colour as a filter in front. Each pixel then adds up the three, by the share of it that grains of each colour cover. This is the same sum at every scale, and it reuses the CPU and OpenCL code as it is. Only the mosaic is new; it runs on the CPU (1.7 s for 26 MP).
   - *The mosaic*: discs at hashed places, cut straight where they meet, black where none lies. Colours are drawn at random, so they clump, as on real plates. With 15 µm and 6200 per mm² the black comes out as 11%, it isn't set.

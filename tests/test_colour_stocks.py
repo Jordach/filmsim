@@ -37,7 +37,7 @@ def test_sheet_agrees_with_itself(name):
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
     assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
-    fuji = cs.FILMS[name].maker == "Fujifilm"  # 1.0 above D-min, and only relative between the layers
+    fuji = cs.FILMS[name].maker in ("Fujifilm", "InovisCoat")  # 1.0 above D-min, and only relative between the layers (Agfa's chart too, used for NC500)
     diff = []
     g = spectral_grid()
     energy = colour.daylight(5503.0, g) if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
@@ -67,6 +67,18 @@ def test_stock_matches_its_datasheet(name):
         assert cs.sheet_iso(x, want) == pytest.approx(res.model.box_iso, rel=0.01)
     goal = cs.layer_rms(name)
     assert all(m.rms_granularity == pytest.approx(goal[c], rel=0.08) for c, m in cal.channels.items())
+
+
+def test_wolfen_nc500_takes_only_its_colours_from_portrait_160():
+    raw = {n: json.loads((REPO / f"tools/film_data/{n}.json").read_text(encoding="utf-8"))["charts"] for n in ("wolfen-nc500", "portrait-160")}
+    assert list(raw["wolfen-nc500"]) == ["tone"]  # all that its sheet has
+    made, other = DATA["wolfen-nc500"]["charts"], raw["portrait-160"]
+    assert made["log_sensitivity"] == other["log_sensitivity"] and made["mtf"] == other["mtf"]
+    a, b = made["dyes"]["curves"], other["dyes"]["curves"]
+    net = [np.subtract(cs.curve(d["midscale"])[1], cs.curve(d["d_min"])[1]) for d in (a, b)]
+    assert np.allclose(*net, atol=2e-4)
+    # base and masks are its own: they give the tone chart's D-min
+    assert cs.status_m(cs.on_grid(a["d_min"])) == pytest.approx([0.33, 0.565, 0.984], abs=0.002)
 
 
 @each
@@ -131,7 +143,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
     for i, c in enumerate(cs.RGB):
         if fit["inhibition"][c] <= 0.05:  # the sheet has less than the developer's exhaustion makes by itself
-            assert want[i] < got[i] < 0.17
+            assert want[i] < got[i] < (0.33 if name == "wolfen-nc500" else 0.17)  # its curves are flat, so exhaustion makes more of it, most in blue
         else:
             assert got[i] == pytest.approx(want[i], abs=0.03)
     if film.mtf_from:

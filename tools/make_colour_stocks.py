@@ -1,4 +1,4 @@
-"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm).
+"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm, InovisCoat).
 
     python tools/make_colour_stocks.py [--fit [film …]]
 
@@ -16,6 +16,8 @@ From the sheet:
   strength.  This takes the curves to start from 100% at coarse detail.
 * **Granularity**: Kodak gives only its ratio between films, from the print grain index.  Fujifilm gives an RMS
   value, taken as a visual reading through all layers.  The Vision3 sheet has a value for each layer.
+* **Colours from another film** (``colours_from``): Wolfen NC500's sheet has only tone curves.  Sensitivities, dyes and MTF are
+  Agfacolor Portrait 160's, with the masks and the base adjusted to NC500's own D-min.
 * **Fourth layer** (most Fujifilm negatives): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
@@ -65,6 +67,11 @@ def load(name: str) -> dict:
         dyes = data["charts"]["dyes"]
         dyes["curves"] = without_d_min(dyes["curves"], D_MIN_IN_DYES[name])
     film = FILMS.get(name)
+    if film is not None and film.colours_from:
+        other = json.loads((DATA / f"{film.colours_from}.json").read_text(encoding="utf-8"))["charts"]
+        dyes = other["dyes"] | {"curves": with_d_min(other["dyes"]["curves"], tone(data)[1][0])}
+        data["charts"] |= {"log_sensitivity": other["log_sensitivity"], "dyes": dyes, "mtf": other["mtf"]}
+        data["granularity"] = {"rms_x1000": film.assumed_rms}
     if film is not None and film.at_box_speed:
         x, d = tone(data)
         shift = math.log10(sheet_iso(x, d) / film.box_iso)
@@ -80,6 +87,25 @@ def without_d_min(curves: dict, share: dict[str, float]) -> dict:
         net = {nm: max(v - k * d_min[nm], 0.0) for nm, v in curves[c]}
         out[c] = [[nm, round(v / max(net.values()), 4)] for nm, v in net.items()]
     return out
+
+
+def with_d_min(curves: dict, want: np.ndarray) -> dict:
+    """Another film's dye chart, with its base and its two masks scaled to this Status M D-min (R, G, B).  The dyes stay."""
+    nm, old = curve(curves["d_min"])
+    base = float(old[(nm >= 600) & (nm <= 700)].min())
+    red = 1.0 / (1.0 + np.exp(-(nm - 500) / 6))  # where the cyan dye's mask is; the magenta dye's is below, as in spectra()
+    parts = np.array([np.ones(len(nm)), (old - base) * (1 - red), (old - base) * red])
+
+    def seen(p):
+        return status_m(np.interp(GRID, nm, p @ parts))
+
+    p = np.array([base, 1.0, 1.0])
+    for _ in range(20):
+        jac = np.stack([(seen(p + 1e-4 * e) - seen(p)) / 1e-4 for e in np.eye(3)], axis=1)
+        p = p + np.linalg.solve(jac, want - seen(p))
+    new = p @ parts
+    return {"d_min": [[a, round(b, 4)] for a, b in zip(nm.tolist(), new.tolist(), strict=True)],
+            "midscale": [[a, round(b, 4)] for a, b in zip(nm.tolist(), (curve(curves["midscale"])[1] - old + new).tolist(), strict=True)]}
 
 
 def sheet_iso(x: np.ndarray, d: np.ndarray) -> float:
@@ -310,6 +336,9 @@ class Film:
     balance: str = "daylight"
     antihalation: tuple[str, float] | None = None  # None = remjet for ECN-2 film, otherwise a dyed base
     at_box_speed: bool = False  # Fujifilm draws all its charts over the same exposures, so films of ISO 100 and 800 look equally fast: taken as relative
+    colours_from: str | None = None  # the traced film whose sensitivities, dyes and MTF stand in when the sheet has only tone curves
+    layers_um: float | None = None  # all layers on the base together, if not THICKNESS's 15
+    assumed_rms: float | None = None  # its granularity then, as a visual reading through all layers
 
 
 # Tungsten films: red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
@@ -342,6 +371,12 @@ FILMS = {
     "pro-800z": Film("pro-800z-style", "Pro 800Z style", 800, "AF3-177E", maker="Fujifilm", base_um=122, year=2005, at_box_speed=True),
     "vision3-200t": Film("vision3-200t-style", "Vision3 200T style", 200, "H-1-5213", year=2015, process="ecn2-standard", balance="tungsten"),
     "vision3-50d": Film("vision3-50d-style", "Vision3 50D style", 50, "H-1-5203", year=2015, process="ecn2-standard"),
+    # Layers: Agfa's films of ISO 400 have 19 µm of them, Vista 800 has 22, so 20 for the 500 in this film's name (user, 2026-12-26).
+    # The grey base is its only known antihalation: as strong as for the B&W films, which have one too.  Granularity: Superia 1600's and
+    # Natura 1600's, the highest on any colour negative sheet here, because reviewers call it the grainiest colour negative they know
+    "wolfen-nc500": Film("wolfen-nc500-style", "Wolfen NC500 style", 400, "WOLFEN NC500", maker="InovisCoat", year=2023, material="triacetate (grey)",
+                         antihalation=("dyed_base", 0.62), at_box_speed=True, colours_from="portrait-160", assumed_rms=7,
+                         layers_um=20),
     # Printing films.  Their greys are neutral only through the filters of a printer or recorder: "daylight" stands for daylight through such a filter.
     # 2254's exposures are a laser recorder's, so its speed is 2242's and the 1½ stops that Kodak says it is faster
     "vision-2242": Film("vision-2242-style", "Vision 2242 intermediate style", 1.2, "H-1-2242", year=2026, base_um=120, material="polyester (ESTAR)",
@@ -390,6 +425,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     finer = math.sqrt(fit.get("granularity_ratio") or granularity_ratio(name))
     labels = {"B": ("Blue-sensitive, forms yellow dye", "yellow"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
               "R": ("Red-sensitive, forms cyan dye", "cyan"), "C": ("Cyan-sensitive, forms light magenta dye", "magenta")}
+    thicker = (film.layers_um - 1.0) / sum(THICKNESS[c] for c in order(data)) if film.layers_um else 1.0  # 1 µm is the yellow filter
     layers = []
     for c in order(data):
         f = fit["layers"][c]
@@ -411,7 +447,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             light = y / 100 / disc_mtf(radius, x) / np.array(fit["edge"][like])
             mtf = {"mode": "sampled", "points": [[a, round(min(b, 1.0), 3)] for a, b in zip(x.tolist(), light.tolist(), strict=True)]}
         layers.append({
-            "id": LAYERS[c], "role": "emulsion", "label": labels[c][0], "thickness_um": THICKNESS[c], "absorptance": ABSORPTANCE[c],
+            "id": LAYERS[c], "role": "emulsion", "label": labels[c][0], "thickness_um": round(THICKNESS[c] * thicker, 2), "absorptance": ABSORPTANCE[c],
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(sens[c])},
             "grain": {"shape": "tabular", "fog_probability": 0.0, "populations": [
                 {"id": i, "mean_diameter_um": round(d * finer, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
