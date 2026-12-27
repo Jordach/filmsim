@@ -520,7 +520,7 @@ app,gui/panels/input.py line 213,White balance for {self.sources.itemText(i)},,t
 app,gui/panels/input.py line 218,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
-app,gui/panels/render.py line 34,"Monte Carlo = draws every grain, about a minute per picture on a fast graphics card, can take hours on the CPU. Only exports use it, the preview is always analytic",,tfd8053d0
+app,gui/panels/render.py line 34,"Monte Carlo = draws every grain, about a minute per picture on a fast graphics card, can take hours on the CPU. Only exports use it, the preview is always analytic",Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.",tfd8053d0
 app,gui/panels/render.py line 61," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 62,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
 app,gui/panels/stock.py line 88,Reset to parent,,t69fd60ba
@@ -567,9 +567,9 @@ app,gui/preferences.py line 84,"
 Switched {('on' if self._forced else 'off')} by the environment variable FILMSIM_GPU",,tb2a0d7b9
 app,gui/preferences.py line 85,"{text}
 Everything uses the CPU",,t3bcd05ae
-app,gui/preferences.py line 99,"1x, as the image",,td788f885
+app,gui/preferences.py line 99,"1x, as the image","1x",td788f885
 app,gui/preferences.py line 99,"{n}x, {n * n} times the pixels",,t962b1b5b
-app,gui/preferences.py line 100,"2x = twice the width and height. Shows finer grain, best with Monte Carlo, but adds no detail to the image itself",,tc6eda637
+app,gui/preferences.py line 100,"2x = twice the width and height. Shows finer grain, best with Monte Carlo, but adds no detail to the image itself","2x",tc6eda637
 app,gui/preferences.py line 109,As set for each image,,td9466960
 app,gui/preferences.py line 125,Beside the image,,tbbbabda4
 app,gui/preferences.py line 134,Defaults for the export and batch windows,,t84d164ed

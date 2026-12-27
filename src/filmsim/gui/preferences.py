@@ -96,8 +96,8 @@ def size_box() -> QComboBox:
     """For the size of exported pictures, set to the preferences' choice."""
     box = QComboBox()
     for n in settings.SIZE_CHOICES:
-        box.addItem("1x, as the image" if n == 1 else f"{n}x, {n * n} times the pixels", n)
-    box.setToolTip("2x = twice the width and height. Shows finer grain, best with Monte Carlo, but adds no detail to the image itself")
+        box.addItem("1x, as the image" if n == 1 else f"{n}x", n)
+    box.setToolTip("2x, preferred with Monte Carlo for best grain rendering, will take longer")
     box.setCurrentIndex(box.findData(settings.export().size))
     return box
 
