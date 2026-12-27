@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .log import version
 from .presets import jsonio, sidecar
 from .presets.library import Library, load_file
 from .presets.search_paths import SearchRoot, default_roots
@@ -300,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(prog="filmsim", description="Film emulsion simulator")
+    ap.add_argument("--version", action="version", version=f"filmsim {version()}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="validate preset files (exit 1 on errors)")
     v.add_argument("files", nargs="+")

@@ -8,7 +8,11 @@ def check() -> int:
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
+    from filmsim import log
     from filmsim.gui.main_window import MainWindow
+
+    if log.start() is None:
+        return 5
 
     app = QApplication(sys.argv[:1])
     win = MainWindow()

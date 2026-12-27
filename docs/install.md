@@ -38,6 +38,11 @@ python3 -m venv .venv
 - To see whether everything works: `.venv/bin/python -m pytest tests/test_gpu.py tests/test_gpu_film.py`. These compare the card with the CPU, and are
   skipped if no card is found.
 
+## If something goes wrong
+
+*Help › Open log folder* shows `filmsim.log`, which holds errors and crashes. Send it with a report. It can contain the names and folders of your photos.
+*Help › About filmsim* shows the version, and so do `filmsim-gui --version` and `filmsim --version`.
+
 ## The graphics card
 
 Nothing to set up on Windows: OpenCL comes with the normal driver. *Edit › Preferences…* shows which card was found, and can switch it off.
@@ -53,6 +58,8 @@ Double-click `do-windows-release.cmd` in the project's folder, or run it in a te
 1. It stops if there are changes that aren't committed.
 2. It runs ruff and all tests, and stops if one fails. `--skip-tests` leaves this out.
 3. It makes the package from a clean copy of the commit, renders a picture with it and opens its window unseen.
+   The licences of all libraries in it are copied to `licenses/`, from the versions installed. If a library comes without one, it stops: add the text to `packaging/licenses`
+   and to `OWN_TEXTS` in `tools/package_windows.py`.
 
 The zip, `filmsim-<version>-<commit>-windows.zip`, is put into a new folder in `dist/`. Nothing is uploaded or tagged. The version is in `pyproject.toml`.
 The internet is needed for the parts the package is made of.

@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import batch, settings
+from .. import batch, log, settings
 from ..io.raw import RAW_EXTS
 from ..presets import jsonio, sidecar
 from ..presets.groups import inherited
@@ -270,6 +270,9 @@ class MainWindow(QMainWindow):
         p.addAction("Save overrides as new preset", self.save_overrides_as_preset)
         p.addAction("Reload presets from disk", self.reload_presets)
         p.addAction("Open my presets folder", self.open_user_presets)
+        h = m.addMenu("&Help")
+        h.addAction("Open log folder", self.open_log_folder)
+        h.addAction("About filmsim", self.about).setMenuRole(QAction.MenuRole.AboutRole)
 
         tb = QToolBar("Main")
         tb.setObjectName("main-toolbar")
@@ -753,6 +756,14 @@ class MainWindow(QMainWindow):
         if root is not None:
             root.path.mkdir(parents=True, exist_ok=True)
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(root.path)))
+
+    def open_log_folder(self) -> None:
+        folder = log.log_path().parent
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def about(self) -> None:
+        QMessageBox.about(self, "About filmsim", f"filmsim {log.version()}\n\nFilm emulsion simulator for camera RAW files. MIT licence.")
 
     def reload_presets(self) -> None:
         self.save_sidecar()

@@ -10,6 +10,7 @@ An image that fails doesn't stop the others: it is listed in the report.
 from __future__ import annotations
 
 import copy
+import logging
 import os
 from collections import deque
 from collections.abc import Callable, Iterable
@@ -27,6 +28,8 @@ from .presets.library import Library, load_file
 from .presets.session import ResolvedSession, resolve_session
 from .render.interface import Cancelled, CancelToken, LinearImage
 from .sim.white_balance import WhiteBalance
+
+LOG = logging.getLogger(__name__)
 
 DONE, SKIPPED, FAILED = "done", "skipped", "failed"
 
@@ -393,4 +396,5 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
 
 
 def _failed(image: Path, e: Exception) -> Item:
+    LOG.info("%s failed", image, exc_info=e)  # info: the caller shows the message itself
     return Item(image, FAILED, str(e) or type(e).__name__)

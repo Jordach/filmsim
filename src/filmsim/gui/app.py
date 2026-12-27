@@ -2,24 +2,50 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
+from .. import log
+
+
+class Parser(argparse.ArgumentParser):
+    """Shows its text in a message box when there is no console, as in the Windows package."""
+
+    def _print_message(self, message, file=None):
+        if file is not None or sys.stderr is not None:
+            super()._print_message(message, file)
+        elif message:
+            from PySide6.QtWidgets import QApplication, QMessageBox
+
+            app = QApplication.instance() or QApplication(sys.argv[:1])  # noqa: F841 - a message box needs one
+            QMessageBox.information(None, "filmsim", message)
+
+
+def parse(argv: list[str]) -> argparse.Namespace:
+    ap = Parser(prog="filmsim-gui", description="Film emulsion simulator")
+    ap.add_argument("path", nargs="?", help="image or folder to open")
+    ap.add_argument("--version", action="version", version=f"filmsim {log.version()}")
+    return ap.parse_args(argv)
+
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv if argv is None else argv)
+    args = parse(argv[1:])
+    log.start()
+
     from PySide6.QtWidgets import QApplication
 
     from . import theme
     from .main_window import MainWindow
 
-    argv = list(sys.argv if argv is None else argv)
     app = QApplication.instance() or QApplication(argv)
     app.setApplicationName("filmsim")
     theme.apply()
     win = MainWindow()
-    if len(argv) > 1:
-        path = Path(argv[1])
-        win.open_folder(path) if path.is_dir() else win.open_image(argv[1])
+    if args.path:
+        path = Path(args.path)
+        win.open_folder(path) if path.is_dir() else win.open_image(args.path)
     win.show()
     return app.exec()
 

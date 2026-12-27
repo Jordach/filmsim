@@ -6,6 +6,7 @@ small picture and by opening the window unseen, and zips it.  Everything goes to
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -23,6 +24,57 @@ def run(*args, **k) -> None:
     subprocess.run([str(a) for a in args], check=True, **k)
 
 
+# what pip installs for the build only
+BUILD_ONLY = {"pip", "altgraph", "pefile", "pyinstaller-hooks-contrib", "pywin32-ctypes"}
+# packages whose wheels lack the licence text, and the files in packaging/licenses that hold it
+OWN_TEXTS = {"pyside6-essentials": ("LGPL-3.0.txt", "GPL-3.0.txt"), "shiboken6": ("LGPL-3.0.txt", "GPL-3.0.txt"), "siphash24": ("Apache-2.0.txt",)}
+LIST_PACKAGES = """
+import importlib.metadata as m, json, re, sys
+out = []
+for d in m.distributions():
+    i = d.metadata
+    urls = dict(u.split(", ", 1) for u in i.get_all("Project-URL") or [])
+    out.append({
+        "name": re.sub("[-_.]+", "-", i["Name"]).lower(), "version": d.version,
+        "licence": i.get("License-Expression") or (i.get("License") or "").strip().split("\\n")[0] or "see its folder",
+        "url": urls.get("Repository") or urls.get("Source") or i.get("Home-page") or "https://pypi.org/project/" + i["Name"],
+        "files": [str(d.locate_file(f)) for f in d.files or [] if ".dist-info" in str(f) and re.search("licen[cs]e|copying|notice|authors", str(f).split(".dist-info")[1], re.I)],
+    })
+print(json.dumps({"base": sys.base_prefix, "python": sys.version.split()[0], "packages": out}))
+"""
+
+
+def add_licences(python: Path, own: Path, to: Path) -> None:
+    """Copy the licence of every library in the package, as it came with the installed version, to ``to``."""
+    found = json.loads(subprocess.run([str(python), "-c", LIST_PACKAGES], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
+    lines = ["filmsim is under the MIT licence, see LICENSE.txt. It contains these libraries, their licences are in the folders here.", ""]
+    base = Path(found["base"])
+    python_text = next((p for p in (base / "LICENSE_PYTHON.txt", base / "LICENSE.txt") if p.is_file()), None)
+    if python_text is None:
+        raise SystemExit(f"no licence of Python in {base}")
+    (to / "python").mkdir(parents=True)
+    shutil.copy(python_text, to / "python" / "LICENSE.txt")
+    shutil.copy(own.parents[1] / "LICENSE", to / "LICENSE.txt")
+    lines.append(f"python {found['python']}: PSF-2.0, https://www.python.org")
+    for p in sorted(found["packages"], key=lambda p: p["name"]):
+        if p["name"] in BUILD_ONLY or p["name"] == "filmsim":
+            continue
+        texts = {Path(f).as_posix().split(".dist-info/")[1].removeprefix("licenses/"): Path(f) for f in p["files"]}
+        if p["name"] in OWN_TEXTS:  # instead of what is there: for Qt that is only the commercial licence, which isn't the one used
+            texts = {n: own / n for n in OWN_TEXTS[p["name"]]}
+        if not texts:
+            raise SystemExit(f"{p['name']} {p['version']} has no licence text: add it to packaging/licenses and OWN_TEXTS")
+        for name, f in texts.items():
+            target = to / p["name"] / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, target)
+        lines.append(f"{p['name']} {p['version']}: {p['licence']}, {p['url']}")
+    lines += ["", "Qt and PySide6 are used under the LGPL 3. Their files are in _internal/PySide6 and _internal/shiboken6 and can be replaced by your own build.",
+              "Source of Qt: https://download.qt.io/official_releases/qt/ and of PySide6: https://download.qt.io/official_releases/QtForPython/pyside6/",
+              "LibRaw (_internal/rawpy/raw_r.dll) is used under the LGPL 2.1. Source: https://github.com/LibRaw/LibRaw, as built by https://github.com/letmaik/rawpy"]
+    (to / "README.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main(source: Path = REPO, commit: str = "") -> int:
     """``source``: the project's files to package; ``commit`` goes into the name of the zip."""
     if sys.platform != "win32":
@@ -36,9 +88,12 @@ def main(source: Path = REPO, commit: str = "") -> int:
     python = out / "venv" / "Scripts" / "python.exe"
     run(python, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "pyinstaller>=6.10", source)
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME") and not k.startswith("FILMSIM_")}
+    if commit:
+        (out / "commit.txt").write_text(commit, encoding="utf-8")
     run(python, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", "--distpath", out, "--workpath", out / "work", source / "packaging" / "filmsim.spec", env=env, cwd=out)
 
     app = out / "filmsim"
+    add_licences(python, source / "packaging" / "licenses", app / "licenses")
     picture = "from PIL import Image; Image.linear_gradient('L').resize((900, 600)).convert('RGB').save('try-in.png')"
     run(python, "-c", picture, cwd=out)
     run(app / "filmsim.exe", "render", "session-example", "--input", out / "try-in.png", "-o", out / "try.png", env=env, cwd=out, timeout=MOST_S)
@@ -47,6 +102,11 @@ def main(source: Path = REPO, commit: str = "") -> int:
         return 1
     # with settings of its own, so that the user's stay as they are
     run(app / "filmsim-gui.exe", "--check", env={**env, "QT_QPA_PLATFORM": "offscreen", "FILMSIM_USER_DIR": str(out / "try-settings")}, cwd=out, timeout=MOST_S)
+    log = (out / "try-settings" / "filmsim.log").read_text(encoding="utf-8")
+    print(log)
+    if version not in log or "ERROR" in log or "CRITICAL" in log:
+        print("the packaged app's log is wrong", file=sys.stderr)
+        return 1
     # what that compiled is for this processor only
     left = shutil.ignore_patterns("*.nbi", "*.nbc")
     shutil.copytree(app, out / "zip" / "filmsim", ignore=left)

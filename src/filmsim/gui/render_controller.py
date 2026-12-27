@@ -8,8 +8,8 @@ dropped.  Built now because the real renderer will be slow.
 from __future__ import annotations
 
 import copy
+import logging
 import time
-import traceback
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
@@ -25,6 +25,8 @@ from ..sim.white_balance import WhiteBalance
 from .document import Document
 from .widgets.histogram import count_levels
 from .widgets.preview import to_qimage
+
+LOG = logging.getLogger(__name__)
 
 DEBOUNCE_MS = 150
 CHART_INSTEAD = ", showing the test chart"
@@ -111,7 +113,7 @@ class RenderJob(QRunnable):
         except Cancelled:
             return
         except Exception as e:  # noqa: BLE001 - report renderer bugs in the UI
-            traceback.print_exc()
+            LOG.exception("background job failed")
             self.signals.done.emit(self.gen, None, f"render failed: {e}")
 
 
@@ -133,7 +135,7 @@ class PickJob(QRunnable):
         except (PickError, ImageLoadError) as e:
             self.signals.picked.emit(path, None, str(e))
         except Exception as e:  # noqa: BLE001 - report in the UI
-            traceback.print_exc()
+            LOG.exception("background job failed")
             self.signals.picked.emit(path, None, f"Pick failed: {e}")
 
 
@@ -175,7 +177,7 @@ class ExportJob(QRunnable):
         except Cancelled:
             self.signals.done.emit("", "Export cancelled.")
         except Exception as e:  # noqa: BLE001 - report in the UI
-            traceback.print_exc()
+            LOG.exception("background job failed")
             self.signals.done.emit("", f"Export failed: {e}")
 
 

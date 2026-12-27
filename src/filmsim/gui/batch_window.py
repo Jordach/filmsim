@@ -6,8 +6,8 @@ it there, then export.
 
 from __future__ import annotations
 
+import logging
 import time
-import traceback
 from dataclasses import replace
 from pathlib import Path
 
@@ -37,6 +37,8 @@ from .panels.common import fill_combo
 from .preferences import grain_box, size_box
 from .render_controller import STEPS, about_left, time_left
 from .widgets.image_strip import IMAGE_FILTER
+
+LOG = logging.getLogger(__name__)
 
 FORMATS = (("JPEG", ".jpg"), ("PNG", ".png"), ("TIFF 16-bit", ".tif"))
 PATH = Qt.ItemDataRole.UserRole
@@ -94,7 +96,7 @@ class _ExportJob(QRunnable):
                                started=self.signals.started.emit)
             self.signals.done.emit(rep, "")
         except Exception as e:  # noqa: BLE001 - report in the UI
-            traceback.print_exc()
+            LOG.exception("background job failed")
             self.signals.done.emit(None, f"Export failed: {e}")
 
 
