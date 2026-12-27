@@ -102,6 +102,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **Release preparation** (user, 2026-12-27): the Windows package has the licence of every library in `licenses/`; `filmsim.log` in the user's data folder holds errors and crashes (`log.py`);
   `--version` in both programs, a Help menu with the log folder and the version, which in the package includes the commit.
+  The package also has the source code, the library versions it was tested with and a guide to run it with Python, as a last resort. Python has to be below 3.14, because of the PySide6 cap.
 - **The exposure offset slider goes to ±10 EV** (user, 2026-12-26), it was ±5: some films take a great deal of light, 5 stops are too few for an underexposed RAW, and gamma flattens fine contrast.
   Typing a number still goes to ±12.
 - **Highlights and shadows sliders** (user, 2026-12-26), under tone on the Input tab (`input.tone.highlights`, `input.tone.shadows`), as on Fujifilm cameras: -2 to +4 in steps of 0.5, 0 = unchanged,

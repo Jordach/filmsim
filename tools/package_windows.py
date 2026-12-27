@@ -44,8 +44,25 @@ print(json.dumps({"base": sys.base_prefix, "python": sys.version.split()[0], "pa
 """
 
 
-def add_licences(python: Path, own: Path, to: Path) -> None:
-    """Copy the licence of every library in the package, as it came with the installed version, to ``to``."""
+# the project's files that go into the package, to run it with Python if the programs fail
+SOURCE = ("src", "presets", "schemas", "tools", "tests", "packaging", "docs", "pyproject.toml", "README.md", "LICENSE", "do-windows-release.cmd")
+
+
+def add_source(source: Path, app: Path, versions: str) -> None:
+    for name in SOURCE:
+        f, to = source / name, app / "source" / name
+        if f.is_dir():
+            shutil.copytree(f, to, ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
+        else:
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, to)
+    (app / "source" / "tested-versions.txt").write_text(versions, encoding="utf-8")
+    guide = (source / "packaging" / "if-it-does-not-start.txt").read_text(encoding="utf-8")
+    (app / "If filmsim does not start.txt").write_text(guide, encoding="utf-8", newline="\r\n")
+
+
+def add_licences(python: Path, own: Path, to: Path) -> str:
+    """Copy the licence of every library in the package, as it came with the installed version, to ``to``.  Returns the versions, for pip."""
     found = json.loads(subprocess.run([str(python), "-c", LIST_PACKAGES], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
     lines = ["filmsim is under the MIT licence, see LICENSE.txt. It contains these libraries, their licences are in the folders here.", ""]
     base = Path(found["base"])
@@ -55,6 +72,7 @@ def add_licences(python: Path, own: Path, to: Path) -> None:
     (to / "python").mkdir(parents=True)
     shutil.copy(python_text, to / "python" / "LICENSE.txt")
     shutil.copy(own.parents[1] / "LICENSE", to / "LICENSE.txt")
+    versions = []
     lines.append(f"python {found['python']}: PSF-2.0, https://www.python.org")
     for p in sorted(found["packages"], key=lambda p: p["name"]):
         if p["name"] in BUILD_ONLY or p["name"] == "filmsim":
@@ -68,11 +86,13 @@ def add_licences(python: Path, own: Path, to: Path) -> None:
             target = to / p["name"] / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, target)
+        versions.append(f"{p['name']}=={p['version']}\n")
         lines.append(f"{p['name']} {p['version']}: {p['licence']}, {p['url']}")
     lines += ["", "Qt and PySide6 are used under the LGPL 3. Their files are in _internal/PySide6 and _internal/shiboken6 and can be replaced by your own build.",
               "Source of Qt: https://download.qt.io/official_releases/qt/ and of PySide6: https://download.qt.io/official_releases/QtForPython/pyside6/",
               "LibRaw (_internal/rawpy/raw_r.dll) is used under the LGPL 2.1. Source: https://github.com/LibRaw/LibRaw, as built by https://github.com/letmaik/rawpy"]
     (to / "README.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "".join(versions)
 
 
 def main(source: Path = REPO, commit: str = "") -> int:
@@ -93,7 +113,8 @@ def main(source: Path = REPO, commit: str = "") -> int:
     run(python, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", "--distpath", out, "--workpath", out / "work", source / "packaging" / "filmsim.spec", env=env, cwd=out)
 
     app = out / "filmsim"
-    add_licences(python, source / "packaging" / "licenses", app / "licenses")
+    versions = add_licences(python, source / "packaging" / "licenses", app / "licenses")
+    add_source(source, app, versions)
     picture = "from PIL import Image; Image.linear_gradient('L').resize((900, 600)).convert('RGB').save('try-in.png')"
     run(python, "-c", picture, cwd=out)
     run(app / "filmsim.exe", "render", "session-example", "--input", out / "try-in.png", "-o", out / "try.png", env=env, cwd=out, timeout=MOST_S)

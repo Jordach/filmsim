@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Film emulsion simulator for camera RAW files (Phase 2: B&W simulation)"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"  # PySide6 below 6.10 has no newer Python
 dependencies = [
   "pydantic>=2.7,<3",
   # PySide6 >= 6.10 needs a newer MSVC runtime than Anaconda's python ships

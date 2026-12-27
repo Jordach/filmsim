@@ -1,0 +1,41 @@
+If filmsim does not start
+=========================
+
+First try this:
+
+1. Unzip the whole zip file, don't start the program from inside it.
+2. Look at the log file. Paste this into the address bar of a folder window and press Enter:
+       %LOCALAPPDATA%\filmsim
+   filmsim.log there holds errors and crashes. Send it if you report the problem.
+
+If that doesn't help, filmsim can run from its source code, which is in the folder "source".
+It needs the internet once, and about 1.5 GB of disk space.
+
+1. Install Python 3.13, 64-bit. Other versions may not work: 3.14 and newer do NOT.
+   https://www.python.org/downloads/windows/
+   Choose the newest 3.13 that has a "Windows installer (64-bit)". The normal settings are fine.
+
+2. Copy the folder "source" to where it can stay, for example C:\Users\you\filmsim-source.
+   If you move it later, delete the folder ".venv" in it and do step 4 again.
+
+3. Open the copied folder, click in its address bar, type cmd and press Enter.
+   A black window opens.
+
+4. Type these two lines, with Enter after each. The second one takes a few minutes.
+       py -3.13 -m venv .venv
+       .venv\Scripts\python -m pip install -c tested-versions.txt -e .
+
+5. Start filmsim, now and every time after, from the same kind of window:
+       .venv\Scripts\filmsim-gui
+
+The first pictures take up to a minute.
+
+If something goes wrong:
+
+- "py is not recognized": close the black window and open it again. If it stays, install Python again.
+- "requires a different Python": step 4 used another version. Delete the folder ".venv", then do step 4 again.
+- The window opens, but pictures fail: start it like this, which leaves the graphics card out:
+       set FILMSIM_GPU=0
+       .venv\Scripts\filmsim-gui
+
+Your presets and the settings of your photos (.rdv files) are the same for both ways of running filmsim.

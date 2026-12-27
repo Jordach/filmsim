@@ -11,9 +11,11 @@
 To update, unzip the new version into a new folder. Your presets are kept elsewhere (*Presets → Open my presets folder*), and the
 settings of your photos lie beside them as `.rdv` files, so both stay.
 
+If the programs don't work on your computer, the package also has the source code, and *If filmsim does not start.txt* says how to run it with Python.
+
 ## Windows, from source
 
-Needs Python 3.11 or newer, from python.org or Anaconda. In the project's folder:
+Needs Python 3.11, 3.12 or 3.13 (not 3.14 or newer), from python.org or Anaconda. In the project's folder:
 
 ```sh
 python -m venv .venv
