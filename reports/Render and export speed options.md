@@ -33,11 +33,11 @@ If you do only three things, take 1, 4 and 5. Add 2 if you use Monte Carlo grain
 | Same, with 1, 3 and 6 as well | | about 2.5 to 3.5 s | Estimate |
 | Monte Carlo batch, per image | about 147 s | about 144 s with overlap; 65 to 75 s with 2 and overlap | Estimate |
 
-Sources: [baseline](../research_notes/Render%20and%20export%20speed%20options/local_baseline.md), [preview notes](../research_notes/Render%20and%20export%20speed%20options/interactive_preview.md), [CPU notes](../research_notes/Render%20and%20export%20speed%20options/cpu_routes.md), [GPU notes](../research_notes/Render%20and%20export%20speed%20options/gpu_routes.md), [decode and batch notes](../research_notes/Render%20and%20export%20speed%20options/decode_encode_batch.md). The batch test used a lighter film setup (about 6.2 s per render) than the 9.7 s export, so don't compare the two directly.
+The batch test used a lighter film setup (about 6.2 s per render) than the 9.7 s export, so don't compare the two directly.
 
 ## An adaptive system would only help drafts, and only later
 
-Today the app waits 150 ms after the last change, cancels the older render, and draws the whole frame at a fixed scale. It keeps the last two decoded files, the film model and the prepared input. It uses all CPU cores in small tiles, and an NVIDIA card for Monte Carlo grain if there is one ([baseline](../research_notes/Render%20and%20export%20speed%20options/local_baseline.md)).
+Today the app waits 150 ms after the last change, cancels the older render, and draws the whole frame at a fixed scale. It keeps the last two decoded files, the film model and the prepared input. It uses all CPU cores in small tiles, and an NVIDIA card for Monte Carlo grain if there is one.
 
 Among the photo editors checked, none picks its preview size from measured speed. darktable times its renders only to decide whether to restart one ([source](https://raw.githubusercontent.com/darktable-org/darktable/master/src/develop/develop.c)). Games do adapt, with a history, a smallest step and a minimum time between changes ([Unreal Engine](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-resolution-in-unreal-engine)).
 
@@ -47,7 +47,7 @@ It would not help filmsim yet. Every render has about 0.3 s of fixed cost, so wi
 
 **Visible part.** The renderer already accepts a region, but the preview never passes one. This gives the largest gain when zoomed in. With the whole picture fitted to the window, rendering near window size takes 1.2 s instead of 2.9 s. Its grain is then worked out at that size, so it won't match a shrunken 0.5 render pixel by pixel.
 
-A region matched the full render to 0.00005 on average, with a largest difference of 0.027. Two things need care: automatic scan balance must still measure the whole frame, and halation from a bright lamp just outside the view must be included. A small whole-frame halation pass can supply that light, with an error under 0.01 stop at 1/8 size on the one picture tested ([preview notes](../research_notes/Render%20and%20export%20speed%20options/interactive_preview.md)). That is the real light spread on a coarser grid, not a substitute blur.
+A region matched the full render to 0.00005 on average, with a largest difference of 0.027. Two things need care: automatic scan balance must still measure the whole frame, and halation from a bright lamp just outside the view must be included. A small whole-frame halation pass can supply that light, with an error under 0.01 stop at 1/8 size on the one picture tested. That is the real light spread on a coarser grid, not a substitute blur.
 
 **Kept pictures.** Editors such as darktable restart from the first step that changed ([source](https://raw.githubusercontent.com/darktable-org/darktable/master/src/develop/pixelpipe_cache.c)). filmsim repeats everything after the input. Keeping two pictures costs about 250 to 360 MB at scale 0.5. This matters most with Monte Carlo grain, where changing the scan contrast now repeats the whole grain render.
 
@@ -67,13 +67,13 @@ The numba loops run mostly one value at a time, for two reasons. numba lost its 
 | Light through the dyes | 95 | 11.3 | 0.00000003 |
 | Grain skewness | 30 to 36 | 1.35 | 0.000011 |
 
-Source: [CPU notes](../research_notes/Render%20and%20export%20speed%20options/cpu_routes.md). These ratios apply to single steps. **The whole render should gain about 3 to 4 times**, because blurs, exposure and input remain. The full development loop hasn't been built, so that figure is an estimate.
+These ratios apply to single steps. **The whole render should gain about 3 to 4 times**, because blurs, exposure and input remain. The full development loop hasn't been built, so that figure is an estimate.
 
 Start with the scan step and the dye step. At full size they should take the render from 9.7 s to about 7.5 to 8 s. Part of that comes from not working out light for tile edges that are then thrown away, 37% of the pixels. Development comes next and brings the most, but slides, clumped B&W grain and other film types each have their own branch.
 
 Two larger steps on light spread can follow: a faster lookup table, then halation on a quarter-size grid. For Portra 400, the halation lost that way is at most 0.00004 of the direct light. Films with strong halation need a finer grid.
 
-Saving takes 0.7 to 0.9 s for a JPEG, but the encoder only 0.3 s of it. One compiled loop should halve the total. For Display P3 it also removes most of a 2.1 s colour conversion. An 8-bit PNG took 0.22 s instead of 3.6 s in a prototype, at about the same size ([decode and batch notes](../research_notes/Render%20and%20export%20speed%20options/decode_encode_batch.md)). That file still needs a check that it reads back exactly, and a colour profile.
+Saving takes 0.7 to 0.9 s for a JPEG, but the encoder only 0.3 s of it. One compiled loop should halve the total. For Display P3 it also removes most of a 2.1 s colour conversion. An 8-bit PNG took 0.22 s instead of 3.6 s in a prototype, at about the same size. That file still needs a check that it reads back exactly, and a colour profile.
 
 ## The graphics card matters most for Monte Carlo grain
 

@@ -67,7 +67,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 - **JPEG exports should keep the RAW's metadata** (user, 2026-12-27), for a later release: camera, lens, exposure and date. Now they have none.
 - **After the release** (user, 2026-12-27): a guide to each tab (Input, Stock, Development, Output, Render), filled out over time, and a Claude skill for other people.
-  The long README had notes on the window to start from: `git show 380e8e3:README.md`.
+  The long README had notes on the window to start from: `git show 5042675:README.md`.
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
   Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. No quick draft while
   a slider moves: not needed since the analytic render is on the card (user, 2026-12-24).
@@ -698,7 +698,7 @@ this software can make. **Bold** = asked for by the user; the rest are Claude's 
 ### Still open: questions for the user
 
 The user pointed to spektrafilm's profiles (2026-12-22). They are studied in
-`reports/Spektrafilm profile format mapping.md`, with the raw notes in `research_notes/`. Its
+`reports/Spektrafilm profile format mapping.md`. Its
 recommendations, **not confirmed by the user yet:** an importer that converts a user's own copy
 into local presets (Portra 400 first), nothing derived from spektrafilm bundled, and bundled
 stocks digitised from the makers' datasheets, starting with Tri-X 400 in D-76 (Kodak F-4017).
@@ -813,7 +813,7 @@ saving a JPEG 0.7 → 0.3, in Display P3 2.5 → 0.8; the window waited 0.43 for
 
 ### Phase 8, simulation correctness (2026-12-24)
 
-Research: `reports/Film simulation physics correctness.md`, with notes on six topics in `research_notes/`. Existing images render differently after this, because
+Research: `reports/Film simulation physics correctness.md`. Existing images render differently after this, because
 sidecars store settings, not the engine.
 
 - **A faster way to grain than Monte Carlo.** Analytic grain now also has Monte Carlo's skewness and its correlation between neighbouring pixels, both worked out from the grains' sizes, not tuned.
