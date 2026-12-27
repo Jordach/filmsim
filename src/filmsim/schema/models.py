@@ -570,7 +570,7 @@ class Viewing(Base):
 class Print(Base):
     paper_stock: str = F(..., desc="Stock id of 'paper'")
     paper_development: str = F(..., desc="Development id for the paper")
-    source: Literal["auto", "film", "scan"] = F("auto", desc="film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper and for the neutral debias films, otherwise film, paper negatives always use a scan")
+    source: Literal["auto", "film", "scan"] = F("auto", desc="film = print from the film, scan = print from an inverted scan, auto = picks the usual one")
     enlarger: Enlarger = F(default_factory=Enlarger)
     viewing: Viewing = F(default_factory=Viewing)
     output_colourspace: Colourspace = F("sRGB", desc="Colour space of exported files, as the preview is always sRGB")
@@ -628,7 +628,7 @@ class Lens(Base):
     correction: Literal["none", "embedded", "lensfun", "manual"] = F(
         "none", desc="Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2")
     profile: LensProfile | None = F(None, desc="The chosen lens, kept with the image")
-    focal_length_mm: float | None = F(None, unit="mm", ge=1, le=5000, soft=(8, 400), step=0.5, desc="Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length")
+    focal_length_mm: float | None = F(None, unit="mm", ge=1, le=5000, soft=(8, 400), step=0.5, desc="Focal length including any speed booster or teleconverter, blank = k1 and k2 relative to the image corner")
     sensor_width_mm: float = F(23.5, unit="mm", ge=1, le=300, soft=(4, 60), step=0.1, desc="Long edge of the sensor: 23.5 = APS-C, 36 = full frame, 43.8 = med format/GFX, 17.3 Micro Four Thirds")
     k1: float = F(0.0, ge=-50, le=50, soft=(-0.12, 0.12), step=0.001, desc="Main distortion term, negative values correct barrel, positive values correct pincushion")
     k2: float = F(0.0, ge=-1000, le=1000, soft=(-0.05, 0.05), step=0.001, desc="Distortion term for the corners")
@@ -646,9 +646,9 @@ class CameraCurves(Base):
 
 class Infrared(Base):
     lens_filter: Literal["film", "none", "12", "25", "89B", "87", "87C"] = F(
-        "film", desc="Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter")
+        "film", desc="Filter on the lens, film = the one meant for the film, 12 = yellow, 25 = red, 89B / 87 / 87C = only infrared, exposure is corrected")
     foliage: float = F(5.5, ge=0, le=12, soft=(1, 8), step=0.1,
-                       desc="Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong")
+                       desc="How bright plants are in infrared, compared with green light")
 
 
 class Tone(Base):
@@ -672,7 +672,7 @@ class Input(Base):
     wb_tint: float = F(0.0, ge=-150, le=150, soft=(-100, 100), step=1, desc="Positive makes the picture more magenta, negative greener")
     wb_red_ev: float = F(0.0, unit="EV", ge=-4, le=4, soft=(-1, 1), step=0.01, desc="Adds red light to the white balance")
     wb_blue_ev: float = F(0.0, unit="EV", ge=-4, le=4, soft=(-1, 1), step=0.01, desc="Adds blue light to the white balance")
-    daylight_filter: bool = F(False, desc="Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films")
+    daylight_filter: bool = F(False, desc="Orange filter for daylight pictures on tungsten film")
     noise: Noise = F(default_factory=Noise)
     highlights: Highlights = F(default_factory=Highlights)
     lens: Lens = F(default_factory=Lens)
@@ -682,7 +682,7 @@ class Input(Base):
     camera_ssf_curves: CameraCurves | None = F(None, desc="The curves from the camera SSF file, kept with the image")
     spectral_upsampling: Literal["smooth", "placeholder", "smits", "jakob_hanika", "camera_ssf"] = F(
         "jakob_hanika",
-        desc="How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
+        desc="How RGB becomes a spectrum, greys are the same with all, camera_ssf is RAW only",
     )
 
 

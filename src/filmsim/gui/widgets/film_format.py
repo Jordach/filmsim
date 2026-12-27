@@ -31,13 +31,13 @@ def grain_scale_text(fmt: FilmFormat, image_hw: tuple[int, int] | None, preview_
     um = long_mm * 1000.0 / long_px
     lines.append(f"Image {w} × {h} px > {um:.1f} µm of film per pixel at full size, {um / preview_scale:.0f} µm in the preview (scale {preview_scale:g})")
     if largest_grain_um:
-        lines.append(f"Largest grains ≈ {largest_grain_um:.2f} µm = {largest_grain_um / um:.2f} px at full size: grain is density noise per pixel, not individual grains")
+        lines.append(f"Largest grains ≈ {largest_grain_um:.2f} µm = {largest_grain_um / um:.2f} px at full size")
     cm_long = long_px / PRINT_DPI * 2.54
     cm_short = short_px / PRINT_DPI * 2.54
     lines.append(f"Full size at {PRINT_DPI} dpi prints {cm_long:.0f} × {cm_short:.0f} cm, a {cm_long * 10 / long_mm:.1f}× enlargement of the frame")
     img_aspect, film_aspect = long_px / short_px, long_mm / short_mm
     if abs(img_aspect / film_aspect - 1) > 0.02:
-        lines.append(f"Note: the image is {img_aspect:.2f}:1 and the frame {film_aspect:.2f}:1, long edges are matched, so the image covers {short_px * um / 1000:.1f} mm of the short edge")
+        lines.append(f"Image is {img_aspect:.2f}:1, frame is {film_aspect:.2f}:1, covers {short_px * um / 1000:.1f} mm of the short edge")
     return "\n".join(lines)
 
 

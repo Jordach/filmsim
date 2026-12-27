@@ -393,7 +393,7 @@
             }
           ],
           "default": null,
-          "description": "film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper and for the neutral debias films, otherwise film, paper negatives always use a scan",
+          "description": "film = print from the film, scan = print from an inverted scan, auto = picks the usual one",
           "title": "Source"
         },
         "enlarger": {

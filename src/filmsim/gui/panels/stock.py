@@ -261,12 +261,10 @@ class ResponseEditor(QWidget):
         self.points.table.setVisible(mode == "target")
         self.points.refresh()
         self.note.setText(
-            "Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, "
-            "before adjacency effects; density above base). "
-            + ("Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve)."
+            "Dashed: this layer on its own\n"
+            + ("Emergent mode: the curve comes from the grains"
                if mode != "target"
-               else "Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, "
-                    "standard development); the placeholder uses them directly.")
+               else "Target mode: grains are fitted to these points")
         )
 
 

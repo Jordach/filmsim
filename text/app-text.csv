@@ -320,7 +320,7 @@ tooltip,Viewing.illuminant,Light in which the print is viewed,,tb8d43d57
 tooltip,Viewing.flare,"Room light reflected by the print, as a share of paper white, lifts black values. 0 is default, a real print has about 0.01",,t85fea0cd
 tooltip,Print.paper_stock,Stock id of 'paper',,tf40394db
 tooltip,Print.paper_development,Development id for the paper,,t2f434083
-tooltip,Print.source,"film = print directly from the film, scan = print from an inverted scan, always gives a positive, auto = scan for slides on ordinary paper and for the neutral debias films, otherwise film, paper negatives always use a scan",,t6d9df724
+tooltip,Print.source,"film = print from the film, scan = print from an inverted scan, auto = picks the usual one",,tff76cf8a
 tooltip,Output.mode,"Simulate scanning the film, or printing it on paper",,t8e46822d
 tooltip,Noise.denoise_strength,"Camera noise reduction before the film, 0 = off",,t2a738763
 tooltip,Highlights.reconstruction,"Clipped highlights, inpaint = colour from the surroundings, extend = also estimates brightness, up to 2 stops",,t314c44e8
@@ -333,7 +333,7 @@ tooltip,LensProfile.aspect,Aspect ratio of the camera it was measured with,,t607
 tooltip,LensProfile.points,Distortion at each measured focal length,,ta19bee0e
 tooltip,Lens.correction,"Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2",,tb46183ae
 tooltip,Lens.profile,"The chosen lens, kept with the image",,tc865e319
-tooltip,Lens.focal_length_mm,"Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",,t6a6f12f4
+tooltip,Lens.focal_length_mm,"Focal length including any speed booster or teleconverter, blank = k1 and k2 relative to the image corner",,t8434e8c0
 tooltip,Lens.sensor_width_mm,"Long edge of the sensor: 23.5 = APS-C, 36 = full frame, 43.8 = med format/GFX, 17.3 Micro Four Thirds",,t8ef7f400
 tooltip,Lens.k1,"Main distortion term, negative values correct barrel, positive values correct pincushion",,t2b9742df
 tooltip,Lens.k2,Distortion term for the corners,,tf477f195
@@ -342,8 +342,8 @@ tooltip,CameraCurves.file,The file they were read from,,t44cb5adf
 tooltip,CameraCurves.red,Sensitivity of the red channel,,t9c73916e
 tooltip,CameraCurves.green,Sensitivity of the green channel,,t2afcdb2f
 tooltip,CameraCurves.blue,Sensitivity of the blue channel,,t82ab8901
-tooltip,Infrared.lens_filter,"Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter",,t5001c700
-tooltip,Infrared.foliage,"Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",,t50001496
+tooltip,Infrared.lens_filter,"Filter on the lens, film = the one meant for the film, 12 = yellow, 25 = red, 89B / 87 / 87C = only infrared, exposure is corrected",,taeb8041b
+tooltip,Infrared.foliage,"How bright plants are in infrared, compared with green light",,t18f06091
 tooltip,Tone.brightness,"Light after contrast and gamma, before the film: 1 = unchanged, 2 = one stop more",,tecbb984a
 tooltip,Tone.contrast,"Contrast before the film, around mid-grey",,t1c275fde
 tooltip,Tone.highlights,"Contrast of the tones above mid-grey, before the film: positive = harder and brighter, negative = softer and darker",,tc22e3f9e
@@ -359,10 +359,10 @@ tooltip,Input.wb_temperature_k,"Colour temperature that becomes neutral, 6500 = 
 tooltip,Input.wb_tint,"Positive makes the picture more magenta, negative greener",,t6e517677
 tooltip,Input.wb_red_ev,Adds red light to the white balance,,t2f0c1c33
 tooltip,Input.wb_blue_ev,Adds blue light to the white balance,,td6311278
-tooltip,Input.daylight_filter,"Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films",,t4f2368c8
+tooltip,Input.daylight_filter,Orange filter for daylight pictures on tungsten film,,t74f4fdc1
 tooltip,Input.camera_spectral_sensitivity,"Measured camera SSF CSV for camera_ssf: wavelength in nm, red, green, blue",,teacfa024
 tooltip,Input.camera_ssf_curves,"The curves from the camera SSF file, kept with the image",,t5a741343
-tooltip,Input.spectral_upsampling,"How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",,ta3dc82a3
+tooltip,Input.spectral_upsampling,"How RGB becomes a spectrum, greys are the same with all, camera_ssf is RAW only",,t9a1ee7b2
 tooltip,FilmFormat.width_mm,"Long edge of the frame, a larger frame gives finer grain",,t71403b8c
 tooltip,FilmFormat.height_mm,Short edge of the frame,,t48a7a6df
 tooltip,Variation.on,Use the random differences,,t3a1e79a8
@@ -508,28 +508,28 @@ app,gui/panels/input.py line 46,camera SSF file,,t21c064e3
 app,gui/panels/input.py line 54,CSV (*.csv);;All files (*),,t2ccc3766
 app,gui/panels/input.py line 54,Camera spectral sensitivity,,t4f0c792f
 app,gui/panels/input.py line 60,Set camera SSF,,tfa721f38
-app,gui/panels/input.py line 85,"Correct with a lens profile from a Lensfun database, such as the one installed with darktable. Uses the focal length and sensor width in metadata",,t52ecb325
-app,gui/panels/input.py line 101,"Set the focal length and sensor width to those in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual",,t43cc5e3e
-app,gui/panels/input.py line 135,No lens chosen,,t5f48fe6f
-app,gui/panels/input.py line 144,"Nothing corrected yet, choose a lens, or set k1 or k2",,t3cb63e52
-app,gui/panels/input.py line 150,Corrects {abs(d):.2%} {kind} at the corner,,tdad6c67e
-app,gui/panels/input.py line 161,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
-app,gui/panels/input.py line 161,No focal length in metadata,,tac73d7ce
-app,gui/panels/input.py line 162,Use {focal:g} mm,,t8aceaf79
-app,gui/panels/input.py line 182,Focal length from file,,t972296ed
-app,gui/panels/input.py line 210,white balance (filter in front of the film),,tfffcf8cf
-app,gui/panels/input.py line 218,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
-app,gui/panels/input.py line 222,Set the temperature and tint of a light source,,t540240f3
-app,gui/panels/input.py line 227,{name} ({k:g} K),,t98730695
-app,gui/panels/input.py line 234,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 236,Daylight on tungsten film,,t28affffa
-app,gui/panels/input.py line 247,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 248,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 279,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 296,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 298,White balance {mode},,td2735d35
-app,gui/panels/input.py line 303,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 308,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 85,Choose a lens profile from a Lensfun database,,t440622f6
+app,gui/panels/input.py line 100,"Use the focal length and sensor width in metadata, turns on correction if it is off",,tea35ae67
+app,gui/panels/input.py line 134,No lens chosen,,t5f48fe6f
+app,gui/panels/input.py line 143,"Nothing corrected yet, choose a lens, or set k1 or k2",,t3cb63e52
+app,gui/panels/input.py line 149,Corrects {abs(d):.2%} {kind} at the corner,,tdad6c67e
+app,gui/panels/input.py line 160,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
+app,gui/panels/input.py line 160,No focal length in metadata,,tac73d7ce
+app,gui/panels/input.py line 161,Use {focal:g} mm,,t8aceaf79
+app,gui/panels/input.py line 181,Focal length from file,,t972296ed
+app,gui/panels/input.py line 209,white balance (filter in front of the film),,tfffcf8cf
+app,gui/panels/input.py line 217,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
+app,gui/panels/input.py line 221,Set the temperature and tint of a light source,,t540240f3
+app,gui/panels/input.py line 226,{name} ({k:g} K),,t98730695
+app,gui/panels/input.py line 233,multipliers R G B,,te40547e3
+app,gui/panels/input.py line 235,Daylight on tungsten film,,t28affffa
+app,gui/panels/input.py line 246,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 247,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 278,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 295,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 297,White balance {mode},,td2735d35
+app,gui/panels/input.py line 302,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 307,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
 app,gui/panels/render.py line 34,"Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.",,tcbaab9e6
@@ -543,31 +543,32 @@ app,gui/panels/stock.py line 180,Response (characteristic curve),,t13b64588
 app,gui/panels/stock.py line 193,MTF (switched on above the layers),,tb3d744e8
 app,gui/panels/stock.py line 199,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
 app,gui/panels/stock.py line 229,log₁₀ H (lux·s),,t1bff0fd6
-app,gui/panels/stock.py line 264,"Dashed: the simulation's curve for this layer on its own (daylight, no filters above, standard development, before adjacency effects; density above base). ",,tac4622b7
-app,gui/panels/stock.py line 266,Emergent mode: the B&W simulation's tone comes from the populations (filmsim calibrate prints the exact curve).,,t7b1ae204
-app,gui/panels/stock.py line 268,"Target mode: the B&W simulation fits the populations to these points (log H in lux·s, D above base, standard development); the placeholder uses them directly.",,t00e02ca3
-app,gui/panels/stock.py line 285,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
-app,gui/panels/stock.py line 308,Toggle grain clumping,,t6faba818
-app,gui/panels/stock.py line 319,Dye spectral density,,t731f2726
-app,gui/panels/stock.py line 320,Masking coupler (orange mask),,ta601a6f7
-app,gui/panels/stock.py line 327,Mask spectral density,,t7671d0c7
-app,gui/panels/stock.py line 344,Toggle masking coupler,,t4684ef8e
-app,gui/panels/stock.py line 377,Population {pid} sensitised response,,t01d0f59c
-app,gui/panels/stock.py line 389,Population '{self.pid}' has its own spectral sensitivity,,taf632864
-app,gui/panels/stock.py line 402,Toggle population sensitivity,,t3322f030
-app,gui/panels/stock.py line 416,accurate light path,,tc8d58bd7
-app,gui/panels/stock.py line 417,exposed through the base (redscale),,t9183d6d1
-app,gui/panels/stock.py line 467,exposure time on film,,td122ead0
-app,gui/panels/stock.py line 481,MTF on (all layers),,tbbfa5684
-app,gui/panels/stock.py line 530,Film format (session): sets the grain scale,,ta3c9c087
-app,gui/panels/stock.py line 532,Stock && base,,t7e0f02c8
-app,gui/panels/stock.py line 565,Add {role} layer,,t870314c9
-app,gui/panels/stock.py line 574,Duplicate layer {lid},,te981079d
-app,gui/panels/stock.py line 582,Delete layer {lid},,t38e1522b
-app,gui/panels/stock.py line 587,Move layer {lid},,tecf795e7
-app,gui/panels/stock.py line 621,No film simulation. {mode_txt},,tb7ac13d4
-app,gui/panels/stock.py line 623,"No valid stock: pick one, or fix the errors",,t877105cc
-app,gui/panels/stock.py line 628,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
+app,gui/panels/stock.py line 264,"Dashed: this layer on its own
+",,taf7abd3d
+app,gui/panels/stock.py line 265,Emergent mode: the curve comes from the grains,,tf8d7cd07
+app,gui/panels/stock.py line 267,Target mode: grains are fitted to these points,,tc8c6702c
+app,gui/panels/stock.py line 283,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
+app,gui/panels/stock.py line 306,Toggle grain clumping,,t6faba818
+app,gui/panels/stock.py line 317,Dye spectral density,,t731f2726
+app,gui/panels/stock.py line 318,Masking coupler (orange mask),,ta601a6f7
+app,gui/panels/stock.py line 325,Mask spectral density,,t7671d0c7
+app,gui/panels/stock.py line 342,Toggle masking coupler,,t4684ef8e
+app,gui/panels/stock.py line 375,Population {pid} sensitised response,,t01d0f59c
+app,gui/panels/stock.py line 387,Population '{self.pid}' has its own spectral sensitivity,,taf632864
+app,gui/panels/stock.py line 400,Toggle population sensitivity,,t3322f030
+app,gui/panels/stock.py line 414,accurate light path,,tc8d58bd7
+app,gui/panels/stock.py line 415,exposed through the base (redscale),,t9183d6d1
+app,gui/panels/stock.py line 465,exposure time on film,,td122ead0
+app,gui/panels/stock.py line 479,MTF on (all layers),,tbbfa5684
+app,gui/panels/stock.py line 528,Film format (session): sets the grain scale,,ta3c9c087
+app,gui/panels/stock.py line 530,Stock && base,,t7e0f02c8
+app,gui/panels/stock.py line 563,Add {role} layer,,t870314c9
+app,gui/panels/stock.py line 572,Duplicate layer {lid},,te981079d
+app,gui/panels/stock.py line 580,Delete layer {lid},,t38e1522b
+app,gui/panels/stock.py line 585,Move layer {lid},,tecf795e7
+app,gui/panels/stock.py line 619,No film simulation. {mode_txt},,tb7ac13d4
+app,gui/panels/stock.py line 621,"No valid stock: pick one, or fix the errors",,t877105cc
+app,gui/panels/stock.py line 626,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
@@ -585,7 +586,7 @@ app,gui/preferences.py line 125,Beside the image,,tbbbabda4
 app,gui/preferences.py line 134,Defaults for the export and batch windows,,t84d164ed
 app,gui/preferences.py line 137,"Monte Carlo takes minutes per picture with a graphics card, otherwise, will take hours",,t0791009d
 app,gui/preferences.py line 141,"Higher quality takes more storage space, but preserves grain quality and colours",,t875e5ee8
-app,gui/preferences.py line 145,"PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space",,t9f3c1c4d
+app,gui/preferences.py line 145,"PNG is lossless, 0 = fastest, 9 = smallest",,t6a85d5fb
 app,gui/preferences.py line 146,The colour space is set on the Output tab,,ta8111b9d
 app,gui/preferences.py line 201,There is no folder {new[1].folder},,t6ac665c3
 app,gui/preferences.py line 207,Could not save the preferences: {e},,t136fa734
@@ -627,9 +628,9 @@ app,gui/widgets/curve_editor.py line 170,Edit curve points,,t15624922
 app,gui/widgets/film_format.py line 25,Frame {fmt.label}: {long_mm:g} × {short_mm:g} mm of film,,tbafbbeb3
 app,gui/widgets/film_format.py line 27,Open an image to see how much film each pixel covers,,t2b02bae6
 app,gui/widgets/film_format.py line 32,"Image {w} × {h} px > {um:.1f} µm of film per pixel at full size, {um / preview_scale:.0f} µm in the preview (scale {preview_scale:g})",,ta4b61a74
-app,gui/widgets/film_format.py line 34,"Largest grains ≈ {largest_grain_um:.2f} µm = {largest_grain_um / um:.2f} px at full size: grain is density noise per pixel, not individual grains",,t7f283933
+app,gui/widgets/film_format.py line 34,Largest grains ≈ {largest_grain_um:.2f} µm = {largest_grain_um / um:.2f} px at full size,,t68bfc6fe
 app,gui/widgets/film_format.py line 37,"Full size at {PRINT_DPI} dpi prints {cm_long:.0f} × {cm_short:.0f} cm, a {cm_long * 10 / long_mm:.1f}× enlargement of the frame",,t14db8f71
-app,gui/widgets/film_format.py line 40,"Note: the image is {img_aspect:.2f}:1 and the frame {film_aspect:.2f}:1, long edges are matched, so the image covers {short_px * um / 1000:.1f} mm of the short edge",,tcaa7eb9f
+app,gui/widgets/film_format.py line 40,"Image is {img_aspect:.2f}:1, frame is {film_aspect:.2f}:1, covers {short_px * um / 1000:.1f} mm of the short edge",,tb7aa03db
 app,gui/widgets/film_format.py line 54,"Common camera formats (image area), pick one to set the label and frame size",,t12b3da6a
 app,gui/widgets/film_format.py line 83,Film format {keys[i]},,tfd2dcc0f
 app,gui/widgets/form.py line 41,Not used by the preview,,tda2514b4

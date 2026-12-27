@@ -168,7 +168,7 @@
       "properties": {
         "lens_filter": {
           "default": "film",
-          "description": "Kodak Wratten filter on the lens, film = the one the film is meant for, 12 = yellow, 25 = red, 89B, 87 and 87C = only infrared; the exposure is raised to make up for the filter",
+          "description": "Filter on the lens, film = the one meant for the film, 12 = yellow, 25 = red, 89B / 87 / 87C = only infrared, exposure is corrected",
           "enum": [
             "film",
             "none",
@@ -183,7 +183,7 @@
         },
         "foliage": {
           "default": 5.5,
-          "description": "Infrared films: how bright green plants are in infrared, compared with green light. Infrared is estimated from colour, dyes and paint may be wrong",
+          "description": "How bright plants are in infrared, compared with green light",
           "maximum": 12,
           "minimum": 0,
           "soft_max": 8,
@@ -311,7 +311,7 @@
         },
         "daylight_filter": {
           "default": false,
-          "description": "Orange filter in front of a tungsten film, so that daylight pictures come out neutral instead of blue; does nothing for daylight films",
+          "description": "Orange filter for daylight pictures on tungsten film",
           "title": "Daylight Filter",
           "type": "boolean"
         },
@@ -357,7 +357,7 @@
         },
         "spectral_upsampling": {
           "default": "jakob_hanika",
-          "description": "How RGB is converted to a spectrum, smooth = smoothest spectrum, smits = mix of seven basic colours, jakob_hanika = smooth curves within 0 to 100%, camera_ssf = from the camera's measured sensitivities, RAW only; greys are the same with all",
+          "description": "How RGB becomes a spectrum, greys are the same with all, camera_ssf is RAW only",
           "enum": [
             "smooth",
             "placeholder",
@@ -411,7 +411,7 @@
             }
           ],
           "default": null,
-          "description": "Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",
+          "description": "Focal length including any speed booster or teleconverter, blank = k1 and k2 relative to the image corner",
           "soft_max": 400,
           "soft_min": 8,
           "step": 0.5,

@@ -142,7 +142,7 @@ class ExportPage(QWidget):
         self.compression = QSpinBox()
         self.compression.setRange(*settings.PNG_COMPRESSION)
         form.addRow("PNG compression", self.compression)
-        form.addRow(_note("PNG files are lossless, but 0 saves fastest and uses the most space, while 9 takes more time and uses less space"))
+        form.addRow(_note("PNG is lossless, 0 = fastest, 9 = smallest"))
         form.addRow(_note("The colour space is set on the Output tab"))
 
     def _browse(self) -> None:

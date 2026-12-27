@@ -82,8 +82,7 @@ class LensEditor(QGroupBox):
         self.chosen.setWordWrap(True)
         row.addWidget(self.chosen, 1)
         self.choose_btn = QPushButton("Choose lens…")
-        self.choose_btn.setToolTip("Correct with a lens profile from a Lensfun database, such as the one installed with darktable. "
-                                   "Uses the focal length and sensor width in metadata")
+        self.choose_btn.setToolTip("Choose a lens profile from a Lensfun database")
         self.choose_btn.clicked.connect(self._choose)
         row.addWidget(self.choose_btn)
         lay.addLayout(row)
@@ -98,7 +97,7 @@ class LensEditor(QGroupBox):
         self.info.setWordWrap(True)
         row.addWidget(self.info, 1)
         self.use_btn = QPushButton()
-        self.use_btn.setToolTip("Set the focal length and sensor width to those in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual")
+        self.use_btn.setToolTip("Use the focal length and sensor width in metadata, turns on correction if it is off")
         self.use_btn.clicked.connect(self._use)
         row.addWidget(self.use_btn)
         lay.addLayout(row)
