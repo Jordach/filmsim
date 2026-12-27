@@ -8,10 +8,9 @@
 
 `filmsim.exe` in the same folder is the command line program, for example `filmsim.exe batch export photos\ -o exported\`.
 
-To update, unzip the new version into a new folder. Your presets are kept elsewhere (*Presets → Open my presets folder*), and the
-settings of your photos lie beside them as `.rdv` files, so both stay.
+To update, unzip the new version into a new folder. Your presets are kept elsewhere (*Presets → Open my presets folder*), and the settings of your photos lie beside them as `.rdv` files.
 
-If the programs don't work on your computer, the package also has the source code, and *If filmsim does not start.txt* says how to run it with Python.
+If the programs don't work on your computer, the package also has the source code, and *If filmsim does not start.txt* says how to run it manually with Python.
 
 ## Windows, from source
 

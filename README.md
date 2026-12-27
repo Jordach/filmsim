@@ -1,13 +1,14 @@
 # filmsim
 
-filmsim makes photos from camera RAW files look like they were shot on film. It simulates the film itself: light exposes the layers, the film is
-developed, then scanned or printed. The grain and colours come from that.
+filmsim makes photos from camera RAW files look like they were shot on film. It simulates the film itself: light exposes the layers, the film is then developed, then scanned or printed. The grain and colours come from that.
 
 | | |
 |---|---|
 | ![Velvia 100, E-6](docs/images/velvia-100.jpg)<br>Velvia 100, E-6 | ![Ektachrome 100D, E-6, underexposed](docs/images/ektachrome-100d.jpg)<br>Ektachrome 100D, E-6, underexposed |
 | ![Kodachrome 25, K-14](docs/images/kodachrome-25.jpg)<br>Kodachrome 25, K-14 | ![Ferrania P30, XTOL](docs/images/ferrania-p30.jpg)<br>Ferrania P30, XTOL |
 | ![Agfapan APX 25, Rodinal 1+25](docs/images/agfapan-apx-25.jpg)<br>Agfapan APX 25, Rodinal 1+25 | ![Daguerreotype, mercury vapour](docs/images/daguerreotype.jpg)<br>Daguerreotype, mercury vapour |
+
+For more example photographs at 40MP, see [https://photo.dumpster.studio/album/_filmsim](https://photo.dumpster.studio/album/_filmsim)
 
 - Over 100 colour negative, slide and B&W films, most of them made from the makers' datasheets
 - Scans, or prints on colour and B&W paper
@@ -35,12 +36,12 @@ A graphics card makes it faster, but isn't needed. Only NVIDIA cards have been t
 
 ## Use
 
-1. *File > Open folder…*, then double-click a photo at the bottom.
-2. Double-click a film on the left.
-3. Adjust it on the right, exposure is on the Input tab.
+1. *File > Open folder...* or, then double-click a photo at the bottom.
+2. Double-click a film stock on the left, and switch to the developer tab of the picker that matches the stock.
+3. Adjust film stock and developer settings on the right panel, exposure control is on the Input tab of the right hand panel.
 4. *File > Export*, or *File > Batch…* for many photos.
 
-Your RAW files are never changed. The settings of `photo.RAF` are saved beside it, in `photo.RAF.rdv`.
+The filmsim editor makes non destructive based edits using sidecar files, the same way as darktable. The settings of an example, `photo.RAW` are saved beside it, as `photo.RAW.rdv`.
 
 There is also a command line program, see `filmsim --help`.
 

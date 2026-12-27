@@ -1,4 +1,6 @@
 .venv/
+.venvm/
+.vscode/settings.json
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -6,6 +8,8 @@ __pycache__/
 build/
 dist/
 
-# makers' datasheets: copyrighted, for reference on this machine only
+# makers' datasheets: copyrighted
 /datasheets/
 /.claude/worktrees 
+/.claude
+research_notes/*
