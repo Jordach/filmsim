@@ -21,10 +21,13 @@ class Parser(argparse.ArgumentParser):
             app = QApplication.instance() or QApplication(sys.argv[:1])  # noqa: F841 - a message box needs one
             QMessageBox.information(None, "filmsim", message)
 
+    def error(self, message):
+        self.exit(2, self.format_usage() + f"{self.prog}: {message}\n")  # in one piece, for one message box
+
 
 def parse(argv: list[str]) -> argparse.Namespace:
     ap = Parser(prog="filmsim-gui", description="Film emulsion simulator")
-    ap.add_argument("path", nargs="?", help="image or folder to open")
+    ap.add_argument("paths", nargs="*", metavar="path", help="images or folder to open")
     ap.add_argument("--version", action="version", version=f"filmsim {log.version()}")
     return ap.parse_args(argv)
 
@@ -43,9 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("filmsim")
     theme.apply()
     win = MainWindow()
-    if args.path:
-        path = Path(args.path)
-        win.open_folder(path) if path.is_dir() else win.open_image(args.path)
+    if len(args.paths) > 1:  # e.g. several photos dropped on the program's icon
+        win.open_paths([Path(p) for p in args.paths])
+    elif args.paths:
+        path = Path(args.paths[0])
+        win.open_folder(path) if path.is_dir() else win.open_image(args.paths[0])
     win.show()
     return app.exec()
 

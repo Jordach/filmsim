@@ -27,6 +27,8 @@ python -m venv .venv
 
 ## Linux, from source (not tried yet)
 
+Needs Python 3.11, 3.12 or 3.13 here too.
+
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
@@ -61,7 +63,7 @@ Double-click `do-windows-release.cmd` in the project's folder, or run it in a te
 2. It runs ruff and all tests, and stops if one fails. `--skip-tests` leaves this out.
 3. It makes the package from a clean copy of the commit, renders a picture with it and opens its window unseen.
    The licences of all libraries in it are copied to `licenses/`, from the versions installed. If a library comes without one, it stops: add the text to `packaging/licenses`
-   and to `OWN_TEXTS` in `tools/package_windows.py`.
+   and to `OWN_TEXTS` in `tools/package_windows.py`, or to `CONDA_TEXTS` if it comes with Anaconda's Python.
 
 The zip, `filmsim-<version>-<commit>-windows.zip`, is put into a new folder in `dist/`. Nothing is uploaded or tagged. The version is in `pyproject.toml`.
 The internet is needed for the parts the package is made of.

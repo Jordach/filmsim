@@ -67,6 +67,8 @@ def start() -> Path | None:
 
 
 def _uncaught(kind, error, tb) -> None:
+    if issubclass(kind, SystemExit):  # a thread that ends itself is no error
+        return
     if issubclass(kind, KeyboardInterrupt):
         sys.__excepthook__(kind, error, tb)
         return

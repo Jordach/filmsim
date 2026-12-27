@@ -10,9 +10,12 @@ import os
 from dataclasses import asdict, dataclass
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import numpy as np
 import platformdirs
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 @dataclass(frozen=True)
@@ -27,6 +30,8 @@ class SpectralGrid:
 
     @property
     def wavelengths(self) -> np.ndarray:
+        import numpy as np  # not above: the log needs this module, and has to start before numpy can fail
+
         return self.start_nm + self.step_nm * np.arange(self.count, dtype=np.float64)
 
 

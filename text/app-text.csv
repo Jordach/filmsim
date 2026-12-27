@@ -389,8 +389,8 @@ tooltip,Session.presets,"Copies of the presets in use, later preset changes don'
 tooltip,schema/partial.py line 114,Delete this entry from the inherited array,,tfbdda899
 tooltip,schema/partial.py line 136,identity array of non-model {item!r},,t0029bde6
 tooltip,schema/partial.py line 180,"Child stocks only, reorder the resolved layers (each id exactly once)",,t00fe4a80
-app,gui/app.py line 26,Film emulsion simulator,,te3b16863
-app,gui/app.py line 27,image or folder to open,,tf28d1b2e
+app,gui/app.py line 29,Film emulsion simulator,,te3b16863
+app,gui/app.py line 30,images or folder to open,,t5084e07b
 app,gui/batch_window.py line 47,can't be read,,t91232837
 app,gui/batch_window.py line 48,"adjusted, these adjustments will be lost",,tf5f041e8
 app,gui/batch_window.py line 48,not opened yet,,tdab03072
@@ -911,7 +911,7 @@ message,render/physical.py line 454,a metal plate can't be printed; shown as if 
 message,render/physical.py line 465,scanned as ordinary C-41 film,,tbdc7903b
 message,render/physical.py line 491,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
-message,settings.py line 175,{path} doesn't hold settings,,tbf4cbcdf
+message,settings.py line 180,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 398,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 405,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb

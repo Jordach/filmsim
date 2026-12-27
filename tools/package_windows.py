@@ -28,6 +28,12 @@ def run(*args, **k) -> None:
 BUILD_ONLY = {"pip", "altgraph", "pefile", "pyinstaller-hooks-contrib", "pywin32-ctypes"}
 # packages whose wheels lack the licence text, and the files in packaging/licenses that hold it
 OWN_TEXTS = {"pyside6-essentials": ("LGPL-3.0.txt", "GPL-3.0.txt"), "shiboken6": ("LGPL-3.0.txt", "GPL-3.0.txt"), "siphash24": ("Apache-2.0.txt",)}
+# texts that a wheel lacks, besides its own: pyopencl's holds Khronos' OpenCL loader
+MORE_TEXTS = {"pyopencl": ("Apache-2.0.txt",)}
+# Anaconda's Python brings libraries of its own. Those without a licence text in Anaconda's package, and those that need none:
+# python's is copied anyway, sqlite is in the public domain, the others are Microsoft's runtime
+CONDA_TEXTS = {"tbb": "Apache-2.0.txt", "libmpdec": "libmpdec.txt"}
+CONDA_NONE = {"python", "sqlite", "ucrt", "vs2015_runtime", "vc14_runtime", "vcomp14"}
 LIST_PACKAGES = """
 import importlib.metadata as m, json, re, sys
 out = []
@@ -61,9 +67,41 @@ def add_source(source: Path, app: Path, versions: str) -> None:
     (app / "If filmsim does not start.txt").write_text(guide, encoding="utf-8", newline="\r\n")
 
 
+def add_conda_licences(base: Path, internal: Path, own: Path, to: Path) -> list[str]:
+    """The same for the DLLs that come from Anaconda.  Python from python.org has the licences of its DLLs in its own licence."""
+    if not (base / "conda-meta").is_dir():
+        return []
+    owners: dict[str, dict[str, dict]] = {}
+    for f in (base / "conda-meta").glob("*.json"):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for name in d.get("files", []):
+            if name.lower().endswith(".dll"):
+                owners.setdefault(name.rsplit("/", 1)[-1].lower(), {})[d["name"]] = d
+    used = {}
+    for dll in internal.glob("*.dll"):
+        if dll.name.lower().startswith("api-ms-"):  # Windows' own
+            continue
+        found = owners.get(dll.name.lower())
+        if not found:
+            raise SystemExit(f"{dll.name}: not known which library it belongs to, so its licence is missing")
+        if not CONDA_NONE & found.keys():
+            used |= found
+    lines = []
+    for name, d in sorted(used.items()):
+        folder = Path(d.get("extracted_package_dir") or base / "pkgs" / f"{name}-{d['version']}-{d['build']}") / "info" / "licenses"
+        texts = [f for f in folder.rglob("*") if f.is_file()] or ([own / CONDA_TEXTS[name]] if name in CONDA_TEXTS else [])
+        if not texts:
+            raise SystemExit(f"{name} {d['version']} has no licence text in {folder}: add it to packaging/licenses and CONDA_TEXTS")
+        (to / name).mkdir(parents=True, exist_ok=True)
+        for f in texts:
+            shutil.copy(f, to / name / f.name)
+        lines.append(f"{name} {d['version']}: {d.get('license') or 'see its folder'}, from Anaconda")
+    return lines
+
+
 def add_licences(python: Path, own: Path, to: Path) -> str:
     """Copy the licence of every library in the package, as it came with the installed version, to ``to``.  Returns the versions, for pip."""
-    found = json.loads(subprocess.run([str(python), "-c", LIST_PACKAGES], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
+    found = json.loads(subprocess.run([str(python), "-I", "-c", LIST_PACKAGES], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
     lines = ["filmsim is under the MIT licence, see LICENSE.txt. It contains these libraries, their licences are in the folders here.", ""]
     base = Path(found["base"])
     python_text = next((p for p in (base / "LICENSE_PYTHON.txt", base / "LICENSE.txt") if p.is_file()), None)
@@ -80,6 +118,7 @@ def add_licences(python: Path, own: Path, to: Path) -> str:
         texts = {Path(f).as_posix().split(".dist-info/")[1].removeprefix("licenses/"): Path(f) for f in p["files"]}
         if p["name"] in OWN_TEXTS:  # instead of what is there: for Qt that is only the commercial licence, which isn't the one used
             texts = {n: own / n for n in OWN_TEXTS[p["name"]]}
+        texts |= {n: own / n for n in MORE_TEXTS.get(p["name"], ())}
         if not texts:
             raise SystemExit(f"{p['name']} {p['version']} has no licence text: add it to packaging/licenses and OWN_TEXTS")
         for name, f in texts.items():
@@ -88,6 +127,7 @@ def add_licences(python: Path, own: Path, to: Path) -> str:
             shutil.copy(f, target)
         versions.append(f"{p['name']}=={p['version']}\n")
         lines.append(f"{p['name']} {p['version']}: {p['licence']}, {p['url']}")
+    lines += add_conda_licences(base, to.parent / "_internal", own, to)
     lines += ["", "Qt and PySide6 are used under the LGPL 3. Their files are in _internal/PySide6 and _internal/shiboken6 and can be replaced by your own build.",
               "Source of Qt: https://download.qt.io/official_releases/qt/ and of PySide6: https://download.qt.io/official_releases/QtForPython/pyside6/",
               "LibRaw (_internal/rawpy/raw_r.dll) is used under the LGPL 2.1. Source: https://github.com/LibRaw/LibRaw, as built by https://github.com/letmaik/rawpy"]
@@ -123,9 +163,10 @@ def main(source: Path = REPO, commit: str = "") -> int:
         return 1
     # with settings of its own, so that the user's stay as they are
     run(app / "filmsim-gui.exe", "--check", env={**env, "QT_QPA_PLATFORM": "offscreen", "FILMSIM_USER_DIR": str(out / "try-settings")}, cwd=out, timeout=MOST_S)
+    installed = subprocess.run([str(python), "-I", "-c", "import importlib.metadata as m; print(m.version('filmsim'))"], check=True, capture_output=True, text=True).stdout.strip()  # 0.2.0-beta1 becomes 0.2.0b1
     log = (out / "try-settings" / "filmsim.log").read_text(encoding="utf-8")
     print(log)
-    if version not in log or "ERROR" in log or "CRITICAL" in log:
+    if f"filmsim {installed}" not in log or "ERROR" in log or "CRITICAL" in log:
         print("the packaged app's log is wrong", file=sys.stderr)
         return 1
     # what that compiled is for this processor only

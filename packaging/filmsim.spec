@@ -15,6 +15,7 @@ common = dict(
 parts = []
 for name, script, console in (("filmsim-gui", "gui.py", False), ("filmsim", "cli.py", True)):
     a = Analysis([str(here / script)], **common)
+    a.datas = [d for d in a.datas if Path(d[0]).name != "direct_url.json"]  # pip's note of the folder it was built in, with the user's name
     exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name=name, console=console, upx=False)
     parts += [exe, a.binaries, a.datas]
 COLLECT(*parts, name="filmsim", upx=False)
