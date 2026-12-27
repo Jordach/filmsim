@@ -9,7 +9,7 @@ First try this:
    filmsim.log there holds errors and crashes. Send it if you report the problem.
 
 If that doesn't help, filmsim can run from its source code, which is in the folder "source".
-It needs the internet once, and about 1.5 GB of disk space.
+It needs the internet once, and about 0.5 GB of disk space.
 
 1. Install Python 3.13, 64-bit. Other versions may not work: 3.14 and newer do NOT.
    https://www.python.org/downloads/windows/
