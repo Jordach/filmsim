@@ -65,8 +65,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **README, before the release** (user, 2026-12-27): make it short and simple, not a manual. It doesn't have to cover everything.
 - **After the release** (user, 2026-12-27): a guide to each tab (Input, Stock, Development, Output, Render), filled out over time, and a Claude skill for other people.
+  The long README had notes on the window to start from: `git show 380e8e3:README.md`.
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
   Most people edit at 0.5 with the picture fitted to the window (user, 2026-12-24), so rendering only the visible part is not a priority. Colour development is compiled now. No quick draft while
   a slider moves: not needed since the analytic render is on the card (user, 2026-12-24).
@@ -100,6 +100,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **The README is short** (user, 2026-12-27): what it is, install, use. Not a manual. What developers need is in `docs/development.md`.
 - **Release preparation** (user, 2026-12-27): the Windows package has the licence of every library in `licenses/`; `filmsim.log` in the user's data folder holds errors and crashes (`log.py`);
   `--version` in both programs, a Help menu with the log folder and the version, which in the package includes the commit.
   The package also has the source code, the library versions it was tested with and a guide to run it with Python, as a last resort. Python has to be below 3.14, because of the PySide6 cap.
@@ -477,7 +478,7 @@ the file is the history, by phase. Where they disagree, this section wins.
     check supports them. Compared with the standard since (ANSI/NAPM IT2.18-1996, table 4): blue and green are right, but
     **red starts at 610 nm where the standard has 620**, so it reads 10 nm too short. Corrected, the cyan dye amounts of the six
     colour negatives would change by up to 0.2–0.3 D (about 10%) at their largest. **Decided by the user (2026-12-22): leave it.** The red and
-    blue balance sliders can correct the tint; the README says so.
+    blue balance sliders can correct the tint; the long README said so.
 - **Printing** (built 2026-12-22; `sim/printing.py`, `tools/make_paper_stocks.py`). The paper is developed by the same engine as film; each of
   its grain populations is exposed through the negative's whole spectrum. Nothing is inverted afterwards. `schema`: `enlarger` and `viewing`.
   - *Exposure* is always set for the negative: a metered mid-grey prints as mid-grey; `exposure_stops` works from there.
