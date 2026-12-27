@@ -4,7 +4,7 @@
   "id": "velvia-50-style",
   "name": "Velvia 50 style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

@@ -4,7 +4,7 @@
   "id": "agfacolor-optima-ii-100-style",
   "name": "Agfacolor Optima II 100 style",
   "group": "Agfa",
-  "notes": "C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

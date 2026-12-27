@@ -4,7 +4,7 @@
   "id": "nexia-400-style",
   "name": "Nexia 400 style (APS)",
   "group": "Fujifilm",
-  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

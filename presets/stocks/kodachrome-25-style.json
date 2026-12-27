@@ -4,7 +4,7 @@
   "id": "kodachrome-25-style",
   "name": "Kodachrome 25 style",
   "group": "Kodak",
-  "notes": "K-14, based on datasheet Kodachrome 25 E-55 (2009); grain size and edge effect are estimated",
+  "notes": "K-14, based on datasheet Kodachrome 25 E-55 (2009); grain and edge effect are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

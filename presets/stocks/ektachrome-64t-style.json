@@ -4,7 +4,7 @@
   "id": "ektachrome-64t-style",
   "name": "Ektachrome 64T style",
   "group": "Kodak",
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

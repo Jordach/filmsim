@@ -4,7 +4,7 @@
   "id": "polaroid-55-style",
   "name": "Polaroid 55 style (print)",
   "group": "Polaroid",
-  "notes": "The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated",
+  "notes": "The print of Polaroid 55, B&W, ISO 50, based on datasheet Polaroid 55; grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",

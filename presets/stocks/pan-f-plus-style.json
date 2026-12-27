@@ -4,7 +4,7 @@
   "id": "pan-f-plus-style",
   "name": "Pan F Plus style",
   "group": "Ilford",
-  "notes": "ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",
+  "notes": "ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

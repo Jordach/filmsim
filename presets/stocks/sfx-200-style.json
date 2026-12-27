@@ -4,7 +4,7 @@
   "id": "sfx-200-style",
   "name": "Ilford SFX 200 style",
   "group": "Experimental",
-  "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain is estimated, infrared is estimated from colour",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "nexia-zoom-master-800-style",
   "name": "Nexia Zoom Master 800 style (APS)",
   "group": "Fujifilm",
-  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

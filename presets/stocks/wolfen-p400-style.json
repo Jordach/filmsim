@@ -4,7 +4,7 @@
   "id": "wolfen-p400-style",
   "name": "Wolfen P400 style",
   "group": "Wolfen",
-  "notes": "D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain size and sharpness are estimated",
+  "notes": "D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

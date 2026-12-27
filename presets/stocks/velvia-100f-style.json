@@ -4,7 +4,7 @@
   "id": "velvia-100f-style",
   "name": "Velvia 100F style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

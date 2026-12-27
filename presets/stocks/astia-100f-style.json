@@ -4,7 +4,7 @@
   "id": "astia-100f-style",
   "name": "Astia 100F style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

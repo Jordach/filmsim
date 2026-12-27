@@ -4,7 +4,7 @@
   "id": "ferrania-p33-style",
   "name": "Ferrania P33 style (35 mm)",
   "group": "Ferrania",
-  "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain size and sharpness are estimated",
+  "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

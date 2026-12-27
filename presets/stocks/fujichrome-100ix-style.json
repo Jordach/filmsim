@@ -4,7 +4,7 @@
   "id": "fujichrome-100ix-style",
   "name": "Fujichrome 100ix style (APS)",
   "group": "Fujifilm",
-  "notes": "E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain size and coupler strength are estimated",
+  "notes": "E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

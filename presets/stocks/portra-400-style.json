@@ -4,7 +4,7 @@
   "id": "portra-400-style",
   "name": "Portra 400 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

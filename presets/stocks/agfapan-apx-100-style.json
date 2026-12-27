@@ -4,7 +4,7 @@
   "id": "agfapan-apx-100-style",
   "name": "Agfapan APX 100 style",
   "group": "Agfa",
-  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain size and Rodinal's curves are estimated",
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain and Rodinal's curves are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

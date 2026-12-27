@@ -4,7 +4,7 @@
   "id": "tmax-100-style",
   "name": "T-Max 100 style",
   "group": "Kodak",
-  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

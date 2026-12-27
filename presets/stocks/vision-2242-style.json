@@ -4,7 +4,7 @@
   "id": "vision-2242-style",
   "name": "Vision 2242 intermediate style",
   "group": "Kodak",
-  "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); coupler strength is estimated",
+  "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

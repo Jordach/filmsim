@@ -4,7 +4,7 @@
   "id": "pro-400h-style",
   "name": "Pro 400H style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

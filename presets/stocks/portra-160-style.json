@@ -4,7 +4,7 @@
   "id": "portra-160-style",
   "name": "Portra 160 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

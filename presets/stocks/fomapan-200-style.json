@@ -4,7 +4,7 @@
   "id": "fomapan-200-style",
   "name": "Fomapan 200 style (35 mm)",
   "group": "Foma",
-  "notes": "Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",
+  "notes": "Microphen, based on leaflet Fomapan 200 (2002); grain and colour sensitivity are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

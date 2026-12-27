@@ -4,7 +4,7 @@
   "id": "superia-200-style",
   "name": "Superia 200 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

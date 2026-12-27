@@ -4,7 +4,7 @@
   "id": "polaroid-667-style",
   "name": "Polaroid 667 style",
   "group": "Polaroid",
-  "notes": "Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated",
+  "notes": "Peel-apart B&W print, ISO 3000, based on datasheet Polaroid 667; grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",

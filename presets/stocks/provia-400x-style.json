@@ -4,7 +4,7 @@
   "id": "provia-400x-style",
   "name": "Provia 400X style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

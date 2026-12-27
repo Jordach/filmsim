@@ -4,7 +4,7 @@
   "id": "agfacolor-portrait-160-style",
   "name": "Agfacolor Portrait 160 style",
   "group": "Agfa",
-  "notes": "C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

@@ -4,7 +4,7 @@
   "id": "royal-gold-400-style",
   "name": "Royal Gold 400 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

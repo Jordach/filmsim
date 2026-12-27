@@ -4,7 +4,7 @@
   "id": "polaroid-600-style",
   "name": "Polaroid 600 style",
   "group": "Polaroid",
-  "notes": "Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated",
+  "notes": "Instant colour print, ISO 640, based on datasheet Polaroid 600; dyes and grain are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

@@ -4,7 +4,7 @@
   "id": "superia-xtra-400-style",
   "name": "Superia X-TRA 400 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

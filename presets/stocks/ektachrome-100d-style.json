@@ -4,7 +4,7 @@
   "id": "ektachrome-100d-style",
   "name": "Ektachrome 100D style",
   "group": "Kodak",
-  "notes": "E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

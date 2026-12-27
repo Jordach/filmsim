@@ -4,7 +4,7 @@
   "id": "tri-x-reversal-style",
   "name": "Tri-X Reversal style",
   "group": "Kodak",
-  "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain size is estimated",
+  "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",

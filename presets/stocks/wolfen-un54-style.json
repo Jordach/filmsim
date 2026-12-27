@@ -4,7 +4,7 @@
   "id": "wolfen-un54-style",
   "name": "Wolfen UN54 style",
   "group": "Wolfen",
-  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain and the 1183 curve are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

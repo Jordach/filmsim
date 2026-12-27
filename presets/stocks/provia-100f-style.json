@@ -4,7 +4,7 @@
   "id": "provia-100f-style",
   "name": "Provia 100F style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

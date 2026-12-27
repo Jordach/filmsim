@@ -4,7 +4,7 @@
   "id": "ektar-100-style",
   "name": "Ektar 100 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

@@ -4,7 +4,7 @@
   "id": "sensia-100-style",
   "name": "Sensia 100 style",
   "group": "Fujifilm",
-  "notes": "E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

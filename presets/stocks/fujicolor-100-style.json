@@ -4,7 +4,7 @@
   "id": "fujicolor-100-style",
   "name": "Fujicolor 100 / Industrial 100 style",
   "group": "Fujifilm",
-  "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain size and coupler strength are estimated",
+  "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

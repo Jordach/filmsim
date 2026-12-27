@@ -4,7 +4,7 @@
   "id": "fomapan-400-style",
   "name": "Fomapan 400 style (35 mm)",
   "group": "Foma",
-  "notes": "Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",
+  "notes": "Microphen / D-76, based on leaflet Fomapan 400 (2002); grain, colour sensitivity and the D-76 curves are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

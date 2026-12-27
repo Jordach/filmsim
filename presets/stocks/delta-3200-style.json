@@ -4,7 +4,7 @@
   "id": "delta-3200-style",
   "name": "Delta 3200 style (35 mm)",
   "group": "Ilford",
-  "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
+  "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "polaroid-664-style",
   "name": "Polaroid 664 style",
   "group": "Polaroid",
-  "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated",
+  "notes": "Peel-apart B&W print, ISO 100, based on datasheet Polaroid 664; grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",

@@ -1,6 +1,6 @@
 {
  "acros-100-ii-style": {
-  "notes": "D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",
+  "notes": "D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain and sharpness are estimated",
   "developers": [
    "d76-standard",
    "microfine-standard"
@@ -13,7 +13,7 @@
   ]
  },
  "cinestill-800t-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, C-41, Vision3 500T without the remjet layer, rated at ISO 800",
+  "notes": "C-41, Vision3 500T without the remjet layer, rated at ISO 800. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "c41-standard"
   ],
@@ -51,7 +51,7 @@
   ]
  },
  "delta-3200-style": {
-  "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain size, granularity and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
+  "notes": "ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain and sharpness are estimated. Metered at 3200, real speed is ISO 1000",
   "developers": [
    "ilfotec-ddx-standard",
    "microphen-standard"
@@ -66,7 +66,7 @@
   ]
  },
  "ektar-100-style": {
-  "notes": "C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -135,7 +135,7 @@
   ]
  },
  "fomapan-100-style": {
-  "notes": "Microphen / D-76, based on leaflet Fomapan 100 (2002); grain size, colour sensitivity and curve shape are estimated",
+  "notes": "Microphen / D-76, based on leaflet Fomapan 100 (2002); grain, colour sensitivity and curve shape are estimated",
   "developers": [
    "microphen-standard",
    "d76-standard"
@@ -146,7 +146,7 @@
   ]
  },
  "fomapan-200-style": {
-  "notes": "Microphen, based on leaflet Fomapan 200 (2002); grain size and colour sensitivity are estimated",
+  "notes": "Microphen, based on leaflet Fomapan 200 (2002); grain and colour sensitivity are estimated",
   "developers": [
    "microphen-standard"
   ],
@@ -157,7 +157,7 @@
   ]
  },
  "fomapan-400-style": {
-  "notes": "Microphen / D-76, based on leaflet Fomapan 400 (2002); grain size, colour sensitivity and the D-76 curves are estimated",
+  "notes": "Microphen / D-76, based on leaflet Fomapan 400 (2002); grain, colour sensitivity and the D-76 curves are estimated",
   "developers": [
    "microphen-standard",
    "d76-standard"
@@ -261,7 +261,7 @@
   ]
  },
  "gold-200-style": {
-  "notes": "C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -273,7 +273,7 @@
   ]
  },
  "hp5-plus-style": {
-  "notes": "ILFOTEC HC, based on datasheet Ilford HP5 Plus (2018); grain size, granularity and sharpness are estimated",
+  "notes": "ILFOTEC HC, based on datasheet Ilford HP5 Plus (2018); grain and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
   ],
@@ -298,7 +298,7 @@
   ]
  },
  "kodachrome-200-style": {
-  "notes": "K-14, based on datasheet Kodachrome 200 E-55 (2009); grain size and edge effect are estimated",
+  "notes": "K-14, based on datasheet Kodachrome 200 E-55 (2009); grain and edge effect are estimated",
   "developers": [
    "k14-standard"
   ],
@@ -311,7 +311,7 @@
   ]
  },
  "kodachrome-25-style": {
-  "notes": "K-14, based on datasheet Kodachrome 25 E-55 (2009); grain size and edge effect are estimated",
+  "notes": "K-14, based on datasheet Kodachrome 25 E-55 (2009); grain and edge effect are estimated",
   "developers": [
    "k14-standard"
   ],
@@ -325,7 +325,7 @@
   ]
  },
  "kodachrome-64-style": {
-  "notes": "K-14, based on datasheet Kodachrome 64 E-55 (2009); grain size and edge effect are estimated",
+  "notes": "K-14, based on datasheet Kodachrome 64 E-55 (2009); grain and edge effect are estimated",
   "developers": [
    "k14-standard"
   ],
@@ -358,7 +358,7 @@
   ]
  },
  "pan-f-plus-style": {
-  "notes": "ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain size, granularity and sharpness are estimated",
+  "notes": "ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
   ],
@@ -386,7 +386,7 @@
   "notes": "Special passthrough that does no development or film simulation"
  },
  "plus-x-2002-style": {
-  "notes": "HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain size and colour sensitivity are estimated",
+  "notes": "HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",
   "developers": [
    "hc110-standard",
    "tmax-standard"
@@ -399,7 +399,7 @@
   ]
  },
  "portra-160-style": {
-  "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -411,7 +411,7 @@
   ]
  },
  "portra-400-style": {
-  "notes": "C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -424,7 +424,7 @@
   ]
  },
  "pro-400h-style": {
-  "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -434,7 +434,7 @@
   ]
  },
  "provia-100f-style": {
-  "notes": "E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -453,7 +453,7 @@
   ]
  },
  "superia-xtra-400-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -493,7 +493,7 @@
   ]
  },
  "tmax-100-style": {
-  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain is estimated",
   "developers": [
    "d76-standard",
    "tmax-standard"
@@ -506,7 +506,7 @@
   ]
  },
  "tmax-400-style": {
-  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 400 F-4043 (2016); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak T-Max 400 F-4043 (2016); grain is estimated",
   "developers": [
    "d76-standard",
    "tmax-standard"
@@ -519,7 +519,7 @@
   ]
  },
  "tri-x-400-style": {
-  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X 400 F-4017 (2016); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X 400 F-4017 (2016); grain is estimated",
   "developers": [
    "d76-standard",
    "tmax-standard"
@@ -533,7 +533,7 @@
   ]
  },
  "tri-x-pan-1999-style": {
-  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain is estimated",
   "developers": [
    "d76-standard",
    "tmax-standard"
@@ -548,7 +548,7 @@
   ]
  },
  "velvia-100-style": {
-  "notes": "E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -562,7 +562,7 @@
   ]
  },
  "velvia-50-style": {
-  "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -574,7 +574,7 @@
   ]
  },
  "vision3-250d-style": {
-  "notes": "ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and couplers are estimated",
   "developers": [
    "ecn2-standard"
   ],
@@ -585,7 +585,7 @@
   ]
  },
  "vision3-500t-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "ecn2-standard"
   ],
@@ -687,7 +687,7 @@
   ]
  },
  "portra-800-style": {
-  "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -698,7 +698,7 @@
   ]
  },
  "astia-100f-style": {
-  "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -709,7 +709,7 @@
   ]
  },
  "ferrania-p30-style": {
-  "notes": "D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain size and sharpness are estimated",
+  "notes": "D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain and sharpness are estimated",
   "developers": [
    "d76-standard",
    "xtol-standard"
@@ -725,7 +725,7 @@
   ]
  },
  "ferrania-p33-style": {
-  "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain size and sharpness are estimated",
+  "notes": "D-76, ISO 160, based on a private test, not a datasheet; grain and sharpness are estimated",
   "developers": [
    "d76-standard"
   ],
@@ -736,7 +736,7 @@
   ]
  },
  "ferrania-orto-style": {
-  "notes": "D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain size and sharpness are estimated",
+  "notes": "D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain and sharpness are estimated",
   "developers": [
    "d76-standard"
   ],
@@ -748,7 +748,7 @@
   ]
  },
  "fp4-plus-style": {
-  "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",
+  "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain and sharpness are estimated",
   "developers": [
    "ilfotec-hc-standard"
   ],
@@ -760,7 +760,7 @@
   ]
  },
  "polaroid-600-style": {
-  "notes": "Instant colour print, ISO 640, based on the Polaroid 600 datasheet; dyes and grain are estimated",
+  "notes": "Instant colour print, ISO 640, based on datasheet Polaroid 600; dyes and grain are estimated",
   "developers": [
    "instant-print"
   ],
@@ -775,7 +775,7 @@
   ]
  },
  "polaroid-669-style": {
-  "notes": "Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated",
+  "notes": "Peel-apart colour print, ISO 80, based on datasheet Polaroid 669; dyes, grain and sharpness are estimated",
   "developers": [
    "instant-print"
   ],
@@ -788,7 +788,7 @@
   ]
  },
  "polaroid-690-style": {
-  "notes": "Peel-apart colour print, ISO 125, based on the Polaroid 690 datasheet; dyes, grain and sharpness are estimated",
+  "notes": "Peel-apart colour print, ISO 125, based on datasheet Polaroid 690; dyes, grain and sharpness are estimated",
   "developers": [
    "instant-print"
   ],
@@ -803,7 +803,7 @@
   ]
  },
  "polaroid-667-style": {
-  "notes": "Peel-apart B&W print, ISO 3000, based on the Polaroid 667 datasheet; grain is estimated",
+  "notes": "Peel-apart B&W print, ISO 3000, based on datasheet Polaroid 667; grain is estimated",
   "developers": [
    "instant-print"
   ],
@@ -817,7 +817,7 @@
   ]
  },
  "polaroid-55-style": {
-  "notes": "The print of Polaroid 55, B&W, ISO 50, based on its datasheet; grain is estimated",
+  "notes": "The print of Polaroid 55, B&W, ISO 50, based on datasheet Polaroid 55; grain is estimated",
   "developers": [
    "instant-print"
   ],
@@ -853,7 +853,7 @@
   "notes": "For the negatives of Polaroid 55 and 665"
  },
  "royal-gold-400-style": {
-  "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -865,7 +865,7 @@
   ]
  },
  "superia-100-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -877,7 +877,7 @@
   ]
  },
  "superia-200-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -889,7 +889,7 @@
   ]
  },
  "superia-xtra-800-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -900,7 +900,7 @@
   ]
  },
  "superia-1600-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -912,7 +912,7 @@
   ]
  },
  "fujicolor-100-style": {
-  "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain size and coupler strength are estimated",
+  "notes": "C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -938,7 +938,7 @@
   ]
  },
  "natura-1600-style": {
-  "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -950,7 +950,7 @@
   ]
  },
  "nexia-400-style": {
-  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -963,7 +963,7 @@
   ]
  },
  "nexia-zoom-master-800-style": {
-  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -975,7 +975,7 @@
   ]
  },
  "reala-100-style": {
-  "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -988,7 +988,7 @@
   ]
  },
  "pro-160s-style": {
-  "notes": "C-41, based on datasheet Fujicolor Pro 160S AF3-174E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 160S AF3-174E (2005); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1000,7 +1000,7 @@
   ]
  },
  "pro-160c-style": {
-  "notes": "C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1012,7 +1012,7 @@
   ]
  },
  "pro-800z-style": {
-  "notes": "C-41, based on datasheet Fujicolor Pro 800Z AF3-177E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 800Z AF3-177E (2005); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1023,7 +1023,7 @@
   ]
  },
  "vision3-200t-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "ecn2-standard"
   ],
@@ -1035,7 +1035,7 @@
   ]
  },
  "vision3-50d-style": {
-  "notes": "ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain and couplers are estimated",
   "developers": [
    "ecn2-standard"
   ],
@@ -1048,7 +1048,7 @@
   ]
  },
  "provia-400x-style": {
-  "notes": "E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1061,7 +1061,7 @@
   ]
  },
  "velvia-100f-style": {
-  "notes": "E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1074,7 +1074,7 @@
   ]
  },
  "sensia-100-style": {
-  "notes": "E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1087,7 +1087,7 @@
   ]
  },
  "fujichrome-100ix-style": {
-  "notes": "E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain size and coupler strength are estimated",
+  "notes": "E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1100,7 +1100,7 @@
   ]
  },
  "t64-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "e6-standard"
   ],
@@ -1112,7 +1112,7 @@
   ]
  },
  "ektachrome-e100-style": {
-  "notes": "E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1124,7 +1124,7 @@
   ]
  },
  "ektachrome-100d-style": {
-  "notes": "E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1139,7 +1139,7 @@
   ]
  },
  "ektachrome-64t-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "e6-standard"
   ],
@@ -1153,7 +1153,7 @@
   ]
  },
  "vision-2242-style": {
-  "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); coupler strength is estimated",
+  "notes": "ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); couplers are estimated",
   "developers": [
    "ecn2-standard"
   ],
@@ -1164,7 +1164,7 @@
   ]
  },
  "vision3-2254-style": {
-  "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and coupler strength are estimated",
+  "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and couplers are estimated",
   "developers": [
    "ecn2-standard"
   ],
@@ -1175,7 +1175,7 @@
   ]
  },
  "kodak-2234-style": {
-  "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain is estimated",
   "developers": [
    "d96-standard"
   ],
@@ -1185,7 +1185,7 @@
   ]
  },
  "kodak-2366-style": {
-  "notes": "D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain is estimated",
   "developers": [
    "d96-standard"
   ],
@@ -1195,7 +1195,7 @@
   ]
  },
  "double-x-style": {
-  "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",
+  "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain is estimated",
   "developers": [
    "d96-standard"
   ],
@@ -1246,7 +1246,7 @@
   ]
  },
  "tri-x-reversal-style": {
-  "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain size is estimated",
+  "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain is estimated",
   "developers": [
    "bw-reversal"
   ],
@@ -1259,7 +1259,7 @@
   ]
  },
  "polaroid-64t-style": {
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated",
+  "notes": "Peel-apart colour print for lamplight, ISO 64, based on datasheet Polaroid 64T; dyes, grain and sharpness are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "developers": [
    "instant-print"
   ],
@@ -1274,7 +1274,7 @@
   ]
  },
  "polaroid-664-style": {
-  "notes": "Peel-apart B&W print, ISO 100, based on the Polaroid 664 datasheet; grain is estimated",
+  "notes": "Peel-apart B&W print, ISO 100, based on datasheet Polaroid 664; grain is estimated",
   "developers": [
    "instant-print"
   ],
@@ -1287,7 +1287,7 @@
   ]
  },
  "polaroid-665-style": {
-  "notes": "The print of Polaroid 665, B&W, ISO 80, based on its datasheet; grain is estimated",
+  "notes": "The print of Polaroid 665, B&W, ISO 80, based on datasheet Polaroid 665; grain is estimated",
   "developers": [
    "instant-print"
   ],
@@ -1347,7 +1347,7 @@
   ]
  },
  "sfx-200-style": {
-  "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "notes": "D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain is estimated, infrared is estimated from colour",
   "developers": [
    "d76-standard"
   ],
@@ -1456,7 +1456,7 @@
   "notes": "For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached"
  },
  "agfacolor-portrait-160-style": {
-  "notes": "C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1468,7 +1468,7 @@
   ]
  },
  "agfacolor-ultra-50-style": {
-  "notes": "C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1481,7 +1481,7 @@
   ]
  },
  "agfacolor-optima-ii-100-style": {
-  "notes": "C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Optima II 100, Technical Data PF (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1493,7 +1493,7 @@
   ]
  },
  "agfacolor-optima-ii-200-style": {
-  "notes": "C-41, based on datasheet Agfacolor Optima II 200, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Optima II 200, Technical Data PF (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1504,7 +1504,7 @@
   ]
  },
  "agfacolor-optima-ii-400-style": {
-  "notes": "C-41, based on datasheet Agfacolor Optima II 400, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Optima II 400, Technical Data PF (1998); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1516,7 +1516,7 @@
   ]
  },
  "agfa-vista-100-style": {
-  "notes": "C-41, based on datasheet Agfa Vista 100, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Vista 100, F-AF-E6 (2003); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1528,7 +1528,7 @@
   ]
  },
  "agfa-vista-200-style": {
-  "notes": "C-41, based on datasheet Agfa Vista 200, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Vista 200, F-AF-E6 (2003); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1540,7 +1540,7 @@
   ]
  },
  "agfa-vista-400-style": {
-  "notes": "C-41, based on datasheet Agfa Vista 400, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Vista 400, F-AF-E6 (2003); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1552,7 +1552,7 @@
   ]
  },
  "agfa-vista-800-style": {
-  "notes": "C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1564,7 +1564,7 @@
   ]
  },
  "agfa-ultra-100-style": {
-  "notes": "C-41, based on datasheet Agfa Ultra 100, F-AF-E6 (2003), whose tone curves are Optima 100's; grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Ultra 100, F-AF-E6 (2003), whose tone curves are Optima 100's; grain and couplers are estimated",
   "developers": [
    "c41-standard"
   ],
@@ -1577,7 +1577,7 @@
   ]
  },
  "agfachrome-rsx-ii-50-style": {
-  "notes": "E-6, based on datasheet Agfachrome RSX II 50, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Agfachrome RSX II 50, F-PF-E4 (2004); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1590,7 +1590,7 @@
   ]
  },
  "agfachrome-rsx-ii-100-style": {
-  "notes": "E-6, based on datasheet Agfachrome RSX II 100, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Agfachrome RSX II 100, F-PF-E4 (2004); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1604,7 +1604,7 @@
   ]
  },
  "agfachrome-rsx-ii-200-style": {
-  "notes": "E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain and couplers are estimated",
   "developers": [
    "e6-standard"
   ],
@@ -1616,7 +1616,7 @@
   ]
  },
  "agfapan-apx-25-style": {
-  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 25 (1995); grain size and Rodinal's curves are estimated",
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 25 (1995); grain and Rodinal's curves are estimated",
   "developers": [
    "refinal-standard",
    "rodinal-1-25",
@@ -1630,7 +1630,7 @@
   ]
  },
  "agfapan-apx-100-style": {
-  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain size and Rodinal's curves are estimated",
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain and Rodinal's curves are estimated",
   "developers": [
    "refinal-standard",
    "rodinal-1-25",
@@ -1644,7 +1644,7 @@
   ]
  },
  "agfapan-apx-400-style": {
-  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 400 (1995); grain size and Rodinal's curves are estimated",
+  "notes": "Refinal / Rodinal, based on datasheet Agfapan APX 400 (1995); grain and Rodinal's curves are estimated",
   "developers": [
    "refinal-standard",
    "rodinal-1-25",
@@ -1659,7 +1659,7 @@
   ]
  },
  "agfapan-apx-200-s-style": {
-  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain size is estimated",
+  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain is estimated",
   "developers": [
    "refinal-standard"
   ],
@@ -1670,7 +1670,7 @@
   ]
  },
  "agfa-scala-200x-style": {
-  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain size is estimated",
+  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain is estimated",
   "developers": [
    "bw-reversal"
   ],
@@ -1684,7 +1684,7 @@
   ]
  },
  "rollei-infrared-400-style": {
-  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain is estimated, infrared is estimated from colour",
   "developers": [
    "g74c-standard"
   ],
@@ -1696,7 +1696,7 @@
   ]
  },
  "rollei-retro-80s-style": {
-  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 80 (2004), said to be the same film; grain size is estimated",
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 80 (2004), said to be the same film; grain is estimated",
   "developers": [
    "g74c-standard"
   ],
@@ -1708,7 +1708,7 @@
   ]
  },
  "rollei-superpan-200-style": {
-  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain size is estimated",
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain is estimated",
   "developers": [
    "g74c-standard"
   ],
@@ -1731,7 +1731,7 @@
   "notes": "Agfa G 74 c, a developer for aerial film"
  },
  "wolfen-un54-style": {
-  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain and the 1183 curve are estimated",
   "developers": [
    "orwo-1183-standard",
    "d96-standard"
@@ -1756,7 +1756,7 @@
   ]
  },
  "wolfen-np100-style": {
-  "notes": "ORWO 1183 / D-96, based on datasheet Wolfen NP100 (2022); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "notes": "ORWO 1183 / D-96, based on datasheet Wolfen NP100 (2022); D-96 is slower, ISO 64, grain and the 1183 curve are estimated",
   "developers": [
    "orwo-1183-standard",
    "d96-standard"
@@ -1769,7 +1769,7 @@
   ]
  },
  "wolfen-p400-style": {
-  "notes": "D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain size and sharpness are estimated",
+  "notes": "D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain and sharpness are estimated",
   "developers": [
    "d76-standard"
   ],
@@ -1782,7 +1782,7 @@
   ]
  },
  "wolfen-dn21-style": {
-  "notes": "D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain is estimated",
   "developers": [
    "d96-standard"
   ],
@@ -1793,7 +1793,7 @@
   ]
  },
  "wolfen-dp31-style": {
-  "notes": "D-96, film for copying B&W negatives, high contrast, based on datasheet Filmotec DP 31 (2010); speed is the one shops give, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, high contrast, based on datasheet Filmotec DP 31 (2010); speed is the one shops give, grain is estimated",
   "developers": [
    "d96-standard"
   ],

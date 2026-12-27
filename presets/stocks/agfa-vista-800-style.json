@@ -4,7 +4,7 @@
   "id": "agfa-vista-800-style",
   "name": "Agfa Vista 800 style",
   "group": "Agfa",
-  "notes": "C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

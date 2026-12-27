@@ -4,7 +4,7 @@
   "id": "reala-100-style",
   "name": "Reala 100 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

@@ -4,7 +4,7 @@
   "id": "rollei-superpan-200-style",
   "name": "Rollei Superpan 200 style",
   "group": "Rollei",
-  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain size is estimated",
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

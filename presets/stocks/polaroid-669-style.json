@@ -4,7 +4,7 @@
   "id": "polaroid-669-style",
   "name": "Polaroid 669 style",
   "group": "Polaroid",
-  "notes": "Peel-apart colour print, ISO 80, based on the Polaroid 669 datasheet; dyes, grain and sharpness are estimated",
+  "notes": "Peel-apart colour print, ISO 80, based on datasheet Polaroid 669; dyes, grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

@@ -4,7 +4,7 @@
   "id": "polaroid-64t-style",
   "name": "Polaroid 64T style",
   "group": "Polaroid",
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, peel-apart colour print for lamplight, ISO 64, based on the Polaroid 64T datasheet; dyes, grain and sharpness are estimated",
+  "notes": "Peel-apart colour print for lamplight, ISO 64, based on datasheet Polaroid 64T; dyes, grain and sharpness are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

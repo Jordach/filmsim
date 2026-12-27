@@ -4,7 +4,7 @@
   "id": "agfapan-apx-200-s-style",
   "name": "Agfapan APX 200 S style",
   "group": "Agfa",
-  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain size is estimated",
+  "notes": "Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "kodak-2234-style",
   "name": "Kodak 2234 duplicating negative style",
   "group": "Kodak",
-  "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

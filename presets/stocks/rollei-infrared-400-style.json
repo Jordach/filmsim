@@ -4,7 +4,7 @@
   "id": "rollei-infrared-400-style",
   "name": "Rollei Infrared 400 style",
   "group": "Experimental",
-  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain size is estimated, infrared is estimated from colour",
+  "notes": "G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain is estimated, infrared is estimated from colour",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

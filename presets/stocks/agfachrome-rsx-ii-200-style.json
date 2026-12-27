@@ -4,7 +4,7 @@
   "id": "agfachrome-rsx-ii-200-style",
   "name": "Agfachrome RSX II 200 style",
   "group": "Agfa",
-  "notes": "E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

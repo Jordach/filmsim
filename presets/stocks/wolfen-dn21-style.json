@@ -4,7 +4,7 @@
   "id": "wolfen-dn21-style",
   "name": "Wolfen DN21 duplicating negative style",
   "group": "Wolfen",
-  "notes": "D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain size is estimated",
+  "notes": "D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "agfa-scala-200x-style",
   "name": "Agfa Scala 200x style",
   "group": "Agfa",
-  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain size is estimated",
+  "notes": "B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_reversal",

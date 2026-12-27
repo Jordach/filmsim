@@ -4,7 +4,7 @@
   "id": "t64-style",
   "name": "Fujichrome T64 style",
   "group": "Fujifilm",
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain size and coupler strength are estimated",
+  "notes": "E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_reversal",

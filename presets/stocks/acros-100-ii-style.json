@@ -4,7 +4,7 @@
   "id": "acros-100-ii-style",
   "name": "Neopan Acros 100 II style",
   "group": "Fujifilm",
-  "notes": "D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain size and sharpness are estimated",
+  "notes": "D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

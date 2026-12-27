@@ -4,7 +4,7 @@
   "id": "vision3-250d-style",
   "name": "Vision3 250D style",
   "group": "Kodak",
-  "notes": "ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

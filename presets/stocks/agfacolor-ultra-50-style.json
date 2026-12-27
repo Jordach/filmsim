@@ -4,7 +4,7 @@
   "id": "agfacolor-ultra-50-style",
   "name": "Agfacolor Ultra 50 style",
   "group": "Agfa",
-  "notes": "C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain size and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

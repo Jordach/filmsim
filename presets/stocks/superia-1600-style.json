@@ -4,7 +4,7 @@
   "id": "superia-1600-style",
   "name": "Superia 1600 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

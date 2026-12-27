@@ -4,7 +4,7 @@
   "id": "gold-200-style",
   "name": "Gold 200 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

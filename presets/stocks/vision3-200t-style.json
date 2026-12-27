@@ -4,7 +4,7 @@
   "id": "vision3-200t-style",
   "name": "Vision3 200T style",
   "group": "Kodak",
-  "notes": "WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain size and coupler strength are estimated",
+  "notes": "ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

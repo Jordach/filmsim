@@ -4,7 +4,7 @@
   "id": "vision3-2254-style",
   "name": "Vision3 2254 digital intermediate style",
   "group": "Kodak",
-  "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and coupler strength are estimated",
+  "notes": "ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

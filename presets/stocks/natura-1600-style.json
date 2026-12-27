@@ -4,7 +4,7 @@
   "id": "natura-1600-style",
   "name": "Natura 1600 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

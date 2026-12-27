@@ -4,7 +4,7 @@
   "id": "plus-x-2002-style",
   "name": "Plus-X Pan 2002 style (35 mm)",
   "group": "Kodak",
-  "notes": "HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain size and colour sensitivity are estimated",
+  "notes": "HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

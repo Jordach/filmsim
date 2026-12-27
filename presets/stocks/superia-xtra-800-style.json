@@ -4,7 +4,7 @@
   "id": "superia-xtra-800-style",
   "name": "Superia X-TRA 800 style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

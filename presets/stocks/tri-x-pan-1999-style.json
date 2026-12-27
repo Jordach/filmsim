@@ -4,7 +4,7 @@
   "id": "tri-x-pan-1999-style",
   "name": "Tri-X Pan 1999 style (35 mm)",
   "group": "Kodak",
-  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain size is estimated",
+  "notes": "D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "fp4-plus-style",
   "name": "FP4 Plus style",
   "group": "Ilford",
-  "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain size, granularity and sharpness are estimated",
+  "notes": "ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

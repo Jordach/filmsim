@@ -4,7 +4,7 @@
   "id": "ferrania-p30-style",
   "name": "Ferrania P30 style (35 mm)",
   "group": "Ferrania",
-  "notes": "D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain size and sharpness are estimated",
+  "notes": "D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain and sharpness are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",

@@ -4,7 +4,7 @@
   "id": "pro-160c-style",
   "name": "Pro 160C style",
   "group": "Fujifilm",
-  "notes": "C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain size, coupler strength and the density of the fourth layer are estimated",
+  "notes": "C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

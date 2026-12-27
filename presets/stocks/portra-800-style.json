@@ -4,7 +4,7 @@
   "id": "portra-800-style",
   "name": "Portra 800 style",
   "group": "Kodak",
-  "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and coupler strength are estimated",
+  "notes": "C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and couplers are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",

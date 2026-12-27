@@ -4,7 +4,7 @@
   "id": "double-x-style",
   "name": "Double-X style",
   "group": "Kodak",
-  "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain size is estimated",
+  "notes": "D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
