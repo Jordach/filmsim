@@ -177,6 +177,7 @@ ASSUMED_RMS = {
     "neopan-400": 17.0,  # as Kodak gives for Tri-X 400, a cubic film of the same speed
     "neopan-1600": 18.0,  # as assumed for Delta 3200
     "neopan-ortho": 8.0,  # as assumed for Pan F Plus
+    "wolfen-tf12": 9.0,  # as Filmotec gives for DP 31 (at most) and Kodak for 2366, films for the laboratory too
 }
 
 
@@ -253,6 +254,25 @@ def agfa(name: str, data: dict) -> dict:
     return data | {"charts": ch}
 
 
+SOUND_DENSITY = 1.3  # of mid-grey on TF 12d: what its sheet aims at for digital sound tracks
+
+
+def filmotec(name: str, data: dict) -> dict:
+    """Filmotec's relative exposures → absolute ones, by the speed in each developer.  A developer without curves gets the other one's shape."""
+    ch, first = data["charts"], next(v for v in data["developments"] if v["chart"] in data["charts"])
+    family = {t: [[a, float(b)] for a, b in zip(curve(pts)[0].tolist(), np.maximum.accumulate(curve(pts)[1]), strict=True)] for t, pts in ch[first["chart"]]["curves"].items()}
+    x, d = at_time(family, first["minutes"])
+    charts = {k: v for k, v in ch.items() if k in ("log_sensitivity", "mtf")}
+    for v in data["developments"]:
+        if name == "wolfen-tf12":  # so steep that 0.1 above fog says nothing about its mid-grey
+            shift = math.log10(8.0 / FILMS[name].box_iso) - float(np.interp(SOUND_DENSITY, d, x))
+        else:
+            shift = math.log10(0.8 / data["exposure_index"][v["developer"]]) - speed_point(x, d)[0]
+        own = family if v is first else {f"{v['minutes']:g}": list(zip(x.tolist(), d.tolist(), strict=True))}
+        charts[v["chart"]] = {"curves": {t: moved(pts, shift) for t, pts in own.items()}}
+    return data | {"charts": charts} | ({} if "granularity" in data else {"granularity": {"rms_x1000": ASSUMED_RMS[name]}})
+
+
 REAGENT = "Polaroid reagent"  # the developer in the pod
 INSTANT_GREY = 0.75  # density of a print for mid-grey at the box speed: assumed
 
@@ -320,6 +340,8 @@ def load(name: str) -> dict:
         return neopan_ortho(data)
     if name.startswith(("apx-", "rollei-")):
         return agfa(name, data)
+    if name.startswith("wolfen-"):
+        return filmotec(name, data)
     if "lamp_k" in data:
         return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
@@ -374,7 +396,8 @@ class Film:
 
 # Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
 SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5,
-           "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5, "neopan-ortho": 8.5}
+           "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5, "neopan-ortho": 8.5,
+           "wolfen-un54": 12, "wolfen-np100": 12, "wolfen-dn21": 12, "wolfen-dp31": 16, "wolfen-p400": 14}  # Filmotec: 0.80 or 0.70 at 30 cycles/mm; P 400 as Tri-X
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -518,6 +541,33 @@ FILMS = {
                "max_density": 2.8}),
     "rollei-superpan-200": Film("rollei-superpan-200-style", "Rollei Superpan 200 style", 200, base_um=100, base={"material": "polyester (PET)"}, label="Extended red emulsion",
         geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    # Filmotec.  The strength of 0.9 is for films with a layer against halation under the emulsion; P 400 has none and a clear base, so as HIE
+    "wolfen-un54": Film("wolfen-un54-style", "Wolfen UN54 style", 100, base_um=135,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.4}),
+    "wolfen-np100": Film("wolfen-np100-style", "Wolfen NP100 style", 100, base={"antihalation": {"type": "dyed_base", "strength": 0.9}},
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.4}),
+    "wolfen-p400": Film("wolfen-p400-style", "Wolfen P400 style", 250, base_um=100,
+        base={"material": "polyester (PET)", "antihalation": {"type": "dyed_base", "strength": 0.39}},
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
+    "wolfen-dn21": Film("wolfen-dn21-style", "Wolfen DN21 duplicating negative style", 13,
+        base={"material": "polyester (PET)", "antihalation": {"type": "dyed_base", "strength": 0.9}},
+        geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.01, 0.003, 0.0004],
+               "max_density": 2.8}),
+    "wolfen-dp31": Film("wolfen-dp31-style", "Wolfen DP31 duplicating positive style", 3,
+        base={"material": "polyester (PET)", "antihalation": {"type": "dyed_base", "strength": 0.9}},
+        geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
+        start={"log_sigma": [0.5, 0.5, 0.5], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.0015, 0.0005, 0.0001],
+               "max_density": 3.4}),
+    "wolfen-tf12": Film("wolfen-tf12-style", "Wolfen TF12 sound recording style", 50, label="Orthochromatic emulsion",
+        base={"material": "polyester (PET)", "antihalation": {"type": "dyed_base", "strength": 0.9}},
+        geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
+        start={"log_sigma": [0.3, 0.3, 0.3], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.004, 0.002, 0.0008],
+               "max_density": 5.2}),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),

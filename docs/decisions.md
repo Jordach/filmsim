@@ -31,6 +31,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Three neutral films** (user, 2026-12-26): `generic-pan-debias-100`, `generic-debias-100` and `generic-debias-slide-100`, see below.
 - **Wolfen NC500** (user, 2026-12-26), from a sheet that has only tone curves, see below.
 - **21 films from Agfa's sheets** (user, 2026-12-26): Agfacolor, Vista, Ultra, RSX II, Agfapan APX, Scala and three Rollei films, see below.
+- **Seven more Wolfen films** (user, 2026-12-27): UN54 (also as a slide), NP100, P400, DN21, DP31, TF12 and NC400, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -381,6 +382,14 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *RSX II 200's edge effect* is RSX II 50's (0.37); fitted freely it ran to the end of its range.
   - *Farthest from their curves:* RSX II 200 (0.053 D), Vista 800 (0.036), Rollei Infrared 400 (0.052, with its toe weighted for the speed).
   - *Not built, as duplicates:* CTprecisa (RSX II), APS star (Vista), XPS 160 (Portrait 160), and the Optima of 2003 (close to Vista).
+- **More Wolfen films** (user, built 2026-12-27), from Filmotec's and InovisCoat's sheets. Sources and assumptions for each are in `docs/preset-sources.md`.
+  - *Films:* UN54, NP100 and P400 for cameras; DN21, DP31 (copying) and TF12 (sound), as Kodak 2234 and 2366; NC400 for C-41. UN54 has a second preset for its slide process, Vorschrift 4185.
+  - *Developers:* the Verarbeitungsvorschriften are mostly Kodak's: 1182 is D-96, 1102 is D-76, 2182 is D-97. New here are `orwo-1183-standard` and `d97-standard`. 1183 has no curves; it is D-96's curve at ISO 100 and not 64.
+  - *Speeds:* all of Filmotec's exposures are relative. UN54, NP100 and P400 (ISO 250) have a speed on the sheet. DN21 (13), DP31 (3) and TF12 (50) don't, theirs are from shops and reviews. TF12's mid-grey is at the density of 1.30 that its sheet aims at.
+  - *UN54 and NP100* have the same sensitivity chart and nearly the same curve. NP100 has a layer against halation, UN54 only a grey base.
+  - *P400* has nothing against halation, so it glows a little around highlights.
+  - *NC400's colours* are Agfacolor Optima II 400's, as its sheet has only tone curves. Its curves are steeper than NC500's, and it comes out more colourful (C 61 and 56).
+  - *Not used:* Vorschrift 4186 (UN54 as a slide with Tetenal's kit), it has no curve.
 - **Autochrome** (`autochrome-style`, 2026-12-25; `sim/screen.py`, made by `tools/make_vintage_stocks.py`). A mosaic of orange, green and violet starch grains over a B&W emulsion, reversed and seen through the same mosaic.
   - *How*: the emulsion is developed once per grain colour, with that colour as a filter in front. Each pixel then adds up the three, by the share of it that grains of each colour cover. This is the same sum at every scale, and it reuses the CPU and OpenCL code as it is. Only the mosaic is new; it runs on the CPU (1.7 s for 26 MP).
   - *The mosaic*: discs at hashed places, cut straight where they meet, black where none lies. Colours are drawn at random, so they clump, as on real plates. With 15 µm and 6200 per mm² the black comes out as 11%, it isn't set.

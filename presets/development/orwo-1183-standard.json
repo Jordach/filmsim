@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "orwo-1183-standard",
+  "name": "ORWO 1183, normal time",
+  "group": "B&W film",
+  "notes": "ORWO 1183, 21 °C, for UN54 and NP100",
+  "inherits": null,
+  "process": "ORWO 1183",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "ORWO 1183", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

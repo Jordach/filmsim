@@ -9,7 +9,7 @@ An instant print is made of what the developed grains don't hold back: where lig
 in the negative, and the rest moves over to the paper.  So the print is built from the grains that did *not* develop,
 which is what the engine does for reversal film.  The negatives of T-55 and T-665 are made by ``make_film_stocks.py``.
 
-Tri-X reversal film and Agfa Scala are silver of one layer, so they are fitted the same way.  Kodak's sheet has absolute exposures and a granularity.
+Tri-X reversal film, Agfa Scala and Filmotec's UN 54 (reversed) are silver of one layer, so they are fitted the same way.  Kodak's sheet has absolute exposures and a granularity.
 
 From the sheet:
 
@@ -59,6 +59,7 @@ class Film:
     mtf_from: str = "polaroid-600"
     balance: str = "daylight"
     process: str = "instant-print"
+    scatter_um: float | None = None  # Frieser's K for a sheet without an MTF chart
 
 
 FILMS = {
@@ -72,6 +73,8 @@ FILMS = {
     "polaroid-665": Film("polaroid-665-style", "Polaroid 665 style (print)", 80, 8.0, colour=False, mtf_from="polaroid-665"),
     "tri-x-reversal": Film("tri-x-reversal-style", "Tri-X Reversal style", 200, 18.0, colour=False, mtf_from="tri-x-reversal", process="bw-reversal"),
     "scala-200x": Film("agfa-scala-200x-style", "Agfa Scala 200x style", 200, 11.0, colour=False, mtf_from="scala-200x", process="bw-reversal"),
+    # the granularity is that of the negative, and an upper limit
+    "wolfen-un54-reversal": Film("wolfen-un54-reversal-style", "Wolfen UN54 style (slide)", 100, 12.0, colour=False, process="bw-reversal", scatter_um=fs.SCATTER["wolfen-un54"]),
 }
 
 DEVELOPMENTS = {
@@ -99,8 +102,16 @@ def development(name: str) -> Development:
 
 
 def slide_iso(x: np.ndarray, d: np.ndarray) -> float:
-    """ISO 2240 speed from a falling curve: 0.2 and 2.0 above the lowest density."""
-    return 10 / 10 ** float(np.mean(np.interp([-d[-1] - 2.0, -d[-1] - 0.2], -d, x)))
+    """ISO 2240 speed from a falling curve: 0.2 and 2.0 above the lowest density.
+
+    A curve that doesn't get that dark: instead of the 2.0, where a straight line from the first point just touches it.
+    """
+    low = float(np.interp(-d[-1] - 0.2, -d, x))
+    high = float(np.interp(-d[-1] - 2.0, -d, x))
+    if d[0] < d[-1] + 2.0:
+        left = x < low - 0.1
+        high = float(x[left][np.argmax((d[left] - d[-1] - 0.2) / (low - x[left]))])
+    return 10 / 10 ** ((low + high) / 2)
 
 
 def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -111,7 +122,7 @@ def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     d = np.stack([np.minimum.accumulate(np.interp(x, *cs.curve(ch[c]))) for c in names], axis=1)
     if is_print(name):  # the others have absolute exposures
         x = x + fs.instant_shift(x, d[:, len(names) // 2], FILMS[name].box_iso)
-    elif name == "scala-200x":  # printed over exposures from 0.001 to 1000 lux·s, 1.7 log units off its speed: taken as relative
+    elif name != "tri-x-reversal":  # Scala's are printed over exposures from 0.001 to 1000 lux·s, 1.7 log units off its speed; UN 54's are relative
         x = x + math.log10(slide_iso(x, d[:, 0]) / FILMS[name].box_iso)
     dark = x[0] - np.arange(1.5, 0.0, -0.3)
     return np.concatenate([dark, x]), np.concatenate([np.repeat(d[:1], len(dark), axis=0), d])
@@ -156,8 +167,9 @@ def emulsion(c: str, fit: dict, sens: dict, dye: dict, mtf: list, **more) -> dic
 
 def stock(name: str, data: dict, fit: dict) -> dict:
     film = FILMS[name]
-    x, y = cs.curve(cs.load(film.mtf_from)["charts"]["mtf"]["curves"]["all"])
-    x, y = x.tolist(), y / 100
+    if film.scatter_um is None:
+        x, y = cs.curve(cs.load(film.mtf_from)["charts"]["mtf"]["curves"]["all"])
+        x, y = x.tolist(), y / 100
     if film.colour:
         sens, dye = cs.photon_sensitivities(data), dyes()
         mtf = [[a, round(min(float(b), 1.0), 3)] for a, b in zip(x, y / cs.disc_mtf(CLOUD_UM, np.array(x)), strict=True)]
@@ -172,7 +184,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         ((_, points),) = data["charts"]["log_sensitivity"]["curves"].items()
         layers = [emulsion("one", fit, {"model": "sampled", "start_nm": 380, "step_nm": 5, "values": fs.photon_sensitivity(points)},
                            {"forms": "silver", "spectral_density": {"model": "neutral", "value": 1.0}, "cloud_radius_um": 0.0},
-                           [[a, round(min(float(b), 1.0), 3)] for a, b in zip(x, y, strict=True)], label="Panchromatic emulsion", thickness_um=10.0)]
+                           [] if film.scatter_um else [[a, round(min(float(b), 1.0), 3)] for a, b in zip(x, y, strict=True)], label="Panchromatic emulsion", thickness_um=10.0)]
+        if film.scatter_um:
+            layers[0]["mtf"] = {"mode": "derived", "scatter_um": film.scatter_um}
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_reversal" if film.colour else "bw_reversal", "box_iso": film.box_iso,

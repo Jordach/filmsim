@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 
 import numpy as np
@@ -20,7 +21,8 @@ from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
-TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho", "rollei-infrared-400", "rollei-retro-80s", "rollei-superpan-200"}  # their charts are small pictures, so the traced curves are a little rough
+TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho", "rollei-infrared-400", "rollei-retro-80s", "rollei-superpan-200",
+                      "wolfen-un54", "wolfen-np100", "wolfen-p400", "wolfen-dn21", "wolfen-dp31", "wolfen-tf12"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -58,7 +60,7 @@ def test_stock_matches_its_datasheet(name):
     assert not res.issues
     first = DATA[name]["developments"][0]
     x, want = stocks.at_time(*curves(name, first["developer"]))
-    limit = 0.053 if name == "rollei-infrared-400" else 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200", "apx-100", "apx-400") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
+    limit = 0.053 if name == "rollei-infrared-400" else 0.03 if name == "wolfen-tf12" else 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200", "apx-100", "apx-400") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
     # 2366: the most is where its chart starts and the toe that was added below it ends
     assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < limit
     cal = calibrate(res.model, stocks.development())
@@ -72,7 +74,7 @@ def test_developer_presets_follow_the_sheet(name, developer):
     stock = lib.resolve(stocks.FILMS[name].id).model
     dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "D-96": "d96-standard", "Microphen": "microphen-standard",
                        "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard", "XTOL": "xtol-standard",
-                       "Refinal": "refinal-standard", "Rodinal 1+25": "rodinal-1-25", "Rodinal 1+50": "rodinal-1-50", "G 74 c": "g74c-standard",
+                       "Refinal": "refinal-standard", "Rodinal 1+25": "rodinal-1-25", "Rodinal 1+50": "rodinal-1-50", "G 74 c": "g74c-standard", "ORWO 1183": "orwo-1183-standard", "D-97": "d97-standard",
                        stocks.REAGENT: "instant-negative"}[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
@@ -130,6 +132,16 @@ def test_agfas_other_times_and_developers(name):
             net = np.ptp(np.array(pts)[:, 1]) / np.ptp(drawn[:, 1])
             assert net == pytest.approx(np.interp(float(t), *chart[v["developer"]].T) / normal, rel=0.01)
     assert normal == pytest.approx(0.65, abs=0.01)  # the contrast Agfa's normal times aim at
+
+
+def test_filmotecs_speeds():
+    # the sheets' exposures are relative, so the speeds put them in place
+    for name, developer, iso in (("wolfen-un54", "D-96", 64), ("wolfen-un54", "ORWO 1183", 100), ("wolfen-np100", "D-96", 64), ("wolfen-np100", "ORWO 1183", 100),
+                                 ("wolfen-p400", "D-76", 250), ("wolfen-dn21", "D-96", 13), ("wolfen-dp31", "D-96", 3)):
+        assert 0.8 / 10 ** stocks.speed_point(*stocks.at_time(*curves(name, developer)))[0] == pytest.approx(iso, rel=0.01)
+    # TF 12d: mid-grey at the density that the sheet wants for sound tracks
+    x, d = stocks.at_time(*curves("wolfen-tf12", "D-97"))
+    assert np.interp(math.log10(8 / 50), x, d) == pytest.approx(1.3, abs=0.01)
 
 
 def test_neopan_orthos_d76_curves():

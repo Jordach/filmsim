@@ -60,7 +60,7 @@ def test_stock_matches_its_datasheet(name):
     x, want = cs.tone(DATA[name])
     fm = prepare(res.model, cs.development(name))
     got = cs.film_status_m(fm, x)
-    assert np.abs((got - got[0]) - (want - want[0])).max() < {"reala-100": 0.035, "natura-1600": 0.035, "vista-800": 0.04}.get(name, 0.03)  # above D-min
+    assert np.abs((got - got[0]) - (want - want[0])).max() < {"reala-100": 0.035, "natura-1600": 0.035, "vista-800": 0.04, "wolfen-nc400": 0.04}.get(name, 0.03)  # above D-min
     assert np.abs(got[0] - want[0]).max() < D_MIN_OFF.get(name, 0.1)  # D-min itself comes from the dye chart
     cal = calibrate(res.model, cs.development(name))
     assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=0.1 if name in ("superia-100", "superia-200", "pro-160c", "fujicolor-100") else 0.08)
@@ -70,16 +70,18 @@ def test_stock_matches_its_datasheet(name):
     assert all(m.rms_granularity == pytest.approx(goal[c], rel=0.08) for c, m in cal.channels.items())
 
 
-def test_wolfen_nc500_takes_only_its_colours_from_portrait_160():
-    raw = {n: json.loads((REPO / f"tools/film_data/{n}.json").read_text(encoding="utf-8"))["charts"] for n in ("wolfen-nc500", "portrait-160")}
-    assert list(raw["wolfen-nc500"]) == ["tone"]  # all that its sheet has
-    made, other = DATA["wolfen-nc500"]["charts"], raw["portrait-160"]
+@pytest.mark.parametrize(("name", "source", "d_min"), [("wolfen-nc500", "portrait-160", [0.33, 0.565, 0.984]), ("wolfen-nc400", "optima-ii-400", [0.399, 0.632, 1.011])])
+def test_wolfens_colour_films_take_only_their_colours_from_agfas(name, source, d_min):
+    raw = {n: json.loads((REPO / f"tools/film_data/{n}.json").read_text(encoding="utf-8"))["charts"] for n in (name, source)}
+    assert list(raw[name]) == ["tone"]  # all that its sheet has
+    made, other = DATA[name]["charts"], raw[source]
     assert made["log_sensitivity"] == other["log_sensitivity"] and made["mtf"] == other["mtf"]
     a, b = made["dyes"]["curves"], other["dyes"]["curves"]
-    net = [np.subtract(cs.curve(d["midscale"])[1], cs.curve(d["d_min"])[1]) for d in (a, b)]
+    at = np.arange(410, 701, 5)
+    net = [np.interp(at, *cs.curve(d["midscale"])) - np.interp(at, *cs.curve(d["d_min"])) for d in (a, b)]
     assert np.allclose(*net, atol=2e-4)
     # base and masks are its own: they give the tone chart's D-min
-    assert cs.status_m(cs.on_grid(a["d_min"])) == pytest.approx([0.33, 0.565, 0.984], abs=0.002)
+    assert cs.status_m(cs.on_grid(a["d_min"])) == pytest.approx(d_min, abs=0.002)
 
 
 @each

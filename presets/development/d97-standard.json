@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "d97-standard",
+  "name": "D-97, normal time",
+  "group": "B&W film",
+  "notes": "Kodak D-97 / ORWO 2182, 21 °C, for sound recording and print film",
+  "inherits": null,
+  "process": "D-97",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "D-97", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

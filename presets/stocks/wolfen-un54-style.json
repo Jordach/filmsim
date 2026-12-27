@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "wolfen-un54-style",
+  "name": "Wolfen UN54 style",
+  "group": "Wolfen",
+  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "developers": ["orwo-1183-standard", "d96-standard"],
+  "tags": ["B&W", "Portraits", "Street", "Everyday", "Cinematic"],
+  "box_iso": 100,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 135,
+    "base_density": 0.12,
+    "antihalation": { "type": "dyed_base", "strength": 0.62 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.9561, 0.9437, 0.9316, 0.9198, 0.9083, 0.9615, 1.0, 0.9841, 0.9472, 0.9014, 0.8652, 0.8362, 0.804, 0.7522, 0.6913, 0.6372, 0.5807, 0.5122, 0.445, 0.3833, 0.3325, 0.2999, 0.2818, 0.2783, 0.2864, 0.3045, 0.3332, 0.3768, 0.4151, 0.4477, 0.4685, 0.4741, 0.4812, 0.4933, 0.5075, 0.5197, 0.5278, 0.5344, 0.5285, 0.5162, 0.5002, 0.4923, 0.4758, 0.4501, 0.428, 0.4233, 0.438, 0.4631, 0.4606, 0.4232, 0.3317, 0.1942, 0.0975, 0.04622, 0.02255, 0.011, 0.00537, 0.00262, 0.001279, 0.0006241, 0.0003046, 0.0001487, 7.258e-05, 3.543e-05, 1.73e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.05884,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.75,
+            "log_sigma": 0.5234,
+            "per_um2": 40.39,
+            "quantum_efficiency": 0.02622,
+            "hits_to_develop": 4,
+            "aspect_ratio": 5.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.38,
+            "log_sigma": 0.9,
+            "per_um2": 197.8,
+            "quantum_efficiency": 0.002292,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.3,
+            "log_sigma": 0.6834,
+            "per_um2": 153.5,
+            "quantum_efficiency": 3.513e-05,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.2,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived", "scatter_um": 12 }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "published_development": [
+    {
+      "developer": "ORWO 1183",
+      "conditions": "Vorschrift 1183, 21 °C",
+      "source": "Filmotec, Technische Informationen TI-UN54-IX/2013",
+      "normal_minutes": 4,
+      "curves": [
+        {
+          "minutes": 4.0,
+          "points": [
+            [-2.914, 0.1707],
+            [-2.814, 0.1725],
+            [-2.714, 0.1725],
+            [-2.614, 0.1725],
+            [-2.514, 0.1799],
+            [-2.414, 0.1974],
+            [-2.314, 0.211],
+            [-2.214, 0.2382],
+            [-2.114, 0.2648],
+            [-2.014, 0.2997],
+            [-1.914, 0.3415],
+            [-1.814, 0.3866],
+            [-1.714, 0.4372],
+            [-1.614, 0.4967],
+            [-1.514, 0.5619],
+            [-1.414, 0.6305],
+            [-1.314, 0.7049],
+            [-1.214, 0.7786],
+            [-1.114, 0.8507],
+            [-1.014, 0.9157],
+            [-0.914, 0.9884],
+            [-0.814, 1.0506],
+            [-0.714, 1.1049],
+            [-0.614, 1.1661],
+            [-0.514, 1.2179],
+            [-0.414, 1.2718],
+            [-0.314, 1.3185],
+            [-0.214, 1.3701],
+            [-0.114, 1.4055],
+            [-0.014, 1.4474],
+            [0.086, 1.482],
+            [0.186, 1.5135],
+            [0.286, 1.5404],
+            [0.386, 1.5652],
+            [0.486, 1.5871],
+            [0.586, 1.6051],
+            [0.686, 1.6202],
+            [0.786, 1.6409],
+            [0.886, 1.6682],
+            [0.986, 1.6842],
+            [1.086, 1.6993],
+            [1.186, 1.7096],
+            [1.286, 1.7196]
+          ]
+        }
+      ]
+    },
+    {
+      "developer": "D-96",
+      "conditions": "Vorschrift 1182, 21 °C",
+      "source": "Filmotec, Technische Informationen TI-UN54-IX/2013",
+      "normal_minutes": 6,
+      "curves": [
+        {
+          "minutes": 6.0,
+          "points": [
+            [-2.72, 0.1707],
+            [-2.62, 0.1725],
+            [-2.52, 0.1725],
+            [-2.42, 0.1725],
+            [-2.32, 0.1799],
+            [-2.22, 0.1974],
+            [-2.12, 0.211],
+            [-2.02, 0.2382],
+            [-1.92, 0.2648],
+            [-1.82, 0.2997],
+            [-1.72, 0.3415],
+            [-1.62, 0.3866],
+            [-1.52, 0.4372],
+            [-1.42, 0.4967],
+            [-1.32, 0.5619],
+            [-1.22, 0.6305],
+            [-1.12, 0.7049],
+            [-1.02, 0.7786],
+            [-0.92, 0.8507],
+            [-0.82, 0.9157],
+            [-0.72, 0.9884],
+            [-0.62, 1.0506],
+            [-0.52, 1.1049],
+            [-0.42, 1.1661],
+            [-0.32, 1.2179],
+            [-0.22, 1.2718],
+            [-0.12, 1.3185],
+            [-0.02, 1.3701],
+            [0.08, 1.4055],
+            [0.18, 1.4474],
+            [0.28, 1.482],
+            [0.38, 1.5135],
+            [0.48, 1.5404],
+            [0.58, 1.5652],
+            [0.68, 1.5871],
+            [0.78, 1.6051],
+            [0.88, 1.6202],
+            [0.98, 1.6409],
+            [1.08, 1.6682],
+            [1.18, 1.6842],
+            [1.28, 1.6993],
+            [1.38, 1.7096],
+            [1.48, 1.7196]
+          ]
+        }
+      ]
+    }
+  ]
+}

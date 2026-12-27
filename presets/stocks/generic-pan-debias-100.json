@@ -8,7 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
-  "developers": ["d76-standard", "hc110-standard", "tmax-standard", "xtol-standard", "ilfotec-hc-standard", "ilfotec-ddx-standard", "microphen-standard", "microfine-standard", "d96-standard", "bw-standard", "refinal-standard", "rodinal-1-25", "rodinal-1-50", "g74c-standard"],
+  "developers": ["d76-standard", "hc110-standard", "tmax-standard", "xtol-standard", "ilfotec-hc-standard", "ilfotec-ddx-standard", "microphen-standard", "microfine-standard", "d96-standard", "bw-standard", "refinal-standard", "rodinal-1-25", "rodinal-1-50", "g74c-standard", "orwo-1183-standard", "d97-standard"],
   "tags": ["B&W", "Everyday", "Fine grain"],
   "box_iso": 100,
   "base": {

@@ -238,7 +238,9 @@
    "refinal-standard",
    "rodinal-1-25",
    "rodinal-1-50",
-   "g74c-standard"
+   "g74c-standard",
+   "orwo-1183-standard",
+   "d97-standard"
   ],
   "tags": [
    "B&W",
@@ -1314,7 +1316,7 @@
   "notes": "Kodak D-96, 21 °C, for B&W cine film"
  },
  "bw-reversal": {
-  "notes": "Turns B&W film into slides, made for Tri-X Reversal and Scala 200x"
+  "notes": "Turns B&W film into slides, made for Tri-X Reversal, Scala 200x and UN54"
  },
  "aerochrome-style": {
   "notes": "E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",
@@ -1727,5 +1729,109 @@
  },
  "g74c-standard": {
   "notes": "Agfa G 74 c, a developer for aerial film"
+ },
+ "wolfen-un54-style": {
+  "notes": "ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "developers": [
+   "orwo-1183-standard",
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Cinematic"
+  ]
+ },
+ "wolfen-un54-reversal-style": {
+  "notes": "UN54 developed as a B&W slide, based on datasheet Filmotec UN 54 (2013); speed and grain are estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Cinematic"
+  ]
+ },
+ "wolfen-np100-style": {
+  "notes": "ORWO 1183 / D-96, based on datasheet Wolfen NP100 (2022); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",
+  "developers": [
+   "orwo-1183-standard",
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday"
+  ]
+ },
+ "wolfen-p400-style": {
+  "notes": "D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain size and sharpness are estimated",
+  "developers": [
+   "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Night",
+   "Moody",
+   "Coarse grain"
+  ]
+ },
+ "wolfen-dn21-style": {
+  "notes": "D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain size is estimated",
+  "developers": [
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture"
+  ]
+ },
+ "wolfen-dp31-style": {
+  "notes": "D-96, film for copying B&W negatives, high contrast, based on datasheet Filmotec DP 31 (2010); speed is the one shops give, grain size is estimated",
+  "developers": [
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "wolfen-tf12-style": {
+  "notes": "D-97, film for recording sound, very high contrast, based on datasheet Filmotec TF 12d (2010); speed and grain are estimated",
+  "developers": [
+   "d97-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Moody",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "wolfen-nc400-style": {
+  "notes": "C-41, tone curves based on datasheet Wolfen NC400 (2024); colour sensitivity, dyes and sharpness are Agfacolor Optima II 400's, grain is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "orwo-1183-standard": {
+  "notes": "ORWO 1183, 21 °C, for UN54 and NP100"
+ },
+ "d97-standard": {
+  "notes": "Kodak D-97 / ORWO 2182, 21 °C, for sound recording and print film"
  }
 }

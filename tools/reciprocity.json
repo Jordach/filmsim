@@ -65,5 +65,6 @@
  "vision3-200t-style": {"points": [[0.001, 0], [1, 0]]},
  "vision3-250d-style": {"points": [[0.001, 0], [1, 0]]},
  "vision3-500t-style": {"points": [[0.001, 0], [1, 0]]},
- "vision3-50d-style": {"points": [[0.001, 0], [1, 0]]}
+ "vision3-50d-style": {"points": [[0.001, 0], [1, 0]]},
+ "wolfen-np100-style": {"points": [[0.0001, 0], [1, 0], [10, 0.5], [100, 1]]}
 }

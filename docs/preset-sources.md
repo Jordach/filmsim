@@ -536,9 +536,41 @@ Developer: ecn2-standard. A motion picture film. Unofficial approximation, made 
 
 Developer: ecn2-standard. A motion picture film for daylight. Unofficial approximation, made from Kodak's datasheet H-1-5203 (2015). From the datasheet: characteristic curves, each dye's spectrum and the D-min spectrum, spectral sensitivities, MTF, and the granularity of each layer, read off its chart where the curve is 1.0 above D-min. The remjet backing is modelled as a very strong antihalation layer. The DIR couplers' strength comes from the edge effect in the MTF curves; that they run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts.
 
+### wolfen-dn21-style
+
+Developer: d96-standard (6 min at 21 °C, published for 4½ to 7½). A film for making duplicate negatives, here loaded in a camera. Unofficial approximation, made from Filmotec's TI-DN21 (November 2010). From the sheet: three tone curves in D-96, spectral sensitivity, granularity 9 and an MTF of 0.80 at 30 cycles/mm (both limits). The sheet gives no speed: ISO 13 is the one that shops give. Emulsive lists 16. The film has a layer against halation under the emulsion; its strength is assumed. Assumed: grain sizes and layer thickness.
+
+### wolfen-dp31-style
+
+Developer: d96-standard (6 min at 21 °C; the sheet names no time for its curve, Vorschrift 1182 says 5 to 8). A film for making master positives, here loaded in a camera, where it gives a negative like any other film. Unofficial approximation, made from Filmotec's TI-DP31 (November 2010). From the sheet: the tone curve, spectral sensitivity, granularity 9 and an MTF of 0.70 at 30 cycles/mm (both limits). The sheet gives no speed: ISO 3 is from Emulsive's list of films. The film has a layer against halation under the emulsion; its strength is assumed. Assumed: grain sizes and layer thickness.
+
+### wolfen-nc400-style
+
+Developer: c41-standard. Unofficial approximation, made from InovisCoat's data sheet for Wolfen NC400 (16 September 2024). From the sheet: characteristic curves in C-41 with their D-min, the base (125 µm grey triacetate) and the speed. The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 1280. The sheet has no other charts. Spectral sensitivities, dyes and MTF are those of Agfacolor Optima II 400 (1998): sellers say that NC400 goes back to an Agfa cinema film and is more vibrant than NC500, and of Agfa's older films this one has the same speed and fits the curves' layer speeds best (within 0.13 log H). Base and masks are scaled to NC400's own D-min. So colour separation and sharpness are estimates. Granularity 5.5 (a visual reading through all layers) is assumed, between Optima II 400's 4.5 and the 7 of wolfen-nc500-style, as sellers and reviewers find it finer than NC500. The layers are 19 µm thick together, as in Agfa's films of ISO 400. The rest is assumed as for wolfen-nc500-style. The finished film is up to 0.04 D off the blue curve, in its short toe.
+
 ### wolfen-nc500-style
 
 Developer: c41-standard. Unofficial approximation, made from InovisCoat's data sheet for Wolfen NC500 (undated, about 2023). From the sheet: characteristic curves in C-41 with their D-min, the base (125 µm grey triacetate) and the speed. The exposures are taken as relative and the film is placed at its box speed; by the sheet's own scale it would be ISO 990. The sheet has no other charts. Spectral sensitivities, dyes and MTF are those of Agfacolor Portrait 160 (Agfa F-PF-E4, August 2004), because NC500 is reported, not confirmed, to come from an Agfa cinema film; base and masks are scaled to NC500's own D-min. So colour separation and sharpness are estimates. Granularity 7 (a visual reading through all layers) is assumed, as for superia-1600-style, from reviews. The layers are 20 µm thick together, between Agfa's films of ISO 400 (19 µm) and 800 (22 µm). The antihalation strength is assumed to be that of a grey base, as for the B&W films. Also assumed, as for the other colour negatives: which layer inhibits which, how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, and the size of grains and dye clouds. The blue layer's edge effect comes out stronger than Portrait 160's, because the curves are flat and the developer's exhaustion alone gives that much.
+
+### wolfen-np100-style
+
+Developer: orwo-1183-standard (preferred, 4 min) or d96-standard (6 min), both at 21 °C. Unofficial approximation, made from Filmotec's Datenblatt WOLFEN NP100 (undated, about 2022). From the sheet: the tone curve in D-96, spectral sensitivity, speeds of ISO 64 in D-96 and 100 in 1183, long exposures. RMS granularity 12 and an MTF of 0.80 at 30 cycles/mm are its limits. 1183's curve is made as for wolfen-un54-style. The sensitivity chart is the same as UN54's, the tone curve is a little steeper and the base clearer. The film has a layer against halation under the emulsion; its strength is assumed. Assumed: grain sizes and layer thickness.
+
+### wolfen-p400-style
+
+Developer: d76-standard (6 min at 20 °C; Filmotec's Vorschrift 1102 says 4 to 8). A film for surveillance cameras. Unofficial approximation, made from Filmotec's TI-P400 (November 2010). From the sheet: the tone curve in D-76, spectral sensitivity, granularity 18, the clear 100 µm polyester base, and ISO 250, whatever its name says. The exposures are relative, so the speed puts them in place. The sheet names no layer against halation and the base is clear, so highlights glow; the strength is hie-style's. The two emulsion layers are taken as one. Sharpness is assumed to be like Tri-X's. Assumed: grain sizes and layer thickness.
+
+### wolfen-tf12-style
+
+Developer: d97-standard (5 min at 21 °C, Filmotec's Vorschrift 2182). A film for recording sound tracks, so steep that it is nearly black and white only. Unofficial approximation, made from Filmotec's TI-TF12d (November 2010). From the sheet: the tone curve (for green light of 10 µs), spectral sensitivity and MTF. The sheet calls the film orthochromatic, but its chart goes on to 670 nm; the chart is followed. The sheet gives no speed and no granularity. ISO 50 is from Emulsive's list and from a review on 35mmc; it is taken to put mid-grey at a density of 1.30, which the sheet aims at for digital sound tracks. Granularity 9 is assumed, as for wolfen-dp31-style. The film has a layer against halation under the emulsion; its strength is assumed. Assumed: grain sizes and layer thickness.
+
+### wolfen-un54-reversal-style
+
+Developer: bw-reversal. UN54 as a slide, by Filmotec's Verarbeitungsvorschrift 4185 (first developer 2 to 4 min at 24 °C). From the sheet TI-UN54 (September 2013): the tone curve and spectral sensitivity. It gives no speed for the slide, so ISO 100 is assumed, by the rule for slides (ISO 2240). As the curve gets only 1.9 darker than its base, a tangent takes the place of that rule's point at 2.0. So its blacks are grey, as on the sheet. Granularity 12 and sharpness are the negative's. The Tetenal kit of Vorschrift 4186 has no curve. Assumed: grain sizes, antihalation, and that the first developer runs evenly (no exhaustion).
+
+### wolfen-un54-style
+
+Developer: orwo-1183-standard (preferred, 4 min) or d96-standard (6 min), both at 21 °C; the times are the middle of Filmotec's ranges (3 to 5 and 5 to 8). Unofficial approximation, made from Filmotec's Technische Informationen TI-UN54 (September 2013) and its Verarbeitungsvorschriften 1182 and 1183. From the sheets: the tone curve in D-96 (Vorschrift 1182), spectral sensitivity, the grey 135 µm triacetate base, speeds of ISO 64 in D-96 and 100 in 1183. The exposures are relative, so the speeds put the curve in place; 1183's is D-96's curve moved to ISO 100, as both are for a contrast of 0.65. RMS granularity 12 is the sheet's upper limit. No MTF chart, only at least 0.80 at 30 cycles/mm, which sets the sharpness. The sheet says that D-96 gives finer grain; that is not simulated. Assumed: grain sizes and layer thickness.
 
 ## Developments
 
@@ -548,7 +580,7 @@ Paper developer (such as Ilford Multigrade 1+9, 20 °C, 1 min). Paper is always 
 
 ### bw-reversal
 
-B&W film turned into a slide: first developer, bleach, a second exposure and a second developer. tri-x-reversal-style is fitted to Kodak's curve with it, 60 s at 24 °C on the sheet, and agfa-scala-200x-style to Agfa's, for the Scala process. Other B&W films can be put through it too; that is the model's own guess, as real recipes differ. Exhaustion is left at 0.
+B&W film turned into a slide: first developer, bleach, a second exposure and a second developer. tri-x-reversal-style is fitted to Kodak's curve with it, 60 s at 24 °C on the sheet, and agfa-scala-200x-style to Agfa's, for the Scala process, and wolfen-un54-reversal-style to Filmotec's, Vorschrift 4185. Other B&W films can be put through it too; that is the model's own guess, as real recipes differ. Exhaustion is left at 0.
 
 ### c41-cross-process
 
@@ -568,7 +600,11 @@ Kodak D-76, undiluted, 20 °C, for the film's normal time. tri-x-400-style is fi
 
 ### d96-standard
 
-Kodak D-96 at 21 °C, the usual developer for B&W cine film, for the film's normal time. double-x-style is fitted to Kodak's D-96 curves. Time follows the curves published for the film where the stock has them, and the general model otherwise. The exhaustion and solvent values are those of d76-standard.
+Kodak D-96 at 21 °C, the usual developer for B&W cine film, for the film's normal time. Filmotec calls it Vorschrift 1182 (A 17). double-x-style is fitted to Kodak's D-96 curves. Time follows the curves published for the film where the stock has them, and the general model otherwise. The exhaustion and solvent values are those of d76-standard.
+
+### d97-standard
+
+Kodak D-97, which is ORWO's A 27 (Vorschrift 2182), at 21 °C, for wolfen-tf12-style. How the developer runs out locally is assumed, as for D-76.
 
 ### daguerreotype-mercury
 
@@ -617,6 +653,10 @@ Fujifilm Microfine, small tank, 20 °C, for the film's normal time: 10 min for a
 ### microphen-standard
 
 Ilford Microphen, stock solution, 20 °C, for the film's normal time: 6 min for fomapan-100-style, 5½ for fomapan-200-style, 8½ for fomapan-400-style and 9 for delta-3200-style (time 1). Time follows the curves published for the film where the stock has them (match published curves), and the general model otherwise. The exhaustion and solvent values are assumptions, the same as in bw-standard.
+
+### orwo-1183-standard
+
+Filmotec's own fine-grain developer with Phenidone and hydroquinone (ORWO Vorschrift 1183) at 21 °C, for wolfen-un54-style and wolfen-np100-style at their full speed. The sheet has a recipe but no curves, see the films. How the developer runs out locally is assumed, as for D-76.
 
 ### passthrough-development
 

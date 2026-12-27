@@ -132,14 +132,23 @@ preset notes,stocks: vision3-2254-style,"ECN-2, film for digital recorders, very
 preset notes,stocks: vision3-250d-style,"ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and coupler strength are estimated",,vision3-250d-style
 preset notes,stocks: vision3-500t-style,"WB fix: tick Daylight on tungsten film under Input tab, ECN-2, based on datasheet Kodak Vision3 500T H-1-5219 (2022); grain size and coupler strength are estimated",,vision3-500t-style
 preset notes,stocks: vision3-50d-style,"ECN-2, based on datasheet Kodak Vision3 50D H-1-5203 (2015); grain size and coupler strength are estimated",,vision3-50d-style
+preset notes,stocks: wolfen-dn21-style,"D-96, film for copying B&W negatives, based on datasheet Filmotec DN 21 (2010); speed is the one shops give, grain size is estimated",,wolfen-dn21-style
+preset notes,stocks: wolfen-dp31-style,"D-96, film for copying B&W negatives, high contrast, based on datasheet Filmotec DP 31 (2010); speed is the one shops give, grain size is estimated",,wolfen-dp31-style
+preset notes,stocks: wolfen-nc400-style,"C-41, tone curves based on datasheet Wolfen NC400 (2024); colour sensitivity, dyes and sharpness are Agfacolor Optima II 400's, grain is estimated",,wolfen-nc400-style
 preset notes,stocks: wolfen-nc500-style,"C-41, tone curves based on datasheet Wolfen NC500 (2023); colour sensitivity, dyes and sharpness are Agfacolor Portrait 160's, grain is estimated",,wolfen-nc500-style
+preset notes,stocks: wolfen-np100-style,"ORWO 1183 / D-96, based on datasheet Wolfen NP100 (2022); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",,wolfen-np100-style
+preset notes,stocks: wolfen-p400-style,"D-76, surveillance film, ISO 250, based on datasheet Filmotec P 400 (2010); grain size and sharpness are estimated",,wolfen-p400-style
+preset notes,stocks: wolfen-tf12-style,"D-97, film for recording sound, very high contrast, based on datasheet Filmotec TF 12d (2010); speed and grain are estimated",,wolfen-tf12-style
+preset notes,stocks: wolfen-un54-reversal-style,"UN54 developed as a B&W slide, based on datasheet Filmotec UN 54 (2013); speed and grain are estimated",,wolfen-un54-reversal-style
+preset notes,stocks: wolfen-un54-style,"ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain size and the 1183 curve are estimated",,wolfen-un54-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
-preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal and Scala 200x",,bw-reversal
+preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal, Scala 200x and UN54",,bw-reversal
 preset notes,development: c41-cross-process,"Slide film developed as a negative: high contrast, colour shifts. Based on the film's E-6 curves",,c41-cross-process
 preset notes,development: collodion-iron,"Iron sulphate developer, for tintype-plate",,collodion-iron
 preset notes,development: cyanotype-wash,"Washed in water, for cyanotype-paper",,cyanotype-wash
 preset notes,development: d76-standard,"Kodak D-76, undiluted, 20 °C",,d76-standard
 preset notes,development: d96-standard,"Kodak D-96, 21 °C, for B&W cine film",,d96-standard
+preset notes,development: d97-standard,"Kodak D-97 / ORWO 2182, 21 °C, for sound recording and print film",,d97-standard
 preset notes,development: daguerreotype-mercury,"Mercury vapour, for daguerreotype-plate",,daguerreotype-mercury
 preset notes,development: e6-standard,"Colour slides, first developer 6 min at 38 °C, push 1 stop: push 1, time 1.33, push 2 stops: push 2, time 1.92",,e6-standard
 preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 41 °C",,ecn2-standard
@@ -153,6 +162,7 @@ preset notes,development: k14-bw,"For B&W Kodachrome, a B&W developer replaces t
 preset notes,development: k14-standard,Kodachrome,,k14-standard
 preset notes,development: microfine-standard,"Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",,microfine-standard
 preset notes,development: microphen-standard,"Ilford Microphen, undiluted, 20 °C",,microphen-standard
+preset notes,development: orwo-1183-standard,"ORWO 1183, 21 °C, for UN54 and NP100",,orwo-1183-standard
 preset notes,development: passthrough-development,No development effects. For use with passthrough film stock,,passthrough-development
 preset notes,development: ra4-reversal,"Prints slides directly on RA-4 paper: high contrast. Based on the paper's normal curves, not measured",,ra4-reversal
 preset notes,development: ra4-standard,"Colour paper, 45 s at 35 °C",,ra4-standard

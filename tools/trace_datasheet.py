@@ -1420,6 +1420,105 @@ SHEETS = {
                     "images": {"mtf": (2, ((182, 90.5), (210, 91.5), (227, 92), (244, 93), (278, 94), (295, 95), (312, 96), (329, 99), (346, 102), (363, 105.5), (380, 109.5), (397, 115), (414, 121), (431, 128), (448, 136.5), (465, 147), (482, 160), (499, 172), (516, 183), (533, 195), (536, 197)))}},
         },
     },
+    # Filmotec's sheets (ORWO, now Wolfen).  All but NP100's sensitivity are bitmaps.  Their Vorschrift 1182 is D-96, 1102 is D-76 and 2182 is D-97.  Granularities are upper limits ("≤")
+    "wolfen-un54": {
+        "film": "Filmotec UN 54", "source": "Filmotec, Technische Informationen TI-UN54-IX/2013", "granularity": {"rms_x1000": 12, "net_density": 1.0}, "exposure_index": {"D-96": 64, "ORWO 1183": 100},
+        "developments": [dev("ORWO 1183", "tone_1183", 4, "Vorschrift 1183, 21 °C"), dev("D-96", "tone_d96", 6, "Vorschrift 1182, 21 °C")],
+        "notes": "Exposures are relative. The curve is for Vorschrift 1182 (ISO 64); for 1183 the sheet has only the speed. m30, the MTF at 30 cycles/mm, is at least 0.80. ",
+        "charts": {
+            "tone_d96": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 4.21, 0.1), 3), "page": 2, "grid": 5, "snap": (2, 5), "dark": True,
+                     "x_ticks": ticks(97, 664, values=(0, 4.2)), "y_ticks": ticks(415, 28, values=(0, 3)), "images": {
+                "6": (5, ((98, 377.5), (101, 377.5), (125, 377.5), (149, 376.5), (173, 373), (197, 367.5), (222, 359.5), (245, 349.5), (267, 338.5), (288, 325.5), (309, 312), (329, 297.5), (353, 281.5), (374, 267.5), (396, 255.5), (425, 240.5), (447, 229.5), (478, 216.5), (506, 207.5), (529, 200.5), (553, 195.5), (577, 191.5), (601, 186.5), (628, 181.5), (652, 178.5), (660, 178), (663, 177.8)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 651, 5), "page": 2, "grid": 4, "snap": (2, 6), "dark": True,
+                     "x_ticks": ticks(120, 681, values=(400, 700)), "y_ticks": ticks(414, 28, values=(0, 2)), "images": {
+                "0.3 above fog": (4, ((121, 75), (124, 73), (147, 65.5), (171, 72), (195, 77.5), (218, 91), (238, 106.5), (254, 125), (270, 144.5), (291, 156.5), (314, 149), (332, 132), (349, 115), (372, 105.5), (396, 98.5), (420, 92.5), (444, 91.5), (468, 94.5), (498, 104.5), (521, 96), (544, 106), (552, 129.5), (557, 153.5), (562, 179.5), (566, 204), (570, 228.5), (574, 256), (578, 285.5), (582, 314.5)))}},
+        },
+    },
+    "wolfen-un54-reversal": {
+        "film": "Filmotec UN 54, reversed", "source": "Filmotec, Technische Informationen TI-UN54-IX/2013", "process": "B&W reversal",
+        "notes": "Exposures are relative. Vorschrift 4185, to a contrast of 1.1. The sheet gives no speed and no granularity for it. ",
+        "charts": {
+            "tone": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 4.21, 0.1), 3), "page": 2, "grid": 3, "snap": (2, 5), "dark": True,
+                     "x_ticks": ticks(98, 663, values=(0, 4.2)), "y_ticks": ticks(434, 30, values=(0, 3)), "images": {
+                "print": (3, ((99, 140), (102, 140), (126, 140), (150, 141), (174, 143), (198, 144), (223, 148), (247, 153.5), (281, 168.5), (304, 186.5), (320, 205.5), (335, 224.5), (351, 244), (366, 263), (385, 286), (401, 304.5), (425, 328), (444, 343.5), (465, 357), (490, 371), (513, 380), (536, 387), (560, 391), (587, 394), (611, 397), (635, 398.5), (659, 399), (662, 399)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 651, 5), "page": 2, "grid": 4, "snap": (2, 6), "dark": True,
+                     "x_ticks": ticks(120, 681, values=(400, 700)), "y_ticks": ticks(414, 28, values=(0, 2)), "images": {
+                "negative": (4, ((121, 75), (124, 73), (147, 65.5), (171, 72), (195, 77.5), (218, 91), (238, 106.5), (254, 125), (270, 144.5), (291, 156.5), (314, 149), (332, 132), (349, 115), (372, 105.5), (396, 98.5), (420, 92.5), (444, 91.5), (468, 94.5), (498, 104.5), (521, 96), (544, 106), (552, 129.5), (557, 153.5), (562, 179.5), (566, 204), (570, 228.5), (574, 256), (578, 285.5), (582, 314.5)))}},
+        },
+    },
+    "wolfen-np100": {
+        "film": "Wolfen NP100", "source": "Filmotec, Datenblatt WOLFEN NP100, undated (2022)", "granularity": {"rms_x1000": 12, "net_density": 1.0}, "exposure_index": {"D-96": 64, "ORWO 1183": 100},
+        "developments": [dev("ORWO 1183", "tone_1183", 4, "Vorschrift 1183, 21 °C"), dev("D-96", "tone_d96", 6, "Vorschrift 1182, 21 °C")],
+        "notes": "Exposures are relative. The curve is for Vorschrift 1182 (ISO 64); for 1183 the sheet has only the speed. m30 is above 0.80. ",
+        "charts": {
+            "tone_d96": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 4.21, 0.1), 3), "page": 2, "grid": 0, "snap": (2, 5), "dark": True,
+                     "x_ticks": ticks(80, 585, values=(0, 4.2)), "y_ticks": ticks(398, 21, values=(0, 3)), "images": {
+                "6": (0, ((81, 382), (84, 382), (108, 382), (132, 381), (156, 379), (180, 375), (203, 367.5), (228, 355.5), (249, 342.5), (270, 328.5), (290, 313.5), (310, 298.5), (336, 278.5), (355, 262.5), (375, 247.5), (396, 234), (417, 221.5), (448, 206), (470, 195), (493, 186.5), (517, 180), (541, 174), (565, 169.5), (581, 167.5), (584, 167.2)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 651, 5), "page": 3, "x_ticks": ticks(117.0, 299.4, values=(400, 700)), "y_ticks": ticks(287.3, 162.1, values=(0, 2)),
+                                "curves": {0: "0.3 above fog"}},
+        },
+    },
+    "wolfen-p400": {
+        "film": "Filmotec P 400", "source": "Filmotec, Technische Informationen TI-P400-XI/2010", "granularity": {"rms_x1000": 18, "net_density": 1.0}, "exposure_index": {"D-76": 250},
+        "developments": [dev("D-76", "tone_d76", 6, "Vorschrift 1102, 20 °C")],
+        "notes": "Exposures are relative. No MTF. ",
+        "charts": {
+            "tone_d76": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 3.81, 0.1), 3), "page": 2, "grid": 0, "snap": (2, 8), "dark": True,
+                     "x_ticks": ticks(105.5, 695.5, values=(0, 4.2)), "y_ticks": ticks(557.5, 133.5, values=(0, 1.8)), "images": {
+                "6": (0, ((108, 531.5), (111, 531.5), (135, 530.5), (159, 530.5), (183, 528.5), (207, 525.5), (237, 518), (260, 509), (281, 496), (300, 481), (321, 463.5), (339, 446.5), (355, 428), (371, 409), (388, 391.5), (406, 371.5), (425, 348.5), (448, 321.5), (465, 303.5), (491, 278.5), (509, 262.5), (532, 243.5), (552, 229), (574, 212), (594, 198), (616, 186), (638, 175), (644, 174.5)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 656, 5), "page": 2, "grid": 1, "snap": (2, 9), "dark": True,
+                     "x_ticks": ticks(131, 647, values=(400, 700)), "y_ticks": ticks(551, 119, values=(1, 4)), "images": {
+                "0.3 above fog": (1, ((132, 211.5), (135, 210.5), (159, 206.5), (183, 207), (205, 218.5), (228, 229), (248, 243.5), (268, 260.5), (290, 271.5), (315, 256.5), (336, 243), (355, 227.5), (379, 224.5), (403, 222), (427, 220), (451, 224), (479, 229.5), (503, 226.5), (525, 239.5), (532, 265.5), (538, 293), (545, 325.5), (551, 352), (556, 375.5), (565, 426), (569, 451), (573, 475.5), (578, 492)))}},
+        },
+    },
+    "wolfen-dn21": {
+        "film": "Filmotec DN 21", "source": "Filmotec, Technische Informationen TI-DN21-XI/2010", "granularity": {"rms_x1000": 9, "net_density": 1.0}, "exposure_index": {"D-96": 13},
+        "developments": [dev("D-96", "tone_d96", 6, "Vorschrift 1182, 21 °C")],
+        "notes": "Exposures are relative. The sheet gives no speed; ISO 13 is what shops sell it as. m30 is at least 0.80. ",
+        "charts": {
+            "tone_d96": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 4.21, 0.1), 3), "page": 2, "grid": 1, "snap": (2, 8), "dark": True,
+                     "x_ticks": ticks(126, 754, values=(0, 4.2)), "y_ticks": ticks(509, 39, values=(0, 3)), "images": {
+                "4.5": (1, ((127, 471.5), (171, 468), (200, 466), (240, 459), (260, 455), (283, 448), (312, 436), (323, 431), (334, 426), (345, 420), (363, 411), (374, 404), (385, 398), (403, 388), (425, 376), (454, 359.5), (476, 347), (494, 337), (516, 325), (534, 315), (556, 301), (585, 284), (607, 271), (625, 261), (647, 249), (676, 235), (698, 226), (716, 219), (738, 211.5), (749, 207.5))),
+                "6": (1, ((127, 471.5), (171, 468), (200, 465), (240, 456.5), (260, 448), (283, 438), (312, 425), (323, 418), (334, 412), (345, 405), (363, 394), (374, 388), (385, 381), (403, 371), (425, 358), (454, 340), (476, 326), (494, 314), (516, 300), (534, 289), (556, 276), (585, 258.5), (607, 245), (625, 234), (647, 222), (676, 208), (698, 198), (716, 191), (738, 183), (749, 179.5))),
+                "7.5": (1, ((127, 471.5), (171, 468), (200, 464.5), (240, 454), (260, 445), (283, 433), (312, 416), (323, 410), (334, 403), (345, 396), (363, 384), (374, 376.5), (385, 369), (403, 356.5), (425, 341.5), (454, 322), (476, 307), (494, 295), (516, 280.5), (534, 269), (556, 254), (585, 235), (607, 221), (625, 210), (647, 198), (676, 182), (698, 171), (716, 162), (738, 153), (749, 148.5)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 661, 5), "page": 2, "grid": 2, "snap": (2, 9), "dark": True,
+                     "x_ticks": ticks(129, 703, values=(400, 700)), "y_ticks": ticks(478, 42, values=(0, 2)), "images": {
+                "0.3 above fog": (2, ((130, 77.8), (133, 75.5), (155, 64.5), (178, 72), (199, 84), (220, 96), (238, 113), (257, 129.5), (272, 149.5), (284, 171.5), (294, 196.5), (304, 218.5), (316, 240), (340, 238), (353, 217.5), (367, 198), (384, 180), (402, 164), (424, 153), (447, 144.5), (470, 153), (488, 169), (508, 184), (520, 208), (529, 230.5), (541, 255), (555, 275), (575, 290), (593, 306), (611, 343.5), (619, 368.5), (628, 389.5)))}},
+        },
+    },
+    "wolfen-dp31": {
+        "film": "Filmotec DP 31", "source": "Filmotec, Technische Informationen TI-DP31-XI/2010", "granularity": {"rms_x1000": 9, "net_density": 1.0}, "exposure_index": {"D-96": 3},
+        "developments": [dev("D-96", "tone_d96", 6, "Vorschrift 1182, 21 °C")],
+        "notes": "Exposures are relative. The sheet gives no speed; ISO 3 is what shops sell it as. m30 is at least 0.70. ",
+        "charts": {
+            "tone_d96": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.0, 4.21, 0.1), 3), "page": 2, "grid": 3, "snap": (2, 5), "dark": True,
+                     "x_ticks": ticks(124, 729, values=(0, 4.2)), "y_ticks": ticks(449, 37, values=(0, 3)), "images": {
+                "6": (3, ((125, 444), (128, 444), (152, 444), (176, 444), (200, 443), (224, 440), (248, 435), (271, 426), (293, 414.5), (312, 399.5), (331, 381), (347, 363), (362, 344), (377, 325), (391, 305.5), (405, 285), (419, 264.5), (433, 243.5), (447, 222.5), (461, 203), (475, 183.5), (491, 164), (507, 146), (524, 128), (542, 111.5), (561, 96.5), (581, 82.5), (604, 69), (626, 58), (649, 48.5), (673, 41.5), (710, 33), (720, 32.5), (728, 31.8)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 651, 5), "page": 2, "grid": 2, "snap": (2, 6), "dark": True,
+                     "x_ticks": ticks(124, 725, values=(400, 700)), "y_ticks": ticks(428, 28, values=(0, 2.5)), "images": {
+                "0.3 above fog": (2, ((125, 70.8), (128, 70.5), (152, 75.5), (171, 92), (188, 109), (205, 126.5), (228, 152.5), (243, 172), (257, 195.5), (269, 217), (281, 239), (296, 259), (328, 263), (348, 249), (364, 229), (381, 210.5), (403, 199.5), (428, 179.5), (449, 166.5), (473, 165), (497, 166), (528, 177), (540, 198), (552, 219.5), (564, 240.5), (576, 263.5), (587, 287.5), (596, 312), (604, 335), (612, 360), (619, 383)))}},
+        },
+    },
+    "wolfen-tf12": {
+        "film": "Filmotec TF 12d", "source": "Filmotec, Technische Informationen TI-TF12d-XI/2010",
+        "developments": [dev("D-97", "tone_d97", 5, "Vorschrift 2182, 21 °C")],
+        "notes": "Exposures are relative. The curve is for green light of 10 µs. No speed and no granularity. The target density for digital sound tracks is 1.30. ",
+        "charts": {
+            "tone_d97": {"kind": "relative log H → diffuse density", "at": np.round(np.arange(0.95, 3.86, 0.05), 3), "page": 2, "grid": 3, "snap": (2, 5), "dark": True,
+                     "x_ticks": ticks(117, 817.5, values=(0, 4.2)), "y_ticks": ticks(669, 44.5, values=(0, 5)), "images": {
+                "5": (3, ((272, 661), (296, 661), (321, 660), (345, 659), (371, 657), (395, 652), (422, 637.5), (439, 620.5), (452, 599), (462, 575.5), (474, 545), (483, 520), (491, 495), (498, 469.5), (505, 443), (511, 419), (522, 375), (529, 347), (535, 323), (542, 296), (549, 271), (556, 244.5), (563, 220), (572, 195.5), (583, 172), (594, 150.5), (607, 129.5), (624, 107.5), (643, 91.5), (663, 77.5), (686, 67.5), (709, 60.5), (733, 55), (757, 52.5), (763, 52)))}},
+            "log_sensitivity": {"kind": "nm → log10 sensitivity to an equal-energy spectrum", "at": np.arange(400, 671, 5), "page": 3, "grid": 2, "snap": (2, 6), "dark": True,
+                     "x_ticks": ticks(150, 782, values=(400, 700)), "y_ticks": ticks(574, 101, values=(-0.5, 2.5)), "images": {
+                "0.3 above fog": (2, ((151, 199.5), (154, 198.5), (178, 195.5), (201, 203), (222, 215.5), (241, 230.5), (260, 247), (278, 264.5), (296, 282), (312, 301), (333, 314), (356, 303.5), (370, 283), (384, 259.5), (399, 240), (418, 223.5), (439, 210.5), (460, 196.5), (483, 189), (507, 185), (531, 192), (554, 199), (576, 214), (590, 234.5), (604, 256.5), (616, 278), (628, 301), (639, 324), (649, 347), (659, 370.5), (669, 393), (681, 425.5), (688, 448.5), (695, 472.5), (704, 498), (714, 522.5), (720, 533.5)))}},
+            "mtf": {"kind": "cycles/mm → response (%)", "at": np.log10([10.1, 15, 20, 25, 30, 40, 50, 60, 70, 79]), "log": True, "page": 2, "grid": 2, "snap": (2, 4), "dark": True,
+                    "x_ticks": ticks(125, 838, values=(10, 100), log=True), "y_ticks": ticks(440, 84, values=(10, 100), log=True), "images": {"mtf": (2, ((126, 87.8), (129, 88), (169, 89), (209, 89.5), (249, 90), (289, 91), (329, 92), (369, 94), (409, 96), (456, 100.5), (496, 104.5), (536, 110), (589, 117.5), (629, 125), (668, 135), (707, 146), (745, 158.5), (758, 163.5)))}},
+        },
+    },
+    "wolfen-nc400": {
+        "film": "Wolfen NC400", "source": "InovisCoat, Datenblatt WOLFEN NC400, 16 September 2024", "process": C41,
+        "notes": "The sheet has only the tone curves, the base (125 µm triacetate, grey) and ISO 400. Its colour charts are optima-ii-400's, see make_colour_stocks.py. ",
+        "charts": {"tone": STATUS_M | {"page": 2, "x": (-4, 1), "y": (0, 4), "frame": (90.3, 147.5, 286.8, 322.4), "curves": {0: "R", 1: "G", 2: "B"}}},
+    },
     "wolfen-nc500": {
         "film": "Wolfen NC500", "source": "InovisCoat, Datenblatt WOLFEN NC500, undated (2023)", "process": C41,
         "notes": "The sheet has only the tone curves, the base (125 µm triacetate, grey) and ISO 400. Its colour charts are portrait-160's, see make_colour_stocks.py. ",

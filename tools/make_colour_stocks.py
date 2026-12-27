@@ -104,8 +104,9 @@ def with_d_min(curves: dict, want: np.ndarray) -> dict:
         jac = np.stack([(seen(p + 1e-4 * e) - seen(p)) / 1e-4 for e in np.eye(3)], axis=1)
         p = p + np.linalg.solve(jac, want - seen(p))
     new = p @ parts
+    at, mid = curve(curves["midscale"])  # one of the two may reach a little further
     return {"d_min": [[a, round(b, 4)] for a, b in zip(nm.tolist(), new.tolist(), strict=True)],
-            "midscale": [[a, round(b, 4)] for a, b in zip(nm.tolist(), (curve(curves["midscale"])[1] - old + new).tolist(), strict=True)]}
+            "midscale": [[a, round(b, 4)] for a, b in zip(at.tolist(), (mid + np.interp(at, nm, new - old)).tolist(), strict=True)]}
 
 
 def sheet_iso(x: np.ndarray, d: np.ndarray) -> float:
@@ -391,6 +392,8 @@ FILMS = {
     # Layers: Agfa's films of ISO 400 have 19 µm of them, Vista 800 has 22, so 20 for the 500 in this film's name (user, 2026-12-26).
     # The grey base is its only known antihalation: as strong as for the B&W films, which have one too.  Granularity: Superia 1600's and
     # Natura 1600's, the highest on any colour negative sheet here, because reviewers call it the grainiest colour negative they know
+    "wolfen-nc400": Film("wolfen-nc400-style", "Wolfen NC400 style", 400, "WOLFEN NC400", maker="InovisCoat", year=2024, material="triacetate (grey)",
+                         antihalation=("dyed_base", 0.62), at_box_speed=True, colours_from="optima-ii-400", assumed_rms=5.5, layers_um=19),
     "wolfen-nc500": Film("wolfen-nc500-style", "Wolfen NC500 style", 400, "WOLFEN NC500", maker="InovisCoat", year=2023, material="triacetate (grey)",
                          antihalation=("dyed_base", 0.62), at_box_speed=True, colours_from="portrait-160", assumed_rms=7,
                          layers_um=20),

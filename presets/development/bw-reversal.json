@@ -4,7 +4,7 @@
   "id": "bw-reversal",
   "name": "B&W reversal",
   "group": "B&W film",
-  "notes": "Turns B&W film into slides, made for Tri-X Reversal and Scala 200x",
+  "notes": "Turns B&W film into slides, made for Tri-X Reversal, Scala 200x and UN54",
   "inherits": null,
   "process": "B&W reversal",
   "push_pull_stops": 0,
