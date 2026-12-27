@@ -324,8 +324,16 @@ tooltip,Print.source,"film = print directly from the film, scan = print from an 
 tooltip,Output.mode,"Simulate scanning the film, or printing it on paper",,t8e46822d
 tooltip,Noise.denoise_strength,"Camera noise reduction before the film, 0 = off",,t2a738763
 tooltip,Highlights.reconstruction,"Clipped highlights, inpaint = colour from the surroundings, extend = also estimates brightness, up to 2 stops",,t314c44e8
-tooltip,Lens.correction,"Lens distortion correction, embedded = profile in the RAW file, manual = k1 and k2",,tfca418be
-tooltip,Lens.focal_length_mm,"Focal length for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",,t271d4cec
+tooltip,LensPoint.focal_mm,Focal length it was measured at,,t40b49acf
+tooltip,LensPoint.model,Lensfun distortion model,,t74b497fd
+tooltip,LensPoint.coefficients,"k1, or k1 and k2, or a, b and c",,te4b60339
+tooltip,LensProfile.name,Lens the profile was measured with,,t1636c2a2
+tooltip,LensProfile.crop_factor,Crop factor of the camera it was measured with,,tde0e583f
+tooltip,LensProfile.aspect,Aspect ratio of the camera it was measured with,,t607367a3
+tooltip,LensProfile.points,Distortion at each measured focal length,,ta19bee0e
+tooltip,Lens.correction,"Lens distortion correction, embedded = profile in the RAW file, lensfun = the chosen lens, manual = k1 and k2",,tb46183ae
+tooltip,Lens.profile,"The chosen lens, kept with the image",,tc865e319
+tooltip,Lens.focal_length_mm,"Focal length for the chosen lens, or for k1 and k2, set = OpenCV coefficients, blank = relative to the image corner, with a speed booster or teleconverter, use the resulting focal length",,t6a6f12f4
 tooltip,Lens.sensor_width_mm,"Long edge of the sensor: 23.5 = APS-C, 36 = full frame, 43.8 = med format/GFX, 17.3 Micro Four Thirds",,t8ef7f400
 tooltip,Lens.k1,"Main distortion term, negative values correct barrel, positive values correct pincushion",,t2b9742df
 tooltip,Lens.k2,Distortion term for the corners,,tf477f195
@@ -496,31 +504,35 @@ app,gui/panels/development.py line 49,"Developed {variation.describe_time(stock,
 app,gui/panels/development.py line 67,No valid stock selected,,t7948e93e
 app,gui/panels/development.py line 69,{lid} (not in stock!),,ta1b719ba
 app,gui/panels/development.py line 85,". Any developer still works, by the general model",,t29a5bf4b
-app,gui/panels/input.py line 43,camera SSF file,,t21c064e3
-app,gui/panels/input.py line 51,CSV (*.csv);;All files (*),,t2ccc3766
-app,gui/panels/input.py line 51,Camera spectral sensitivity,,t4f0c792f
-app,gui/panels/input.py line 57,Set camera SSF,,tfa721f38
-app,gui/panels/input.py line 81,"Set the focal length to the one in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual",,t3a805909
-app,gui/panels/input.py line 93,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
-app,gui/panels/input.py line 93,No focal length in metadata,,tac73d7ce
-app,gui/panels/input.py line 94,Use {focal:g} mm,,t8aceaf79
-app,gui/panels/input.py line 111,Focal length from file,,t972296ed
-app,gui/panels/input.py line 120,white balance (filter in front of the film),,tfffcf8cf
-app,gui/panels/input.py line 128,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
-app,gui/panels/input.py line 132,Set the temperature and tint of a light source,,t540240f3
-app,gui/panels/input.py line 137,{name} ({k:g} K),,t98730695
-app,gui/panels/input.py line 144,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 146,Daylight on tungsten film,,t28affffa
-app,gui/panels/input.py line 157,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 158,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 189,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 206,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 208,White balance {mode},,td2735d35
-app,gui/panels/input.py line 213,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 218,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 46,camera SSF file,,t21c064e3
+app,gui/panels/input.py line 54,CSV (*.csv);;All files (*),,t2ccc3766
+app,gui/panels/input.py line 54,Camera spectral sensitivity,,t4f0c792f
+app,gui/panels/input.py line 60,Set camera SSF,,tfa721f38
+app,gui/panels/input.py line 85,"Correct with a lens profile from a Lensfun database, such as the one installed with darktable. Uses the focal length and sensor width in metadata",,t52ecb325
+app,gui/panels/input.py line 101,"Set the focal length and sensor width to those in metadata. If correction is none, also choose embedded if the file has a lens profile, otherwise manual",,t43cc5e3e
+app,gui/panels/input.py line 135,No lens chosen,,t5f48fe6f
+app,gui/panels/input.py line 144,"Nothing corrected yet, choose a lens, or set k1 or k2",,t3cb63e52
+app,gui/panels/input.py line 150,Corrects {abs(d):.2%} {kind} at the corner,,tdad6c67e
+app,gui/panels/input.py line 161,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
+app,gui/panels/input.py line 161,No focal length in metadata,,tac73d7ce
+app,gui/panels/input.py line 162,Use {focal:g} mm,,t8aceaf79
+app,gui/panels/input.py line 182,Focal length from file,,t972296ed
+app,gui/panels/input.py line 210,white balance (filter in front of the film),,tfffcf8cf
+app,gui/panels/input.py line 218,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
+app,gui/panels/input.py line 222,Set the temperature and tint of a light source,,t540240f3
+app,gui/panels/input.py line 227,{name} ({k:g} K),,t98730695
+app,gui/panels/input.py line 234,multipliers R G B,,te40547e3
+app,gui/panels/input.py line 236,Daylight on tungsten film,,t28affffa
+app,gui/panels/input.py line 247,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 248,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 279,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 296,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 298,White balance {mode},,td2735d35
+app,gui/panels/input.py line 303,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 308,White balance as temperature,,tf561bead
 app,gui/panels/output.py line 121,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 128,No valid output preset,,t96690922
-app,gui/panels/render.py line 34,"Monte Carlo = draws every grain, about a minute per picture on a fast graphics card, can take hours on the CPU. Only exports use it, the preview is always analytic",Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.",tfd8053d0
+app,gui/panels/render.py line 34,"Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.",,tcbaab9e6
 app,gui/panels/render.py line 61," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 62,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
 app,gui/panels/stock.py line 88,Reset to parent,,t69fd60ba
@@ -567,9 +579,7 @@ app,gui/preferences.py line 84,"
 Switched {('on' if self._forced else 'off')} by the environment variable FILMSIM_GPU",,tb2a0d7b9
 app,gui/preferences.py line 85,"{text}
 Everything uses the CPU",,t3bcd05ae
-app,gui/preferences.py line 99,"1x, as the image","1x",td788f885
-app,gui/preferences.py line 99,"{n}x, {n * n} times the pixels",,t962b1b5b
-app,gui/preferences.py line 100,"2x = twice the width and height. Shows finer grain, best with Monte Carlo, but adds no detail to the image itself","2x",tc6eda637
+app,gui/preferences.py line 100,"2x, preferred with Monte Carlo for best grain rendering, will take longer",,te52ceb22
 app,gui/preferences.py line 109,As set for each image,,td9466960
 app,gui/preferences.py line 125,Beside the image,,tbbbabda4
 app,gui/preferences.py line 134,Defaults for the export and batch windows,,t84d164ed
@@ -626,9 +636,9 @@ app,gui/widgets/form.py line 41,Not used by the preview,,tda2514b4
 app,gui/widgets/form.py line 54,output colour space,,t14466eac
 app,gui/widgets/form.py line 54,push / pull,,t8b2139d8
 app,gui/widgets/form.py line 151,⊘ no preview,,t42cae09a
-app,gui/widgets/form.py line 276,Set a value (unchecked = null),,t03328ed3
-app,gui/widgets/form.py line 290,Reset to parent value,,t74202f0d
-app,gui/widgets/form.py line 452,"FieldEditor { background: rgba(255, 190, 40, 130); }",,tbb1afa9b
+app,gui/widgets/form.py line 284,Set a value (unchecked = null),,t03328ed3
+app,gui/widgets/form.py line 298,Reset to parent value,,t74202f0d
+app,gui/widgets/form.py line 460,"FieldEditor { background: rgba(255, 190, 40, 130); }",,tbb1afa9b
 app,gui/widgets/histogram.py line 36,"Red, green and blue in the picture shown, from black on the left to white on the right",,t17b1fbc8
 app,gui/widgets/image_strip.py line 46,QListWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); },,t94e541af
 app,gui/widgets/image_strip.py line 48,Not opened yet,,t4be9f9e6
@@ -645,6 +655,13 @@ app,gui/widgets/image_strip.py line 340,Copy settings of {self._current.name} to
 app,gui/widgets/image_strip.py line 343,"All settings of the open image, except those on the Input tab",,tcb996403
 app,gui/widgets/layer_stack.py line 165,{lay.get('id')} · {role},,t0d729c78
 app,gui/widgets/layer_stack.py line 171,"{lay.get('thickness_um', '?')} µm",,t9fade792
+app,gui/widgets/lens_picker.py line 28,{p.name}  (measured at crop factor {p.crop_factor:g}),,tf94e8754
+app,gui/widgets/lens_picker.py line 54,"Download the Lensfun database as a zip in your browser. Extract it, then choose its folder with Folder…",,tab483a25
+app,gui/widgets/lens_picker.py line 58,"Choose the folder of a Lensfun database, such as the extracted download",,t7d45d62a
+app,gui/widgets/lens_picker.py line 73,{len(self.found)} lenses in {folder},,t3f752a30
+app,gui/widgets/lens_picker.py line 74,"No Lensfun database found. Press Download…, extract the zip, then choose its folder with Folder…",,t5b8e9305
+app,gui/widgets/lens_picker.py line 87,Folder of a Lensfun database,,ta58bf2e5
+app,gui/widgets/lens_picker.py line 90,"No lens profiles found in {d}, if it is a zip, extract it first",,t7836c13d
 app,gui/widgets/population_table.py line 90,"
 per-population sensitivity set",,t6d61bd4a
 app,gui/widgets/population_table.py line 144,Remove population {pid},,t91936d1a
@@ -770,7 +787,7 @@ message,cli.py line 343,also measure granularity on a Monte Carlo render,,tada49
 message,cli.py line 345,log H step of the printed curve,,t15e89bce
 message,io/export.py line 46,"unsupported export format {ext!r}: use .png, .jpg or .tif",,t6c81866d
 message,io/export.py line 62,cannot write {p.name}: {e},,ta462e397
-message,io/raf.py line 70,{e}{2 * cnt}i,,t14127a15
+message,io/raf.py line 72,{e}{2 * cnt}i,,t14127a15
 message,io/raw.py line 110,file not found: {p},,t2192e899
 message,io/raw.py line 116,unsupported file type {ext!r},,t50d3775d
 message,io/raw.py line 152,"That spot is overexposed, please pick a darker one",,t63e5bf62
@@ -882,7 +899,7 @@ message,render/physical.py line 454,a metal plate can't be printed; shown as if 
 message,render/physical.py line 465,scanned as ordinary C-41 film,,tbdc7903b
 message,render/physical.py line 491,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
-message,settings.py line 161,{path} doesn't hold settings,,tbf4cbcdf
+message,settings.py line 175,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
 message,sim/emulsion.py line 398,layer has no grains,,t1b7bb2e2
 message,sim/emulsion.py line 405,"max density {max_density:g} is out of reach with every grain clumped: at most D {reach:.2f} (clumps leave gaps). Lower the clumped fraction or use more, smaller clumps",,t617bacdb
@@ -895,9 +912,10 @@ message,sim/gpu.py line 69,{name}: {type(e).__name__}: {e},,t37ab27c3
 message,sim/gpu.py line 138,Only Monte Carlo grain uses %s: %s,,tdf136916
 message,sim/gpu_film.py line 527,more layers than the card's kernels are made for,,tad8213bf
 message,sim/gpu_film.py line 569,no kernel for {type(view).__name__},,t0c1df0fb
-message,sim/lens.py line 55,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
-message,sim/lens.py line 59,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
-message,sim/lens.py line 61,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
+message,sim/lens.py line 94,"manual lens correction is {edge:+.0%} at the corner: check k1, k2, focal length and sensor width",,teb58a507
+message,sim/lens.py line 98,no lens chosen: distortion not corrected,,t8f17e2a9
+message,sim/lens.py line 102,no embedded lens profile in this file (Fujifilm RAF only): distortion not corrected,,tde918c60
+message,sim/lens.py line 104,the file's lens profile is empty (manual or already corrected lens): nothing to correct,,t3300fca3
 message,sim/mc.py line 362,"GPU failed, using the CPU: %s",,tf8ad52b7
 message,sim/pipeline.py line 114,{lay.id}: populations fitted to target (RMS ΔD {rms:.3f}),,t35b1a2fb
 message,sim/pipeline.py line 120,development general model: {why},,t04a9b2ee

@@ -31,7 +31,7 @@ class RenderPanel(QWidget):
         b = QPushButton("New seed")
         b.clicked.connect(lambda: doc.set_session_value(("render", "seed"), random.randint(0, 2**31 - 1), "New seed", merge=False))
         lay.addWidget(b)
-        note = QLabel("Monte Carlo = draws every grain, about a minute per picture on a fast graphics card, can take hours on the CPU. Only exports use it, the preview is always analytic")
+        note = QLabel("Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.")
         note.setWordWrap(True)
         note.setStyleSheet("color: #888;")
         lay.addWidget(note)

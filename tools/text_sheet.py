@@ -158,9 +158,10 @@ def apply(sheet: list[dict]) -> int:
     now, n = {r["id"]: r for r in rows()}, 0
     files = {r["id"]: f for f, r in ((f, r) for f in FILES for r in FILES[f])}
     for r in sheet:
-        new, old = r["new"].strip(), now[r["id"]]["current"]
-        if not new:
+        new = r["new"].strip()
+        if not new:  # its text may be gone from the app by now
             continue
+        old = now[r["id"]]["current"]
         n += 1
         if r["id"] in known:
             known[r["id"]]["notes"] = new
