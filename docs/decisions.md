@@ -65,6 +65,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
+- **JPEG exports should keep the RAW's metadata** (user, 2026-12-27), for a later release: camera, lens, exposure and date. Now they have none.
 - **After the release** (user, 2026-12-27): a guide to each tab (Input, Stock, Development, Output, Render), filled out over time, and a Claude skill for other people.
   The long README had notes on the window to start from: `git show 380e8e3:README.md`.
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.

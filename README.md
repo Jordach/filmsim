@@ -3,6 +3,12 @@
 filmsim makes photos from camera RAW files look like they were shot on film. It simulates the film itself: light exposes the layers, the film is
 developed, then scanned or printed. The grain and colours come from that.
 
+| | |
+|---|---|
+| ![Velvia 100, E-6](docs/images/velvia-100.jpg)<br>Velvia 100, E-6 | ![Ektachrome 100D, E-6, underexposed](docs/images/ektachrome-100d.jpg)<br>Ektachrome 100D, E-6, underexposed |
+| ![Kodachrome 25, K-14](docs/images/kodachrome-25.jpg)<br>Kodachrome 25, K-14 | ![Ferrania P30, XTOL](docs/images/ferrania-p30.jpg)<br>Ferrania P30, XTOL |
+| ![Agfapan APX 25, Rodinal 1+25](docs/images/agfapan-apx-25.jpg)<br>Agfapan APX 25, Rodinal 1+25 | ![Daguerreotype, mercury vapour](docs/images/daguerreotype.jpg)<br>Daguerreotype, mercury vapour |
+
 - Over 100 colour negative, slide and B&W films, most of them made from the makers' datasheets
 - Scans, or prints on colour and B&W paper
 - Push and cross-processing, and older processes such as tintype and cyanotype
