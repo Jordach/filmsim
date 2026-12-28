@@ -310,6 +310,7 @@ class RenderController(QObject):
         self._stopped = False
         self._began = 0.0
         self.last_key: tuple | None = None
+        self.shown: str | None = None  # path of the image in the preview
         self.ahead_pool = QThreadPool(self)  # separate, so an edit doesn't wait for a neighbour's decode
         self.ahead_pool.setMaxThreadCount(1)
         self.ahead_token = CancelToken()
@@ -367,7 +368,7 @@ class RenderController(QObject):
     def pick_neutral(self, x: float, y: float) -> None:
         """Measure the spot at (x, y), fractions of the picture shown; ``picked`` has the result."""
         rs = self.doc.sres.resolved
-        if rs is not None:
+        if rs is not None and self._image_key(rs)[0] == self.shown:  # else the click was on the last image's picture
             self.pool.start(PickJob(self._image_key(rs), copy.deepcopy(rs.session.input.lens), x, y, self.cache, self.signals))
 
     def _picked(self, path, gains, msg: str) -> None:
@@ -429,6 +430,7 @@ class RenderController(QObject):
         if gen != self.gen:
             return  # stale
         self.renders += 1
+        self.shown = self.last_key[0] if self.last_key else None
         if self.timer.isActive():
             pass  # changed again meanwhile: still updating
         elif out is None:

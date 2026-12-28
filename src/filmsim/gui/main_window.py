@@ -144,6 +144,7 @@ class MainWindow(QMainWindow):
         self.renderer = RenderController(self.doc, self._neighbours, self._start_preset)
         self.renderer.rendered.connect(self._rendered)
         self.strip.moved.connect(self.renderer.read_ahead)
+        self.doc.session_switched.connect(self.input_panel.forget_image)
         self.renderer.blocked.connect(self._blocked)
         self.renderer.state.connect(self._preview_state)
         self.act_refresh.triggered.connect(self.renderer.refresh)
