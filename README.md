@@ -2,6 +2,8 @@
 
 filmsim makes photos from camera RAW files look like they were shot on film. It simulates the film itself: light exposes the layers, the film is then developed, then scanned or printed. The grain and colours come from that.
 
+## Windows Releases:
+
 | | |
 |---|---|
 | ![Velvia 100, E-6](docs/images/velvia-100.jpg)<br>Velvia 100, E-6 | ![Ektachrome 100D, E-6, underexposed](docs/images/ektachrome-100d.jpg)<br>Ektachrome 100D, E-6, underexposed |
@@ -20,7 +22,7 @@ The film presets are unofficial approximations. Film names belong to their maker
 
 ## Install
 
-**Windows:** unzip the package and start `filmsim-gui.exe`. The first pictures take up to a minute.
+**Windows:** Go to [Releases](https://github.com/Jordach/filmsim/releases) and download the latest version, then unzip the package and start `filmsim-gui.exe`. Windows SmartScreen might complain, so just tell it to continue.
 
 **From source**, with Python 3.11 to 3.13:
 
