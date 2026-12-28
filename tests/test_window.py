@@ -48,6 +48,8 @@ def w(win):  # noqa: F811
     win.renderer.timer.stop()
     win.renderer.wait()
     win.strip.stop()
+    win.renderer.stop()
+    win.renderer.finish()
 
 
 def names(w):

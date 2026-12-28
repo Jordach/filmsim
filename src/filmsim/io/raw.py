@@ -140,6 +140,9 @@ class Source:
         """Linear channels in daylight balance, with nothing clipped away."""
         return self.data
 
+    def prepare(self, wb: WhiteBalance, highlights: str) -> None:
+        """Do the slow part of ``develop`` now, so that it is quick later."""
+
     def neutral_at(self, x: float, y: float) -> tuple[float, float, float]:
         """Filter that makes the spot around (x, y), as fractions of the frame, neutral."""
         a = self.unfiltered()
@@ -278,9 +281,18 @@ class RawSource(Source):
     def gains(self, wb: WhiteBalance) -> np.ndarray:
         return self.as_shot * wb.trim if wb.mode == "as_shot" else super().gains(wb)
 
+    def _is_plain(self, wb: WhiteBalance, highlights: str) -> bool:
+        return highlights == "none" and bool((self.gains(wb) == 1.0).all())
+
+    def prepare(self, wb: WhiteBalance, highlights: str) -> None:
+        if self._is_plain(wb, highlights):
+            self.plain()
+        else:
+            self.unfiltered()
+
     def develop(self, wb: WhiteBalance = WhiteBalance(), highlights: str = "none", with_reference: bool = True) -> LinearImage:
         g = self.gains(wb)
-        plain = highlights == "none" and (g == 1.0).all()
+        plain = self._is_plain(wb, highlights)
         data = self.plain() if plain else self._filtered(wb, g, highlights)
         # half_size output is ceil(sensor / 2); measure the scale on the long edge
         return LinearImage(data, self.clipped, self.name, wb.mode, True, 0.5 if self.half_size else 1.0,

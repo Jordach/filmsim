@@ -141,8 +141,9 @@ class MainWindow(QMainWindow):
         self.status_label = QLabel()
         self.statusBar().addPermanentWidget(self.status_label)
 
-        self.renderer = RenderController(self.doc)
+        self.renderer = RenderController(self.doc, self._neighbours, self._start_preset)
         self.renderer.rendered.connect(self._rendered)
+        self.strip.moved.connect(self.renderer.read_ahead)
         self.renderer.blocked.connect(self._blocked)
         self.renderer.state.connect(self._preview_state)
         self.act_refresh.triggered.connect(self.renderer.refresh)
@@ -417,6 +418,11 @@ class MainWindow(QMainWindow):
         image = self.strip.neighbour(step)
         if image is not None:
             self._open_from_strip(image)
+
+    def _neighbours(self) -> list[Path]:
+        """The next and the previous image in the strip."""
+        found = (self.strip.neighbour(step) for step in (1, -1))
+        return list(dict.fromkeys(p for p in found if p is not None))  # with none open, both are the first one
 
     def _add_to_batch(self, images: list[Path]) -> None:
         self.open_batch()

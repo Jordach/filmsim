@@ -977,11 +977,11 @@ def test_preview_status_and_forced_refresh(win, qtbot):
     qtbot.waitUntil(lambda: "up to date" in label.text(), timeout=20000)
     assert win.renderer.renders > n
     # nothing changed: F5 still renders, from a fresh decode
-    n, src = win.renderer.renders, list(win.renderer.cache.sources.values())[0][0]
+    n, src = win.renderer.renders, list(win.renderer.cache.sources.values())[0].source
     win.act_refresh.trigger()
     assert "updating" in label.text()
     qtbot.waitUntil(lambda: "up to date" in label.text(), timeout=20000)
-    assert win.renderer.renders == n + 1 and list(win.renderer.cache.sources.values())[0][0] is not src
+    assert win.renderer.renders == n + 1 and list(win.renderer.cache.sources.values())[0].source is not src
     # settings with errors: the old picture must not pass for the new settings
     win.doc.set_session_value(("film", "stock"), "no-such-stock")
     win.renderer._start()

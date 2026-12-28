@@ -236,6 +236,11 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Expected of a perfect scanner:* a B&W negative is inverted pixel by pixel, so stronger grain per pixel moves the mean. HP5+ mid-grey at scale 0.25, 0.5, 1, 2: 118, 119, 123, 134 of 255, the same with both kinds of grain. Velvia 50 moves by 1. Not changed.
 - **Default preview scale 0.5** (user, 2026-12-23), was 0.125: 1.0 to 1.4 s for a 40 MP RAF with analytic grain, and the largest that uses the quick half-size decode. For new images; sidecars and the user's own
   presets keep the scale they have.
+- **The next and previous image are kept in memory** (user, 2026-12-28; `ImageCache` in `gui/render_controller.py`): decoded in the background once the preview is up to date, each for the white balance,
+  highlights and preview scale of its own sidecar, or of the preset in use without one. Reading ahead writes no sidecar. Stepping to a neighbour at 0.5: 3.1 → 0.4 to 0.6 s (40 MP RAF).
+  Per image 115 MB at half size, 460 MB at full size (preview scale above 0.5), up to three times that with a white-balance filter. All other images are forgotten.
+  An edit stops what hasn't begun; a decode that has can't be stopped, so an image opened meanwhile waits for it instead of starting again, and quitting takes up to 3 s after the window is gone.
+  - *A single export uses the open image's decode* (user, 2026-12-28) if it is large enough: always for TIFF, PNG and JPEG, for RAWs when the preview scale is above 0.5. A half-size decode lacks the pixels, so then the file is read again (2.5 s).
 - **Cancelling and quitting** (fixed 2026-12-23). A preview could still start just after the window closed, and Monte Carlo on the CPU looked for a cancel only between large steps (up to a
   minute with the test chart), so the program could go on running out of sight and a changed setting had to wait. Closing now stops everything, and the grain loop itself watches for a cancel.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
