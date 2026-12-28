@@ -27,6 +27,8 @@ from ..schema.models import Tone
 MID_GREY = 0.18
 LUMA = np.array([0.2126, 0.7152, 0.0722], np.float32)
 SIDE_STEP = 0.15  # change of slope for each step of highlights or shadows, far from mid-grey (our choice: Fujifilm publishes no curves)
+WHITE_STOPS = -math.log2(MID_GREY)  # where "pick brightest" puts its spot: the sensor's white, 1.0
+BLACK_STOPS = -6.0  # where "pick darkest" puts its spot, about 9/255 on a screen without a film (our choice)
 FLOOR = 2.0**-16  # below this the gain is held constant
 
 
@@ -63,6 +65,29 @@ def _sides(log_y: np.ndarray, highlights: float, shadows: float) -> np.ndarray:
     bend = x * x / (np.abs(x) + 1.0)
     x = x + SIDE_STEP * np.where(x > 0, highlights * bend, -shadows * bend)
     return (x * math.log(2.0) + math.log(MID_GREY)).astype(log_y.dtype)
+
+
+def exposure_for_mid_grey(level: float, tone: Tone) -> float:
+    """Exposure offset in EV that brings scene luminance ``level`` to mid-grey, after ``tone``."""
+    t = -math.log2(max(tone.brightness, 1e-3))
+    k = 1.0 + SIDE_STEP * (tone.highlights if t > 0 else tone.shadows)
+    a = abs(t)  # undo _sides: k·x² + (1 - a)·x - a = 0
+    x = math.copysign((a - 1.0 + math.sqrt((1.0 - a) ** 2 + 4.0 * k * a)) / (2.0 * k), t)
+    mid = math.log2(MID_GREY)
+    return mid + ((x + mid) * tone.gamma - mid) / tone.contrast - math.log2(level)
+
+
+def side_for(level: float, target_stops: float, tone: Tone, exposure_ev: float) -> float | None:
+    """The highlights (target above mid-grey) or shadows setting that brings scene luminance ``level`` to
+    ``target_stops`` from mid-grey, limits not considered.  None if the level is on the other side of mid-grey."""
+    mid = math.log2(MID_GREY)
+    x = (mid + tone.contrast * (math.log2(level) + exposure_ev - mid)) / tone.gamma - mid
+    sign = math.copysign(1.0, target_stops)
+    x *= sign
+    if x < 0.05:  # next to mid-grey the setting does nothing
+        return None
+    want = sign * (target_stops - math.log2(max(tone.brightness, 1e-3)))
+    return (want - x) * (x + 1.0) / (SIDE_STEP * x * x)
 
 
 def _colour(lin: np.ndarray, saturation: float, hue_deg: float) -> np.ndarray:

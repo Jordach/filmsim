@@ -32,6 +32,8 @@ SRGB_TO_XYZ = np.array([[0.412453, 0.357580, 0.180423], [0.212671, 0.715160, 0.0
 
 
 PICK_RADIUS = 0.003  # half the size of the picked spot, in long edges
+TOO_BRIGHT = "That spot is overexposed, please pick a darker one"
+TOO_DARK = "That spot is too dark, please pick a brighter one"
 
 
 class ImageLoadError(Exception):
@@ -116,6 +118,25 @@ def open_source(path: str | Path, half_size: bool = True) -> Source:
     raise ImageLoadError(f"unsupported file type {ext!r}")
 
 
+def _spot(shape: tuple[int, ...], x: float, y: float) -> tuple[slice, slice]:
+    """The pixels around (x, y), given as fractions of the frame."""
+    h, w = shape[:2]
+    r = max(1, round(max(h, w) * PICK_RADIUS))
+    cx, cy = min(max(int(x * w), 0), w - 1), min(max(int(y * h), 0), h - 1)
+    return np.s_[max(cy - r, 0) : cy + r + 1, max(cx - r, 0) : cx + r + 1]
+
+
+def level_at(image: LinearImage, x: float, y: float, clipped_ok: bool = False) -> float:
+    """Mean luminance of the spot around (x, y), before the exposure offset."""
+    box = _spot(image.data.shape, x, y)
+    if not clipped_ok and image.clipped[box].mean() > 0.5:
+        raise PickError(TOO_BRIGHT)
+    level = float((image.data[box].astype(float) @ SRGB_TO_XYZ[1]).mean())
+    if level < 1e-5:
+        raise PickError(TOO_DARK)
+    return level
+
+
 class Source:
     """An image as decoded, before any setting: linear sRGB, or camera RGB for RAWs."""
 
@@ -146,16 +167,13 @@ class Source:
     def neutral_at(self, x: float, y: float) -> tuple[float, float, float]:
         """Filter that makes the spot around (x, y), as fractions of the frame, neutral."""
         a = self.unfiltered()
-        h, w = a.shape[:2]
-        r = max(1, round(max(h, w) * PICK_RADIUS))
-        cx, cy = min(max(int(x * w), 0), w - 1), min(max(int(y * h), 0), h - 1)
-        box = np.s_[max(cy - r, 0) : cy + r + 1, max(cx - r, 0) : cx + r + 1]
+        box = _spot(a.shape, x, y)
         ok = ~self.clipped[box]
         if ok.mean() < 0.5:
-            raise PickError("That spot is overexposed, please pick a darker one")
+            raise PickError(TOO_BRIGHT)
         rgb = a[box][ok].astype(float).mean(axis=0)
         if rgb.min() < 1e-4:
-            raise PickError("That spot is too dark, please pick a brighter one")
+            raise PickError(TOO_DARK)
         return neutral_gains(rgb)
 
     def develop(self, wb: WhiteBalance = WhiteBalance(), highlights: str = "none", with_reference: bool = True) -> LinearImage:

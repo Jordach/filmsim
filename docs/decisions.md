@@ -111,6 +111,12 @@ the file is the history, by phase. Where they disagree, this section wins.
   plus is harder (brighter highlights, darker shadows), minus is softer. They act before the film, after exposure, contrast and gamma, each on its own side of mid-grey, which stays fixed.
   Fujifilm publishes no curves, so the strength is our choice (`SIDE_STEP` in `sim/tone.py`): white moves -0.5 stop at -2 and +1.1 stops at +4. The camera bends a finished picture between fixed
   black and white; here the scene is changed and the film's own shoulder and toe follow, so the numbers don't match a camera JPEG exactly.
+- **Pick darkest, middle and brightest** (user, 2026-12-28), three buttons above the exposure offset on the Input tab. Click a spot in the picture:
+  - *Middle* sets the exposure offset so that the spot becomes mid-grey (0.18), *brightest* sets highlights so that it becomes white (1.0), *darkest* sets shadows so that it lands 6 stops under mid-grey.
+    Highlights and shadows leave mid-grey alone, so the pickers don't undo each other. Which setting each one uses, and the 6 stops (`BLACK_STOPS` in `sim/tone.py`), are Claude's choice.
+  - They measure the input, as the neutral picker does, after white balance and lens correction. Contrast, gamma and brightness are allowed for. The film's own curve is not: a slide shows mid-grey darker.
+  - Picking the middle moves everything, so darkest and brightest spots picked before on the same image are set again, unless the slider was changed since. The spots are not stored in the sidecar, only the settings are.
+  - Highlights and shadows only go from -2 to +4. If that is not enough, the slider stops at its end and the status bar says so.
 - **Neutral ("debias") films** (user's request, built 2026-12-26, `tools/make_debias_stocks.py`): ordinary grain and development, with the RAW's own colours and tones.
   `generic-pan-debias-100` for any B&W negative developer, `generic-debias-100` for C-41, `generic-debias-slide-100` for E-6.
 

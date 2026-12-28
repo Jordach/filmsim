@@ -20,7 +20,15 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from .. import parallel, settings
 from ..batch import render_file
-from ..io.raw import ImageLoadError, PickError, Source, chart_source, needs_full_size, open_source
+from ..io.raw import (
+    ImageLoadError,
+    PickError,
+    Source,
+    chart_source,
+    level_at,
+    needs_full_size,
+    open_source,
+)
 from ..presets import sidecar
 from ..presets.library import load_file
 from ..render.interface import Cancelled, CancelToken, LinearImage
@@ -41,7 +49,7 @@ CHART_INSTEAD = ", showing the test chart"
 
 class _Signals(QObject):
     done = Signal(int, object, str)  # generation, DisplayImage | None, message
-    picked = Signal(object, object, str)  # image path, gains | None, message
+    picked = Signal(object, str, object, str)  # image path, what was picked, result | None, message
 
 
 class _Decoded:
@@ -214,25 +222,31 @@ class ReadAheadJob(QRunnable):
 
 
 class PickJob(QRunnable):
-    """Measure the filter that makes one spot neutral."""
+    """Measure one spot: for "neutral" the filter that makes it so, for the exposure pickers its brightness."""
 
-    def __init__(self, image_key, lens, x, y, cache, signals):
+    def __init__(self, what, image_key, lens, x, y, cache, signals):
         super().__init__()
+        self.what = what
         self.image_key, self.lens, self.x, self.y = image_key, lens, x, y
         self.cache, self.signals = cache, signals
 
     def run(self) -> None:
         path, _wb, _highlights, half = self.image_key
         try:
-            src, _ = self.cache.source(path, half)
-            h, w = src.clipped.shape
-            gains = src.neutral_at(*source_point(self.x, self.y, h, w, self.lens, src.lens_profile))
-            self.signals.picked.emit(path, gains, "")
+            if self.what == "neutral":
+                src, _ = self.cache.source(path, half)
+                h, w = src.clipped.shape
+                result = src.neutral_at(*source_point(self.x, self.y, h, w, self.lens, src.lens_profile))
+            else:
+                img, _ = self.cache.get(self.image_key)
+                h, w = img.data.shape[:2]
+                result = level_at(img, *source_point(self.x, self.y, h, w, self.lens, img.lens_profile), self.what == "brightest")
+            self.signals.picked.emit(path, self.what, result, "")
         except (PickError, ImageLoadError) as e:
-            self.signals.picked.emit(path, None, str(e))
+            self.signals.picked.emit(path, self.what, None, str(e))
         except Exception as e:  # noqa: BLE001 - report in the UI
             LOG.exception("background job failed")
-            self.signals.picked.emit(path, None, f"Pick failed: {e}")
+            self.signals.picked.emit(path, self.what, None, f"Pick failed: {e}")
 
 
 STEPS = {"open": "Opening the image", "light": "Exposing the film", "grain": "Developing the grain", "scan": "Scanning", "print": "Printing", "save": "Saving"}
@@ -285,7 +299,7 @@ class RenderController(QObject):
     blocked = Signal(str)
     exported = Signal(str, str)  # path ("" on failure or cancel), message
     export_progress = Signal(float, str)  # share done, what it is doing
-    picked = Signal(object, str)  # gains | None, message
+    picked = Signal(str, object, str)  # what was picked, gains or brightness | None, message
     state = Signal(str, str)  # "busy", "done", "blocked" or "failed"; text for the status bar
 
     def __init__(self, doc: Document, neighbours: Callable[[], list[Path]] = list, start_preset: Callable[[], str] | None = None):
@@ -364,16 +378,16 @@ class RenderController(QObject):
             path = str(p)
         return image_key(path, rs.session)
 
-    def pick_neutral(self, x: float, y: float) -> None:
-        """Measure the spot at (x, y), fractions of the picture shown; ``picked`` has the result."""
+    def pick(self, what: str, x: float, y: float) -> None:
+        """``what``: neutral, darkest, middle or brightest.  Measure the spot at (x, y), fractions of the picture shown; ``picked`` has the result."""
         rs = self.doc.sres.resolved
         if rs is not None:
-            self.pool.start(PickJob(self._image_key(rs), copy.deepcopy(rs.session.input.lens), x, y, self.cache, self.signals))
+            self.pool.start(PickJob(what, self._image_key(rs), copy.deepcopy(rs.session.input.lens), x, y, self.cache, self.signals))
 
-    def _picked(self, path, gains, msg: str) -> None:
+    def _picked(self, path, what: str, result, msg: str) -> None:
         rs = self.doc.sres.resolved
         if rs is not None and self._image_key(rs)[0] == path:  # else another image was opened meanwhile
-            self.picked.emit(gains, msg)
+            self.picked.emit(what, result, msg)
 
     def _start(self) -> None:
         if self.token is not None:
