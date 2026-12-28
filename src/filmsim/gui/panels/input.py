@@ -59,6 +59,11 @@ class InputPanel(QWidget):
 
             self.doc.edit(self.doc.session_entry, "Set camera SSF", set_file)
 
+    def forget_image(self) -> None:
+        """Another image is open: until it is rendered, no button may use what is known of the last one."""
+        self.wb.gains, self.wb.light = (1.0, 1.0, 1.0), None
+        self.lens.focal = self.lens.sensor = self.lens.form.editors["focal_length_mm"].suggested = None
+
     def refresh(self) -> None:
         refresh_tree(self)
 
