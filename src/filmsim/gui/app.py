@@ -52,7 +52,9 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(args.paths[0])
         win.open_folder(path) if path.is_dir() else win.open_image(args.paths[0])
     win.show()
-    return app.exec()
+    code = app.exec()
+    win.renderer.finish()
+    return code
 
 
 if __name__ == "__main__":

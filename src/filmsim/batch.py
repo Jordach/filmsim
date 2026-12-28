@@ -22,7 +22,7 @@ import numpy as np
 
 from . import parallel
 from .io.export import EXPORT_FORMATS, ExportError, save_image
-from .io.raw import RASTER_EXTS, RAW_EXTS, chart_source, needs_full_size, open_source
+from .io.raw import RASTER_EXTS, RAW_EXTS, Source, chart_source, needs_full_size, open_source
 from .presets import sidecar
 from .presets.library import Library, load_file
 from .presets.session import ResolvedSession, resolve_session
@@ -198,8 +198,9 @@ def image_session(image: Path, lib: Library) -> ResolvedSession | None:
 
 
 def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, roots, scale: float = 1.0,
-                cancel: CancelToken | None = None, grain: str = "image") -> tuple[tuple[int, int], str]:
+                cancel: CancelToken | None = None, grain: str = "image", source: Source | None = None) -> tuple[tuple[int, int], str]:
     """Render ``image`` (None: the test chart) and save it.  ``grain``: "image" (as in ``rs``) or a grain mode.
+    ``source``: ``image`` as already decoded, large enough for ``scale``.
 
     Returns the size (height, width), and why the result is only a placeholder, if it is.
     """
@@ -208,7 +209,8 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     rs = _with_grain(rs, grain)
     _plan(rs, out, cancel, scale)
     cancel.begin("open")
-    img = _open(rs, image, scale)
+    img = _open(rs, image, scale, source)
+    del source
     data, why = _render(rs, img, roots, scale, cancel)
     del img
     cancel.begin("save")
@@ -234,8 +236,8 @@ def _plan(rs: ResolvedSession, out: str | Path, cancel: CancelToken, scale: floa
     cancel.plan(open=2.5, light=area * (0.5 if card else 1.5), grain=grain_s, **output, save=area * (2.5 if Path(out).suffix.lower() == ".png" else 0.4))
 
 
-def _open(rs: ResolvedSession, image: str | Path | None, scale: float) -> LinearImage:
-    src = open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
+def _open(rs: ResolvedSession, image: str | Path | None, scale: float, source: Source | None = None) -> LinearImage:
+    src = source or open_source(image, half_size=not needs_full_size(scale)) if image else chart_source()
     return src.develop(WhiteBalance.of(rs.session.input), rs.session.input.highlights.reconstruction, with_reference=False)
 
 
