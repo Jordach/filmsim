@@ -62,9 +62,9 @@ def test_a_click_on_the_last_picture_picks_nothing(two, qtbot):
     w, _ = two  # noqa: F811
     asked = []
     w.renderer.pool.start = asked.append
-    w.renderer.pick_neutral(0.5, 0.5)
+    w.renderer.pick("neutral", 0.5, 0.5)
     assert not asked
     del w.renderer.pool.start
     qtbot.waitUntil(lambda: not w.renderer._busy, timeout=20000)
     with qtbot.waitSignal(w.renderer.picked, timeout=20000):
-        w.renderer.pick_neutral(0.5, 0.5)
+        w.renderer.pick("neutral", 0.5, 0.5)
