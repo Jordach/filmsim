@@ -245,7 +245,7 @@ def test_right_click_menu(w):
 def test_view_shortcuts_drive_the_preview(w):
     acts = {a.text(): a for a in w.findChildren(QAction)}
     acts["Before/after"].trigger()
-    acts["Clipped areas"].trigger()
+    acts["Show Clipping Pixels"].trigger()
     assert w.preview.canvas.split and w.preview.canvas.show_clipped and acts["Before/after"].isChecked()
     keys = [a.shortcut().toString() for a in acts.values() if not a.shortcut().isEmpty()]
     assert len(keys) == len(set(keys))

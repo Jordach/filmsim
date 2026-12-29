@@ -245,7 +245,7 @@ class MainWindow(QMainWindow):
         v.addSeparator()
         pv = self.preview
         for text, btn, key in (("Fit to window", pv.fit_btn, "Ctrl+0"), ("Preview @ 100%", pv.full_btn, "Ctrl+1"),
-                               ("Preview @ 200%", pv.double_btn, "Ctrl+2"), ("Before/after", pv.split_btn, "F6"), ("Clipped areas", pv.clip_btn, "F7")):
+                               ("Preview @ 200%", pv.double_btn, "Ctrl+2"), ("Before/after", pv.split_btn, "F6"), ("Show Clipping Pixels", pv.clip_btn, "F7")):
             act = v.addAction(text, btn.click, QKeySequence(key))
             if btn.isCheckable():
                 act.setCheckable(True)

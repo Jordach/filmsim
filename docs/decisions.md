@@ -101,6 +101,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Show Clipping Pixels** (user, 2026-12-29), the new name of the button *Clipped* and its menu entry. Red (full white) and blue (full black) come only from
+  the film picture, magenta only from the RAW's photosites. The before side of the split view used to mark what the exposure offset alone clipped, in the same red and blue; now it shows only magenta.
 - **The README is short** (user, 2026-12-27): what it is, install, use. Not a manual. What developers need is in `docs/development.md`.
 - **Release preparation** (user, 2026-12-27): the Windows package has the licence of every library in `licenses/`; `filmsim.log` in the user's data folder holds errors and crashes (`log.py`);
   `--version` in both programs, a Help menu with the log folder and the version, which in the package includes the commit.
@@ -1308,7 +1310,7 @@ under "Start here".
   Loading a 40 MP file takes about 2 s more. Bayer files decode as before.
 - **What remains:** the 3-pass demosaic has a small race of its own at tile edges:
   at most 0.001% of preview pixels change by more than 1% between loads.
-- **The clipping overlay follows the exposure offset.** Red marks full white (any
+- **The clipping overlay follows the exposure offset.** (Changed on 2026-12-29: red and blue mark only the film picture, see *Settled or built since*.) Red marks full white (any
   channel) and blue full black (all channels) in the picture shown, at 8-bit
   precision; magenta still marks photosites clipped in the camera. In the
   split view each side marks its own picture: *before* shows what the exposure
