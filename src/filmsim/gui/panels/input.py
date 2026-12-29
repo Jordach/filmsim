@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -17,8 +16,10 @@ from PySide6.QtWidgets import (
 )
 
 from ...presets import paths
-from ...schema.models import Input, Lens
+from ...schema.fields import field_meta
+from ...schema.models import Input, Lens, Tone
 from ...sim.lens import corner_radius, factor_fn, usable
+from ...sim.tone import BLACK_STOPS, WHITE_STOPS, exposure_for_mid_grey, side_for
 from ...sim.white_balance import LIGHT_SOURCES, MAX_K, MIN_K, light_of
 from ..document import Document
 from ..widgets.form import FieldEditor, ModelForm
@@ -36,6 +37,8 @@ class InputPanel(QWidget):
         after_lens = ("tone", "spectral_upsampling")
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
+        self.exposure = ExposurePickers(doc)
+        lay.addWidget(self.exposure)
         lay.addWidget(ModelForm(doc, "session", Input, ("input",),
                                 exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", *after_lens)))
         self.lens = LensEditor(doc)
@@ -66,6 +69,77 @@ class InputPanel(QWidget):
 
     def refresh(self) -> None:
         refresh_tree(self)
+
+
+class ExposurePickers(QWidget):
+    """Buttons to set the exposure by clicking in the picture.
+
+    Middle sets the exposure offset, darkest the shadows and brightest the highlights.  Those two leave
+    mid-grey where it is, so each picker has a setting of its own.  Picking the middle moves
+    everything, so the darkest and brightest spots picked before are then set again.
+    """
+
+    TIPS = {"darkest": "Click the darkest part of the picture, sets shadows so that it becomes nearly black",
+            "middle": "Click something of middle brightness, sets the exposure offset so that it becomes mid-grey",
+            "brightest": "Click the brightest part of the picture, sets highlights so that it becomes white"}
+    SIDES = {"darkest": ("shadows", BLACK_STOPS), "brightest": ("highlights", WHITE_STOPS)}
+
+    def __init__(self, doc: Document):
+        super().__init__()
+        self.doc = doc
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.buttons: dict[str, QPushButton] = {}
+        for what, tip in self.TIPS.items():
+            b = self.buttons[what] = QPushButton(f"Pick {what}…")
+            b.setCheckable(True)
+            b.setToolTip(f"{tip}, pressing Escape or right clicking to cancel")
+            lay.addWidget(b)
+        self._path: str | None = None
+        self._levels: dict[str, tuple[float, float]] = {}  # darkest and brightest: (brightness, setting it got)
+
+    def set_picked(self, what: str, level: float) -> str:
+        """Use a spot's brightness.  Returns a message if it can't be brought all the way."""
+        inp = self.doc.sres.resolved.session.input
+        if inp.path != self._path:
+            self._path, self._levels = inp.path, {}
+        ev, tone = inp.exposure_offset_ev, inp.tone
+        values: dict[tuple[str, ...], float] = {}
+        msg = ""
+        if what == "middle":
+            want = exposure_for_mid_grey(level, tone)
+            ev = values["input", "exposure_offset_ev"] = _limited(Input, "exposure_offset_ev", want)
+            if abs(ev - want) > 0.01:
+                msg = f"Exposure offset is at its limit of {ev:+g} EV"
+            # not those changed by hand or undone since
+            sides = {k: lv for k, (lv, was) in self._levels.items() if getattr(tone, self.SIDES[k][0]) == was}
+        else:
+            sides = {what: level}
+        for k, lv in sides.items():
+            key, target = self.SIDES[k]
+            want = side_for(lv, target, tone, ev)
+            if want is None:
+                if k == what:
+                    return ("That spot is darker than mid-grey, pick a brighter one or pick the middle first" if k == "brightest"
+                            else "That spot is brighter than mid-grey, pick a darker one or pick the middle first")
+                continue
+            n = values["input", "tone", key] = _limited(Tone, key, want)
+            self._levels[k] = lv, n
+            if abs(n - want) > 0.01 and not msg:
+                msg = f"{key.capitalize()} is at its limit of {n:+g}, the {k} spot is still too {'dark' if (want > n) == (k == 'brightest') else 'bright'}"
+
+        def fn(d: dict) -> None:
+            for path, v in values.items():
+                paths.set_(d, path, v)
+
+        self.doc.edit(self.doc.session_entry, f"Pick {what}", fn)
+        return msg
+
+
+def _limited(model, key: str, v: float) -> float:
+    """``v`` within the field's limits, with two decimals."""
+    m = field_meta(model, key)
+    return round(min(max(v, m.hard_min), m.hard_max), 2) + 0.0
 
 
 class LensEditor(QGroupBox):
@@ -208,8 +282,6 @@ class LensEditor(QGroupBox):
 class WhiteBalanceEditor(QGroupBox):
     """The filter in front of the film: mode, light-source presets, neutral picker and sliders."""
 
-    pick_requested = Signal(bool)
-
     def __init__(self, doc: Document):
         super().__init__("white balance (filter in front of the film)")
         self.doc = doc
@@ -220,7 +292,6 @@ class WhiteBalanceEditor(QGroupBox):
         self.pick_btn = QPushButton("Pick neutral…")
         self.pick_btn.setCheckable(True)
         self.pick_btn.setToolTip("Click something in the picture that should be grey, pressing Escape or right clicking to cancel")
-        self.pick_btn.toggled.connect(self.pick_requested)
         row.addWidget(self.pick_btn)
         self.sources = QComboBox()
         self.sources.setToolTip("Set the temperature and tint of a light source")

@@ -151,9 +151,12 @@ class MainWindow(QMainWindow):
         self.renderer.exported.connect(self._exported)
         self.renderer.export_progress.connect(self._show_export_progress)
         self.renderer.picked.connect(self._picked)
-        self.input_panel.wb.pick_requested.connect(self.preview.canvas.set_picking)
-        self.preview.canvas.picked.connect(self.renderer.pick_neutral)
-        self.preview.canvas.pick_ended.connect(lambda: self.input_panel.wb.pick_btn.setChecked(False))
+        self.pick_buttons = {"neutral": self.input_panel.wb.pick_btn, **self.input_panel.exposure.buttons}
+        self._picking = ""  # which of them is waiting for a click
+        for what, b in self.pick_buttons.items():
+            b.toggled.connect(lambda on, what=what: self._pick(what, on))
+        self.preview.canvas.picked.connect(lambda x, y: self.renderer.pick(self._picking, x, y))
+        self.preview.canvas.pick_ended.connect(lambda: self.pick_buttons[self._picking].setChecked(False))
         self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
         self.batch = BatchWindow(self)
@@ -655,11 +658,22 @@ class MainWindow(QMainWindow):
         self.input_panel.wb.set_filter(img)
         self.input_panel.lens.set_file_lens(*((img.focal_length_mm, img.lens_name, img.lens_profile, img.full_hw, img.sensor_width_mm) if img is not None else (None, "")))
 
-    def _picked(self, gains, msg: str) -> None:
-        if gains is None:
+    def _pick(self, what: str, on: bool) -> None:
+        if on:
+            before, self._picking = self._picking, what
+            if before and before != what:
+                self.pick_buttons[before].setChecked(False)
+            self.preview.canvas.set_picking(True)
+        elif what == self._picking:
+            self.preview.canvas.set_picking(False)
+
+    def _picked(self, what: str, result, msg: str) -> None:
+        if result is not None and what == "neutral":
+            self.input_panel.wb.set_picked(result)
+        elif result is not None:
+            msg = self.input_panel.exposure.set_picked(what, result)
+        if msg:
             self.statusBar().showMessage(msg, 10000)
-        else:
-            self.input_panel.wb.set_picked(gains)
 
     def _preview_state(self, state: str, text: str) -> None:
         self.preview_label.setText(text)
