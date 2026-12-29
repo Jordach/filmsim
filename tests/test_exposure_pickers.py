@@ -8,7 +8,7 @@ import tifffile
 from PySide6.QtCore import QPoint, Qt
 
 from filmsim.gui.main_window import TAB_INPUT
-from filmsim.io.raw import PickError, chart_source, level_at
+from filmsim.io.raw import PickError, chart_source, level_at, linear_to_srgb
 from filmsim.schema.models import Tone
 from filmsim.sim.tone import BLACK_STOPS, WHITE_STOPS, apply_tone, exposure_for_mid_grey, side_for
 from test_gui import ev, no_dialogs, win  # noqa: F401 - fixtures
@@ -106,6 +106,37 @@ def test_messages(shot, qtbot):
     _click(w, qtbot, "brightest", 2)
     assert "limit of -2" in w.statusBar().currentMessage() and "still too bright" in w.statusBar().currentMessage()
     assert w.doc.sres.resolved.session.input.tone.highlights == -2
+
+
+def _level_shown(w, third):
+    img = w.preview.canvas.plain[0]
+    return img.pixelColor(int(img.width() * (third + 0.5) / 3), img.height() // 2).getRgb()[:3]
+
+
+def test_the_exposure_pickers_show_the_image_without_the_film(shot, qtbot):
+    w, c = shot, shot.preview.canvas
+    t = w.doc.target("session")
+    t.set(("input", "exposure_offset_ev"), 2.0)
+    t.set(("input", "tone", "contrast"), 1.5)
+    _rendered(w, qtbot)
+    w.pick_buttons["neutral"].click()
+    assert not c.wants_plain
+    with qtbot.waitSignal(w.renderer.plain, timeout=20000):
+        w.pick_buttons["brightest"].click()
+    assert c.plain[0].size() == c.after.size()
+    for third, level in enumerate(LEVELS):
+        assert _level_shown(w, third) == pytest.approx([255 * float(linear_to_srgb(np.float32(level)))] * 3, abs=1)
+    c.show_clipped = True
+    assert [text.split()[0] for text, _ in c.clip_readout()] == ["sensor"]
+    c.grab()  # draws it
+    with qtbot.waitSignal(w.renderer.plain, timeout=20000):  # it follows the white balance
+        w.input_panel.wb._set("Test", white_balance="custom", custom_wb=[0.5, 1.0, 1.0])
+    red, green, _ = _level_shown(w, 1)
+    assert red < green - 10
+    w.pick_buttons["neutral"].click()  # this one shows the film picture
+    assert c.picking and c.plain is None
+    qtbot.keyClick(c, Qt.Key.Key_Escape)
+    assert c.plain is None and not c.wants_plain
 
 
 def test_only_one_picker_waits_for_a_click(shot, qtbot):

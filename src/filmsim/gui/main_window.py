@@ -152,6 +152,8 @@ class MainWindow(QMainWindow):
         self.renderer.export_progress.connect(self._show_export_progress)
         self.renderer.picked.connect(self._picked)
         self.pick_buttons = {"neutral": self.input_panel.wb.pick_btn, **self.input_panel.exposure.buttons}
+        self.renderer.plain.connect(self.preview.canvas.set_plain)
+        self.doc.session_switched.connect(lambda *_: self.preview.canvas.set_plain(None))
         self._picking = ""  # which of them is waiting for a click
         for what, b in self.pick_buttons.items():
             b.toggled.connect(lambda on, what=what: self._pick(what, on))
@@ -649,6 +651,8 @@ class MainWindow(QMainWindow):
             self.preview.canvas.set_message(msg)
             return
         self.preview.set_result(out)
+        if self.preview.canvas.wants_plain:  # a setting was changed while a picker waits
+            self.renderer.ask_plain()
         self.histogram.set_levels(out.levels)
         self.preview_label.setToolTip(f"{msg}\n{PREVIEW_TIP}")
         if msg.endswith(CHART_INSTEAD):  # the file can't be read
@@ -663,7 +667,10 @@ class MainWindow(QMainWindow):
             before, self._picking = self._picking, what
             if before and before != what:
                 self.pick_buttons[before].setChecked(False)
-            self.preview.canvas.set_picking(True)
+            exposure = what != "neutral"
+            self.preview.canvas.set_picking(True, exposure)
+            if exposure:
+                self.renderer.ask_plain()
         elif what == self._picking:
             self.preview.canvas.set_picking(False)
 

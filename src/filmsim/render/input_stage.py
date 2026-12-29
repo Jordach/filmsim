@@ -36,6 +36,16 @@ def _crop(a: np.ndarray, roi: Rect | None) -> np.ndarray:
     return a if roi is None else a[roi.y : roi.y + roi.h, roi.x : roi.x + roi.w]
 
 
+def plain_view(inp: Input, image: LinearImage, scale: float) -> tuple[np.ndarray, np.ndarray]:
+    """What the exposure pickers measure, to look at: display sRGB, and the clipped photosites.
+
+    White balance and lens correction only, so it lines up with the film picture.  No exposure offset or tone.
+    """
+    k = image.resize_factor(scale)
+    lin, clip, _ = lens.correct(image.data, image.clipped, inp.lens, image.lens_profile)
+    return linear_to_srgb(resize(lin, k)), resize(clip, k)
+
+
 def film_input(inp: Input, image: LinearImage, roi: Rect | None, scale: float, cancel: CancelToken, with_before: bool = True) -> FilmInput:
     """Kept with the image for the next preview.  Its arrays must not be changed."""
     h, w = image.full_hw

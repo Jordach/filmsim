@@ -11,6 +11,7 @@ from ... import fast, parallel
 from ...render.clipping import too_bright, too_dark
 
 BADGE = "PLACEHOLDER RENDER"
+PLAIN_NOTE = "Image without exposure, tone and film"
 
 
 def to_qimage(rgb: np.ndarray) -> QImage:
@@ -58,6 +59,8 @@ class PreviewCanvas(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.picking = False
+        self.wants_plain = False  # show ``plain`` instead of the film picture
+        self.plain: tuple[QImage, QImage | None, float] | None = None  # picture, overlay, share clipped in the sensor
         self.after: QImage | None = None
         self.before: QImage | None = None
         self._clip_from: tuple | None = None  # (after, its clipped photosites, before, its clipped photosites)
@@ -84,6 +87,11 @@ class PreviewCanvas(QWidget):
         self.placeholder = placeholder
         self.note = note
         self.message = ""
+        self.update()
+
+    def set_plain(self, view: tuple | None) -> None:
+        """The image without the film, shown while an exposure picker waits for a click."""
+        self.plain = view if self.wants_plain else None
         self.update()
 
     def _clips(self) -> tuple:
@@ -142,7 +150,11 @@ class PreviewCanvas(QWidget):
         if self.after is not None:
             r = self.image_rect()
             p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self.scale() < 1.0)
-            if self.split and self.before is not None:
+            if self.plain is not None:
+                p.drawImage(r, self.plain[0])
+                if self.show_clipped and self.plain[1] is not None:
+                    p.drawImage(r, self.plain[1])
+            elif self.split and self.before is not None:
                 sx = r.left() + r.width() * self.split_pos
                 p.save()
                 p.setClipRect(QRectF(r.left(), r.top(), sx - r.left(), r.height()))
@@ -172,16 +184,17 @@ class PreviewCanvas(QWidget):
             p.drawText(self.rect().adjusted(20, 20, -20, -20), flags, self.message)
         # badge: red and always shown over placeholder output; neutral over simulation output
         if self.after is not None or self.placeholder:
+            placeholder = self.placeholder and self.plain is None
             f = QFont(self.font())
-            f.setBold(self.placeholder)
-            f.setPointSizeF(f.pointSizeF() + (1 if self.placeholder else 0))
+            f.setBold(placeholder)
+            f.setPointSizeF(f.pointSizeF() + (1 if placeholder else 0))
             p.setFont(f)
-            text = (BADGE + (f" · {self.note}" if self.note else "")) if self.placeholder else self.note
+            text = (BADGE + (f" · {self.note}" if self.note else "")) if placeholder else PLAIN_NOTE if self.plain is not None else self.note
             if text:
                 text = p.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, self.width() - 40)
                 br = p.fontMetrics().boundingRect(text)
                 box = QRectF(10, 10, min(br.width() + 20, self.width() - 20), br.height() + 10)
-                p.fillRect(box, QColor(200, 30, 30, 220) if self.placeholder else QColor(20, 20, 20, 170))
+                p.fillRect(box, QColor(200, 30, 30, 220) if placeholder else QColor(20, 20, 20, 170))
                 p.setPen(QColor("white"))
                 p.drawText(box, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextSingleLine, text)
         if self.show_clipped and self.after is not None:
@@ -197,8 +210,11 @@ class PreviewCanvas(QWidget):
         p.end()
 
     def clip_readout(self) -> list[tuple[str, tuple[int, int, int, int]]]:
-        """Shares of the rendered picture, in the overlay's colours."""
-        pct = [f"{x:.1%}" if x == 0 or x >= 0.0005 else "<0.1%" for x in self.clip_shares]
+        """Shares of the picture shown, in the overlay's colours."""
+        shares = self.clip_shares if self.plain is None else (0.0, 0.0, self.plain[2])
+        pct = [f"{x:.1%}" if x == 0 or x >= 0.0005 else "<0.1%" for x in shares]
+        if self.plain is not None:
+            return [(f"sensor {pct[2]}", SENSOR_RGBA)]
         return [(f"white {pct[0]}", BRIGHT_RGBA), (f"black {pct[1]}", DARK_RGBA), (f"sensor {pct[2]}", SENSOR_RGBA)]
 
     # ------------------------------------------------------------ mouse
@@ -207,8 +223,11 @@ class PreviewCanvas(QWidget):
         r = self.image_rect()
         return self.split and abs(x - (r.left() + r.width() * self.split_pos)) < 8
 
-    def set_picking(self, on: bool) -> None:
-        """The next click picks a spot.  Right-click or Esc cancels."""
+    def set_picking(self, on: bool, plain: bool = False) -> None:
+        """The next click picks a spot.  Right-click or Esc cancels.  ``plain``: in the image without the film."""
+        self.wants_plain = on and plain
+        if not self.wants_plain:
+            self.set_plain(None)
         if on == self.picking:
             return
         self.picking = on

@@ -31,6 +31,7 @@ from ..io.raw import (
 )
 from ..presets import sidecar
 from ..presets.library import load_file
+from ..render.input_stage import plain_view
 from ..render.interface import Cancelled, CancelToken, LinearImage
 from ..render.physical import select_renderer
 from ..schema.models import Session
@@ -39,7 +40,7 @@ from ..sim.lens import source_point
 from ..sim.white_balance import WhiteBalance
 from .document import Document
 from .widgets.histogram import count_levels
-from .widgets.preview import to_qimage
+from .widgets.preview import clip_overlay, to_qimage
 
 LOG = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ CHART_INSTEAD = ", showing the test chart"
 class _Signals(QObject):
     done = Signal(int, object, str)  # generation, DisplayImage | None, message
     picked = Signal(object, str, object, str)  # image path, what was picked, result | None, message
+    plain = Signal(object, object)  # image path, (picture, overlay, share clipped)
 
 
 class _Decoded:
@@ -249,6 +251,23 @@ class PickJob(QRunnable):
             self.signals.picked.emit(path, self.what, None, f"Pick failed: {e}")
 
 
+class PlainJob(QRunnable):
+    """The picture to click in for the exposure pickers: the image without exposure, tone and film."""
+
+    def __init__(self, path, inp, image: LinearImage, scale: float, signals):
+        super().__init__()
+        self.path, self.inp, self.image, self.scale, self.signals = path, inp, image, scale, signals
+
+    def run(self) -> None:
+        try:
+            parallel.limit_here()
+            rgb, clipped = plain_view(self.inp, self.image, self.scale)
+            over, shares = clip_overlay(rgb, clipped, film=False)
+            self.signals.plain.emit(self.path, (to_qimage(rgb), over, shares[2]))
+        except Exception:  # the film picture stays, a click works there too
+            LOG.exception("background job failed")
+
+
 STEPS = {"open": "Opening the image", "light": "Exposing the film", "grain": "Developing the grain", "scan": "Scanning", "print": "Printing", "save": "Saving"}
 
 
@@ -300,6 +319,7 @@ class RenderController(QObject):
     exported = Signal(str, str)  # path ("" on failure or cancel), message
     export_progress = Signal(float, str)  # share done, what it is doing
     picked = Signal(str, object, str)  # what was picked, gains or brightness | None, message
+    plain = Signal(object)  # the open image without exposure, tone and film: (picture, overlay, share clipped)
     state = Signal(str, str)  # "busy", "done", "blocked" or "failed"; text for the status bar
 
     def __init__(self, doc: Document, neighbours: Callable[[], list[Path]] = list, start_preset: Callable[[], str] | None = None):
@@ -319,6 +339,9 @@ class RenderController(QObject):
         self.signals = _Signals()
         self.signals.done.connect(self._done)
         self.signals.picked.connect(self._picked)
+        self.signals.plain.connect(self._plain)
+        self.plain_pool = QThreadPool(self)  # separate, so it doesn't wait for a preview
+        self.plain_pool.setMaxThreadCount(1)
         self.renders = 0  # completed renders (tests)
         self._fresh = False
         self._stopped = False
@@ -389,6 +412,20 @@ class RenderController(QObject):
         rs = self.doc.sres.resolved
         if rs is not None and self._image_key(rs)[0] == path:  # else another image was opened meanwhile
             self.picked.emit(what, result, msg)
+
+    def ask_plain(self) -> None:
+        """Make the picture for the exposure pickers; ``plain`` has it.  Nothing happens while the settings
+        need another decode or white balance than the last preview had: ask again after the next one."""
+        rs, img = self.doc.sres.resolved, self.current_image()
+        if self._stopped or rs is None or img is None or self._image_key(rs) != self.last_key or self.last_key[0] != self.shown:
+            return
+        inp = copy.deepcopy(rs.session.input)
+        self.plain_pool.start(PlainJob(self.shown, inp, img, rs.session.render.preview_scale, self.signals))
+
+    def _plain(self, path, view: tuple) -> None:
+        rs = self.doc.sres.resolved
+        if rs is not None and self._image_key(rs)[0] == path:  # else another image was opened meanwhile
+            self.plain.emit(view)
 
     def _start(self) -> None:
         if self.token is not None:
@@ -465,6 +502,7 @@ class RenderController(QObject):
             if t is not None:
                 t.cancel()
         self.pool.waitForDone(ms)
+        self.plain_pool.waitForDone(ms)
         self.export_pool.waitForDone(ms)
 
     def finish(self) -> None:
