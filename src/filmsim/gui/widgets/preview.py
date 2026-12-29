@@ -30,9 +30,12 @@ BRIGHT_RGBA = (255, 40, 0, 220)  # red
 DARK_RGBA = (0, 110, 255, 220)  # blue
 
 
-def clip_overlay(rgb: np.ndarray, sensor: np.ndarray | None) -> tuple[QImage | None, tuple[float, float, float]]:
-    """Overlay for one displayed picture, and the shares (too bright, too dark, sensor)."""
-    bright, dark = too_bright(rgb), too_dark(rgb)
+def clip_overlay(rgb: np.ndarray, sensor: np.ndarray | None, film: bool = True) -> tuple[QImage | None, tuple[float, float, float]]:
+    """Overlay for one picture, and the shares (too bright, too dark, sensor).
+
+    Without ``film`` (the before view) only the sensor's clipping is marked.
+    """
+    bright, dark = (too_bright(rgb), too_dark(rgb)) if film else (np.zeros(rgb.shape[:2], bool),) * 2
     if sensor is None or sensor.shape != bright.shape:
         sensor = np.zeros_like(bright)
     shares = (float(bright.mean()), float(dark.mean()), float(sensor.mean()))
@@ -40,7 +43,7 @@ def clip_overlay(rgb: np.ndarray, sensor: np.ndarray | None) -> tuple[QImage | N
         return None, shares
     h, w = bright.shape
     a = np.zeros((h, w, 4), np.uint8)
-    # exposure on top: once the exposure is low enough, only the sensor's own clipping is left
+    # the film on top: where it holds the highlights, the sensor's own clipping still shows
     a[sensor] = SENSOR_RGBA
     a[bright] = BRIGHT_RGBA
     a[dark] = DARK_RGBA
@@ -89,7 +92,7 @@ class PreviewCanvas(QWidget):
             after, clipped, before, before_clipped = self._clip_from
             self._clip_from = None
             over, shares = clip_overlay(after, clipped)
-            self._clip_made = over, clip_overlay(before, before_clipped)[0] if before is not None else None, shares
+            self._clip_made = over, clip_overlay(before, before_clipped, film=False)[0] if before is not None else None, shares
         return self._clip_made
 
     @property
@@ -102,7 +105,7 @@ class PreviewCanvas(QWidget):
 
     @property
     def clip_shares(self) -> tuple[float, float, float]:
-        """Of the rendered picture: too bright, too dark, sensor."""
+        """Of the film picture: too bright, too dark, sensor."""
         return self._clips()[2]
 
     def set_message(self, text: str) -> None:
@@ -293,7 +296,7 @@ class PreviewPane(QWidget):
         self.double_btn.clicked.connect(lambda: self.canvas.set_zoom(2.0))
         self.split_btn = tb("Before/after", "Drag the divider. Before: Image before film simulation with the exposure offset applied", True)
         self.split_btn.toggled.connect(self._split)
-        self.clip_btn = tb("Clipped", "Mark clipped areas in the picture:\nred = full white, blue = full black,\nmagenta = clipped in the camera", True)
+        self.clip_btn = tb("Show Clipping Pixels", "Red = full white in the film picture\nBlue = full black in the film picture\nMagenta = clipped in the RAW", True)
         self.clip_btn.toggled.connect(self._clip)
         self.zoom_label = QLabel("fit")
         bar.addWidget(self.zoom_label)

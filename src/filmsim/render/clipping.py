@@ -1,9 +1,10 @@
-"""What the "Clipped" overlay marks.
+"""What "Show Clipping Pixels" marks.
 
-* **Too bright / too dark**: pixels of the *displayed* picture that reached
+* **Too bright / too dark**: pixels of the *film* picture that reached
   full white (any channel) or full black (every channel), at 8-bit display
   precision.  They follow the exposure offset and every other control.
-* **Sensor**: photosites that saturated in the camera.  No exposure offset
+  The before view doesn't get these marks.
+* **Sensor**: photosites that saturated in the camera, from the RAW.  No exposure offset
   brings those back.
 """
 

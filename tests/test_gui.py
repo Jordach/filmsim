@@ -862,7 +862,7 @@ def test_nothing_is_marked_no_preview(win):
     win.renderer.wait()
 
 
-def test_clipping_overlay_marks_each_picture(qtbot):
+def test_clipping_marks_come_from_the_film_and_the_raw(qtbot):
     from filmsim.gui.widgets.preview import BRIGHT_RGBA, DARK_RGBA, SENSOR_RGBA, PreviewPane
     from filmsim.render.interface import DisplayImage
 
@@ -885,7 +885,7 @@ def test_clipping_overlay_marks_each_picture(qtbot):
 
     assert px(c.clip, 0, 0) == BRIGHT_RGBA and px(c.clip, 0, 1) == DARK_RGBA
     assert px(c.clip, 0, 2)[3] == 0 and px(c.clip, 1, 1) == SENSOR_RGBA
-    assert px(c.clip_before, 3, 3) == BRIGHT_RGBA and px(c.clip_before, 0, 0) == SENSOR_RGBA
+    assert px(c.clip_before, 3, 3)[3] == 0 and px(c.clip_before, 0, 0) == SENSOR_RGBA  # before: only the RAW's
     assert c.clip_shares == (1 / 16, 1 / 16, 2 / 16)
     pane.clip_btn.setChecked(True)
     pane.split_btn.setChecked(True)
