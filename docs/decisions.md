@@ -117,8 +117,9 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Middle* sets the exposure offset so that the spot becomes mid-grey (0.18), *brightest* sets highlights so that it becomes white (1.0), *darkest* sets shadows so that it lands 6 stops under mid-grey.
     Highlights and shadows leave mid-grey alone, so the pickers don't undo each other. Which setting each one uses, and the 6 stops (`BLACK_STOPS` in `sim/tone.py`), are Claude's choice.
   - They measure the input, as the neutral picker does, after white balance and lens correction. Contrast, gamma and brightness are allowed for. The film's own curve is not: a slide shows mid-grey darker.
-  - While one of the three waits for a click, the preview shows the image without exposure offset, tone and film (user, 2026-12-29). White balance stays, and so does lens correction, so that nothing moves.
-    After the click, or when cancelled, the film picture is back. *Pick neutral* still shows the film picture.
+  - While one of the three or *Pick neutral* waits for a click, the preview shows the image without exposure offset, tone and film (user, 2026-12-29). Lens correction stays, so that nothing moves.
+    Darkest, middle and brightest keep the white balance changes, *Pick neutral* shows the RAW without them (user, 2026-12-29).
+    After the click, or when cancelled, the film picture is back.
   - Picking the middle moves everything, so darkest and brightest spots picked before on the same image are set again, unless the slider was changed since. The spots are not stored in the sidecar, only the settings are.
   - Highlights and shadows only go from -2 to +4. If that is not enough, the slider stops at its end and the status bar says so.
 - **Neutral ("debias") films** (user's request, built 2026-12-26, `tools/make_debias_stocks.py`): ordinary grain and development, with the RAW's own colours and tones.

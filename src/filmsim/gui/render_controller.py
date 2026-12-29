@@ -252,16 +252,16 @@ class PickJob(QRunnable):
 
 
 class PlainJob(QRunnable):
-    """The picture to click in for the exposure pickers: the image without exposure, tone and film."""
+    """The picture to click in for the pickers: the image without exposure, tone and film."""
 
-    def __init__(self, path, inp, image: LinearImage, scale: float, signals):
+    def __init__(self, path, inp, image: LinearImage, scale: float, with_wb: bool, signals):
         super().__init__()
-        self.path, self.inp, self.image, self.scale, self.signals = path, inp, image, scale, signals
+        self.path, self.inp, self.image, self.scale, self.with_wb, self.signals = path, inp, image, scale, with_wb, signals
 
     def run(self) -> None:
         try:
             parallel.limit_here()
-            rgb, clipped = plain_view(self.inp, self.image, self.scale)
+            rgb, clipped = plain_view(self.inp, self.image, self.scale, self.with_wb)
             over, shares = clip_overlay(rgb, clipped, film=False)
             self.signals.plain.emit(self.path, (to_qimage(rgb), over, shares[2]))
         except Exception:  # the film picture stays, a click works there too
@@ -413,14 +413,14 @@ class RenderController(QObject):
         if rs is not None and self._image_key(rs)[0] == path:  # else another image was opened meanwhile
             self.picked.emit(what, result, msg)
 
-    def ask_plain(self) -> None:
-        """Make the picture for the exposure pickers; ``plain`` has it.  Nothing happens while the settings
+    def ask_plain(self, with_wb: bool) -> None:
+        """Make the picture for the pickers; ``plain`` has it.  Nothing happens while the settings
         need another decode or white balance than the last preview had: ask again after the next one."""
         rs, img = self.doc.sres.resolved, self.current_image()
         if self._stopped or rs is None or img is None or self._image_key(rs) != self.last_key or self.last_key[0] != self.shown:
             return
         inp = copy.deepcopy(rs.session.input)
-        self.plain_pool.start(PlainJob(self.shown, inp, img, rs.session.render.preview_scale, self.signals))
+        self.plain_pool.start(PlainJob(self.shown, inp, img, rs.session.render.preview_scale, with_wb, self.signals))
 
     def _plain(self, path, view: tuple) -> None:
         rs = self.doc.sres.resolved

@@ -651,8 +651,8 @@ class MainWindow(QMainWindow):
             self.preview.canvas.set_message(msg)
             return
         self.preview.set_result(out)
-        if self.preview.canvas.wants_plain:  # a setting was changed while a picker waits
-            self.renderer.ask_plain()
+        if self.preview.canvas.picking:  # a setting was changed while a picker waits
+            self._ask_plain()
         self.histogram.set_levels(out.levels)
         self.preview_label.setToolTip(f"{msg}\n{PREVIEW_TIP}")
         if msg.endswith(CHART_INSTEAD):  # the file can't be read
@@ -667,12 +667,14 @@ class MainWindow(QMainWindow):
             before, self._picking = self._picking, what
             if before and before != what:
                 self.pick_buttons[before].setChecked(False)
-            exposure = what != "neutral"
-            self.preview.canvas.set_picking(True, exposure)
-            if exposure:
-                self.renderer.ask_plain()
+            self.preview.canvas.set_picking(True)
+            self._ask_plain()
         elif what == self._picking:
             self.preview.canvas.set_picking(False)
+
+    def _ask_plain(self) -> None:
+        """The picture to click in.  The white balance picker's has no white balance changes."""
+        self.renderer.ask_plain(with_wb=self._picking != "neutral")
 
     def _picked(self, what: str, result, msg: str) -> None:
         if result is not None and what == "neutral":

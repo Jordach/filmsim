@@ -113,14 +113,12 @@ def _level_shown(w, third):
     return img.pixelColor(int(img.width() * (third + 0.5) / 3), img.height() // 2).getRgb()[:3]
 
 
-def test_the_exposure_pickers_show_the_image_without_the_film(shot, qtbot):
+def test_the_pickers_show_the_image_without_the_film(shot, qtbot):
     w, c = shot, shot.preview.canvas
     t = w.doc.target("session")
     t.set(("input", "exposure_offset_ev"), 2.0)
     t.set(("input", "tone", "contrast"), 1.5)
     _rendered(w, qtbot)
-    w.pick_buttons["neutral"].click()
-    assert not c.wants_plain
     with qtbot.waitSignal(w.renderer.plain, timeout=20000):
         w.pick_buttons["brightest"].click()
     assert c.plain[0].size() == c.after.size()
@@ -133,10 +131,21 @@ def test_the_exposure_pickers_show_the_image_without_the_film(shot, qtbot):
         w.input_panel.wb._set("Test", white_balance="custom", custom_wb=[0.5, 1.0, 1.0])
     red, green, _ = _level_shown(w, 1)
     assert red < green - 10
-    w.pick_buttons["neutral"].click()  # this one shows the film picture
-    assert c.picking and c.plain is None
     qtbot.keyClick(c, Qt.Key.Key_Escape)
-    assert c.plain is None and not c.wants_plain
+    assert c.plain is None
+    with qtbot.waitSignal(w.renderer.plain, timeout=20000):
+        w.pick_buttons["neutral"].click()
+    grey = [255 * float(linear_to_srgb(np.float32(LEVELS[1])))] * 3
+    assert _level_shown(w, 1) == pytest.approx(grey, abs=1)  # without the white balance
+    with qtbot.waitSignal(w.renderer.plain, timeout=20000):  # also after an edit
+        w.input_panel.wb._set("Test", custom_wb=[0.25, 1.0, 1.0])
+    assert _level_shown(w, 1) == pytest.approx(grey, abs=1)
+    with qtbot.waitSignal(w.renderer.plain, timeout=20000):
+        w.pick_buttons["darkest"].click()  # from one picker to another
+    red, green, _ = _level_shown(w, 1)
+    assert c.picking and red < green - 10
+    qtbot.keyClick(c, Qt.Key.Key_Escape)
+    assert c.plain is None
 
 
 def test_only_one_picker_waits_for_a_click(shot, qtbot):

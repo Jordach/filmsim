@@ -59,8 +59,7 @@ class PreviewCanvas(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.picking = False
-        self.wants_plain = False  # show ``plain`` instead of the film picture
-        self.plain: tuple[QImage, QImage | None, float] | None = None  # picture, overlay, share clipped in the sensor
+        self.plain: tuple[QImage, QImage | None, float] | None = None  # shown while picking: picture, overlay, share clipped in the sensor
         self.after: QImage | None = None
         self.before: QImage | None = None
         self._clip_from: tuple | None = None  # (after, its clipped photosites, before, its clipped photosites)
@@ -90,8 +89,8 @@ class PreviewCanvas(QWidget):
         self.update()
 
     def set_plain(self, view: tuple | None) -> None:
-        """The image without the film, shown while an exposure picker waits for a click."""
-        self.plain = view if self.wants_plain else None
+        """The image without the film, shown while a picker waits for a click."""
+        self.plain = view if self.picking else None
         self.update()
 
     def _clips(self) -> tuple:
@@ -223,11 +222,8 @@ class PreviewCanvas(QWidget):
         r = self.image_rect()
         return self.split and abs(x - (r.left() + r.width() * self.split_pos)) < 8
 
-    def set_picking(self, on: bool, plain: bool = False) -> None:
-        """The next click picks a spot.  Right-click or Esc cancels.  ``plain``: in the image without the film."""
-        self.wants_plain = on and plain
-        if not self.wants_plain:
-            self.set_plain(None)
+    def set_picking(self, on: bool) -> None:
+        """The next click picks a spot.  Right-click or Esc cancels."""
         if on == self.picking:
             return
         self.picking = on
@@ -235,6 +231,7 @@ class PreviewCanvas(QWidget):
         if on:
             self.setFocus()
         else:
+            self.set_plain(None)
             self.pick_ended.emit()
 
     def keyPressEvent(self, ev) -> None:  # noqa: N802
