@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+import numpy as np
 import pytest
 
 from conftest import REPO
@@ -40,6 +41,11 @@ def test_key_order_follows_model():
 
 def test_floats_shortest_round_trip():
     assert jsonio.dumps({"a": 0.1, "b": 1.0, "c": 3, "d": 1e-7}) == '{ "a": 0.1, "b": 1.0, "c": 3, "d": 1e-07 }\n'
+
+
+def test_numpy_floats_are_saved_as_plain_numbers():
+    text = jsonio.dumps({"a": np.float64(1.0), "b": [np.float64(0.1), 2.0]})
+    assert text == jsonio.dumps({"a": 1.0, "b": [0.1, 2.0]}) and json.loads(text) == {"a": 1.0, "b": [0.1, 2.0]}
 
 
 def test_jsonc_comments_and_trailing_commas():

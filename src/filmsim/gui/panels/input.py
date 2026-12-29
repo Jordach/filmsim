@@ -349,11 +349,11 @@ class WhiteBalanceEditor(QGroupBox):
 
     def set_filter(self, img) -> None:
         """Show the filter the last render used (``LinearImage``)."""
-        self.gains = img.wb_gains if img is not None else (1.0, 1.0, 1.0)
+        self.gains = tuple(float(g) for g in img.wb_gains) if img is not None else (1.0, 1.0, 1.0)
         self.light = None
         text = "No filter"
         if any(abs(g - 1) > 1e-6 for g in self.gains) and img.wb_from_xyz is not None:
-            k, tint = light_of(self.gains, img.wb_from_xyz)
+            k, tint = (float(v) for v in light_of(self.gains, img.wb_from_xyz))
             self.light = (min(max(round(k / 10) * 10.0, MIN_K), MAX_K), min(max(round(tint, 1), -150.0), 150.0))
             r, _, b = self.gains
             text = f"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral"

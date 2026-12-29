@@ -136,7 +136,7 @@ def _scalar(v: Any) -> str:
     if isinstance(v, float):
         if math.isnan(v) or math.isinf(v):
             raise ValueError("NaN/Infinity cannot be saved as JSON")
-        return repr(v)
+        return float.__repr__(v)  # numpy's floats are floats too, but their own repr is "np.float64(1.0)"
     return json.dumps(v, ensure_ascii=False)
 
 

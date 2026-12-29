@@ -214,6 +214,7 @@ def test_gui_modes_and_light_sources(shot, qtbot):
     # choosing custom starts from the filter in use, and is never an error
     wb.mode.editor.setCurrentIndex(wb.mode.editor.findData("custom"))
     assert _get(w, "custom_wb") == pytest.approx([r, 1, b]) and w.doc.sres.ok
+    assert all(type(v) is float for v in (*_get(w, "custom_wb"), *wb.light))  # numpy's floats broke the sidecar
     assert wb.sources.currentIndex() == 0 and wb.fields["custom_wb"].isVisibleTo(wb)
     w.doc.undo_stack.undo()
     assert _get(w, "white_balance") == "temperature" and wb.mode.editor.currentData() == "temperature"
