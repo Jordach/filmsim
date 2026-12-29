@@ -113,7 +113,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   plus is harder (brighter highlights, darker shadows), minus is softer. They act before the film, after exposure, contrast and gamma, each on its own side of mid-grey, which stays fixed.
   Fujifilm publishes no curves, so the strength is our choice (`SIDE_STEP` in `sim/tone.py`): white moves -0.5 stop at -2 and +1.1 stops at +4. The camera bends a finished picture between fixed
   black and white; here the scene is changed and the film's own shoulder and toe follow, so the numbers don't match a camera JPEG exactly.
-- **Pick darkest, middle and brightest** (user, 2026-12-28), three buttons above the exposure offset on the Input tab. Click a spot in the picture:
+- **Pick darkest, middle and brightest** (user, 2026-12-28), three buttons on the Input tab: *Pick middle exposure* above the exposure offset, the other two in the tone box, as they set tone (user, 2026-12-29). Click a spot in the picture:
   - *Middle* sets the exposure offset so that the spot becomes mid-grey (0.18), *brightest* sets highlights so that it becomes white (1.0), *darkest* sets shadows so that it lands 6 stops under mid-grey.
     Highlights and shadows leave mid-grey alone, so the pickers don't undo each other. Which setting each one uses, and the 6 stops (`BLACK_STOPS` in `sim/tone.py`), are Claude's choice.
   - They measure the input, as the neutral picker does, after white balance and lens correction. Contrast, gamma and brightness are allowed for. The film's own curve is not: a slide shows mid-grey darker.

@@ -34,16 +34,24 @@ class InputPanel(QWidget):
         super().__init__()
         self.doc = doc
         lay = QVBoxLayout(self)
-        after_lens = ("tone", "spectral_upsampling")
         self.wb = WhiteBalanceEditor(doc)
         lay.addWidget(self.wb)
         self.exposure = ExposurePickers(doc)
-        lay.addWidget(self.exposure)
+        lay.addWidget(self.exposure.buttons["middle"])
         lay.addWidget(ModelForm(doc, "session", Input, ("input",),
-                                exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", *after_lens)))
+                                exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", "tone", "spectral_upsampling")))
         self.lens = LensEditor(doc)
         lay.addWidget(self.lens)
-        lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=after_lens))
+        tone = QGroupBox("tone")
+        tl = QVBoxLayout(tone)
+        tl.setContentsMargins(6, 4, 6, 4)
+        row = QHBoxLayout()
+        for what in ("darkest", "brightest"):
+            row.addWidget(self.exposure.buttons[what])
+        tl.addLayout(row)
+        tl.addWidget(ModelForm(doc, "session", Tone, ("input", "tone")))
+        lay.addWidget(tone)
+        lay.addWidget(ModelForm(doc, "session", Input, ("input",), include=("spectral_upsampling",)))
         ss = QHBoxLayout()
         ss.addWidget(FieldEditor(doc, "session", ("input", "camera_spectral_sensitivity"), Input,
                                  "camera_spectral_sensitivity", "camera SSF file"), 1)
@@ -71,8 +79,8 @@ class InputPanel(QWidget):
         refresh_tree(self)
 
 
-class ExposurePickers(QWidget):
-    """Buttons to set the exposure by clicking in the picture.
+class ExposurePickers:
+    """Buttons to set the exposure and tone by clicking in the picture.  The panel places them.
 
     Middle sets the exposure offset, darkest the shadows and brightest the highlights.  Those two leave
     mid-grey where it is, so each picker has a setting of its own.  Picking the middle moves
@@ -82,19 +90,16 @@ class ExposurePickers(QWidget):
     TIPS = {"darkest": "Click the darkest part of the picture, sets shadows so that it becomes nearly black",
             "middle": "Click something of middle brightness, sets the exposure offset so that it becomes mid-grey",
             "brightest": "Click the brightest part of the picture, sets highlights so that it becomes white"}
+    LABELS = {"darkest": "Pick darkest…", "middle": "Pick middle exposure…", "brightest": "Pick brightest…"}
     SIDES = {"darkest": ("shadows", BLACK_STOPS), "brightest": ("highlights", WHITE_STOPS)}
 
     def __init__(self, doc: Document):
-        super().__init__()
         self.doc = doc
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
         self.buttons: dict[str, QPushButton] = {}
         for what, tip in self.TIPS.items():
-            b = self.buttons[what] = QPushButton(f"Pick {what}…")
+            b = self.buttons[what] = QPushButton(self.LABELS[what])
             b.setCheckable(True)
             b.setToolTip(f"{tip}, pressing Escape or right clicking to cancel")
-            lay.addWidget(b)
         self._path: str | None = None
         self._levels: dict[str, tuple[float, float]] = {}  # darkest and brightest: (brightness, setting it got)
 
@@ -120,8 +125,8 @@ class ExposurePickers(QWidget):
             want = side_for(lv, target, tone, ev)
             if want is None:
                 if k == what:
-                    return ("That spot is darker than mid-grey, pick a brighter one or pick the middle first" if k == "brightest"
-                            else "That spot is brighter than mid-grey, pick a darker one or pick the middle first")
+                    return ("That spot is darker than mid-grey, pick a brighter one or pick middle exposure first" if k == "brightest"
+                            else "That spot is brighter than mid-grey, pick a darker one or pick middle exposure first")
                 continue
             n = values["input", "tone", key] = _limited(Tone, key, want)
             self._levels[k] = lv, n
