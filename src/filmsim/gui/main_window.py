@@ -19,8 +19,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
-    QProgressBar,
-    QProgressDialog,
     QScrollArea,
     QTabWidget,
     QToolBar,
@@ -40,6 +38,7 @@ from ..sim import gpu
 from . import theme
 from .batch_window import BatchWindow, confirm
 from .document import Document
+from .export_window import ExportWindow
 from .panels.common import scrolled
 from .panels.development import DevelopmentPanel
 from .panels.input import InputPanel
@@ -131,6 +130,11 @@ class MainWindow(QMainWindow):
         self.strip.moved.connect(self._show_position)
         self.statusBar().addPermanentWidget(self.position_label)
         self.statusBar().addPermanentWidget(self.problems.notice)
+        self.export_btn = QToolButton()  # there during exports only
+        self.export_btn.setAutoRaise(True)
+        self.export_btn.setToolTip("Show the export window")
+        self.export_btn.hide()
+        self.statusBar().addPermanentWidget(self.export_btn)
         self.preview_label = QLabel()
         self.preview_label.setToolTip(PREVIEW_TIP)
         self.statusBar().addPermanentWidget(self.preview_label)
@@ -149,7 +153,11 @@ class MainWindow(QMainWindow):
         self.renderer.state.connect(self._preview_state)
         self.act_refresh.triggered.connect(self.renderer.refresh)
         self.renderer.exported.connect(self._exported)
-        self.renderer.export_progress.connect(self._show_export_progress)
+        self.export_window = ExportWindow(self, self.preview)
+        self.export_window.cancelled.connect(self.renderer.cancel_export)
+        self.export_window.summary.connect(self._show_export_summary)
+        self.export_btn.clicked.connect(self.export_window.open_beside)
+        self.renderer.export_progress.connect(self.export_window.progress)
         self.renderer.picked.connect(self._picked)
         self.pick_buttons = {"neutral": self.input_panel.wb.pick_btn, **self.input_panel.exposure.buttons}
         self.renderer.plain.connect(self.preview.canvas.set_plain)
@@ -159,7 +167,6 @@ class MainWindow(QMainWindow):
             b.toggled.connect(lambda on, what=what: self._pick(what, on))
         self.preview.canvas.picked.connect(lambda x, y: self.renderer.pick(self._picking, x, y))
         self.preview.canvas.pick_ended.connect(lambda: self.pick_buttons[self._picking].setChecked(False))
-        self._export_progress: QProgressDialog | None = None
         self._last_export_dir = ""
         self.batch = BatchWindow(self)
         self._untouched: dict | None = None  # settings an image without a sidecar was opened with
@@ -590,7 +597,7 @@ class MainWindow(QMainWindow):
         return str(Path(chosen or Path.home()) / f"test-chart.{x.format}")
 
     def export_image(self, path: str | None = None) -> None:
-        """Ask for a file, then render in the background and save it."""
+        """Ask for a file, then render in the background and save it.  Meanwhile other images can be edited and exported."""
         if path is None:
             path, flt = QFileDialog.getSaveFileName(
                 self, "Export", self._default_export_path(),
@@ -611,40 +618,28 @@ class MainWindow(QMainWindow):
         self._last_export_dir = str(Path(path).parent)
         grain = self.render_panel.export_grain()
         slow = ", Monte Carlo grain takes " + ("a few minutes" if gpu.available() else "hours without the GPU (see Edit > Preferences)") if grain == "monte_carlo" else ""
-        self._export_text = f"Rendering {Path(path).name} at {size}x{slow}"
-        dlg = QProgressDialog(f"{self._export_text}\n", "Cancel", 0, 0, self)
-        self._export_bar = QProgressBar()
-        self._export_bar.setRange(0, 1000)
-        self._export_bar.setValue(0)  # without a value Qt ignores the minimum duration below, and waits 4 s
-        dlg.setBar(self._export_bar)
-        dlg.setWindowTitle("Export")
-        dlg.setWindowModality(Qt.WindowModality.WindowModal)
-        dlg.setMinimumDuration(300)
-        dlg.canceled.connect(self.renderer.cancel_export)
-        self._export_progress = dlg
-        self.act_export.setEnabled(False)
-        self.statusBar().showMessage(f"Exporting {Path(path).name}…")
+        self.export_window.add(f"Rendering {Path(path).name} at {size}x{slow}")
+        self.statusBar().showMessage(f"Exporting {Path(path).name}…", 8000)
 
     def open_batch(self) -> None:
         self.batch.refresh()
         self.batch.show()
         self.batch.raise_()
 
-    def _show_export_progress(self, share: float, doing: str) -> None:
-        if self._export_progress is not None and not self._export_progress.wasCanceled():
-            self._export_bar.setValue(round(1000 * share))  # not through the dialog: that handles other events meanwhile
-            self._export_progress.setLabelText(f"{self._export_text}\n{doing}")
+    def _show_export_summary(self, text: str) -> None:
+        self.export_btn.setText(text)
+        self.export_btn.setVisible(bool(text))
 
     def _exported(self, path: str, msg: str) -> None:
-        if self._export_progress is not None:
-            self._export_progress.canceled.disconnect()
-            self._export_progress.close()
-            self._export_progress.deleteLater()  # its timer would show it again after a quick export
-            self._export_progress = None
-        self.act_export.setEnabled(True)
+        self.export_window.finish("" if path or msg.endswith("cancelled.") else msg)
         self.statusBar().showMessage(msg, 8000)
-        if not path and not msg.endswith("cancelled."):
-            QMessageBox.warning(self, "Export", msg)
+
+    def _may_close(self) -> bool:
+        """Ask before the application closes during an export."""
+        if not self.renderer.exports:
+            return True
+        r = QMessageBox.question(self, "Export", "An export is still running, stop exporting and close now?")
+        return r == QMessageBox.StandardButton.Yes
 
     def _rendered(self, out, msg: str) -> None:
         if out is None:
@@ -1007,7 +1002,7 @@ class MainWindow(QMainWindow):
             pass
 
     def closeEvent(self, ev) -> None:  # noqa: N802
-        if not self.batch.may_close():
+        if not self._may_close() or not self.batch.may_close():
             ev.ignore()
             return
         self.save_sidecar()

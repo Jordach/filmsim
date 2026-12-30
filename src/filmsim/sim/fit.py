@@ -100,8 +100,8 @@ def fit_layer(layer, above: np.ndarray, grid: SpectralGrid, roots: Sequence[Path
     if len(pts) < 2 or not pops:
         return pops, float("nan")
     key = json.dumps([layer.model_dump(mode="json", by_alias=True), np.round(above, 6).tolist(), [str(r) for r in roots]])
-    if key in _CACHE:
-        return _CACHE[key]
+    if (hit := _CACHE.get(key)) is not None:  # one look-up: a refresh of the preview may clear it during an export
+        return hit
     xs, ys = pts[:, 0], pts[:, 1]
 
     def unpack(x: np.ndarray) -> list:

@@ -12,14 +12,16 @@ import logging
 import os
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import ValidationError
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from .. import parallel, settings
-from ..batch import render_file
+from ..batch import render_file, same_file
 from ..io.raw import (
     ImageLoadError,
     PickError,
@@ -289,6 +291,14 @@ class _ExportSignals(QObject):
     done = Signal(str, str)  # path ("" on failure or cancel), message
 
 
+@dataclass
+class Export:
+    """One that is running or waiting."""
+
+    out_path: str
+    token: CancelToken
+
+
 class ExportJob(QRunnable):
     """Render the current settings and save.  ``scale`` 1: every sensor pixel."""
 
@@ -301,16 +311,17 @@ class ExportJob(QRunnable):
 
     def run(self) -> None:
         try:
+            self.token.check()  # cancelled while it waited for another export
             path = self.image_key[0]
             (h, w), why = render_file(self.rs, path, self.out_path, self.roots, self.scale, cancel=self.token, grain=self.grain,
                                       source=self.cache.loaded(path, not needs_full_size(self.scale)))
             note = f" Placeholder render ({why}): not a simulation" if why else ""
             self.signals.done.emit(str(self.out_path), f"Exported {Path(self.out_path).name} ({w}×{h}).{note}")
         except Cancelled:
-            self.signals.done.emit("", "Export cancelled.")
+            self.signals.done.emit("", f"Export of {Path(self.out_path).name} cancelled.")
         except Exception as e:  # noqa: BLE001 - report in the UI
             LOG.exception("background job failed")
-            self.signals.done.emit("", f"Export failed: {e}")
+            self.signals.done.emit("", f"Export of {Path(self.out_path).name} failed: {e}")
 
 
 class RenderController(QObject):
@@ -354,7 +365,7 @@ class RenderController(QObject):
         self._busy = False  # a preview is due or running
         self.export_pool = QThreadPool(self)  # separate, so previews keep working
         self.export_pool.setMaxThreadCount(1)
-        self.export_token: CancelToken | None = None
+        self.exports: deque[Export] = deque()  # the running one and those waiting
         self.export_signals = _ExportSignals()
         self.export_signals.done.connect(self._export_done)
         self.export_signals.progress.connect(self._export_progress)
@@ -452,29 +463,33 @@ class RenderController(QObject):
         self.pool.start(job)
 
     def export(self, out_path: str, scale: float = 1.0) -> str | None:
-        """Start an export of the current settings; an error message if blocked."""
-        if self.export_token is not None:
-            return "An export is already running"
+        """Export the current settings, after the exports that were started before; an error message if blocked."""
+        if any(same_file(Path(out_path), Path(j.out_path)) for j in self.exports):
+            return f"{Path(out_path).name} is still being exported, choose another name"
         sres = self.doc.sres
         errs = [i for i in sres.issues if i.is_error]
         if errs or sres.resolved is None:
             return f"Export blocked: {len(errs)} error(s), click the notice in the status bar"
         rs = copy.deepcopy(sres.resolved)
-        self.export_token = CancelToken(self.export_signals.progress.emit)
-        self._export_began = time.monotonic()
+        token = CancelToken(self.export_signals.progress.emit)
+        if not self.exports:
+            self._export_began = time.monotonic()
+        self.exports.append(Export(out_path, token))
         self.export_pool.start(ExportJob(rs, self._image_key(rs), self.cache, self.doc.library.curve_roots,
-                                         out_path, scale, self.export_token, self.export_signals))
+                                         out_path, scale, token, self.export_signals))
         return None
 
     def cancel_export(self) -> None:
-        if self.export_token is not None:
-            self.export_token.cancel()
+        """Stop the one that is running.  The next one follows."""
+        if self.exports:
+            self.exports[0].token.cancel()
 
     def _export_progress(self, step: str, share: float) -> None:
         self.export_progress.emit(share, STEPS[step] + time_left(time.monotonic() - self._export_began, share))
 
     def _export_done(self, path: str, msg: str) -> None:
-        self.export_token = None
+        self.exports.popleft()
+        self._export_began = time.monotonic()  # of the next one
         self.exported.emit(path, msg)
 
     def _done(self, gen: int, out, msg: str) -> None:
@@ -498,7 +513,7 @@ class RenderController(QObject):
         self._stopped = True
         self.timer.stop()
         self._stop_reading_ahead()  # not waited for here, or the window would hang: see ``finish``
-        for t in (self.token, self.export_token):
+        for t in (self.token, *(j.token for j in self.exports)):
             if t is not None:
                 t.cancel()
         self.pool.waitForDone(ms)

@@ -285,7 +285,7 @@ def test_render_tab_exports_and_names_the_grain(win, qtbot, modes, monkeypatch, 
     def export():
         with qtbot.waitSignal(win.renderer.exported, timeout=60000) as sig:
             p.export_btn.click()
-            assert not p.export_btn.isEnabled()  # one at a time, like the menu entry
+            assert p.export_btn.isEnabled()  # another one can follow, like in the menu
         assert sig.args[0]
         return modes[-1]
 

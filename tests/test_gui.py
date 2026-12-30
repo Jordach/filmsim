@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -446,7 +447,7 @@ def test_export_full_size(win, qtbot, tmp_path, name):
     win.doc.set_session_value(("input", "path"), str(src), "Open image", merge=False)
     out = tmp_path / name
     told, bar = [], []
-    win.renderer.export_progress.connect(lambda share, text: (told.append((share, text)), bar.append((win._export_bar.value(), win._export_progress.labelText()))))
+    win.renderer.export_progress.connect(lambda share, text: (told.append((share, text)), bar.append((win.export_window.bar.value(), win.export_window.doing.text()))))
     with qtbot.waitSignal(win.renderer.exported, timeout=60000) as sig:
         win.export_image(str(out))
     path, msg = sig.args
@@ -475,20 +476,126 @@ def test_export_at_twice_the_size(win, qtbot, tmp_path):
         assert im.size == (120, 80)
 
 
-def test_export_dialog_shows_soon_and_never_after_the_export(win, qtbot, monkeypatch):
-    from PySide6.QtWidgets import QProgressDialog
-
+def test_export_window_shows_soon_and_never_after_the_export(win, qtbot, monkeypatch):
     monkeypatch.setattr(win.renderer, "export", lambda path, scale: None)
+    x = win.export_window
     win.export_image("quick.jpg")
-    win._exported("quick.jpg", "Exported")  # before the dialog was shown
-    qtbot.waitUntil(lambda: not win.findChildren(QProgressDialog), timeout=1000)
+    assert win.export_btn.isVisible() and not x.isVisible()
+    win._exported("quick.jpg", "Exported")  # before the window was shown
+    qtbot.wait(400)
+    assert not x.isVisible() and not win.export_btn.isVisible()
 
     win.export_image("slow.jpg")
-    dlg = win._export_progress
-    qtbot.waitUntil(dlg.isVisible, timeout=2000)  # Qt's own default is 4 s
+    qtbot.waitUntil(x.isVisible, timeout=2000)
+    assert not x.isModal() and win.isEnabled()
     win._exported("slow.jpg", "Exported")
-    assert not dlg.isVisible()
-    qtbot.waitUntil(lambda: not win.findChildren(QProgressDialog), timeout=1000)
+    assert not x.isVisible()
+
+
+@pytest.fixture
+def held(monkeypatch):
+    """Exports wait until the event is set.  With the settings of each: exposure, image and target."""
+    import threading
+
+    from filmsim.gui import render_controller as rc
+
+    go, seen = threading.Event(), []
+
+    def render_file(rs, path, out, roots, scale, cancel, **k):
+        seen.append((rs.session.input.exposure_offset_ev, Path(path).name, Path(out).name))
+        cancel.plan(open=1, grain=1)
+        cancel.begin("grain")
+        while not go.wait(0.01):
+            cancel.check()
+        if "bad" in str(out):
+            raise OSError("disk full")
+        return (4, 6), ""
+
+    monkeypatch.setattr(rc, "render_file", render_file)
+    yield go, seen
+    go.set()
+
+
+def two_folders(tmp_path):
+    import tifffile
+
+    files = [tmp_path / d / f"{d}.tif" for d in ("one", "two")]
+    for f in files:
+        f.parent.mkdir()
+        tifffile.imwrite(f, np.full((20, 30, 3), 0.18, np.float32), photometric="rgb")
+    return files
+
+
+def test_another_folder_can_be_edited_and_exported_during_an_export(win, qtbot, tmp_path, held, no_dialogs):
+    go, seen = held
+    a, b = two_folders(tmp_path)
+    x, ev = win.export_window, ("input", "exposure_offset_ev")
+    win.open_image(str(a))
+    win.doc.set_session_value(ev, 1.0)
+    win.export_image(str(tmp_path / "a.jpg"))
+    win.doc.set_session_value(ev, -1.0)  # after the export began: not for this one
+    qtbot.waitUntil(lambda: x.isVisible() and x.bar.value() == 500, timeout=5000)
+
+    n = win.renderer.renders
+    assert win.open_image(str(b)) and win.act_export.isEnabled()
+    win.doc.set_session_value(ev, 2.0)
+    qtbot.waitUntil(lambda: win.renderer.renders > n and win.renderer.shown == str(b), timeout=20000)  # previews go on
+    win.export_image(str(tmp_path / "b.jpg"))
+    win.doc.set_session_value(ev, 3.0)
+    assert x.waiting.text() == "1 more waiting" and win.export_btn.text() == "Export: 50%, 1 more waiting"
+    win.export_image(str(tmp_path / "b.jpg"))
+    assert "still being exported" in no_dialogs[-1] and len(win.renderer.exports) == 2
+
+    x.close_btn.click()  # doesn't stop them
+    assert not x.isVisible() and not win.renderer.exports[0].token.cancelled
+    win.export_btn.click()
+    assert x.isVisible()
+    go.set()
+    qtbot.waitUntil(lambda: not win.renderer.exports, timeout=5000)
+    assert seen == [(1.0, "one.tif", "a.jpg"), (2.0, "two.tif", "b.jpg")]
+    assert not x.isVisible() and not win.export_btn.isVisible()
+
+
+def test_cancelling_an_export_leaves_those_waiting(win, qtbot, tmp_path, held):
+    go, seen = held
+    win.open_image(str(two_folders(tmp_path)[0]))
+    for name in ("a.jpg", "b.jpg"):
+        win.export_image(str(tmp_path / name))
+    qtbot.waitUntil(lambda: len(seen) == 1, timeout=5000)
+    win.export_window.cancel_btn.click()
+    qtbot.waitUntil(lambda: len(seen) == 2 and len(win.renderer.exports) == 1, timeout=5000)
+    assert "b.jpg" in win.export_window.label.text() and win.export_window.cancel_btn.isEnabled()
+    assert "a.jpg cancelled" in win.statusBar().currentMessage()
+    go.set()
+    qtbot.waitUntil(lambda: not win.renderer.exports, timeout=5000)
+
+
+def test_a_failed_export_is_told_without_blocking(win, qtbot, tmp_path, held, no_dialogs):
+    go, _ = held
+    x = win.export_window
+    win.open_image(str(two_folders(tmp_path)[0]))
+    for name in ("bad.jpg", "b.jpg"):
+        win.export_image(str(tmp_path / name))
+    go.set()
+    qtbot.waitUntil(lambda: not win.renderer.exports, timeout=5000)
+    assert x.isVisible() and x.failed.text() == "Export of bad.jpg failed: disk full" and not x.bar.isVisible()
+    assert not no_dialogs and not win.export_btn.isVisible()
+    x.close_btn.click()
+    assert not x.failures
+
+
+def test_closing_during_an_export_asks(win, qtbot, tmp_path, held, monkeypatch):
+    win.open_image(str(two_folders(tmp_path)[0]))
+    for name in ("a.jpg", "b.jpg"):
+        win.export_image(str(tmp_path / name))
+    asked, answer = [], [QMessageBox.StandardButton.No]
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: asked.append(a[2]) or answer[0]))
+    assert not win.close() and "still running" in asked[0]
+    assert not any(j.token.cancelled for j in win.renderer.exports)
+    answer[0] = QMessageBox.StandardButton.Yes
+    assert win.close()
+    qtbot.waitUntil(lambda: not win.renderer.exports, timeout=5000)
+    assert len(held[1]) <= 1  # the waiting one never began
 
 
 def test_export_blocked_by_errors(win, no_dialogs, tmp_path):
