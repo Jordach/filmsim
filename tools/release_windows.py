@@ -1,6 +1,6 @@
 """Make a Windows release: ``do-windows-release.cmd`` in the project's folder, or ``python tools/release_windows.py``
 
-Checks that everything is committed, runs ruff and all tests, and then makes the package from a clean copy of the
+Checks that everything is committed and that the version is a new one, runs ruff and all tests, and then makes the package from a clean copy of the
 commit (package_windows.py).  Stops at the first thing that is wrong.  It doesn't commit, tag or upload anything.
 """
 
@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,6 +26,26 @@ ONE_AFTER_ANOTHER = ("test_gpu.py", "test_gpu_film.py")  # they share the graphi
 
 def git(*args) -> str:
     return subprocess.run(["git", *args], cwd=REPO, check=True, capture_output=True, text=True, encoding="utf-8").stdout.rstrip()
+
+
+def released(version: str) -> str | None:
+    """The commit that is tagged with this version, here or on GitHub, which makes the tag when a release is published there."""
+    refs = subprocess.run(["git", "show-ref", "--tags", "--dereference"], cwd=REPO, capture_output=True, text=True).stdout
+    try:
+        r = subprocess.run(["git", "ls-remote", "--tags", "origin"], cwd=REPO, capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        reached = r.returncode == 0
+    except subprocess.TimeoutExpired:
+        reached = False
+    if reached:
+        refs += r.stdout
+    else:
+        print("GitHub can't be reached: only the tags on this computer are checked", flush=True)
+    found = {name: commit for commit, name in (line.split() for line in refs.splitlines())}
+    for tag in (f"refs/tags/{version}", f"refs/tags/v{version}"):
+        if commit := found.get(tag + "^{}") or found.get(tag):  # ^{}: the commit of a tag with a message
+            return commit
+    return None
 
 
 def run_tests() -> bool:
@@ -57,8 +78,13 @@ def main() -> int:
     if changed:
         print(f"Commit these first, a release is made from a commit:\n{changed}", file=sys.stderr)
         return 1
+    version = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    tagged = released(version)
+    if tagged and tagged != git("rev-parse", "HEAD"):  # the same commit can be packaged again
+        print(f"Version {version} is already released, from commit {tagged[:7]}. Raise the version in pyproject.toml and commit it.", file=sys.stderr)
+        return 1
     commit = git("rev-parse", "--short", "HEAD")
-    print(f"Release of {commit} on {git('branch', '--show-current') or 'no branch'}: {git('log', '-1', '--format=%s')}", flush=True)
+    print(f"Release of {version}, {commit} on {git('branch', '--show-current') or 'no branch'}: {git('log', '-1', '--format=%s')}", flush=True)
     if args.skip_tests:
         print("Tests skipped", flush=True)
     else:

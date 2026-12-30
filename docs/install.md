@@ -61,7 +61,7 @@ Nothing to set up on Windows: OpenCL comes with the normal driver. *Edit › Pre
 
 Double-click `do-windows-release.cmd` in the project's folder, or run it in a terminal. It needs the installation from source with `.[dev]`, see above.
 
-1. It stops if there are changes that aren't committed.
+1. It stops if there are changes that aren't committed, or if the version in `pyproject.toml` is already released (it has a tag, here or on GitHub).
 2. It runs ruff and all tests, and stops if one fails. `--skip-tests` leaves this out.
 3. It makes the package from a clean copy of the commit, renders a picture with it and opens its window unseen.
    The licences of all libraries in it are copied to `licenses/`, from the versions installed. If a library comes without one, it stops: add the text to `packaging/licenses`
