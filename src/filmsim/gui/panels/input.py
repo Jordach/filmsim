@@ -345,7 +345,7 @@ class WhiteBalanceEditor(QGroupBox):
         t = self.doc.target("session")
         light = (t.get(("input", "wb_temperature_k"), 6500.0), t.get(("input", "wb_tint"), 0.0)) if mode == "temperature" else None
         self.sources.setCurrentIndex(max(next((i for i in range(1, self.sources.count()) if self.sources.itemData(i) == light), 0), 0))
-        self.to_temp.setVisible(mode != "temperature" and self.light is not None)
+        self._enable_to_temp()
 
     def set_filter(self, img) -> None:
         """Show the filter the last render used (``LinearImage``)."""
@@ -358,7 +358,11 @@ class WhiteBalanceEditor(QGroupBox):
             r, _, b = self.gains
             text = f"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral"
         self.info.setText(text)
-        self.to_temp.setVisible(self.mode.editor.currentData() != "temperature" and self.light is not None)
+        self._enable_to_temp()
+
+    def _enable_to_temp(self) -> None:
+        """Always visible, so that the panel below doesn't move."""
+        self.to_temp.setEnabled(self.mode.editor.currentData() != "temperature" and self.light is not None)
 
     def _set(self, text: str, **values) -> None:
         def fn(d: dict) -> None:

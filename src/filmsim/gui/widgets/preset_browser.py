@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMenu,
     QMessageBox,
+    QStyledItemDelegate,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -79,6 +80,15 @@ def developers(lib, preset_id: str) -> list[str]:
     return []
 
 
+class LowRows(QStyledItemDelegate):
+    """Rows as high as their text.  Qt 6.10 and newer make them almost twice as high on Windows 11, and the list is long."""
+
+    def sizeHint(self, option, index):  # noqa: N802
+        size = super().sizeHint(option, index)
+        size.setHeight(option.fontMetrics.height() + 2)
+        return size
+
+
 class PresetBrowser(QWidget):
     activated = Signal(str, str)  # tab (a preset type, or "paper"), id
 
@@ -97,6 +107,7 @@ class PresetBrowser(QWidget):
         self.lists: dict[str, QListWidget] = {}
         for t, title in TABS:
             lw = QListWidget()
+            lw.setItemDelegate(LowRows(lw))
             lw.itemDoubleClicked.connect(lambda item, tt=t: self._use(item, tt))
             lw.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             lw.customContextMenuRequested.connect(lambda pos, w=lw: self._show_menu(w, pos))

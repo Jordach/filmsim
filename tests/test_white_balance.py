@@ -166,6 +166,7 @@ def _get(w, key):
 
 def test_gui_pick_neutral(shot, qtbot):
     w, wb = shot, shot.input_panel.wb
+    assert wb.to_temp.isVisibleTo(wb) and not wb.to_temp.isEnabled()  # no filter yet
     set_spin(field(w, "session", ("input", "wb_red_ev")), 0.5)
     _rendered(w, qtbot)
     decoded = w.renderer.cache.source(*[w.renderer.last_key[i] for i in (0, 3)])[0]
@@ -183,11 +184,12 @@ def test_gui_pick_neutral(shot, qtbot):
     assert np.allclose(img.data, 0.2, rtol=1e-3)
     assert w.renderer.cache.source(*[w.renderer.last_key[i] for i in (0, 3)])[0] is decoded  # not decoded again
     # hand over to the temperature sliders, with the same filter
-    assert wb.light is not None and wb.to_temp.isVisibleTo(wb)
+    assert wb.light is not None and wb.to_temp.isEnabled()
     wb.to_temp.click()
     assert _get(w, "white_balance") == "temperature" and _get(w, "wb_temperature_k") == wb.light[0]
     _rendered(w, qtbot)
     assert np.allclose(w.renderer.current_image().data, 0.2, rtol=0.02)
+    assert wb.to_temp.isVisibleTo(wb) and not wb.to_temp.isEnabled()  # it is a temperature already
 
 
 def test_gui_pick_can_be_cancelled(shot, qtbot):

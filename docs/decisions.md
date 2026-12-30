@@ -101,6 +101,8 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Edit as temperature is always visible** (user, 2026-12-30), and greyed out while there is no filter to convert, so that the panel doesn't move.
+- **Low rows in the preset list** (user, 2026-12-30): Qt 6.12 makes them 30 pixels high, a delegate keeps the 18 they had.
 - **Python 3.15 and PySide6 6.12** (user, 2026-12-30). Python 3.11 to 3.15 are allowed, 3.15 from python.org is the one used and tested. PySide6 is `>=6.12,<6.13`.
   Anaconda's Python 3.13.5 no longer works: its Microsoft runtime (14.42) is too old for PySide6 6.10 and newer. This replaces the Phase 1 decisions on Anaconda and on PySide6 below 6.10.
 - **Show Clipping Pixels** (user, 2026-12-29), the new name of the button *Clipped* and its menu entry. Red (full white) and blue (full black) come only from
