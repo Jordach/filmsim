@@ -1011,7 +1011,7 @@ def test_lists_are_grouped_and_papers_have_their_own_tab(win, ids):
     film, paper = _rows(b.lists["stock"]), _rows(b.lists["paper"])
     assert b.lists["stock"].sizeHintForRow(1) == b.lists["stock"].fontMetrics().height() + 2  # low rows, the list is long
     headings = [t for t, pid in film if pid is None]
-    assert headings == ["My presets", "No simulation", "Generic", "Experimental", "Agfa", "CineStill", "Ferrania", "Foma", "Fujifilm", "Ilford", "Kodak", "Lomography", "Polaroid", "Rollei", "Wolfen", "Vintage"]
+    assert headings == ["My presets", "No simulation", "Generic", "Experimental", "Agfa", "CineStill", "Ferrania", "Foma", "Fujifilm", "Harman", "Ilford", "Kentmere", "Kodak", "Lomography", "Polaroid", "Rollei", "Wolfen", "Vintage"]
     assert film[1][1] == "my-film"
     papers = {pid for _, pid in paper if pid}
     assert "endura-premier-style" in papers and not papers & {pid for _, pid in film}

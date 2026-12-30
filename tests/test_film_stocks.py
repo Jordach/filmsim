@@ -22,7 +22,7 @@ from preset_groups import labels  # noqa: E402
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
 TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho", "rollei-infrared-400", "rollei-retro-80s", "rollei-superpan-200",
-                      "wolfen-un54", "wolfen-np100", "wolfen-p400", "wolfen-dn21", "wolfen-dp31", "wolfen-tf12"}  # their charts are small pictures, so the traced curves are a little rough
+                      "wolfen-un54", "wolfen-np100", "wolfen-p400", "wolfen-dn21", "wolfen-dp31", "wolfen-tf12", "kentmere-100", "kentmere-200", "kentmere-400"}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -142,6 +142,21 @@ def test_filmotecs_speeds():
     # TF 12d: mid-grey at the density that the sheet wants for sound tracks
     x, d = stocks.at_time(*curves("wolfen-tf12", "D-97"))
     assert np.interp(math.log10(8 / 50), x, d) == pytest.approx(1.3, abs=0.01)
+
+
+def test_kentmere_films_follow_their_sheets():
+    # no charts on the sheets: speed, times and the contrast that the ISO speed is defined for
+    minutes = {"kentmere-100": (9, 10.5, 6.5, 8.5), "kentmere-200": (7.5, 9, 6, 5.5), "kentmere-400": (9.5, 11.5, 8, 8)}
+    for name, times in minutes.items():
+        assert tuple(v["minutes"] for v in DATA[name]["developments"]) == times
+        lh, gradient = stocks.speed_point(*stocks.at_time(*curves(name, "D-76")))
+        assert 0.8 / 10**lh == pytest.approx(stocks.FILMS[name].box_iso, rel=0.01)
+        assert gradient == pytest.approx(0.68 if name == "kentmere-200" else 0.615, abs=0.005)
+    g = stocks.spectral_grid()
+    day = stocks.colour.daylight(5503.0, g)
+    for name in ("rpx-100", "rpx-400"):  # a red filter costs about what the sheet says (5, within a stop), not the 11 of its chart's straight line
+        s = 10 ** np.interp(g.wavelengths, *stocks.rpx_sensitivity(name), right=-9) * day
+        assert 5 < s.sum() / (s * 0.9 / (1 + np.exp(-(g.wavelengths - 598) / 5))).sum() < 10
 
 
 def test_neopan_orthos_d76_curves():

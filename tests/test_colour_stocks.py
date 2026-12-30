@@ -38,7 +38,7 @@ def test_sheet_agrees_with_itself(name):
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
     assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
-    fuji = cs.FILMS[name].maker in ("Fujifilm", "Agfa", "InovisCoat")  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
+    fuji = cs.FILMS[name].maker in ("Fujifilm", "Agfa", "InovisCoat", "Harman")  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
     diff = []
     g = spectral_grid()
     energy = colour.daylight(5503.0, g) if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
@@ -84,6 +84,19 @@ def test_wolfens_colour_films_take_only_their_colours_from_agfas(name, source, d
     assert cs.status_m(cs.on_grid(a["d_min"])) == pytest.approx(d_min, abs=0.002)
 
 
+def test_phoenix_ii_is_unmasked():
+    raw = json.loads((REPO / "tools/film_data/phoenix-ii.json").read_text(encoding="utf-8"))["charts"]
+    assert list(raw) == ["spectrogram"]  # all that its sheet has
+    st = Library().resolve("phoenix-ii-style").model
+    assert all(lay.dye.masking_coupler is None for lay in st.layers if lay.role == "emulsion")
+    assert st.layers[-1].id == "base_tint" and not st.layers[-1].removed_in_processing
+    d_min = cs.film_status_m(prepare(st, cs.development()), np.array([-6.0]))[0]
+    assert d_min[1] > d_min[0] + 0.3 and d_min[1] > d_min[2] + 0.3  # purple, as the sheet says: green light is held back most
+    first = json.loads((REPO / "tools/film_data/phoenix-200.json").read_text(encoding="utf-8"))["charts"]["tone"]["curves"]["G"]
+    steepest = [np.max(np.diff(d) / np.diff(x)) for x, d in (np.array(p).T for p in (first, DATA["phoenix-ii"]["charts"]["tone"]["curves"]["G"]))]
+    assert steepest[1] == pytest.approx(0.6 * steepest[0], rel=0.01)
+
+
 @each
 def test_neutral_patch_has_the_sheets_spectrum(name):
     sp = cs.spectra(DATA[name])
@@ -127,7 +140,7 @@ def test_layers_peak_in_their_own_colour_at_the_sheets_heights(name):
     g = spectral_grid()
     eff = spectral.effective_sensitivities([lay.model_dump(by_alias=True) for lay in st.layers], g, (), True)
     want = {c: max(10**y / x for x, y in curves[c] if x >= g.start_nm) for c in cs.RGB}
-    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 690 if name in INTERMEDIATE else 665)}.items():
+    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 690 if name in INTERMEDIATE else 675 if name == "phoenix-ii" else 665)}.items():
         e = eff[cs.LAYERS[c]]
         assert lo <= g.wavelengths[e["own"].argmax()] <= hi  # so that a layer absorbs most where it should
         assert e["effective"].max() == pytest.approx(want[c] / max(want.values()), rel=0.03)

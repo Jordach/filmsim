@@ -1,4 +1,4 @@
-"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm, Agfa, InovisCoat).
+"""Make the colour negative stock presets that follow a maker's datasheet (Kodak, Fujifilm, Agfa, InovisCoat, Harman).
 
     python tools/make_colour_stocks.py [--fit [film …]]
 
@@ -18,6 +18,8 @@ From the sheet:
   value, taken as a visual reading through all layers.  The Vision3 sheet has a value for each layer.
 * **Colours from another film** (``colours_from``): Wolfen NC500's sheet has only tone curves.  Sensitivities, dyes and MTF are
   Agfacolor Portrait 160's, with the masks and the base adjusted to NC500's own D-min.
+* **Phoenix II** has only its sensitivities on the sheet.  Its tone curves are made from the first Phoenix's (``phoenix_ii``), its dyes and MTF are
+  Agfa Vista 200's.  It has no masks: the dyes' unwanted absorption stays, and the purple of its base is a stain.
 * **Fourth layer** (most Fujifilm negatives): the sensitivity of its cyan-sensitive layer, and that its image is a light magenta.
 
 Not on any sheet, so assumed: how the neutral spectrum divides into three dyes, that each mask cancels all of its
@@ -67,10 +69,13 @@ def load(name: str) -> dict:
         dyes = data["charts"]["dyes"]
         dyes["curves"] = without_d_min(dyes["curves"], D_MIN_IN_DYES[name])
     film = FILMS.get(name)
+    if name == "phoenix-ii":
+        data = phoenix_ii(data)
     if film is not None and film.colours_from:
         other = json.loads((DATA / f"{film.colours_from}.json").read_text(encoding="utf-8"))["charts"]
         dyes = other["dyes"] | {"curves": with_d_min(other["dyes"]["curves"], tone(data)[1][0])}
         data["charts"] |= {"log_sensitivity": other["log_sensitivity"], "dyes": dyes, "mtf": other["mtf"]}
+    if film is not None and film.assumed_rms:
         data["granularity"] = {"rms_x1000": film.assumed_rms}
     if film is not None and film.at_box_speed:
         x, d = tone(data)
@@ -78,6 +83,50 @@ def load(name: str) -> dict:
         ch = data["charts"]["tone"]["curves"]
         ch |= {c: [[round(a + shift, 4), b] for a, b in pts] for c, pts in ch.items()}
     return data
+
+
+# Phoenix II against the first Phoenix, which Harman calls "higher contrast than most conventional colour films".  The second has "a more normal contrast" and
+# "a wider exposure latitude".  Harman has labs scan the first with less contrast and saturation (-3, -3) and the second with more (+3, +2), so it can't be far from
+# an ordinary film.  Slope × 0.6 (assumed), of which users' "less dense" negatives are the one part and the latitude the other
+PHOENIX_DENSITY, PHOENIX_LATITUDE = 0.75, 1.25
+PHOENIX_DYES = "vista-200"  # of the same speed, with each chart that is needed
+
+
+def phoenix_ii(data: dict) -> dict:
+    """The sheet's sensitivities, without the daylight they were measured with, and what stands in for the other charts."""
+    ch = data["charts"]
+    day = np.log10(colour.daylight(5503.0, spectral_grid()))
+    sens = {c: [[a, round(b - float(np.interp(a, spectral_grid().wavelengths, day)), 4)] for a, b in pts if a >= 380] for c, pts in ch["spectrogram"]["curves"].items()}
+    top = max(b for pts in sens.values() for _, b in pts)
+    sens = {c: [[a, round(b - top, 4)] for a, b in pts] for c, pts in sens.items()}
+    first = json.loads((DATA / "phoenix-200.json").read_text(encoding="utf-8"))["charts"]["tone"]["curves"]
+    curves = {c: [[round(a * PHOENIX_LATITUDE, 4), round(pts[0][1] + (b - pts[0][1]) * PHOENIX_DENSITY, 4)] for a, b in pts] for c, pts in first.items()}
+    # Vista 200's dyes with the absorption that its masks cancel in Vista itself
+    other = json.loads((DATA / f"{PHOENIX_DYES}.json").read_text(encoding="utf-8"))["charts"]
+    preset = json.loads((ROOT / f"presets/stocks/{FILMS[PHOENIX_DYES].id}.json").read_text(encoding="utf-8"))
+    dyes = {d: np.array(next(lay for lay in preset["layers"] if lay["id"] == LAYERS[c])["dye"]["spectral_density"]["values"]) for c, d in zip("BGR", "YMC", strict=True)}
+    # base: grey, magenta and a little blue absorption that give the D-min of the first film's three curves
+    want = np.array([curves[c][0][1] for c in RGB])
+    parts = np.array([np.ones(len(GRID)), np.exp(-4 * math.log(2) * ((GRID - 545) / 90) ** 2), 1 - smoothstep(500, 6)])
+    p = np.array([want.min(), 0.4, 0.0])
+    for _ in range(20):
+        jac = np.stack([(status_m((p + 1e-4 * e) @ parts) - status_m(p @ parts)) / 1e-4 for e in np.eye(3)], axis=1)
+        p = p + np.linalg.solve(jac, want - status_m(p @ parts))
+    mid = [float(np.interp(math.log10(8.0 / 200) - math.log10(math.sqrt(2) / 200) + speed_log_h(curves), *curve(curves[c]))) - curves[c][0][1] for c in RGB]
+
+    def listed(v: np.ndarray) -> list:
+        return [[int(a), round(float(b), 4)] for a, b in zip(GRID, v, strict=True)]
+
+    made = {"d_min": listed(p @ parts)} | {k: listed(v) for k, v in dyes.items()}
+    amounts = amounts_for({"base": 0.0, "mask": {}, "stain": p @ parts, "dye": {c: dyes[d] for c, d in zip("BGR", "YMC", strict=True)}}, np.array([mid]))[0]
+    made["midscale"] = listed(sum(q * dyes[d] for q, d in zip(amounts, "CMY", strict=True)))
+    return data | {"unmasked": True, "charts": {"tone": {"curves": curves}, "log_sensitivity": {"curves": sens}, "dyes": {"curves": made}, "mtf": other["mtf"]}}
+
+
+def speed_log_h(curves: dict) -> float:
+    """log H of the ISO 5800 speed point of these curves."""
+    at = {c: float(np.interp(pts[0][1] + 0.15, np.maximum.accumulate([b for _, b in pts]), [a for a, _ in pts])) for c, pts in curves.items()}
+    return (at["G"] + max(at.values())) / 2
 
 
 def without_d_min(curves: dict, share: dict[str, float]) -> dict:
@@ -181,6 +230,9 @@ def spectra(data: dict) -> dict:
         s[:, GRID < 400] *= np.linspace(0.3, 1.0, int((GRID < 400).sum()))  # beyond the chart
         k = (GRID >= 405) & (GRID <= 695)
         q, *_ = np.linalg.lstsq(s[:, k].T, (mid)[k], rcond=None)
+        if data.get("unmasked"):  # what the base has besides grey stays where it is
+            return {"base": base, "mask": {}, "stain": np.maximum(d_min - base, 0.0), "dye": dict(zip("BGR", s, strict=True)),
+                    "midscale": dict(zip("BGR", q.tolist(), strict=True)), "fit": float(np.sqrt(np.mean((q @ s - mid)[k] ** 2)))}
         return {"base": base, "mask": {"G": mask * (1 - smoothstep(500, 6)), "R": mask * smoothstep(500, 6)},
                 "dye": dict(zip("BGR", s, strict=True)), "midscale": dict(zip("BGR", q.tolist(), strict=True)),
                 "fit": float(np.sqrt(np.mean((q @ s - mid)[k] ** 2)))}
@@ -223,7 +275,7 @@ def dye_amounts(data: dict, sp: dict) -> tuple[np.ndarray, np.ndarray]:
 
 def amounts_for(sp: dict, want: np.ndarray) -> np.ndarray:
     """Dye, spread evenly, that gives these Status M densities above D-min."""
-    clear = sp["base"] + sp["mask"]["G"] + sp["mask"]["R"]
+    clear = sp["base"] + sum(sp["mask"].values()) + sp.get("stain", 0.0)
     zero = status_m(clear)
     dyes = np.array([sp["dye"][c] for c in RGB])
     q = np.zeros_like(want)
@@ -397,6 +449,10 @@ FILMS = {
     "wolfen-nc500": Film("wolfen-nc500-style", "Wolfen NC500 style", 400, "WOLFEN NC500", maker="InovisCoat", year=2023, material="triacetate (grey)",
                          antihalation=("dyed_base", 0.62), at_box_speed=True, colours_from="portrait-160", assumed_rms=7,
                          layers_um=20),
+    # Phoenix II "can exhibit halation": as strong as for the other films without much against it, HIE and P 400.  Granularity: it is called fine only against the first Phoenix,
+    # so between Vista 800's 5 and NC500's 7
+    "phoenix-ii": Film("phoenix-ii-style", "Phoenix II style", 200, "Phoenix II", maker="Harman", year=2025, antihalation=("dyed_base", 0.39),
+                       at_box_speed=True, assumed_rms=6),
     # Printing films.  Their greys are neutral only through the filters of a printer or recorder: "daylight" stands for daylight through such a filter.
     # 2254's exposures are a laser recorder's, so its speed is 2242's and the 1½ stops that Kodak says it is faster
     "vision-2242": Film("vision-2242-style", "Vision 2242 intermediate style", 1.2, "H-1-2242", year=2026, base_um=120, material="polyester (ESTAR)",
@@ -482,6 +538,8 @@ def stock(name: str, data: dict, fit: dict) -> dict:
         if c == "B":
             layers.append({"id": "yellow_filter", "role": "filter", "label": "Yellow filter", "thickness_um": 1.0,
                            "transmittance": sampled(yellow_filter()), "removed_in_processing": True})
+    if "stain" in sp:  # below the emulsions, so it takes no light from them
+        layers.append({"id": "base_tint", "role": "filter", "label": "Purple base", "thickness_um": 1.0, "transmittance": sampled(10.0 ** -sp["stain"]), "removed_in_processing": False})
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name, "inherits": None,
         "kind": "film", "process_type": "colour_negative", "box_iso": film.box_iso,

@@ -54,11 +54,20 @@ def test_colour_paper_matches_its_datasheet(lib):
     assert np.abs(mp.colour_errors(mp.cs.load("endura-premier"), st)).max() < 0.07
 
 
-def test_vc_paper_matches_every_filter(lib):
-    err = mp.vc_errors(mp.cs.load("multigrade-iv-rc"), lib.resolve("multigrade-iv-rc-style").data)
+@pytest.mark.parametrize("name", ["multigrade-iv-rc", "vc-select"])
+def test_vc_paper_matches_every_filter(lib, name):
+    err = mp.vc_errors(mp.cs.load(name), lib.resolve(mp.NAMES[name]).data)
     assert set(err) == {"00", "0", "1", "2", "3", "4", "5"}
     for f, e in err.items():
         assert np.abs(e).max() < (0.2 if f == "5" else 0.1), f  # filter 5 climbs 1.8 in 0.4 log H
+
+
+def test_vc_selects_axis_gives_the_sheets_iso_ranges():
+    # the chart's exposures have no numbers: 0.2 a large tick is what fits these
+    data = mp.cs.load("vc-select")
+    for f, (x, d) in mp.vc_curves(data).items():
+        least, most = (float(np.interp(v, d + 1e-7 * np.arange(len(d)), x)) for v in (0.04, 0.9 * d[-1]))
+        assert 100 * (most - least) == pytest.approx(data["iso_range"][f], abs=8)
 
 
 def test_crystal_archive_borrows_only_the_tones(lib):
@@ -75,7 +84,7 @@ def test_paper_presets_are_what_the_tool_makes(lib):
 
     for name, pid in mp.NAMES.items():
         fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.COLOUR else mp.vc_paper(mp.load(name), fit)
+        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.COLOUR else mp.vc_paper(mp.load(name), fit, name)
         assert made | labels(pid) == lib.resolve(pid).data | {"inherits": None}
 
 

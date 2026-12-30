@@ -1,0 +1,31 @@
+{
+ "film": "Rollei RPX 400",
+ "source": "Maco Photo Products, Rollei RPX 400 data sheet R210401 (2021)",
+ "granularity": {
+  "rms_x1000": 14
+ },
+ "filter_factors": {
+  "8": 1.5,
+  "15": 3,
+  "22": 4,
+  "25": 5,
+  "29": 8
+ },
+ "notes": "No tone curve and no MTF. Resolving power 110 lines/mm at 1000:1. Sensitive from 380 to 660 nm. The chart's vertical axis has no name; taken as log10. ",
+ "charts": {
+  "log_sensitivity": {
+   "axes": "nm → log10 sensitivity",
+   "curves": {
+    "RPX 400": [
+     [350.0, 1.5],
+     [400.0, 1.398],
+     [450.0, 0.9118],
+     [500.0, 0.8184],
+     [550.0, 1.0876],
+     [600.0, 1.0007],
+     [650.0, 0.0108]
+    ]
+   }
+  }
+ }
+}

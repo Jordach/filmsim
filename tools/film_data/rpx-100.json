@@ -1,0 +1,31 @@
+{
+ "film": "Rollei RPX 100",
+ "source": "Maco Photo Products, Rollei RPX 100 data sheet R210401 (2021)",
+ "granularity": {
+  "rms_x1000": 7
+ },
+ "filter_factors": {
+  "8": 1.5,
+  "15": 3,
+  "22": 4,
+  "25": 5,
+  "29": 8
+ },
+ "notes": "No tone curve and no MTF. Resolving power 160 lines/mm at 1000:1. The chart's vertical axis has no name; taken as log10. ",
+ "charts": {
+  "log_sensitivity": {
+   "axes": "nm → log10 sensitivity",
+   "curves": {
+    "RPX 100": [
+     [350.0, 1.3268],
+     [400.0, 1.1206],
+     [450.0, 0.8157],
+     [500.0, 0.5023],
+     [550.0, 0.9158],
+     [600.0, 0.6086],
+     [650.0, 0.216]
+    ]
+   }
+  }
+ }
+}

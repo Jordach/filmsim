@@ -8,7 +8,7 @@ copyrighted and stay out of the repository; the traced points go to
 
 Charts drawn as vector paths give their curves exactly.  Each chart is located
 by its frame, and an axis is set by the values at the two ends of that frame.
-Charts that are bitmaps (``images``) are read from points placed by hand, joined by a
+Charts that are bitmaps (``images``, or ``clip`` if they are cut into strips) are read from points placed by hand, joined by a
 smooth line and moved to the middle of the ink wherever the line stands alone.
 Bitmaps whose curves have colours of their own (``colours``) are read by colour, without points.
 Vector curves drawn as many short dashes (``strokes``) are found by the colour of their line.
@@ -1519,6 +1519,81 @@ SHEETS = {
         "notes": "The sheet has only the tone curves, the base (125 µm triacetate, grey) and ISO 400. Its colour charts are optima-ii-400's, see make_colour_stocks.py. ",
         "charts": {"tone": STATUS_M | {"page": 2, "x": (-4, 1), "y": (0, 4), "frame": (90.3, 147.5, 286.8, 322.4), "curves": {0: "R", 1: "G", 2: "B"}}},
     },
+    # Harman.  Kentmere's three films have no charts at all on their sheets: speeds, developing times and long exposures only.  See make_film_stocks.py for what stands in
+    "kentmere-100": {
+        "film": "Kentmere Pan 100", "source": "Harman technology, KENTMERE PAN 100 technical information, B26 (February 2026)", "exposure_index": 100,
+        "developments": [dev("D-76", "tone_d76", 9, "stock, 20 °C, intermittent agitation (as ID-11)"), dev("ILFOTEC DD-X", "tone_ddx", 10.5, "1+4, 20 °C, intermittent agitation"),
+                         dev("ILFOTEC HC", "tone_ilfotec_hc", 6.5, "1+31, 20 °C, intermittent agitation"), dev("Microphen", "tone_microphen", 8.5, "stock, 20 °C, intermittent agitation")],
+        "notes": "No charts. ", "charts": {},
+    },
+    "kentmere-200": {
+        "film": "Kentmere Pan 200", "source": "Harman technology, KENTMERE PAN 200 technical information, March 2025", "exposure_index": 200,
+        "developments": [dev("D-76", "tone_d76", 7.5, "stock, 20 °C, intermittent agitation (as ID-11)"), dev("ILFOTEC DD-X", "tone_ddx", 9, "1+4, 20 °C, intermittent agitation"),
+                         dev("ILFOTEC HC", "tone_ilfotec_hc", 6, "1+31, 20 °C, intermittent agitation"), dev("Microphen", "tone_microphen", 5.5, "stock, 20 °C, intermittent agitation")],
+        "notes": "No charts. ", "charts": {},
+    },
+    "kentmere-400": {
+        "film": "Kentmere Pan 400", "source": "Harman technology, KENTMERE PAN 400 technical information, B26 (February 2026)", "exposure_index": 400,
+        "developments": [dev("D-76", "tone_d76", 9.5, "stock, 20 °C, intermittent agitation (as ID-11)"), dev("ILFOTEC DD-X", "tone_ddx", 11.5, "1+4, 20 °C, intermittent agitation"),
+                         dev("ILFOTEC HC", "tone_ilfotec_hc", 8, "1+31, 20 °C, intermittent agitation"), dev("Microphen", "tone_microphen", 8, "stock, 20 °C, intermittent agitation")],
+        "notes": "No charts. ", "charts": {},
+    },
+    # Maco's sheets for the RPX films, which are reported to be Kentmere's (most developing times are the same).  Seven or eight points, joined by straight lines
+    "rpx-100": {
+        "film": "Rollei RPX 100", "source": "Maco Photo Products, Rollei RPX 100 data sheet R210401 (2021)", "granularity": {"rms_x1000": 7},
+        "filter_factors": {"8": 1.5, "15": 3, "22": 4, "25": 5, "29": 8},
+        "notes": "No tone curve and no MTF. Resolving power 160 lines/mm at 1000:1. The chart's vertical axis has no name; taken as log10. ",
+        "charts": {"log_sensitivity": {"kind": "nm → log10 sensitivity", "at": np.arange(350, 651, 50), "page": 3, "x_ticks": ticks(366.8, 538.0, values=(350, 650)), "y_ticks": ticks(202.9, 96.1, values=(0, 1.4)),
+                                       "curves": {29: "RPX 100"}}},
+    },
+    "rpx-400": {
+        "film": "Rollei RPX 400", "source": "Maco Photo Products, Rollei RPX 400 data sheet R210401 (2021)", "granularity": {"rms_x1000": 14},
+        "filter_factors": {"8": 1.5, "15": 3, "22": 4, "25": 5, "29": 8},
+        "notes": "No tone curve and no MTF. Resolving power 110 lines/mm at 1000:1. Sensitive from 380 to 660 nm. The chart's vertical axis has no name; taken as log10. ",
+        "charts": {"log_sensitivity": {"kind": "nm → log10 sensitivity", "at": np.arange(350, 651, 50), "page": 3, "x_ticks": ticks(338.1, 538.5, values=(300, 650)), "y_ticks": ticks(202.9, 96.1, values=(0, 2)),
+                                       "curves": {30: "RPX 400"}}},
+    },
+    "phoenix-200": {
+        "film": "Harman Phoenix 200 (the first one)", "source": "Harman technology, HARMAN Phoenix 200 technical information, September 2024", "process": C41,
+        "notes": "Exposures are relative, the kind of density isn't named. No orange mask. Only its tone curves are used, for phoenix-ii. ",
+        "charts": {"tone": {"kind": "relative log H → density (taken as Status M)", "page": 3, "grid": 0, "snap": (3, 6), "dark": True, "at": np.round(np.arange(0.0, 3.01, 0.1), 3),
+                            "x_ticks": ticks(34, 257, 480, 703, values=(0, 1, 2, 3)), "y_ticks": ticks(452, 36.5, values=(0, 4)), "images": {
+            "R": (0, ((34, 398), (120, 397), (180, 396.5), (243, 389), (305, 371.5), (368, 338), (430, 295), (497, 254), (565, 233), (632, 224), (700, 218.5))),
+            "G": (0, ((34, 357.5), (80, 357), (120, 356), (180, 354), (243, 347), (305, 328), (368, 295), (430, 254), (497, 212), (565, 184), (632, 169), (700, 157.5))),
+            "B": (0, ((34, 401), (65, 401), (120, 399), (180, 397), (243, 386), (305, 359), (368, 318), (430, 271), (497, 224), (565, 199), (632, 188), (700, 181.5)))}}},
+    },
+    "phoenix-ii": {
+        "film": "Harman Phoenix II", "source": "Harman technology, HARMAN Phoenix II technical information, July 2025", "process": C41,
+        "notes": "The sheet has only this chart, made with daylight (D55); its scale is taken as log10. Its tone curves are made from phoenix-200's, see make_colour_stocks.py. ",
+        "charts": {"spectrogram": {"kind": "nm → log10 sensitivity to D55", "page": 2, "grid": 0, "snap": (3, 6), "dark": True, "at": np.arange(360, 721, 5),
+                                   "x_ticks": ticks(34, 703.5, values=(300, 800)), "y_ticks": ticks(452, 36.5, values=(0, 5)), "images": {
+            "B": (0, ((115, 384), (130, 362), (142, 330), (155, 285), (168, 266), (182, 260), (221, 244), (235, 233), (248, 219), (262, 239), (288, 276), (302, 296), (314, 327), (322, 380), (328, 426))),
+            "G": (0, ((275.5, 416), (290, 365), (302, 322), (316, 282), (329, 260), (341, 239), (354, 231.5), (366, 245), (380, 290), (395, 340), (410, 378), (422, 411), (435.5, 447))),
+            "R": (0, ((395.5, 433), (410, 410), (422, 380), (435, 350), (449, 336), (475, 308), (489, 293), (502, 271), (515, 241), (529, 226), (542, 243), (555, 295), (569, 383), (580, 422), (594, 452)))}}},
+    },
+    "vc-select": {
+        "film": "Kentmere VC Select RC", "source": "Harman technology, VC SELECT RC technical information, March 2009", "process": "Multigrade developer 1+9, 1 min, 20 °C",
+        "iso_range": {"00": 150, "0": 130, "1": 110, "2": 95, "3": 80, "4": 70, "5": 60},
+        "iso_speed": {"00": 320, "0": 320, "1": 320, "2": 320, "3": 320, "4": 160, "5": 160, "none": 640},
+        "notes": "The sheet of February 2022 has the same speeds, filters and base, and no charts. Exposures are relative and their axis has no numbers: 0.2 a large tick, which gives the sheet's ISO ranges. "
+                 "One sensitivity curve, for a density that isn't named. ",
+        "charts": {
+            "tone": {"kind": "relative log H → reflection density", "at": np.round(np.arange(0.15, 2.01, 0.05), 3), "page": 4, "grid": 0, "snap": (7, 13), "dark": True, "clip": (34, 298, 264, 545, 600),
+                     "x_ticks": ticks(158, 1883, values=(0, 2)), "y_ticks": ticks(1928, 1155, 379, values=(0, 1, 2)), "images": {
+                "00": (0, ((254, 1874), (331, 1869), (419, 1831), (504, 1778), (590, 1714), (675, 1638), (763, 1559), (850, 1473), (937, 1383), (1022, 1289), (1107, 1196), (1192, 1093), (1248, 1025), (1278, 982), (1364, 860), (1450, 737), (1537, 611), (1572, 559), (1628, 476), (1671, 414), (1712, 364), (1797, 290), (1883, 239), (1908, 237))),
+                "0": (0, ((254, 1874), (331, 1870), (419, 1835), (504, 1781), (590, 1716), (675, 1631), (763, 1543), (850, 1445), (937, 1343), (1022, 1227), (1107, 1103), (1192, 963), (1278, 803), (1364, 647), (1415, 552), (1448, 489), (1537, 365), (1626, 292), (1712, 250), (1761, 243), (1908, 237))),
+                "1": (0, ((254, 1874), (331, 1870), (433, 1835), (504, 1792), (590, 1718), (675, 1621), (763, 1533), (850, 1414), (937, 1279), (1022, 1127), (1107, 953), (1192, 761), (1272, 583), (1305, 516), (1364, 404), (1450, 303), (1537, 259), (1621, 243), (1908, 237))),
+                "2": (0, ((254, 1874), (331, 1870), (447, 1839), (504, 1806), (590, 1721), (637, 1664), (675, 1603), (725, 1533), (797, 1414), (850, 1331), (909, 1227), (937, 1165), (1022, 968), (1077, 844), (1107, 751), (1192, 564), (1284, 383), (1320, 329), (1377, 278), (1465, 246), (1908, 237))),
+                "3": (0, ((254, 1874), (331, 1870), (447, 1840), (504, 1808), (590, 1722), (637, 1662), (675, 1600), (725, 1528), (763, 1452), (808, 1362), (850, 1261), (891, 1170), (927, 1058), (953, 994), (1022, 785), (1107, 549), (1150, 451), (1192, 375), (1227, 323), (1279, 278), (1346, 246), (1465, 237), (1908, 237))),
+                "4": (0, ((254, 1874), (445, 1871), (518, 1866), (590, 1840), (675, 1794), (751, 1698), (792, 1631), (829, 1569), (865, 1497), (901, 1393), (937, 1274), (979, 1150), (1020, 1051), (1056, 911), (1107, 751), (1139, 621), (1170, 495), (1196, 425), (1243, 347), (1295, 295), (1377, 259), (1471, 240), (1908, 237))),
+                "5": (0, ((254, 1874), (673, 1874), (763, 1856), (813, 1823), (850, 1790), (885, 1709), (932, 1610), (971, 1465), (994, 1393), (1020, 1284), (1051, 1170), (1082, 1041), (1107, 932), (1144, 823), (1170, 725), (1207, 611), (1248, 466), (1284, 357), (1346, 280), (1408, 254), (1471, 240), (1908, 237)))}},
+            "log_sensitivity": {"kind": "nm → relative log10 sensitivity, unfiltered", "at": np.arange(380, 536, 5), "page": 2, "grid": 0, "snap": (4, 7), "dark": True, "clip": (34, 328, 270, 545, 300),
+                                "x_ticks": ticks(177.5, 296, 416.5, 535.5, 653.5, 772, 892.5, values=(400, 425, 450, 475, 500, 525, 550)),
+                                "y_ticks": ticks(817, 696.5, 578, 466.5, 341.5, 218.5, 102, values=(0.5, 1, 1.5, 2, 2.5, 3, 3.5)), "images": {
+                "unnamed": (0, ((58, 673), (80, 622), (100, 578), (130, 520), (177, 467), (220, 425), (260, 407), (296, 401), (350, 399), (416, 403), (470, 411), (500, 412), (536, 400), (565, 372), (595, 333),
+                                (625, 287), (653, 263), (680, 266), (705, 300), (724, 341), (745, 405), (772, 498), (800, 605), (818, 697), (845, 817)))}},
+        },
+    },
     "wolfen-nc500": {
         "film": "Wolfen NC500", "source": "InovisCoat, Datenblatt WOLFEN NC500, undated (2023)", "process": C41,
         "notes": "The sheet has only the tone curves, the base (125 µm triacetate, grey) and ISO 400. Its colour charts are portrait-160's, see make_colour_stocks.py. ",
@@ -1766,6 +1841,17 @@ def on_ink(ink: np.ndarray, line: np.ndarray, reach: float, widest: float) -> np
     return line + s[:, None] * normal
 
 
+def rendered(pdf: str, page: int, clip: tuple) -> list[tuple[np.ndarray, tuple[float, float, float, float]]]:
+    """A part of the page (left, top, right, bottom in points, dpi) as one bitmap: for a chart that is cut into strips."""
+    import pypdfium2
+
+    left, top, right, bottom, dpi = clip
+    p = pypdfium2.PdfDocument(pdf)[page - 1]
+    w, h = p.get_size()
+    img = p.render(scale=dpi / 72, crop=(left, h - bottom, w - right, top)).to_pil()
+    return [(np.asarray(img.convert("L")) > 127, (left, h - bottom, right, h - top))]
+
+
 def page_images(pdf: str, page: int) -> list[tuple[np.ndarray, tuple[float, float, float, float]]]:
     """(ink, (left, bottom, right, top) in points) of every bitmap on the page."""
     import pypdfium2
@@ -1776,7 +1862,7 @@ def page_images(pdf: str, page: int) -> list[tuple[np.ndarray, tuple[float, floa
 
 
 def trace_images(pdf: str, chart: dict) -> dict[str, list[list[float]]]:
-    images = page_images(pdf, chart["page"])
+    images = rendered(pdf, chart["page"], chart["clip"]) if "clip" in chart else page_images(pdf, chart["page"])
     if chart.get("dark"):  # dark lines on white; the one-bit scans are the other way round
         images = [(~ink, box) for ink, box in images]
     grid_ink, box = images[chart["grid"]]

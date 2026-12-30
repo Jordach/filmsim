@@ -22,6 +22,8 @@ GROUPS = {
     "Kodak": ("tri-x-", "tmax-1", "tmax-4", "plus-x-", "portra-", "ektar-", "gold-", "kodak-2", "vision-", "vision3-", "kodachrome-", "endura-", "royal-gold-", "ektachrome-", "double-x-"),
     "Fujifilm": ("acros-", "superia-", "reala-", "pro-", "velvia-", "provia-", "astia-", "sensia-", "t64-", "neopan-", "crystal-archive-", "fujicolor-", "fujichrome-", "natura-", "nexia-"),
     "Ilford": ("hp5-", "pan-f-", "fp4-", "delta-", "multigrade-", "paper-negative-"),
+    "Kentmere": ("kentmere-",),
+    "Harman": ("phoenix-",),
     "Agfa": ("agfacolor-", "agfachrome-", "agfapan-", "agfa-"),
     "Rollei": ("rollei-retro-", "rollei-superpan-"),
     "Ferrania": ("ferrania-",),

@@ -1,0 +1,33 @@
+{
+ "film": "Kentmere Pan 200",
+ "source": "Harman technology, KENTMERE PAN 200 technical information, March 2025",
+ "exposure_index": 200,
+ "developments": [
+  {
+   "developer": "D-76",
+   "chart": "tone_d76",
+   "minutes": 7.5,
+   "conditions": "stock, 20 °C, intermittent agitation (as ID-11)"
+  },
+  {
+   "developer": "ILFOTEC DD-X",
+   "chart": "tone_ddx",
+   "minutes": 9,
+   "conditions": "1+4, 20 °C, intermittent agitation"
+  },
+  {
+   "developer": "ILFOTEC HC",
+   "chart": "tone_ilfotec_hc",
+   "minutes": 6,
+   "conditions": "1+31, 20 °C, intermittent agitation"
+  },
+  {
+   "developer": "Microphen",
+   "chart": "tone_microphen",
+   "minutes": 5.5,
+   "conditions": "stock, 20 °C, intermittent agitation"
+  }
+ ],
+ "notes": "No charts. ",
+ "charts": {}
+}

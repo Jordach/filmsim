@@ -1833,5 +1833,72 @@
  },
  "d97-standard": {
   "notes": "Kodak D-97 / ORWO 2182, 21 °C, for sound recording and print film"
+ },
+ "kentmere-pan-100-style": {
+  "notes": "D-76 / ILFOTEC DD-X / ILFOTEC HC / Microphen, times and speed based on datasheet Kentmere Pan 100 (2026); tone curve is HP5 Plus's, colour sensitivity and grain are Rollei RPX 100's",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "ilfotec-hc-standard",
+   "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Portraits",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "kentmere-pan-200-style": {
+  "notes": "D-76 / ILFOTEC DD-X / ILFOTEC HC / Microphen, times and speed based on datasheet Kentmere Pan 200 (2025); tone curve is HP5 Plus's with more contrast, colour sensitivity and grain are estimated",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "ilfotec-hc-standard",
+   "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "kentmere-pan-400-style": {
+  "notes": "D-76 / ILFOTEC DD-X / ILFOTEC HC / Microphen, times and speed based on datasheet Kentmere Pan 400 (2026); tone curve is HP5 Plus's, colour sensitivity and grain are Rollei RPX 400's",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "ilfotec-hc-standard",
+   "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Coarse grain"
+  ]
+ },
+ "kentmere-vc-select-style": {
+  "notes": "B&W paper, based on datasheet Kentmere VC Select RC (2009); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "phoenix-ii-style": {
+  "notes": "C-41, no orange mask, colour sensitivity based on datasheet Harman Phoenix II (2025); tone curves are the first Phoenix's with less contrast, dyes and sharpness are Agfa Vista 200's, grain is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Moody",
+   "Vivid",
+   "High contrast"
+  ]
  }
 }

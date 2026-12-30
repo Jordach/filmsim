@@ -273,6 +273,46 @@ def filmotec(name: str, data: dict) -> dict:
     return data | {"charts": charts} | ({} if "granularity" in data else {"granularity": {"rms_x1000": ASSUMED_RMS[name]}})
 
 
+# Kentmere's sheets have no charts.  (average gradient, density of base and fog, RMS granularity × 1000, the RPX films whose sensitivity it gets).
+# The gradient of 0.615 is what the ISO speed is defined for: 0.8 more density for 1.3 more log H.  Pan 200's sheet promises "mid-high" contrast (0.68 assumed).
+# Base and fog: 0.28 to 0.34 in D-76 by users' measurements (Photrio); Pan 200 has a "low density base" (0.22 assumed).
+# RPX 100 and 400 are reported to be Pan 100 and 400; their sheets give granularities of 7 and 14, and Pan 200 lies between
+KENTMERE = {"kentmere-100": (0.615, 0.30, 7.0, ("rpx-100",)), "kentmere-200": (0.68, 0.22, 10.0, ("rpx-100", "rpx-400")), "kentmere-400": (0.615, 0.31, 14.0, ("rpx-400",))}
+KENTMERE_FOG = 0.06  # as HP5 Plus; the rest is the base
+RED_EDGE = 635.0  # nm
+
+
+def rpx_sensitivity(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """Rollei's chart, one point every 50 nm.
+
+    Straight from 600 to 650 nm a No. 25 filter would cost 11 times the light and not the sheet's 5, so red holds until ``RED_EDGE`` and then falls.
+    """
+    ((_, points),) = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))["charts"]["log_sensitivity"]["curves"].items()
+    x, y = curve(points)
+    x, y = np.r_[x[:-1], RED_EDGE, x[-1], 660.0], np.r_[y[:-1], y[-2] - 0.05, y[-1], y[-1] - 1.0]
+    nm = np.arange(380.0, 661.0, 5.0)
+    return nm, np.interp(nm, x, y) - y.max()
+
+
+def kentmere(name: str, data: dict) -> dict:
+    """HP5 Plus's curve, with the contrast and at the speed of the Kentmere film; the same for every developer, each at its own time from the sheet."""
+    gradient, least, rms, rpx = KENTMERE[name]
+    hp5 = load("hp5-plus")
+    v = hp5["developments"][0]
+    x, d = at_time(hp5["charts"][v["chart"]]["curves"], v["minutes"])
+    net = np.maximum.accumulate(d) - d[0]
+    k = 1.0
+    for _ in range(30):
+        k *= gradient / speed_point(x, k * net)[1]
+    x = x + math.log10(0.8 / data["exposure_index"]) - speed_point(x, k * net)[0]
+    points = [[round(float(a), 3), round(float(b), 4)] for a, b in zip(x, least + k * net, strict=True)]
+    nm = rpx_sensitivity(rpx[0])[0]
+    seen = np.mean([rpx_sensitivity(n)[1] for n in rpx], axis=0)
+    charts = {dev["chart"]: {"curves": {f"{dev['minutes']:g}": points}} for dev in data["developments"]}
+    charts["log_sensitivity"] = {"curves": {"0.3 above fog": [[float(a), round(float(b), 4)] for a, b in zip(nm, seen, strict=True)]}}
+    return data | {"charts": charts, "granularity": {"rms_x1000": rms}, "base": least - KENTMERE_FOG}
+
+
 REAGENT = "Polaroid reagent"  # the developer in the pod
 INSTANT_GREY = 0.75  # density of a print for mid-grey at the box speed: assumed
 
@@ -342,6 +382,8 @@ def load(name: str) -> dict:
         return agfa(name, data)
     if name.startswith("wolfen-"):
         return filmotec(name, data)
+    if name in KENTMERE:
+        return kentmere(name, data)
     if "lamp_k" in data:
         return in_daylight(data)
     if "spectrogram" in data["charts"] and not name.startswith("fomapan"):  # Fujifilm
@@ -397,7 +439,8 @@ class Film:
 # Frieser's K (µm) for a sheet without an MTF chart, from the nearest film that has one: T-Max 100 6, Plus-X 11, Tri-X 14, Double-X 17
 SCATTER = {"sfx-200": 14, "acros-100-ii": 7, "pan-f-plus": 8.5, "fp4-plus": 11, "hp5-plus": 14, "neopan-400": 14, "neopan-1600": 18.5, "delta-3200": 18.5,
            "ferrania-p30": 10, "ferrania-p33": 12, "ferrania-orto": 8.5, "neopan-ortho": 8.5,
-           "wolfen-un54": 12, "wolfen-np100": 12, "wolfen-dn21": 12, "wolfen-dp31": 16, "wolfen-p400": 14}  # Filmotec: 0.80 or 0.70 at 30 cycles/mm; P 400 as Tri-X
+           "wolfen-un54": 12, "wolfen-np100": 12, "wolfen-dn21": 12, "wolfen-dp31": 16, "wolfen-p400": 14,
+           "kentmere-100": 11, "kentmere-200": 12, "kentmere-400": 14}  # Kentmere: as FP4 Plus and HP5 Plus; Filmotec: 0.80 or 0.70 at 30 cycles/mm; P 400 as Tri-X
 
 
 # for a sheet without a spectral sensitivity chart: the generic panchromatic stock's peaks and widths
@@ -411,7 +454,7 @@ def stock(film: Film, data: dict, fit: dict) -> dict:
             for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), film.geometry, fit["log_sigma"], fit["per_um2"],
                                           fit["quantum_efficiency"], strict=True)]
     # above 100% are the developer's edge effects, which the development model makes itself
-    mtf = {"mode": "sampled", "points": [[f, min(round(r / 100, 3), 1.0)] for f, r in ch["mtf"]["curves"]["mtf"]]} if "mtf" in ch else {"mode": "derived"} | ({"scatter_um": SCATTER[key]} if (key := film.id.removesuffix("-style")) in SCATTER else {})
+    mtf = {"mode": "sampled", "points": [[f, min(round(r / 100, 3), 1.0)] for f, r in ch["mtf"]["curves"]["mtf"]]} if "mtf" in ch else {"mode": "derived"} | ({"scatter_um": SCATTER[key]} if (key := film.id.removesuffix("-style").replace("kentmere-pan", "kentmere")) in SCATTER else {})
     return {
         "schema_version": 1, "type": "stock", "id": film.id, "name": film.name,
         "inherits": None, "kind": "film", "process_type": "bw_negative", "box_iso": film.box_iso,
@@ -568,6 +611,16 @@ FILMS = {
         geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)),
         start={"log_sigma": [0.3, 0.3, 0.3], "per_um2": [50.0, 120.0, 120.0], "quantum_efficiency": [0.004, 0.002, 0.0008],
                "max_density": 5.2}),
+    "kentmere-100": Film("kentmere-pan-100-style", "Kentmere Pan 100 style", 100,
+        geometry=((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.8}),
+    "kentmere-200": Film("kentmere-pan-200-style", "Kentmere Pan 200 style", 200,
+        geometry=((0.85, 5.0), (0.42, 2.0), (0.33, 1.0)),
+        start={"log_sigma": [0.5, 0.6, 0.6], "per_um2": [26.0, 90.0, 90.0], "quantum_efficiency": [0.02, 0.006, 0.0006],
+               "max_density": 2.8}),
+    "kentmere-400": Film("kentmere-pan-400-style", "Kentmere Pan 400 style", 400,
+        geometry=((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))),
     "fomapan-100": Film("fomapan-100-style", "Fomapan 100 style (35 mm)", 100, base_um=135,
         start={"log_sigma": [0.6, 0.6, 0.6], "per_um2": [30.0, 90.0, 90.0], "quantum_efficiency": [0.007, 0.0025, 0.0003],
                "max_density": 2.8}),

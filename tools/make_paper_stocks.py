@@ -19,6 +19,9 @@ The fit finds them from the tone curves of all seven filters and from the sensit
 three densities.  Along with them it finds how strong the yellow or magenta filter must be for each number
 (``filmsim.sim.printing.CONTRAST_FILTERS``, printed by ``--fit``).
 
+Kentmere VC Select is made the same way, for the same filters: their strengths are Multigrade IV's and not fitted again.
+Its sheet has one sensitivity curve, taken to be for a density of 0.6, where the paper speed is measured.
+
 Not on the sheets, so assumed: grain sizes and numbers, cloud sizes, layer thickness, sharpness.
 """
 
@@ -42,7 +45,7 @@ from filmsim.sim.fit import nelder_mead
 from filmsim.sim.grain import LN10, PopulationModel
 from filmsim.sim.pipeline import mean_density, prepare
 
-NAMES = {"endura-premier": "endura-premier-style", "crystal-archive": "crystal-archive-style", "multigrade-iv-rc": "multigrade-iv-rc-style"}
+NAMES = {"endura-premier": "endura-premier-style", "crystal-archive": "crystal-archive-style", "multigrade-iv-rc": "multigrade-iv-rc-style", "vc-select": "kentmere-vc-select-style"}
 HITS = 4
 PHOTON = 6.62607015e-34 * 2.99792458e8 / 1e-9  # J · nm
 DIAMETERS = {"B": (0.75, 0.6), "G": (0.45, 0.35), "R": (0.45, 0.35)}  # µm, cubic silver chloride; blue is the coarsest (assumed)
@@ -64,8 +67,8 @@ def load(name: str) -> dict:
     return data
 
 
-def base(density: float) -> dict:
-    return {"material": "rc_paper", "thickness_um": 220, "base_density": round(density, 3),
+def base(density: float, thickness_um: float = 220) -> dict:
+    return {"material": "rc_paper", "thickness_um": thickness_um, "base_density": round(density, 3),
             "antihalation": {"type": "none", "strength": 0.0}, "halation": {"mode": "derived", "back_reflectance": 0.85}}
 
 
@@ -193,6 +196,7 @@ LAMP = "tungsten_3200K"
 VC_N = 4  # Ilford has three emulsions; with four of the model's, the soft filters' curves come out even
 VC_D = 0.42  # µm (assumed)
 VC_TOP = 2.1
+VC_SELECT_AT = 0.6  # density above white that VC Select's sensitivity curve is taken to be for (assumed)
 VC_HITS = 12  # so that three alike emulsions can be as steep as filter 5 (assumed)
 
 
@@ -201,6 +205,8 @@ def vc_curves(data: dict) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     out = {}
     for f in FILTERS:
         x, d = curve((ch["tone"] if f in ch["tone"]["curves"] else ch["tone_hard"])["curves"][f])
+        if "tone_hard" not in ch:  # VC Select's all start and end at the same densities, and what goes on beyond is flat
+            d = np.minimum(d, d[-1])
         out[f] = (x, np.maximum(np.maximum.accumulate(d) - d[0], 0.0))
     return out
 
@@ -210,9 +216,9 @@ def vc_sensitivity(data: dict) -> tuple[np.ndarray, np.ndarray, dict[float, np.n
     seen = {}
     for k, pts in data["charts"]["log_sensitivity"]["curves"].items():
         x, y = curve(pts)
-        seen[float(k)] = np.where((x[0] <= GRID) & (x[-1] >= GRID), np.interp(GRID, x, y) - np.log10(GRID), np.nan)
+        seen[VC_SELECT_AT if k == "unnamed" else float(k)] = np.where((x[0] <= GRID) & (x[-1] >= GRID), np.interp(GRID, x, y) - np.log10(GRID), np.nan)
     # below 455 nm only the crystals' own blue sensitivity counts, above 500 only the dye's
-    b, g = seen[1.5], seen[0.5]
+    b, g = (seen[1.5], seen[0.5]) if 1.5 in seen else (seen[VC_SELECT_AT],) * 2
     k = (GRID >= 440) & (GRID <= 455)
     slope = min(np.polyfit(GRID[k], b[k], 1)[0], -0.02)
     first = float(b[~np.isnan(b)][0])
@@ -226,7 +232,8 @@ def vc_sensitivity(data: dict) -> tuple[np.ndarray, np.ndarray, dict[float, np.n
     return *(np.where(v < 1e-4, 0.0, v) for v in out), seen
 
 
-def fit_vc(data: dict) -> dict:
+def fit_vc(data: dict, filters: dict | None = None) -> dict:
+    """``filters``: the strengths of the yellow and magenta filters, if they are known already."""
     curves = vc_curves(data)
     blue, green, seen = vc_sensitivity(data)
     wl_ok = [(d, j) for d, s in seen.items() for j in range(0, len(GRID), 2) if not np.isnan(s[j]) and GRID[j] <= 540]
@@ -238,7 +245,7 @@ def fit_vc(data: dict) -> dict:
 
     def unpack(p):
         sigma, share, blues, greens, qe, strength = np.split(p, SPLIT)
-        strength = np.minimum(np.exp(strength), 3.0)
+        strength = np.minimum(np.exp(strength), 3.0) if filters is None else np.r_[filters["yellow"], filters["magenta"]]
         return {"log_sigma": np.clip(np.exp(sigma), 0.03, 0.7), "share": np.exp(np.r_[0.0, share]), "green": np.exp(greens), "qe": np.exp(qe[0]),
                 "blue": np.exp(np.r_[0.0, blues]),
                 "yellow": strength[:3], "magenta": strength[3:6]}
@@ -287,9 +294,9 @@ def fit_vc(data: dict) -> dict:
         if res is None:
             return 10.0
         steps = np.mean([np.mean((np.diff(r) / 0.05) ** 2) for r in res.values()])  # an even slope matters as much as the density
-        return float(np.mean([np.mean(r**2) for r in res.values()]) + 0.01 * steps + 0.01 * np.mean(miss**2) + 1e-4 * float((np.log(np.exp(p[-6:]) + 0.02) ** 2).mean()) + 2e-3 * float((p[2 * VC_N - 1 : 3 * VC_N - 2] ** 2).sum()))
+        return float(np.mean([np.mean(r**2) for r in res.values()]) + 0.01 * steps + 0.01 * np.mean(miss**2) + (1e-4 * float((np.log(np.exp(p[-6:]) + 0.02) ** 2).mean()) if filters is None else 0.0) + 2e-3 * float((p[2 * VC_N - 1 : 3 * VC_N - 2] ** 2).sum()))
 
-    p = np.log([0.15] * VC_N + [1.0] * (VC_N - 1) + [1.0] * (VC_N - 1) + [3.0, 1.0, 0.25, 0.04] + [0.2] + [0.4, 0.6, 1.0, 0.4, 0.8, 2.5])
+    p = np.log([0.15] * VC_N + [1.0] * (VC_N - 1) + [1.0] * (VC_N - 1) + [3.0, 1.0, 0.25, 0.04] + [0.2] + ([0.4, 0.6, 1.0, 0.4, 0.8, 2.5] if filters is None else []))
     for step in (0.4, 0.3, 0.2, 0.1):
         p = nelder_mead(loss, p, step=step, iters=1500, tol=1e-10)
         print("loss", round(loss(p), 6), flush=True)
@@ -298,7 +305,11 @@ def fit_vc(data: dict) -> dict:
     return {k: [float(f"{x:.4g}") for x in np.atleast_1d(v)] for k, v in f.items()}
 
 
-def vc_paper(data: dict, fit: dict) -> dict:
+VC_PAPERS = {"multigrade-iv-rc": ("Multigrade IV RC style paper", 220), "vc-select": ("Kentmere VC Select style paper", 245)}  # name, base in µm
+
+
+def vc_paper(data: dict, fit: dict, name: str = "multigrade-iv-rc") -> dict:
+    title, base_um = VC_PAPERS[name]
     blue, green, _ = vc_sensitivity(data)
     total = 24.0  # grains/µm² (assumed)
     share = np.array(fit["share"]) / sum(fit["share"])
@@ -307,8 +318,8 @@ def vc_paper(data: dict, fit: dict) -> dict:
                 sensitivity={"native_blue": 0.0, "sensitised": sampled(b * blue + g * green)})
             for i, d, s, a, b, g in zip(("green_1", "green_2", "green_3", "green_4"), [VC_D] * VC_N, fit["log_sigma"], share, fit["blue"], fit["green"], strict=True)]
     return {
-        "schema_version": 1, "type": "stock", "id": "multigrade-iv-rc-style", "name": "Multigrade IV RC style paper",
-        "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05),
+        "schema_version": 1, "type": "stock", "id": NAMES[name], "name": title,
+        "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05, base_um),
         "layers": [{
             "id": "emulsion", "role": "emulsion", "label": "Mixed emulsions in one layer", "thickness_um": 6.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(blue + green)},
@@ -359,12 +370,18 @@ def main() -> None:
         data, path = load(name), DATA / f"{name}.fit.json"
         colour_kind = name in COLOUR
         if name in refit:
-            path.write_text(json.dumps((fit_colour if colour_kind else fit_vc)(data), indent=1) + "\n", encoding="utf-8", newline="\n")
+            known = {"filters": json.loads((DATA / "multigrade-iv-rc.fit.json").read_text(encoding="utf-8"))} if name == "vc-select" else {}
+            made = (fit_colour if colour_kind else fit_vc)(data, **known)
+            if known:  # the fit leaves the speed open, and the exposure is always set for the negative: as Multigrade's, by the unfiltered ISO P 640 and 500
+                made["qe"] = [round(known["filters"]["qe"][0] * data["iso_speed"]["none"] / 500, 4)]
+            path.write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
-        st = colour_paper(name, data, fit) if colour_kind else vc_paper(data, fit)
+        st = colour_paper(name, data, fit) if colour_kind else vc_paper(data, fit, name)
         write_atomic(ROOT / "presets/stocks" / f"{pid}.json", format_preset(st))
         if colour_kind:
             print(name, "worst error", np.abs(colour_errors(data, st)).max(axis=0).round(3))
+        elif name == "vc-select":
+            print(name, "worst error", {k: round(float(np.abs(v).max()), 3) for k, v in vc_errors(data, st).items()})
         else:
             negative = paper_negative(st)
             write_atomic(ROOT / "presets/stocks" / f"{negative['id']}.json", format_preset(negative))

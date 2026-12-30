@@ -32,6 +32,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Wolfen NC500** (user, 2026-12-26), from a sheet that has only tone curves, see below.
 - **21 films from Agfa's sheets** (user, 2026-12-26): Agfacolor, Vista, Ultra, RSX II, Agfapan APX, Scala and three Rollei films, see below.
 - **Seven more Wolfen films** (user, 2026-12-27): UN54 (also as a slide), NP100, P400, DN21, DP31, TF12 and NC400, see below.
+- **Kentmere Pan 100, 200 and 400, Kentmere VC Select paper and Harman Phoenix II** (user, 2026-12-30), from sheets that have hardly a chart, see below.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is
@@ -419,6 +420,13 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *P400* has nothing against halation, so it glows a little around highlights.
   - *NC400's colours* are Agfacolor Optima II 400's, as its sheet has only tone curves. Its curves are steeper than NC500's, and it comes out more colourful (C 61 and 56).
   - *Not used:* Vorschrift 4186 (UN54 as a slide with Tetenal's kit), it has no curve.
+- **Kentmere and Harman** (user, built 2026-12-30). Sources and assumptions are in `docs/preset-sources.md`. None of the user's five sheets has a tone curve, only Phoenix II's has a chart (sensitivities). What stands in comes from other sheets found online, which are not in `datasheets/`:
+  - *VC Select:* [Harman's own sheet of 2009](http://www.fotofachversand.at/pdfs/Datenblatt_KENTMERE_VC_SELECT_technical_data_sheet.pdf) has all the charts, for a paper with the same speeds and filter settings. Fitted with Multigrade IV's filter strengths, all seven filters come out within 0.1 D.
+  - *Pan 100 and 400:* granularity and sensitivity from Maco's sheets for Rollei RPX [100](https://www.macodirect.de/media/pdf/50/e5/6f/RPX100_Datenblatt_e.pdf) and [400](https://www.macodirect.de/media/pdf/70/23/22/RPX400_Datenblatt_e.pdf), which are reported to be the same films. The tone curve of all three is HP5 Plus's, brought to the contrast that the ISO speed is defined for. Pan 200 is between the other two, with a little more contrast.
+    Harman's staff say that Kentmere is not HP5 Plus or FP4 Plus, so measured curves would be better. Every developer has the same curve at the time on the sheet.
+  - *Phoenix II:* tone curves from [the first Phoenix's sheet](https://www.harmanphoto.co.uk/amfile/file/download/file/1963/product/2143/), at 0.6 of their slope; dyes and MTF from Vista 200. No masks: the dyes' unwanted absorption stays in, and the base is purple (a filter layer, `base_tint`). The scan profile `dyes` undoes most of that, as for the other films.
+    By the rules under Tags it is Vivid (C 71) and High contrast (44 L*). Reviewers disagree about its contrast. Not judged by the user yet.
+  - *Not used:* "Black and white paper developers" (2010): recipes and times only. Paper is always fully developed here.
 - **Autochrome** (`autochrome-style`, 2026-12-25; `sim/screen.py`, made by `tools/make_vintage_stocks.py`). A mosaic of orange, green and violet starch grains over a B&W emulsion, reversed and seen through the same mosaic.
   - *How*: the emulsion is developed once per grain colour, with that colour as a filter in front. Each pixel then adds up the three, by the share of it that grains of each colour cover. This is the same sum at every scale, and it reuses the CPU and OpenCL code as it is. Only the mosaic is new; it runs on the CPU (1.7 s for 26 MP).
   - *The mosaic*: discs at hashed places, cut straight where they meet, black where none lies. Colours are drawn at random, so they clump, as on real plates. With 15 µm and 6200 per mm² the black comes out as 11%, it isn't set.
