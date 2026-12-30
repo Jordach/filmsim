@@ -11,9 +11,9 @@ First try this:
 If that doesn't help, filmsim can run from its source code, which is in the folder "source".
 It needs the internet once, and about 0.5 GB of disk space.
 
-1. Install Python 3.13, 64-bit. Other versions may not work: 3.14 and newer do NOT.
+1. Install Python 3.15, 64-bit. Other versions may not work: 3.16 and newer do NOT.
    https://www.python.org/downloads/windows/
-   Choose the newest 3.13 that has a "Windows installer (64-bit)". The normal settings are fine.
+   Choose the newest 3.15 that has a "Windows installer (64-bit)". The normal settings are fine.
 
 2. Copy the folder "source" to where it can stay, for example C:\Users\you\filmsim-source.
    If you move it later, delete the folder ".venv" in it and do step 4 again.
@@ -22,7 +22,7 @@ It needs the internet once, and about 0.5 GB of disk space.
    A black window opens.
 
 4. Type these two lines, with Enter after each. The second one takes a few minutes.
-       py -3.13 -m venv .venv
+       py -3.15 -m venv .venv
        .venv\Scripts\python -m pip install -c tested-versions.txt -e .
 
 5. Start filmsim, now and every time after, from the same kind of window:

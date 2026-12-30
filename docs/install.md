@@ -14,10 +14,10 @@ If the programs don't work on your computer, the package also has the source cod
 
 ## Windows, from source
 
-Needs Python 3.11, 3.12 or 3.13 (not 3.14 or newer), from python.org or Anaconda. In the project's folder:
+Needs Python 3.11 to 3.15 (not 3.16 or newer) from python.org; 3.15 is the one it is tested with. In the project's folder:
 
 ```sh
-python -m venv .venv
+py -3.15 -m venv .venv
 .venv\Scripts\python -m pip install -e .
 .venv\Scripts\filmsim-gui
 ```
@@ -26,7 +26,7 @@ python -m venv .venv
 
 ## Linux, from source (not tried yet)
 
-Needs Python 3.11, 3.12 or 3.13 here too.
+Needs Python 3.11 to 3.15 here too.
 
 ```sh
 python3 -m venv .venv
@@ -42,6 +42,9 @@ python3 -m venv .venv
   skipped if no card is found.
 
 ## If something goes wrong
+
+*DLL load failed while importing QtCore*, when run from source: the Python is an older one from Anaconda, whose Microsoft runtime is too old for Qt.
+Make `.venv` again with Python from python.org.
 
 *Help › Open log folder* shows `filmsim.log`, which holds errors and crashes. Send it with a report. It can contain the names and folders of your photos.
 *Help › About filmsim* shows the version, and so do `filmsim-gui --version` and `filmsim --version`.

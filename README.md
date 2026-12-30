@@ -22,10 +22,10 @@ The film presets are unofficial approximations. Film names belong to their maker
 
 **Windows:** Go to [Releases](https://github.com/Jordach/filmsim/releases) and download the latest version, then unzip the package and start `filmsim-gui.exe`. Windows SmartScreen might complain, so just tell it to continue.
 
-**From source**, with Python 3.11 to 3.13:
+**From source**, with Python 3.11 to 3.15 from python.org:
 
 ```sh
-python -m venv .venv
+py -3.15 -m venv .venv
 .venv\Scripts\python -m pip install -e .
 .venv\Scripts\filmsim-gui
 ```

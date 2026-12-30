@@ -101,12 +101,14 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### Settled or built since
 
+- **Python 3.15 and PySide6 6.12** (user, 2026-12-30). Python 3.11 to 3.15 are allowed, 3.15 from python.org is the one used and tested. PySide6 is `>=6.12,<6.13`.
+  Anaconda's Python 3.13.5 no longer works: its Microsoft runtime (14.42) is too old for PySide6 6.10 and newer. This replaces the Phase 1 decisions on Anaconda and on PySide6 below 6.10.
 - **Show Clipping Pixels** (user, 2026-12-29), the new name of the button *Clipped* and its menu entry. Red (full white) and blue (full black) come only from
   the film picture, magenta only from the RAW's photosites. The before side of the split view used to mark what the exposure offset alone clipped, in the same red and blue; now it shows only magenta.
 - **The README is short** (user, 2026-12-27): what it is, install, use. Not a manual. What developers need is in `docs/development.md`.
 - **Release preparation** (user, 2026-12-27): the Windows package has the licence of every library in `licenses/`; `filmsim.log` in the user's data folder holds errors and crashes (`log.py`);
   `--version` in both programs, a Help menu with the log folder and the version, which in the package includes the commit.
-  The package also has the source code, the library versions it was tested with and a guide to run it with Python, as a last resort. Python has to be below 3.14, because of the PySide6 cap.
+  The package also has the source code, the library versions it was tested with and a guide to run it with Python, as a last resort. Python has to be below 3.16, because of the PySide6 cap.
 - **The exposure offset slider goes to ±10 EV** (user, 2026-12-26), it was ±5: some films take a great deal of light, 5 stops are too few for an underexposed RAW, and gamma flattens fine contrast.
   Typing a number still goes to ±12.
 - **Highlights and shadows sliders** (user, 2026-12-26), under tone on the Input tab (`input.tone.highlights`, `input.tone.shadows`), as on Fujifilm cameras: -2 to +4 in steps of 0.5, 0 = unchanged,
@@ -884,7 +886,7 @@ Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
 | § | Decision |
 |---|----------|
 | 2.1 GUI toolkit | **PySide6 + pyqtgraph** |
-| 2.2 Environment | **Anaconda Python 3.13 + plain `venv`/pip** (not uv). `pyproject.toml` is standard, so uv can be adopted later. Tooling: ruff, pytest, pytest-qt. |
+| 2.2 Environment | **Python 3.15 from python.org + plain `venv`/pip** (not uv; Anaconda's Python 3.13 until 2026-12-30). `pyproject.toml` is standard, so uv can be adopted later. Tooling: ruff, pytest, pytest-qt. |
 | 2.3 Preset syntax | **Strict JSON on save**, `notes` on every preset; **JSONC accepted on load** (comments and trailing commas stripped). |
 | 2.4 Curve files | **Inline arrays and CSV references** (relative path), plus an **Embed** action that inlines a referenced curve as `sampled`. |
 | 2.5 Licence | **MIT**. Consequence: GPL-licensed data (e.g. agx-emulsion/darktable curves) must **not** be bundled. (Since 28 May 2026 spektrafilm's profiles, formerly agx-emulsion, are CC BY-SA 4.0 and its code GPLv3. Neither can become MIT, so this still holds.) Check every data source's licence before importing. |
@@ -892,7 +894,7 @@ Confirmed with the user on 2026-12-21 (brief §2), before Phase 1 started.
 
 ## Implementation decisions taken during Phase 1
 
-- **PySide6 pinned `<6.10`.** Anaconda's `python.exe` ships `msvcp140.dll`
+- **PySide6 pinned `<6.10`** (until 2026-12-30, see *Settled or built since*). Anaconda's `python.exe` ships `msvcp140.dll`
   14.42; PySide6 6.10+ needs a newer runtime and fails with "DLL load failed
   while importing QtCore". 6.8/6.9 work.
 - **Per-population `sensitivity` (schema extension).** A grain population may
