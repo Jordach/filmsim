@@ -87,6 +87,8 @@ class PreviewCanvas(QWidget):
         self.placeholder = placeholder
         self.note = note
         self.message = ""
+        if self.fit:  # the size may be another one
+            self.zoom_changed.emit(self.scale())
         self.update()
 
     def set_plain(self, view: tuple | None) -> None:
