@@ -264,6 +264,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   minute with the test chart), so the program could go on running out of sight and a changed setting had to wait. Closing now stops everything, and the grain loop itself watches for a cancel.
 - **RAW decoding isn't quite repeatable:** decoding the same X-Trans file twice differs in some 3000 of 40 million pixels, by up to 0.012 (seen 2026-12-23, older than the changes above; LibRaw's own threads are suspected). Compare renders from one decode.
 - **Finer zoom** (user, 2026-12-31): 9% per wheel notch (eight notches double the size), was 25%. It follows the scroll amount, so trackpads zoom smoothly, and a trackpad pinch zooms on macOS and Linux too.
+  Changing the image goes back to fit (user, 2026-12-31). Another preset or new settings for the same image keep the zoom.
 - **Phase 7, first part** (built 2026-12-24 from the user's answers to a list of suggestions).
   - *Paper editor:* Output › *Paper layers*, only there for a print. It is a second `StockPanel` for `paper_stock`; the Stock tab has no paper mode any more.
   - *Thumbnails* (`gui/widgets/image_strip.py`) in place of the validation panel. The camera's previews, read in the background. Opening an image shows its folder.

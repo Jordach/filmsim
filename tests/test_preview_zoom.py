@@ -7,6 +7,8 @@ from PySide6.QtGui import QNativeGestureEvent, QPointingDevice, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
 from filmsim.gui.widgets.preview import PreviewCanvas
+from test_gui import no_dialogs, win  # noqa: F401 - fixtures
+from test_window import raws, w  # noqa: F401 - fixtures
 
 POS = QPointF(300, 100)
 
@@ -56,3 +58,26 @@ def test_pinch_zooms(canvas):
     QApplication.sendEvent(canvas, ev)
     assert canvas.scale() == pytest.approx(1.02)
     assert spot(canvas) == pytest.approx(before)
+
+
+def test_label_follows_the_picture_size_at_fit(canvas):
+    seen = []
+    canvas.zoom_changed.connect(seen.append)
+    canvas.set_result(np.zeros((600, 800, 3), np.float32), None, None)
+    assert seen == [0.5]
+
+
+def test_changing_the_image_goes_back_to_fit(w, raws, qtbot):  # noqa: F811
+    c = w.preview.canvas
+    w.open_image(str(raws / "a.raf"))
+    qtbot.waitUntil(lambda: c.after is not None and not w.renderer._busy, timeout=20000)
+    c.set_zoom(2.0)
+    c.pan = QPointF(30, 40)
+    w.open_image(str(raws / "a.raf"))  # already open
+    n = w.renderer.renders
+    w.renderer.refresh()
+    qtbot.waitUntil(lambda: w.renderer.renders > n, timeout=20000)
+    assert not c.fit and c.zoom == 2.0
+    w.step_image(1)
+    assert w.doc.session_entry.image.name == "b.raf"
+    assert c.fit and c.pan == QPointF(0, 0)

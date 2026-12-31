@@ -575,6 +575,8 @@ class MainWindow(QMainWindow):
         old = self.doc.session_entry
         self.autosave.stop()
         self.doc.set_session(session_id)
+        if old.image != self.doc.session_entry.image:
+            self.preview.canvas.set_zoom(None)
         if old.image is not None and old.id != session_id:
             self.library.remove(old.id)
         self.doc.library_changed.emit()
