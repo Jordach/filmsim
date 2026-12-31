@@ -40,7 +40,26 @@ python3 -m venv .venv
   NVIDIA's comes with the driver, on Debian and Ubuntu perhaps as a package of its own (`nvidia-opencl-icd`). Intel: `intel-opencl-icd`. AMD: ROCm's OpenCL.
 - To see whether everything works: `.venv/bin/python -m pytest tests/test_gpu.py tests/test_gpu_film.py`. These compare the card with the CPU, and are
   skipped if no card is found.
-- **On macOS, opening a RAW from a Fujifilm X-Trans camera is slow**, about 10 s for 40 MP. The `rawpy` package for macOS decodes RAWs on one processor core only.
+
+### macOS: opening RAWs faster
+
+The `rawpy` package for macOS decodes RAWs on one processor core only, so a 40 MP RAW from a Fujifilm X-Trans camera takes about 10 s to open.
+Homebrew's LibRaw uses all cores. To build `rawpy` with it, after installing filmsim as above:
+
+```sh
+brew install libraw pkgconf
+RAWPY_USE_SYSTEM_LIBRAW=1 .venv/bin/python -m pip install --force-reinstall --no-deps --no-cache-dir --no-binary rawpy rawpy
+```
+
+This hasn't been tried on a Mac yet. To see whether it worked, this should print a line with `libraw_r`, in Homebrew's folder:
+
+```sh
+otool -L .venv/lib/python3*/site-packages/rawpy/_rawpy*.so | grep -i "opt/libraw"
+```
+
+- Sigma's `.x3f` files can't be opened with Homebrew's LibRaw.
+- If RAWs stop opening after `brew upgrade`, run the second command again.
+- To go back: `.venv/bin/python -m pip install --force-reinstall --no-deps --only-binary rawpy rawpy`
 
 ## If something goes wrong
 

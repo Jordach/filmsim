@@ -811,6 +811,8 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
   told in order. Seconds per 40 MP picture with the user's own settings: JPEG 7.3 on the CPU before, 3.9 with the card one by one, 2.2 overlapped; PNG 6.3 → 2.9. Opening RAWs is now what takes longest.
 - **RAWs open slowly on macOS** (about 10 s for a 40 MP X-Trans RAF; user, 2026-12-31): the macOS package of rawpy 0.28.0 is built without OpenMP, so LibRaw decodes on one thread.
   The Windows and Linux packages have it. Measured on Windows with 16 threads, for one 40 MP RAF: 2.1 s with all threads, 13.8 s with one. A single demosaic pass instead of three takes 7.5 s with one thread.
+  Decided by the user: filmsim doesn't change, and gets no demosaic of its own, which would be hard to maintain and perhaps worse. Instead `rawpy` is built on the Mac with Homebrew's LibRaw
+  (`docs/install.md`). Its macOS 27 build (0.22.3) was checked: the X-Trans demosaic and Fuji's decompression run in parallel. `rawpy.flags` can't show it, as it is `None` with Homebrew's. Not tried on a Mac yet.
 - **LibRaw's X-Trans decode isn't repeatable:** two decodes of one RAF differ in about 1 pixel in 3000, by up to 0.06 in a few. So two exports of a RAF are not the same file. The render itself repeats exactly.
 - **Windows package** (user, 2026-12-24; `tools/package_windows.py`, `packaging/`): PyInstaller, one folder with `filmsim-gui.exe` and `filmsim.exe`, 128 MB as a zip, not signed. The app's code is in it as `.py` files, since numba
   only keeps compiled loops for those; the first render on a computer compiles them (17 s here). Instructions: `docs/install.md`. The user tests Linux on a machine without a screen.
