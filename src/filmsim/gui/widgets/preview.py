@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
@@ -12,6 +12,7 @@ from ...render.clipping import too_bright, too_dark
 
 BADGE = "PLACEHOLDER RENDER"
 PLAIN_NOTE = "Image without exposure, tone and film"
+WHEEL_ZOOM = 2 ** (1 / 8)  # per wheel notch: eight notches double the size
 
 
 def to_qimage(rgb: np.ndarray) -> QImage:
@@ -272,12 +273,22 @@ class PreviewCanvas(QWidget):
         self._drag_split = False
 
     def wheelEvent(self, ev) -> None:  # noqa: N802
-        if self.after is None:
+        # 120 per wheel notch; trackpads and fine wheels send smaller amounts
+        self.zoom_by(WHEEL_ZOOM ** (ev.angleDelta().y() / 120), ev.position())
+
+    def event(self, ev) -> bool:
+        # trackpad pinch on macOS and Linux; Windows sends it as wheel events
+        if ev.type() == QEvent.Type.NativeGesture and ev.gestureType() == Qt.NativeGestureType.ZoomNativeGesture:
+            self.zoom_by(max(0.1, 1 + ev.value()), ev.position())
+            return True
+        return super().event(ev)
+
+    def zoom_by(self, f: float, pos: QPointF) -> None:
+        """Zoom by a factor; the spot of the picture at ``pos`` stays in place."""
+        if self.after is None or f == 1:
             return
-        f = 1.25 if ev.angleDelta().y() > 0 else 1 / 1.25
         old = self.scale()
         r = self.image_rect()
-        pos = ev.position()
         rel = QPointF((pos.x() - r.left()) / old, (pos.y() - r.top()) / old)
         self.fit = False
         self.zoom = max(0.05, min(16.0, old * f))
