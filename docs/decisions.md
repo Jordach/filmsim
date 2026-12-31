@@ -793,7 +793,9 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
 - **"Faster Monte Carlo grain" is gone.** Random numbers are the first 32 bits of the CPU's, not 23: as fast, and hardly a grain moves. An old `fast_grain` in `config.json` is ignored.
 - **Self-test:** a card is used only if it draws twelve known pixels of silver and twelve of dye as the CPU does. Then launches grow until they take 0.2 s, so slow cards stay below Windows' limit of 2 s.
 - **Which card:** one with memory of its own before one that shares the computer's, then the one with the most memory. `FILMSIM_GPU_DEVICE` picks another by name.
-- **Tested on** an RTX 3090 and with Intel's OpenCL on the CPU. Not on an AMD, Intel or Apple graphics card; Intel and Apple are left for now (user, 2026-12-24). On macOS, the `pip` package may not find Apple's driver: PyOpenCL's documentation names the conda
+- **Tested on** an RTX 3090 and with Intel's OpenCL on the CPU. Not on an Intel graphics card.
+  The user tried two more on 2026-12-31, and both work as expected, OpenCL included: an AMD 6800 XT on Linux (Monte Carlo takes about a minute at 5456 × 3632),
+  and an M4 Pro on macOS 27 (about a minute at 40 MP). On macOS, the `pip` package may not find Apple's driver: PyOpenCL's documentation names the conda
   package `ocl_icd_wrapper_apple` for that. Apple has called OpenCL deprecated since macOS 10.14.
 - **Built: the analytic render** (`sim/gpu_film.py`, `sim/film.cl`; 2026-12-24): exposure, light spread, development with grain, clumps, scan and print, for negatives, slides, cross-processing, B&W and paper.
   Everything per film (tables, kernels, scanner and enlarger settings) comes from the CPU's own functions; only the work per pixel is written twice. So a change to a formula per pixel has to be made in both,
@@ -807,6 +809,8 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
 - **The enlarger's neutral filters are kept** per film, paper and light: the search took half a second per print.
 - **Batches overlap** (user, 2026-12-24; `batch.export`): one picture renders while the next is opened and the last one saved; with a card two RAWs are opened and two PNGs packed side by side. Results are still
   told in order. Seconds per 40 MP picture with the user's own settings: JPEG 7.3 on the CPU before, 3.9 with the card one by one, 2.2 overlapped; PNG 6.3 → 2.9. Opening RAWs is now what takes longest.
+- **RAWs open slowly on macOS** (about 10 s for a 40 MP X-Trans RAF; user, 2026-12-31): the macOS package of rawpy 0.28.0 is built without OpenMP, so LibRaw decodes on one thread.
+  The Windows and Linux packages have it. Measured on Windows with 16 threads, for one 40 MP RAF: 2.1 s with all threads, 13.8 s with one. A single demosaic pass instead of three takes 7.5 s with one thread.
 - **LibRaw's X-Trans decode isn't repeatable:** two decodes of one RAF differ in about 1 pixel in 3000, by up to 0.06 in a few. So two exports of a RAF are not the same file. The render itself repeats exactly.
 - **Windows package** (user, 2026-12-24; `tools/package_windows.py`, `packaging/`): PyInstaller, one folder with `filmsim-gui.exe` and `filmsim.exe`, 128 MB as a zip, not signed. The app's code is in it as `.py` files, since numba
   only keeps compiled loops for those; the first render on a computer compiles them (17 s here). Instructions: `docs/install.md`. The user tests Linux on a machine without a screen.

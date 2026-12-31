@@ -30,9 +30,9 @@ py -3.15 -m venv .venv
 .venv\Scripts\filmsim-gui
 ```
 
-[docs/install.md](docs/install.md) has more, also for Linux, which hasn't been tried yet.
+[docs/install.md](docs/install.md) has more, also for Linux and macOS.
 
-A graphics card makes it faster, but isn't needed. Only NVIDIA cards have been tried so far.
+A graphics card makes it faster, but isn't needed. NVIDIA, AMD and Apple cards have been tried so far.
 
 ## Use
 

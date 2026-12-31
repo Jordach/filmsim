@@ -24,9 +24,9 @@ py -3.15 -m venv .venv
 
 `-e` is needed: the built-in presets are read from the project's folder. For working on the program, install `-e ".[dev]"`, which adds the tests.
 
-## Linux, from source (not tried yet)
+## Linux and macOS, from source
 
-Needs Python 3.11 to 3.15 here too.
+Tried on Linux with an AMD Radeon RX 6800 XT, and on macOS 27 with an M4 Pro. Needs Python 3.11 to 3.15 here too.
 
 ```sh
 python3 -m venv .venv
@@ -36,10 +36,11 @@ python3 -m venv .venv
 
 - **Without a screen**, the command line program works by itself. The window's tests need `QT_QPA_PLATFORM=offscreen`, which the tests set, and
   some system libraries: on Debian and Ubuntu `libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1`.
-- **Graphics card:** the driver's OpenCL part has to be installed. Its `.icd` file must be in `/etc/OpenCL/vendors`; `clinfo -l` shows what is found.
+- **Graphics card on Linux:** the driver's OpenCL part has to be installed. Its `.icd` file must be in `/etc/OpenCL/vendors`; `clinfo -l` shows what is found.
   NVIDIA's comes with the driver, on Debian and Ubuntu perhaps as a package of its own (`nvidia-opencl-icd`). Intel: `intel-opencl-icd`. AMD: ROCm's OpenCL.
 - To see whether everything works: `.venv/bin/python -m pytest tests/test_gpu.py tests/test_gpu_film.py`. These compare the card with the CPU, and are
   skipped if no card is found.
+- **On macOS, opening a RAW from a Fujifilm X-Trans camera is slow**, about 10 s for 40 MP. The `rawpy` package for macOS decodes RAWs on one processor core only.
 
 ## If something goes wrong
 
@@ -55,7 +56,7 @@ Nothing to set up on Windows: OpenCL comes with the normal driver. *Edit › Pre
 
 - Before a card is used, it has to draw a few pixels like the CPU does. If it doesn't, the CPU takes over.
 - With more than one card, the environment variable `FILMSIM_GPU_DEVICE` picks one by a part of its name, e.g. `FILMSIM_GPU_DEVICE=Radeon`.
-- Tried so far: NVIDIA RTX 3090. Not yet: AMD, Intel and Apple.
+- Tried so far: NVIDIA RTX 3090, AMD Radeon RX 6800 XT (Linux) and Apple M4 Pro (macOS 27). Not yet: Intel.
 
 ## Making the Windows package
 
