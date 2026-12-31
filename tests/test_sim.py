@@ -239,12 +239,26 @@ def test_physical_renderer_on_test_chart(lib):
     out = renderer.render(rs, img, None, 0.5, CancelToken())
     assert out.placeholder is False and "SIMULATION" in out.note
     assert out.data.shape == (180, 270, 3) and np.isfinite(out.data).all()
-    # the step wedge in the top third gets brighter left → right (an inverted negative)
-    row = out.data[20:40].mean(axis=(0, 2))
+    # the step wedge at the top gets brighter left → right (an inverted negative)
+    row = out.data[8:24].mean(axis=(0, 2))
     steps = [row[int((i + 0.5) * 270 / 12)] for i in range(12)]
     assert all(b > a for a, b in zip(steps[2:9], steps[3:10], strict=True))
     # B&W: neutral
     assert np.abs(out.data[..., 0] - out.data[..., 1]).max() < 1e-6
+
+
+def test_the_test_chart_has_a_colorchecker():
+    from filmsim.io.raw import CHART_H, CHART_W, COLORCHECKER, chart_source, linear_to_srgb
+
+    img = chart_source().develop()
+    assert img.data.shape == (CHART_H, CHART_W, 3)
+    cell = CHART_W // 9  # the card is 6 of 9 wide and starts a sixth down
+    for r, row in enumerate(COLORCHECKER):
+        for c, rgb in enumerate(row):
+            y, x = CHART_H // 6 + int((r + 0.5) * cell), int((c + 0.5) * cell)
+            patch = img.data[y - 140 : y + 140, x - 140 : x + 140]
+            assert np.abs(linear_to_srgb(patch) * 255 - rgb).max() < 0.1
+            assert not img.clipped[y, x]
 
 
 def test_metered_mid_grey_scans_to_mid_grey(lib):

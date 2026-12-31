@@ -33,6 +33,7 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **21 films from Agfa's sheets** (user, 2026-12-26): Agfacolor, Vista, Ultra, RSX II, Agfapan APX, Scala and three Rollei films, see below.
 - **Seven more Wolfen films** (user, 2026-12-27): UN54 (also as a slide), NP100, P400, DN21, DP31, TF12 and NC400, see below.
 - **Kentmere Pan 100, 200 and 400, Kentmere VC Select paper and Harman Phoenix II** (user, 2026-12-30), from sheets that have hardly a chart, see below.
+- **The test chart has a ColorChecker** (user, 2026-12-31): 3240 × 2160 px instead of 2160 × 1440, still 36 × 24 mm. The 24 patches are the nominal sRGB values; the step wedge, hue sweep, ramp and five stronger colours are around it.
 - **Phase 7, first part, is built** (2026-12-24): paper editor on the Output tab, thumbnails, problems window, preset search, shortcuts, film and development variation; see below.
 - **Phase 8, simulation correctness, is built, infrared film included** (2026-12-24): a research log, then the engine corrected against it; see "Phase 8" at the end of this section.
 - **This file wins over the brief** where they differ. The brief is the original plan and is

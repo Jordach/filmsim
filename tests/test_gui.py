@@ -614,8 +614,8 @@ def test_film_format_preset_and_grain_scale(win, qtbot):
     qtbot.waitUntil(lambda: win.renderer.renders > start, timeout=15000)
     fe: FilmFormatEditor = win.stock_panel.format_editor
     assert fe.preset.currentText().startswith("135 ")
-    assert "36 × 24 mm" in fe.info.text() and "2160 × 1440 px" in fe.info.text()  # the test chart
-    assert "16.7 µm" in fe.info.text()  # 36 mm / 2160 px
+    assert "36 × 24 mm" in fe.info.text() and "3240 × 2160 px" in fe.info.text()  # the test chart
+    assert "11.1 µm" in fe.info.text()  # 36 mm / 3240 px
     i = [fe.preset.itemText(k) for k in range(fe.preset.count())].index(next(
         t for t in (fe.preset.itemText(k) for k in range(fe.preset.count())) if t.startswith("120 6×7")))
     fe.preset.activated.emit(i)

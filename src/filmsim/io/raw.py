@@ -461,35 +461,58 @@ def _open_raster(p: Path) -> Source:
     return Source(str(p), np.ascontiguousarray(data, dtype=np.float32), clipped, clips=maxv is not None)
 
 
-def synthetic_test_image(h: int = 1440, w: int = 2160) -> LinearImage:
+# The 24 patches of a ColorChecker Classic, row by row: nominal sRGB, 0 to 255
+COLORCHECKER = (
+    ((115, 82, 68), (194, 150, 130), (98, 122, 157), (87, 108, 67), (133, 128, 177), (103, 189, 170)),
+    ((214, 126, 44), (80, 91, 166), (193, 90, 99), (94, 60, 108), (157, 188, 64), (224, 163, 46)),
+    ((56, 61, 150), (70, 148, 73), (175, 54, 60), (231, 199, 31), (187, 86, 149), (8, 133, 161)),
+    ((243, 243, 242), (200, 200, 200), (160, 160, 160), (122, 122, 121), (85, 85, 85), (52, 52, 52)),
+)
+CHART_H, CHART_W = 2160, 3240
+
+
+def synthetic_test_image(h: int = CHART_H, w: int = CHART_W) -> LinearImage:
     return chart_source(h, w).develop()
 
 
-def chart_source(h: int = 1440, w: int = 2160) -> Source:
-    """A built-in test chart, so the app shows something before a file is opened."""
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+def chart_source(h: int = CHART_H, w: int = CHART_W) -> Source:
+    """A built-in test chart, so the app shows something before a file is opened.
+
+    Top: a grey step wedge.  Middle: a ColorChecker, and beside it a smooth ramp with
+    a few stronger colours.  Bottom: a hue sweep.  The ColorChecker is 2/3 of each side.
+    """
     data = np.zeros((h, w, 3), np.float32)
-    # top: grey step wedge (log steps around mid-grey)
+    x = np.arange(w, dtype=np.float32) / w
+    top, bottom, right = h // 6, h - h // 6, w * 2 // 3
+    # top: log steps around mid-grey
     steps = 12
-    band = h // 3
-    idx = np.minimum((x / w * steps).astype(int), steps - 1)
-    wedge = 0.18 * 2.0 ** (idx - 6.0)
-    data[:band] = wedge[:band, :, None]
-    # middle: hue sweep at mid exposure
-    hue = x / w * 6.0
+    idx = np.minimum((x * steps).astype(int), steps - 1)
+    data[:top] = (0.18 * 2.0 ** (idx - 6.0))[None, :, None]
+    # middle left: the ColorChecker, square patches on a black card
+    card = data[top:bottom, :right]
+    card[:] = 0.02
+    cell_h, cell_w = card.shape[0] / 4, card.shape[1] / 6
+    colours = srgb_to_linear(np.array(COLORCHECKER, np.float32) / 255)
+    for r, row in enumerate(colours):
+        for c, rgb in enumerate(row):
+            y0, y1 = (int((r + e) * cell_h + 0.5) for e in (1 / 12, 11 / 12))
+            x0, x1 = (int((c + e) * cell_w + 0.5) for e in (1 / 12, 11 / 12))
+            card[y0:y1, x0:x1] = rgb
+    # middle right: smooth luminance ramp, dark at the top, with a few colour patches
+    side = data[top:bottom, right:]
+    sh, sw = side.shape[:2]
+    side[:] = ((np.arange(sh, dtype=np.float32) / sh) ** 2 * 1.5)[:, None, None]
+    patches = [(0.40, 0.08, 0.05), (0.08, 0.30, 0.08), (0.05, 0.08, 0.40), (0.45, 0.35, 0.25), (0.60, 0.50, 0.10)]
+    ph = sh // (len(patches) * 2)
+    for i, rgb in enumerate(patches):
+        y0 = ph // 2 + i * 2 * ph
+        side[y0 : y0 + ph, sw // 4 : 3 * sw // 4] = rgb
+    # bottom: hue sweep at mid exposure
+    hue = x * 6.0
     r = np.clip(np.abs(hue - 3) - 1, 0, 1)
     g = np.clip(2 - np.abs(hue - 2), 0, 1)
     b = np.clip(2 - np.abs(hue - 4), 0, 1)
-    sweep = np.stack([r, g, b], -1) * 0.35 + 0.02
-    data[band : 2 * band] = sweep[band : 2 * band]
-    # bottom: smooth luminance ramp with a few colour patches
-    ramp = (x / w) ** 2 * 1.5
-    data[2 * band :] = ramp[2 * band :, :, None]
-    patches = [(0.40, 0.08, 0.05), (0.08, 0.30, 0.08), (0.05, 0.08, 0.40), (0.45, 0.35, 0.25), (0.60, 0.50, 0.10)]
-    pw = w // (len(patches) * 2)
-    for i, c in enumerate(patches):
-        x0 = pw // 2 + i * 2 * pw
-        data[2 * band + band // 4 : 2 * band + 3 * band // 4, x0 : x0 + pw] = c
+    data[bottom:] = np.stack([r, g, b], -1) * 0.35 + 0.02
     data[h - 6 :, : w // 4] = 2.0  # deliberately clipped strip
     clipped = (data >= 1.0).any(-1)
     return Source("<test chart>", np.minimum(data, 1.0).astype(np.float32), clipped)
