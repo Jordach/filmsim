@@ -8,6 +8,8 @@ Install it from source with the tests, see [install.md](install.md):
 .venv\Scripts\ruff check src tests tools packaging
 ```
 
+`tests/test_xtrans.py` compares filmsim's X-Trans demosaic with LibRaw's on made-up RAWs. Set the environment variable `FILMSIM_TEST_RAWS` to a folder of RAFs to compare those too.
+
 [decisions.md](decisions.md) has the decisions, the to-do list and test groups that can run at the same time.
 
 ## Folders

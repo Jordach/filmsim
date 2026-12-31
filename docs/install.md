@@ -43,8 +43,10 @@ python3 -m venv .venv
 
 ### macOS: opening RAWs faster
 
-The `rawpy` package for macOS decodes RAWs on one processor core only, so a 40 MP RAW from a Fujifilm X-Trans camera takes about 10 s to open.
-Homebrew's LibRaw uses all cores. To build `rawpy` with it, after installing filmsim as above:
+The `rawpy` package for macOS works on one processor core only. For Fujifilm X-Trans RAWs filmsim does the slowest part itself, on all cores.
+*Edit › Preferences… › Performance* can switch that off.
+
+What is left, unpacking the file, and RAWs from other cameras can be made faster too. This is optional: build `rawpy` with Homebrew's LibRaw, which uses all cores, after installing filmsim as above:
 
 ```sh
 brew install libraw pkgconf

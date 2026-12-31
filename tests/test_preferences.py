@@ -52,7 +52,7 @@ def test_defaults_and_keeping_the_rest_of_the_file(config):
     config.write_text('{"spectral_grid": {"step_nm": 5}}', encoding="utf-8")
     settings.save_preferences(Performance(3, False))
     assert settings.performance() == Performance(3, False)
-    assert json.loads(config.read_text(encoding="utf-8")) == {"spectral_grid": {"step_nm": 5}, "performance": {"threads": 3, "gpu": False}}
+    assert json.loads(config.read_text(encoding="utf-8")) == {"spectral_grid": {"step_nm": 5}, "performance": {"threads": 3, "gpu": False, "own_demosaic": Performance.own_demosaic}}
 
 
 @pytest.mark.parametrize("text", ['{"performance": {"threads": "many", "gpu": 7}}', '{"performance": {"threads": -2}}', '{"performance": 1}', "[1]", "{oops"])
@@ -120,6 +120,16 @@ def test_dialog_saves_cancels_and_restores(dialog):
     assert settings.performance() == Performance(5, False)  # only once accepted
     d.accept()
     assert settings.performance() == Performance()
+
+
+def test_the_demosaic_is_a_choice(dialog):
+    d = dialog()
+    box = d.performance.own_demosaic
+    assert box.isChecked() is Performance.own_demosaic
+    box.setChecked(not Performance.own_demosaic)
+    d.accept()
+    assert settings.performance() == Performance(own_demosaic=not Performance.own_demosaic)
+    assert dialog().performance.own_demosaic.isChecked() is not Performance.own_demosaic
 
 
 def test_the_environment_locks_the_box_and_the_preference_survives(dialog, monkeypatch):

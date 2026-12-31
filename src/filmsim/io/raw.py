@@ -18,17 +18,17 @@ from pathlib import Path
 import numpy as np
 from numba import njit, prange
 
-from .. import fast, parallel
+from .. import fast, parallel, settings
 from ..render.interface import LinearImage
 from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
+from . import xtrans
 from .raf import lens_distortion, sensor_width
 
 RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
 RASTER_EXTS = {".tif", ".tiff", ".png", ".jpg", ".jpeg"}
 
 
-# linear sRGB (D65) → XYZ, the constants LibRaw uses
-SRGB_TO_XYZ = np.array([[0.412453, 0.357580, 0.180423], [0.212671, 0.715160, 0.072169], [0.019334, 0.119193, 0.950227]])
+SRGB_TO_XYZ = xtrans.SRGB_TO_XYZ
 
 
 PICK_RADIUS = 0.003  # half the size of the picked spot, in long edges
@@ -406,11 +406,17 @@ def _decode(raw, half_size: bool, **kwargs) -> np.ndarray:
     White is always the sensor's white level.  By default LibRaw takes the
     brightest value in the picture instead when that is a little lower, which
     would make the exposure depend on the picture.
+
+    ``xtrans`` does the same on all cores; the preferences say which is used.
     """
     import rawpy
 
     kwargs = dict(gamma=(1, 1), no_auto_bright=True, adjust_maximum_thr=0.0, output_bps=16, user_flip=None) | kwargs
     if _is_xtrans(raw):
+        if settings.performance().own_demosaic:
+            out = xtrans.decode(raw, kwargs["user_wb"], kwargs["output_color"] == rawpy.ColorSpace.sRGB, half_size, ROT90.get(int(raw.sizes.flip), 0))
+            if out is not None:
+                return out
         full = raw.postprocess(half_size=False, demosaic_algorithm=rawpy.DemosaicAlgorithm.AHD, **kwargs)
         return _average_2x2(full) if half_size else full.astype(np.float32)
     return raw.postprocess(half_size=half_size, **kwargs).astype(np.float32)

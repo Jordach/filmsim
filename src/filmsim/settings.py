@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import asdict, dataclass
 from functools import cache
 from pathlib import Path
@@ -61,6 +62,7 @@ def _config() -> dict:
 class Performance:
     threads: int = 0  # processor threads to use; 0: all
     gpu: bool = True  # use the graphics card, if it can be
+    own_demosaic: bool = sys.platform == "darwin"  # X-Trans RAWs with io/xtrans.py, not LibRaw, which has one thread on macOS
 
 
 @dataclass(frozen=True)
@@ -91,7 +93,7 @@ def _preferences(_path: Path) -> tuple[Performance, Export]:
     p, x = (v if isinstance(v, dict) else {} for v in (data.get("performance"), data.get("export")))
     d = Export()
     return (
-        Performance(_whole(p.get("threads"), (0, 1 << 16), 0), p["gpu"] if isinstance(p.get("gpu"), bool) else True),
+        Performance(_whole(p.get("threads"), (0, 1 << 16), 0), *(p[k] if isinstance(p.get(k), bool) else getattr(Performance, k) for k in ("gpu", "own_demosaic"))),
         Export(x["format"] if x.get("format") in EXPORT_CHOICES else d.format, x["folder"] if isinstance(x.get("folder"), str) else d.folder,
                _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression),
                x["grain"] if x.get("grain") in GRAIN_CHOICES else d.grain,

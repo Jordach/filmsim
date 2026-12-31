@@ -811,8 +811,16 @@ Decided by the user: the graphics card is used through OpenCL only, so that NVID
   told in order. Seconds per 40 MP picture with the user's own settings: JPEG 7.3 on the CPU before, 3.9 with the card one by one, 2.2 overlapped; PNG 6.3 → 2.9. Opening RAWs is now what takes longest.
 - **RAWs open slowly on macOS** (about 10 s for a 40 MP X-Trans RAF; user, 2026-12-31): the macOS package of rawpy 0.28.0 is built without OpenMP, so LibRaw decodes on one thread.
   The Windows and Linux packages have it. Measured on Windows with 16 threads, for one 40 MP RAF: 2.1 s with all threads, 13.8 s with one. A single demosaic pass instead of three takes 7.5 s with one thread.
-  Decided by the user: filmsim doesn't change, and gets no demosaic of its own, which would be hard to maintain and perhaps worse. Instead `rawpy` is built on the Mac with Homebrew's LibRaw
-  (`docs/install.md`). Its macOS 27 build (0.22.3) was checked: the X-Trans demosaic and Fuji's decompression run in parallel. `rawpy.flags` can't show it, as it is `None` with Homebrew's. Not tried on a Mac yet.
+- **An X-Trans demosaic of our own** (`io/xtrans.py`; user, 2026-12-31, after first deciding against one): on by default on macOS, a choice in the preferences elsewhere (*Performance*, `own_demosaic`).
+  The condition was that tests show the same quality as LibRaw: `tests/test_xtrans.py`.
+  - The method is the same, Markesteijn in three passes, written after dcraw 9.28, whose X-Trans code is "free for all uses". LibRaw's own source (LGPL) was only looked at for its constants and to compare.
+  - *Quality:* on made-up RAWs that fit into one of LibRaw's tiles, 99.98% of the pixels are identical (99.8% on a smooth clipped gradient); the rest is rounding. The distance to the true picture is the same as LibRaw's.
+  - *LibRaw's tiles* overwrite margins that their neighbours still read, and 16 shared pixels are too few. So along their edges its picture differs a little, about 1% of all pixels, and with several threads on every decode.
+    Here nothing is overwritten and tiles share 32 pixels: the result is always the same, whatever the tile size or number of threads.
+  - *Speed,* 40 MP on Windows with 16 threads: 0.9 to 1.2 s, LibRaw 2.0 s. Unpacking a compressed RAF stays with LibRaw: 0.2 s, with one thread 1.3 s. Not measured on a Mac yet.
+  - It works with numba's simplest scheduler too, which Macs without `libomp` get. LibRaw takes over for patterns it doesn't know. Bayer RAWs always go to LibRaw.
+  - `SRGB_TO_XYZ` now has the digits of LibRaw 0.22, before those of an older version. White balance filters change by about 1 part in 1000 at most.
+  - Building `rawpy` with Homebrew's LibRaw, the earlier decision, is still described in `docs/install.md`. Its macOS 27 build (0.22.3) was checked: demosaic and Fuji's decompression run in parallel. Not tried on a Mac yet.
 - **LibRaw's X-Trans decode isn't repeatable:** two decodes of one RAF differ in about 1 pixel in 3000, by up to 0.06 in a few. So two exports of a RAF are not the same file. The render itself repeats exactly.
 - **Windows package** (user, 2026-12-24; `tools/package_windows.py`, `packaging/`): PyInstaller, one folder with `filmsim-gui.exe` and `filmsim.exe`, 128 MB as a zip, not signed. The app's code is in it as `.py` files, since numba
   only keeps compiled loops for those; the first render on a computer compiles them (17 s here). Instructions: `docs/install.md`. The user tests Linux on a machine without a screen.

@@ -58,11 +58,14 @@ def _pool(n: int) -> ThreadPoolExecutor:
     return ThreadPoolExecutor(n, "filmsim", _start)
 
 
-def each(fn: Callable, items: Iterable) -> list:
-    """``[fn(i) for i in items]``, side by side.  The first error stops what hasn't started, and is raised."""
+def each(fn: Callable, items: Iterable, plain: bool = False) -> list:
+    """``[fn(i) for i in items]``, side by side.  The first error stops what hasn't started, and is raised.
+
+    ``plain``: ``fn`` runs none of numba's parallel loops, so it is shared out whatever numba's scheduler can do.
+    """
     items = list(items)
     n = workers()
-    if len(items) < 2 or n < 2 or getattr(_here, "worker", False) or not _numba_allows_threads():
+    if len(items) < 2 or n < 2 or getattr(_here, "worker", False) or not (plain or _numba_allows_threads()):
         return [fn(i) for i in items]
     jobs = [_pool(n).submit(fn, i) for i in items]
     try:
@@ -76,11 +79,11 @@ def each(fn: Callable, items: Iterable) -> list:
         raise
 
 
-def strips(fn: Callable[[slice], None], n: int, size: int) -> None:
-    """Call ``fn`` with slices that cover ``range(n)``; ``size``: elements in the whole job."""
+def strips(fn: Callable[[slice], None], n: int, size: int, plain: bool = False) -> None:
+    """Call ``fn`` with slices that cover ``range(n)``; ``size``: elements in the whole job; ``plain`` as in ``each``."""
     parts = 1 if size < SMALL else min(n, 4 * workers())
     edges = [n * i // max(parts, 1) for i in range(parts + 1)]
-    each(fn, [slice(a, b) for a, b in zip(edges, edges[1:], strict=False)])
+    each(fn, [slice(a, b) for a, b in zip(edges, edges[1:], strict=False)], plain)
 
 
 def rfft2(a: np.ndarray) -> np.ndarray:

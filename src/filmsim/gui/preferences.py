@@ -71,6 +71,11 @@ class PerformancePage(QWidget):
         form.addRow("", self.gpu_status)
         form.addRow(_note("Analytic grain always uses the CPU, these settings don't change the picture settings"))
 
+        self.own_demosaic = QCheckBox("Use filmsim's own X-Trans demosaic")
+        self.own_demosaic.setToolTip("Applies to images opened from now on")
+        form.addRow("Fujifilm RAWs", self.own_demosaic)
+        form.addRow(_note("Opens X-Trans RAWs with all CPU threads, at the same quality as LibRaw. On by default on macOS, where LibRaw only uses one thread"))
+
         self._forced = gpu.forced()
         if self._forced is not None:
             self.gpu.setEnabled(False)
@@ -87,9 +92,10 @@ class PerformancePage(QWidget):
     def show_values(self, p: settings.Performance) -> None:
         self.threads.setValue(min(p.threads, self.threads.maximum()))
         self.gpu.setChecked(p.gpu if self._forced is None else self._forced)
+        self.own_demosaic.setChecked(p.own_demosaic)
 
     def values(self, before: settings.Performance) -> settings.Performance:
-        return settings.Performance(self.threads.value(), self.gpu.isChecked() if self._forced is None else before.gpu)
+        return settings.Performance(self.threads.value(), self.gpu.isChecked() if self._forced is None else before.gpu, self.own_demosaic.isChecked())
 
 
 def size_box() -> QComboBox:
