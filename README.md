@@ -24,10 +24,20 @@ The film presets are unofficial approximations. Film names belong to their maker
 
 **From source**, with Python 3.11 to 3.15 from python.org:
 
+Windows:
+
 ```sh
 py -3.15 -m venv .venv
-.venv\Scripts\python -m pip install -e .
-.venv\Scripts\filmsim-gui
+.venv\bin\python -m pip install -e .
+.venv\bin\filmsim-gui
+```
+
+Linux, macOS:
+
+```sh
+py -3.15 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/filmsim-gui
 ```
 
 [docs/install.md](docs/install.md) has more, also for Linux and macOS.
