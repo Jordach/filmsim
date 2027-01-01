@@ -1,0 +1,49 @@
+{
+ "layers": {
+  "R": {
+   "log_sigma": [
+    0.05,
+    0.2645
+   ],
+   "per_um2": [
+    5.588,
+    14.51
+   ],
+   "quantum_efficiency": [
+    0.004882,
+    0.003931
+   ],
+   "max_density": 2.186
+  },
+  "G": {
+   "log_sigma": [
+    0.05957,
+    0.2572
+   ],
+   "per_um2": [
+    6.234,
+    13.11
+   ],
+   "quantum_efficiency": [
+    0.1998,
+    0.09918
+   ],
+   "max_density": 1.613
+  },
+  "B": {
+   "log_sigma": [
+    0.05,
+    0.1272
+   ],
+   "per_um2": [
+    0.1972,
+    200.0
+   ],
+   "quantum_efficiency": [
+    1.0,
+    0.2627
+   ],
+   "max_density": 1.893
+  }
+ }
+}

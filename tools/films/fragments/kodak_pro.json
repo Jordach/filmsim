@@ -1,0 +1,562 @@
+{
+ "text": {
+  "portra-160nc-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 160NC E-190 (2006); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Muted"
+   ]
+  },
+  "portra-160nc-2006-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 160NC E-4040 (2006); grain, dyes and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Muted",
+    "Fine grain"
+   ]
+  },
+  "portra-160vc-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 160VC E-190 (2006); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Vivid"
+   ]
+  },
+  "portra-160vc-2006-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 160VC E-4040 (2006); grain, dyes and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Vivid",
+    "Fine grain"
+   ]
+  },
+  "portra-400nc-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 400NC E-190 (2006); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Street",
+    "Everyday",
+    "Muted"
+   ]
+  },
+  "portra-400nc-2006-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 400NC E-4040 (2006); grain, dyes and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Street",
+    "Everyday",
+    "Muted"
+   ]
+  },
+  "portra-400vc-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 400VC E-190 (2006); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Street",
+    "Everyday",
+    "Vivid"
+   ]
+  },
+  "portra-400vc-2006-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 400VC E-4040 (2006); grain, dyes and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Street",
+    "Everyday",
+    "Vivid"
+   ]
+  },
+  "portra-800-2006-style": {
+   "notes": "C-41, based on datasheet Kodak Portra 800 E-190 (2006); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Night"
+   ]
+  },
+  "vericolor-iii-style": {
+   "notes": "C-41, based on datasheet Kodak Vericolor III E-26 (1997); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Muted",
+    "Vintage"
+   ]
+  },
+  "ultra-color-100uc-style": {
+   "notes": "C-41, based on datasheet Kodak Ultra Color 100UC E-4035 (2007); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Travel",
+    "Vivid",
+    "Fine grain"
+   ]
+  },
+  "ultra-color-400uc-style": {
+   "notes": "C-41, based on datasheet Kodak Ultra Color 400UC E-4035 (2007); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Street",
+    "Travel",
+    "Vivid"
+   ]
+  },
+  "kodak-pro-image-100-style": {
+   "notes": "C-41, based on datasheet Kodak Pro Image 100 E-4L (1997); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Travel",
+    "Everyday"
+   ]
+  },
+  "kodak-pro-100t-style": {
+   "notes": "C-41, based on datasheet Kodak Pro 100T E-29 (1999); grain, sharpness and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Architecture",
+    "Fine grain"
+   ]
+  },
+  "supra-100-style": {
+   "notes": "C-41, based on datasheet Kodak Supra 100 E-2519 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Travel",
+    "Everyday",
+    "Fine grain"
+   ]
+  },
+  "supra-200-style": {
+   "notes": "C-41, based on datasheet Kodak Supra 200 E-4029 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Travel",
+    "Everyday",
+    "Fine grain"
+   ]
+  },
+  "supra-400-style": {
+   "notes": "C-41, based on datasheet Kodak Supra 400 E-2519 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Street",
+    "Travel",
+    "Everyday"
+   ]
+  },
+  "supra-800-style": {
+   "notes": "C-41, based on datasheet Kodak Supra 800 E-2519 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Street",
+    "Night"
+   ]
+  },
+  "ektapress-pj100-style": {
+   "notes": "C-41, based on datasheet Kodak Ektapress PJ100 E-116 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Street",
+    "Travel",
+    "Everyday",
+    "Fine grain"
+   ]
+  },
+  "ektapress-pj400-style": {
+   "notes": "C-41, based on datasheet Kodak Ektapress PJ400 E-116 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Street",
+    "Everyday"
+   ]
+  },
+  "ektapress-pj800-style": {
+   "notes": "C-41, based on datasheet Kodak Ektapress PJ800 E-116 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Street",
+    "Night",
+    "Coarse grain"
+   ]
+  }
+ },
+ "reciprocity": {
+  "portra-160nc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "portra-160nc-2006-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "portra-160vc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "portra-160vc-2006-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "portra-400nc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "portra-400nc-2006-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "portra-400vc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "portra-400vc-2006-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "portra-800-2006-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "vericolor-iii-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     0.1,
+     0
+    ]
+   ]
+  },
+  "ultra-color-100uc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "ultra-color-400uc-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "kodak-pro-image-100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "kodak-pro-100t-style": {
+   "points": [
+    [
+     0.001,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     10,
+     0.33
+    ],
+    [
+     30,
+     0.67
+    ],
+    [
+     60,
+     1
+    ],
+    [
+     120,
+     1.33
+    ]
+   ]
+  },
+  "supra-100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "supra-200-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "supra-400-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "supra-800-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "ektapress-pj100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "ektapress-pj400-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "ektapress-pj800-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  }
+ },
+ "groups": {
+  "Kodak": [
+   "vericolor-",
+   "ultra-color-",
+   "kodak-pro-",
+   "supra-",
+   "ektapress-"
+  ]
+ },
+ "sources": {
+  "portra-160nc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-190 (October 2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. This is the first generation of the film, sold until 2006. The sheet shows one sensitivity chart for 160NC and 160VC together. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-160nc-2006-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4040 (September 2006). From the datasheet: characteristic curves, spectral sensitivities, MTF. This is the second generation of the film, which Kodak announced in September 2006. The sheet shows one sensitivity chart for 160NC and 160VC together. The sheet's dye chart is not used: its wavelength scale can't be right, because the masks end at 640 nm and the magenta dye peaks at 590, where Kodak's other sheets have 590 and 550, and its D-min doesn't give the tone chart's. The dye and D-min spectra are borrowed from Portra 400 (E-4050, 2016), whose tone chart is the same as 400NC's here, with the base and masks adjusted to this film's own D-min. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-160vc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-190 (October 2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. This is the first generation of the film, sold until 2006. The sheet shows one sensitivity chart for 160NC and 160VC together. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-160vc-2006-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4040 (September 2006). From the datasheet: characteristic curves, spectral sensitivities, MTF. This is the second generation of the film, which Kodak announced in September 2006. The sheet shows one sensitivity chart for 160NC and 160VC together. The sheet's dye chart is not used: its wavelength scale can't be right, because the masks end at 640 nm and the magenta dye peaks at 590, where Kodak's other sheets have 590 and 550, and its D-min doesn't give the tone chart's. The dye and D-min spectra are borrowed from Portra 400 (E-4050, 2016), whose tone chart is the same as 400NC's here, with the base and masks adjusted to this film's own D-min. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-400nc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-190 (October 2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. This is the first generation of the film, sold until 2006. The sheet shows one sensitivity chart for 400NC and 400VC together. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-400nc-2006-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4040 (September 2006). From the datasheet: characteristic curves, spectral sensitivities, MTF. This is the second generation of the film, which Kodak announced in September 2006. The sheet shows one sensitivity chart for 400NC and 400VC together. The sheet's dye chart is not used: its wavelength scale can't be right, because the masks end at 640 nm and the magenta dye peaks at 590, where Kodak's other sheets have 590 and 550, and its D-min doesn't give the tone chart's. The dye and D-min spectra are borrowed from Portra 400 (E-4050, 2016), whose tone chart is the same as 400NC's here, with the base and masks adjusted to this film's own D-min. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-400vc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-190 (October 2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. This is the first generation of the film, sold until 2006. The sheet shows one sensitivity chart for 400NC and 400VC together. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-400vc-2006-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4040 (September 2006). From the datasheet: characteristic curves, spectral sensitivities, MTF. This is the second generation of the film, which Kodak announced in September 2006. The sheet shows one sensitivity chart for 400NC and 400VC together. The sheet's dye chart is not used: its wavelength scale can't be right, because the masks end at 640 nm and the magenta dye peaks at 590, where Kodak's other sheets have 590 and 550, and its D-min doesn't give the tone chart's. The dye and D-min spectra are borrowed from Portra 400 (E-4050, 2016), whose tone chart is the same as 400NC's here, with the base and masks adjusted to this film's own D-min. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "portra-800-2006-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-190 (October 2006). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Kodak's sheet E-4040 of September 2006 has the same charts. They differ from those of the Portra 800 sheet of 2025, which portra-800-style follows, in the normal tone curves, the sensitivities and the dyes. The sheet's curves for a push of 1 and 2 stops are not used. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "vericolor-iii-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-26 (April 1997). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. The sensitivities on the sheet are for a density of 1.0 above D-min and an exposure of 1.4 seconds. They are moved to 0.2 above D-min, as on Kodak's other sheets, by what each layer's tone curve says. One MTF curve, measured through a visual filter, stands for the whole film. The tone curves start on the toe, so the real D-min may be a little lower. By the curves the speed is about ISO 127; Kodak writes that many photographers exposed it at 125. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "ultra-color-100uc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4035 (May 2007). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. The curves give a speed of about ISO 180, above the 100 on the box, and are taken as they are: a grey card exposed at 100 then gets the density that the sheet asks for. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "ultra-color-400uc-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4035 (May 2007). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, MTF. Supra 400 in Kodak's sheet E-4029 (May 2003) and Royal Supra 400 in E-4026 (June 2002) have the same tone curves, sensitivities and dyes, so this preset stands for them too. So does Royal Gold 400 in E-7007, but that sheet has no MTF chart, so royal-gold-400-style differs in sharpness and couplers. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The DIR couplers' strength comes from the edge effect in the MTF curves. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "kodak-pro-image-100-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4L (July 1997). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. The sheet of Profoto 100, E-2E (July 1997), has the same charts, and the curves are traced from that one. They give a speed of about ISO 220, above the 100 on the box, and are taken as they are: a grey card exposed at 100 then gets the density that the sheet asks for. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 100UC (E-4035). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "kodak-pro-100t-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-29 (April 1999). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities, speeds for long exposures. The film is balanced for lamps of 3200 K. The filter for daylight is found by rendering a grey patch. Granularity follows the print grain index (35 and 58, given for 120 film) relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Portra 160NC (E-190). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "supra-100-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-2519 (May 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 100UC (E-4035). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "supra-200-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-4029 (May 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Royal Supra 200 in Kodak's sheet E-4026 (June 2002) has the same charts. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 100UC (E-4035), whose charts are almost the same. That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "supra-400-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-2519 (May 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. This is the film of the sheet with Supra 100. The later Supra 400 of E-4029 has other curves, see ultra-color-400uc-style. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 400UC (E-4035). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "supra-800-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-2519 (May 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. The sheets of E-4029 (May 2003) and of Royal Supra 800, E-4026 (June 2002), have the same charts. The sheet's curves for a push of 1 and 2 stops are not used. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Portra 800 (E-190). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "ektapress-pj100-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-116 (April 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. Its charts are close to Supra 100's. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 100UC (E-4035). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "ektapress-pj400-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-116 (April 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. The sheet's curves for a push of 1 and 2 stops are not used. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Ultra Color 400UC (E-4035). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals.",
+  "ektapress-pj800-style": "Developer: c41-standard. Unofficial approximation, made from Kodak's datasheet E-116 (April 2003). From the datasheet: characteristic curves, dye and D-min spectra, spectral sensitivities. The sheet's curves for a push of 1 and 2 stops are not used. Granularity follows the print grain index relative to Portra 400, whose own value (9) is assumed. The sheet has no MTF chart, so sharpness and the DIR couplers' strength are borrowed from Portra 800 (E-190). That the couplers run out at a mid-grey, and which layer inhibits which, is assumed, so colour separation is an estimate. Also assumed: how the neutral dye spectrum divides into three dyes, masks that exactly cancel their dye's unwanted absorption, the yellow filter, how much light each layer absorbs, layer and base thickness, antihalation, grain sizes, and everything beyond the charts. The grains are parameters of the model, not the film's own crystals."
+ },
+ "developments": {}
+}

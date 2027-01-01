@@ -22,6 +22,11 @@ three densities.  Along with them it finds how strong the yellow or magenta filt
 Kentmere VC Select is made the same way, for the same filters: their strengths are Multigrade IV's and not fitted again.
 Its sheet has one sensitivity curve, taken to be for a density of 0.6, where the paper speed is measured.
 
+**Positive paper**, for prints from slides: Ektachrome Radiance III and Ilfochrome.  Their curves fall, so the dye is made of the grains
+that the first developer leaves (Radiance), or is the dye that isn't bleached where silver was developed (Ilfochrome, whose layers have their
+dyes from the start).  For the engine both are a reversal development.  Its development presets have no exhaustion: nothing is known about it.
+Ilfochrome's sheet is of the Micrographic film, Type P, for copying slides: on a clear base, which is taken to be white here.
+
 Not on the sheets, so assumed: grain sizes and numbers, cloud sizes, layer thickness, sharpness.
 """
 
@@ -45,7 +50,29 @@ from filmsim.sim.fit import nelder_mead
 from filmsim.sim.grain import LN10, PopulationModel
 from filmsim.sim.pipeline import mean_density, prepare
 
-NAMES = {"endura-premier": "endura-premier-style", "crystal-archive": "crystal-archive-style", "multigrade-iv-rc": "multigrade-iv-rc-style", "vc-select": "kentmere-vc-select-style"}
+COLOUR = {
+    "endura-premier": ("endura-premier-style", "Endura Premier style paper"),
+    "crystal-archive": ("crystal-archive-style", "Crystal Archive style paper"),
+    "ultra-endura": ("ultra-endura-style", "Ultra Endura style paper"),
+    "portra-endura": ("portra-endura-style", "Portra Endura style paper"),
+    "supra-endura": ("supra-endura-style", "Supra Endura style paper"),
+    "endura-metallic": ("endura-metallic-style", "Endura Metallic style paper"),
+    "portra-iii": ("portra-iii-style", "Portra III style paper"),
+    "supra-iii": ("supra-iii-style", "Supra III style paper"),
+    "ultra-iii": ("ultra-iii-style", "Ultra III style paper"),
+    "color-metallic": ("color-metallic-style", "Color Metallic style paper"),
+    "royal-vii": ("ektacolor-royal-vii-style", "Ektacolor Royal VII style paper"),  # Edge 7's charts are the same
+    "royal-generations": ("royal-generations-style", "Royal Generations style paper"),
+    "edge-generations": ("edge-generations-style", "Edge Generations style paper"),
+    "digital-iii": ("kodak-digital-iii-style", "Kodak Digital III style paper"),
+    "digital-2976": ("kodak-digital-2976-style", "Kodak Digital Paper 2976 style"),
+    "radiance-iii": ("radiance-iii-style", "Ektachrome Radiance III style paper"),
+    "radiance-iii-hc": ("radiance-iii-hc-style", "Ektachrome Radiance III HC style paper"),
+    "ilfochrome": ("ilfochrome-style", "Ilfochrome style paper"),
+}
+# Papers that turn a slide into a print: paper → its development preset.  Where light fell, the dye is missing
+POSITIVE = {"radiance-iii": "r3-standard", "radiance-iii-hc": "r3-standard", "ilfochrome": "ilfochrome-p5"}
+NAMES = {k: v[0] for k, v in COLOUR.items()} | {"multigrade-iv-rc": "multigrade-iv-rc-style", "vc-select": "kentmere-vc-select-style"}
 HITS = 4
 PHOTON = 6.62607015e-34 * 2.99792458e8 / 1e-9  # J · nm
 DIAMETERS = {"B": (0.75, 0.6), "G": (0.45, 0.35), "R": (0.45, 0.35)}  # µm, cubic silver chloride; blue is the coarsest (assumed)
@@ -64,7 +91,22 @@ def load(name: str) -> dict:
         sens = data["charts"]["log_sensitivity"]["curves"]
         up = max(v for _, v in endura["log_sensitivity"]["curves"]["G"]) - max(v for _, v in sens["G"])
         data["charts"]["log_sensitivity"]["curves"] = {c: [[x, v + up] for x, v in pts] for c, pts in sens.items()}
+    if name == "ilfochrome":
+        ilfochrome_sensitivity(data)
+    data["positive"] = name in POSITIVE
     return data
+
+
+def ilfochrome_sensitivity(data: dict) -> None:
+    """Take the energy of light source A out of the chart, and give it the height that fits the sheet's speed of 0.4 to 0.8 ASA at 3200 K."""
+    sens = data["charts"]["log_sensitivity"]["curves"]
+    lamp_a = np.log10(colour.blackbody(2856.0))
+    sens |= {c: [[x, v - float(np.interp(x, GRID, lamp_a))] for x, v in pts] for c, pts in sens.items()}
+    rel, _ = paper_sensitivity(data, "G")
+    per_lux_s = float((colour.photons(colour.blackbody(3200.0)) * rel).sum())
+    want = per_lux_s * 10.0 / math.sqrt(math.prod(data["speed_asa_3200k"]))  # photons/µm² at the green peak where the density is 1.0
+    up = math.log10(paper_sensitivity(data, "G")[1] / want)
+    sens |= {c: [[x, v + up] for x, v in pts] for c, pts in sens.items()}
 
 
 def base(density: float, thickness_um: float = 220) -> dict:
@@ -82,9 +124,15 @@ def pop(pid, d, s, n, q, **more) -> dict:
 def rising(data: dict) -> tuple[np.ndarray, np.ndarray]:
     ch = data["charts"]["tone"]["curves"]
     x = curve(ch["G"])[0]
-    d = np.stack([np.maximum.accumulate(np.interp(x, *curve(ch[c]))) for c in RGB], axis=1)
+    one_way = np.minimum if data.get("positive") else np.maximum
+    d = np.stack([one_way.accumulate(np.interp(x, *curve(ch[c]))) for c in RGB], axis=1)
     dark = x[0] - np.arange(1.5, 0.0, -0.3)
     return np.concatenate([dark, x]), np.concatenate([np.repeat(d[:1], len(dark), axis=0), d])
+
+
+def at_density(density: float, x: np.ndarray, d: np.ndarray) -> float:
+    """Where a curve, rising or falling, has this density."""
+    return float(np.interp(density, d, x) if d[-1] > d[0] else np.interp(-density, -d, x))
 
 
 def paper_dyes(data: dict) -> dict[str, np.ndarray]:
@@ -98,13 +146,14 @@ def paper_dyes(data: dict) -> dict[str, np.ndarray]:
 def paper_amounts(data: dict) -> tuple[np.ndarray, np.ndarray, float]:
     """(log H, N×3 dye amounts, neutral base density) that give the sheet's curves."""
     x, want = rising(data)
-    d0 = float(want[0].mean())
+    want = want - want.min(axis=0)
+    d0 = float(rising(data)[1].min(axis=0).mean())
     dyes = np.array([paper_dyes(data)[c] for c in RGB])
-    q = np.maximum(want - want[0], 0.0)
+    q = want.copy()
     for _ in range(40):
         f = status_a(q @ dyes)
         jac = np.stack([(status_a((q + 1e-3 * e) @ dyes) - f) / 1e-3 for e in np.eye(3)], axis=2)
-        q = q + np.linalg.solve(jac, (want - want[0] - f)[..., None])[..., 0]
+        q = q + np.linalg.solve(jac, (want - f)[..., None])[..., 0]
     return x, np.maximum(q, 0.0), d0
 
 
@@ -124,17 +173,19 @@ def fit_colour(data: dict) -> dict:
     fit = {"layers": {}}
     for i, c in enumerate(RGB):
         goal, phi1 = want[:, i], paper_sensitivity(data, c)[1]
-        phi = phi1 * 10.0 ** (x - np.interp(1.0, goal, x))
-        d = DIAMETERS[c]
+        phi = phi1 * 10.0 ** (x - at_density(1.0, x, goal))
+        d, positive, high = DIAMETERS[c], data.get("positive", False), float(goal.max())
 
-        def run(p, phi=phi, d=d, goal=goal):
+        def run(p, phi=phi, d=d, high=high, positive=positive):
             s, n, q = np.clip(np.exp(p[:2]), 0.05, 0.6), np.clip(np.exp(p[2:4]), 0.05, 200), np.clip(np.exp(p[4:6]), 1e-6, 1.0)
             pops = [PopulationModel(str(j), float(n[j]), d[j], float(s[j]), float(q[j]), HITS, 0.0, np.zeros(3)) for j in range(2)]
             part = sum(o.moments(phi)[0] for o in pops) / sum(o.per_um2 * o.mean_silver for o in pops)
-            top = float(np.clip(math.exp(p[6]), goal[-1], goal[-1] + 0.4))
+            top = float(np.clip(math.exp(p[6]), high, high + 0.4))
+            if positive:
+                return top * (1.0 - part), (s, n, q, top)
             return top * part * np.exp(EXHAUSTION * (1 - part)), (s, n, q, top)
 
-        p = np.log([0.2, 0.2, 6.0, 12.0, 0.1, 0.05, goal[-1] + 0.05])
+        p = np.log([0.2, 0.2, 6.0, 12.0, 0.1, 0.05, high + 0.05])
         p[4:6] += math.log(20.0 / phi1 / d[0] ** 2 / 0.1)
         for step in (0.5, 0.3, 0.1, 0.05):
             p = nelder_mead(lambda p, run=run, goal=goal: float(np.mean((run(p)[0] - goal) ** 2)) + 1e-6 * float(((p[2:4] - math.log(9)) ** 2).sum()),
@@ -146,17 +197,13 @@ def fit_colour(data: dict) -> dict:
     return fit
 
 
-COLOUR = {
-    "endura-premier": ("endura-premier-style", "Endura Premier style paper"),
-    "crystal-archive": ("crystal-archive-style", "Crystal Archive style paper"),
-}
-
-
 def colour_paper(name: str, data: dict, fit: dict) -> dict:
     pid, title = COLOUR[name]
     dyes, layers = paper_dyes(data), []
     names = {"R": ("Red-sensitive, forms cyan dye", "cyan"), "G": ("Green-sensitive, forms magenta dye", "magenta"),
              "B": ("Blue-sensitive, forms yellow dye", "yellow")}
+    if name == "ilfochrome":
+        names = {c: (v[0].replace("forms", "loses"), v[1]) for c, v in names.items()}
     for c in RGB:  # red on top, as in RA-4 papers
         f = fit["layers"][c]
         layers.append({
@@ -176,15 +223,16 @@ def colour_paper(name: str, data: dict, fit: dict) -> dict:
 
 def colour_errors(data: dict, st: dict) -> np.ndarray:
     """N×3: Status A error of the finished paper, each layer in its own light (as on the sheet, whose curves are balanced)."""
-    fm = prepare(Stock.model_validate(st), development("ra4-standard"))
+    positive = next((dev for name, dev in POSITIVE.items() if COLOUR[name][0] == st["id"]), None)
+    fm = prepare(Stock.model_validate(st), development(positive or "ra4-standard"))
     x, want = rising(data)
     _, goal, _ = paper_amounts(data)
     amounts = []
     for i, c in enumerate(RGB):
         m = fm.layers[fm.index(LAYERS[c])]
-        phi = paper_sensitivity(data, c)[1] * 10.0 ** (x - np.interp(1.0, goal[:, i], x))
+        phi = paper_sensitivity(data, c)[1] * 10.0 ** (x - at_density(1.0, x, goal[:, i]))
         part = m.developed_fraction([phi] * len(m.pops))
-        amounts.append(m.max_density * part * np.exp(EXHAUSTION * (1 - part)))
+        amounts.append(m.max_density * (1 - part if positive else part * np.exp(EXHAUSTION * (1 - part))))
     d = np.array(amounts).T @ np.array([paper_dyes(data)[c] for c in RGB]) + fm.fixed_density[0]
     return status_a(d) - want
 

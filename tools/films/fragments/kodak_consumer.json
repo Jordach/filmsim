@@ -1,0 +1,430 @@
+{
+ "text": {
+  "ultramax-400-style": {
+   "notes": "C-41, based on datasheet Kodak Ultra Max 400 E-7023 (2016); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Street",
+    "Travel",
+    "Vivid"
+   ]
+  },
+  "royal-gold-25-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 25 E-40 (1996); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Travel",
+    "Fine grain",
+    "High contrast"
+   ]
+  },
+  "aerocolor-iv-style": {
+   "notes": "C-41, based on datasheet Kodak Aerocolor IV 2460 AS-2652 (2009); dyes, grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Everyday",
+    "Unusual colours"
+   ]
+  },
+  "royal-gold-1000-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 1000 E-44 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Night",
+    "Street",
+    "Coarse grain",
+    "Muted"
+   ]
+  },
+  "royal-gold-100-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 100 E-41 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Travel",
+    "Landscape",
+    "Fine grain"
+   ]
+  },
+  "royal-gold-200-1998-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 200 E-42 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Everyday",
+    "Travel"
+   ]
+  },
+  "royal-gold-400-1998-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-43 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Street",
+    "High contrast"
+   ]
+  },
+  "royal-gold-400-2000-style": {
+   "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-2509 (2000); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Street",
+    "High contrast"
+   ]
+  },
+  "high-definition-200-style": {
+   "notes": "C-41, based on datasheet Kodak High Definition 200 E-7017 (2003); grain and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Portraits",
+    "Travel",
+    "Everyday",
+    "Fine grain"
+   ]
+  },
+  "bright-sun-100-style": {
+   "notes": "C-41, based on datasheet Kodak Bright Sun E-2328 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Landscape",
+    "Travel",
+    "Vivid",
+    "Vintage"
+   ]
+  },
+  "bright-sun-flash-200-style": {
+   "notes": "C-41, based on datasheet Kodak Bright Sun & Flash E-2329 (2003); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Travel",
+    "Vivid",
+    "Vintage"
+   ]
+  },
+  "max-versatility-400-style": {
+   "notes": "C-41, based on datasheet Kodak MAX Versatility E-2330 (2001); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Street",
+    "Vivid"
+   ]
+  },
+  "max-versatility-plus-800-style": {
+   "notes": "C-41, based on datasheet Kodak MAX Versatility Plus E-2452 (2001); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Night",
+    "Vivid"
+   ]
+  },
+  "advantix-100-style": {
+   "notes": "C-41, based on datasheet Kodak Advantix 100 E-46 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Travel",
+    "Landscape",
+    "Fine grain",
+    "Vintage"
+   ],
+   "film_format": "APS-H"
+  },
+  "advantix-200-style": {
+   "notes": "C-41, based on datasheet Kodak Advantix 200 E-46 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Travel",
+    "Everyday",
+    "Vintage"
+   ],
+   "film_format": "APS-H"
+  },
+  "advantix-400-style": {
+   "notes": "C-41, based on datasheet Kodak Advantix 400 E-46 (1998); grain, sharpness and couplers are estimated",
+   "developers": [
+    "c41-standard"
+   ],
+   "tags": [
+    "Colour",
+    "Everyday",
+    "Street",
+    "Vintage"
+   ],
+   "film_format": "APS-H"
+  }
+ },
+ "reciprocity": {
+  "ultramax-400-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "royal-gold-25-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     100,
+     0
+    ]
+   ]
+  },
+  "aerocolor-iv-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     0.1,
+     0
+    ]
+   ]
+  },
+  "royal-gold-1000-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "royal-gold-100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "royal-gold-200-1998-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "royal-gold-400-1998-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "royal-gold-400-2000-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "high-definition-200-style": {
+   "points": [
+    [
+     0.001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "bright-sun-100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "bright-sun-flash-200-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "max-versatility-400-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "max-versatility-plus-800-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  "advantix-100-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "advantix-200-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  },
+  "advantix-400-style": {
+   "points": [
+    [
+     0.0001,
+     0
+    ],
+    [
+     10,
+     0
+    ]
+   ]
+  }
+ },
+ "groups": {
+  "Kodak": [
+   "ultramax-",
+   "aerocolor-",
+   "high-definition-",
+   "bright-sun-",
+   "max-versatility-",
+   "advantix-"
+  ]
+ },
+ "sources": {
+  "ultramax-400-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-7023 (February 2016). Granularity from the print grain index, 46 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 400's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye. The D-min of the dye chart is 0.07 to 0.11 below that of the tone curves.",
+  "royal-gold-25-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-40 (December 1996). Kodak says that it has the same characteristics as Ektar 25, which it replaced. The print grain index is given only as less than 25, so the granularity is Ektar 100's, for which the same holds. The sheet has no MTF chart: light scatter and edge effect are Ektar 100's too. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "aerocolor-iv-style": "Tone curves, sensitivities, MTF, base and layer thickness, and the sum of the dyes: Kodak's publication AS-2652 (October 2009). The film is also sold as SantaColor 100. The tone curves are the sheet's low contrast ones, for 3:15 in C-41, which is the normal time. It has no masks. The sheet shows only the sum of the dyes: the three are Ektar 100's with the absorption that its masks cancel there, adjusted so that together they give this sheet's neutral. Granularity is 8.5 in green for this time; red and blue are assumed to be the same. The MTF chart starts at 56 to 60%, which is taken as 100%; it and the dye chart are for other development times. Kodak gives only an aerial speed of 125. ISO 100 is what the film is sold as; by the tone curves it is about ISO 210.",
+  "royal-gold-1000-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-44 (February 1998). Granularity from the print grain index, 57 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 800's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye. The D-min of the dye chart is up to 0.1 below that of the tone curves.",
+  "royal-gold-100-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-41 (February 1998). Granularity from the print grain index, 28 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are High Definition 200's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "royal-gold-200-1998-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-42 (February 1998). Granularity from the print grain index, 41 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are High Definition 200's. The Royal Gold 200 of 2002 (E-7006) is another film, the same as High Definition 200. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "royal-gold-400-1998-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-43 (February 1998). Granularity from the print grain index, 41 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 400's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "royal-gold-400-2000-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-2509 (January 2000). Granularity from the print grain index, 39 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 400's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye. The D-min of the dye chart is 0.14 below that of the tone curves in blue.",
+  "high-definition-200-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-7017 (July 2003). The charts of Royal Gold 200 / RB (E-7006, 2002), of Elite Color 200 (E-4039, 2006) and, but for a little more base density, of Advantix High Definition 200 (E-7003, 2002) are the same, so this is one film. The MTF is from Elite Color 200's sheet. Granularity from the print grain index, 32, 54 and 84 at 4.4×, 8.8× and 17.8×; the last two are on Elite Color 200's sheet. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "bright-sun-100-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-2328 (July 2003). Granularity from the print grain index, 45 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are High Definition 200's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "bright-sun-flash-200-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-2329 (July 2003). Granularity from the print grain index, 47 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are High Definition 200's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "max-versatility-400-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-2330 (June 2001). Granularity from the print grain index, 48 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 400's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye. The D-min of the dye chart is 0.05 to 0.1 below that of the tone curves.",
+  "max-versatility-plus-800-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-2452 (June 2001). Granularity from the print grain index, 48 at 4.4×. The sheet has no MTF chart: light scatter and edge effect are Portra 800's. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye. The D-min of the dye chart is up to 0.12 below that of the tone curves.",
+  "advantix-100-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-46 (February 1998). The sheet has neither a print grain index nor an MTF chart. Kodak says that Royal Gold 100 brought the technology of the Advantix films to 35 mm, so the granularity is taken from Royal Gold 100's index of 1998, 28 at 4.4×; light scatter and edge effect are High Definition 200's. The base is assumed to be that of Fujifilm's APS films. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "advantix-200-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-46 (February 1998). The sheet has neither a print grain index nor an MTF chart. Kodak says that Royal Gold 200 brought the technology of the Advantix films to 35 mm, so the granularity is taken from Royal Gold 200's index of 1998, 41 at 4.4×; light scatter and edge effect are High Definition 200's. The base is assumed to be that of Fujifilm's APS films. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye.",
+  "advantix-400-style": "Tone curves, sensitivities, dyes and masks: Kodak's publication E-46 (February 1998). The sheet has neither a print grain index nor an MTF chart. Kodak says that Royal Gold 400 brought the technology of the Advantix films to 35 mm, so the granularity is taken from Royal Gold 400's index of 1998, 41 at 4.4×; light scatter and edge effect are Portra 400's. The base is assumed to be that of Fujifilm's APS films. How the neutral spectrum divides into three dyes is assumed, as for all Kodak films without a chart for each dye."
+ },
+ "developments": {}
+}

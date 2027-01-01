@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ilfochrome-p5",
+  "name": "Ilfochrome P-5",
+  "group": "Paper",
+  "notes": "Silver dye bleach process for Ilfochrome, prints slides directly",
+  "inherits": null,
+  "process": "P-5",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "P-5", "exhaustion": 0.0, "exhaustion_spread_um": 20, "solvent_action": 0.0 },
+  "reversal": true,
+  "layer_overrides": {}
+}

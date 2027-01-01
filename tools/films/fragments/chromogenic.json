@@ -1,0 +1,6 @@
+{"text": {
+ "t400cn-style": {"notes": "C-41, based on datasheet Kodak T400 CN F-2350; the image is dye, size of the dye clouds is estimated", "developers": ["c41-standard"], "tags": ["B&W", "Portraits", "Everyday", "Fine grain"]},
+ "bw400cn-style": {"notes": "C-41, based on datasheets Kodak BW400CN F-4036 (2004) and Portra 400BW F-4012, which have the same curves; the image is dye, size of the dye clouds is estimated", "developers": ["c41-standard"], "tags": ["B&W", "Portraits", "Everyday", "Fine grain"]},
+ "xp2-super-style": {"notes": "C-41, based on datasheet Ilford XP2 Super (2018); the image is dye, grain, sharpness and the dyes' colour are estimated", "developers": ["c41-standard"], "tags": ["B&W", "Everyday", "Street", "Fine grain"]}},
+ "reciprocity": {"xp2-super-style": {"points": [[1, 0], [10, 1.03], [100, 2.06]]}},
+ "groups": {"Kodak": ["t400cn-", "bw400cn-"], "Ilford": ["xp2-"]}, "sources": {}, "developments": {}}

@@ -227,6 +227,8 @@ presets["development/ra4-standard"] = dev("ra4-standard", "RA-4 standard", "RA-4
     }
 presets["development/ra4-reversal"] = dev("ra4-reversal", "RA-4 reversal (slides on ordinary paper)", "RA-4 reversal", 0.05, 20, reversal=True) | {
     }
+presets["development/r3-standard"] = dev("r3-standard", "R-3 standard (Ektachrome paper)", "R-3", 0.0, 20, reversal=True, developer="R-3")
+presets["development/ilfochrome-p5"] = dev("ilfochrome-p5", "Ilfochrome P-5", "P-5", 0.0, 20, reversal=True, developer="P-5")
 presets["development/bw-paper-standard"] = dev("bw-paper-standard", "B&W paper, full development", "B&W paper", 0.0, 60, 0.0) | {
     }
 
@@ -255,6 +257,10 @@ presets["output/print-ra4-reversal"] = {
     **env("output", "print-ra4-reversal", "RA-4 reversal print, for slides"),
     "mode": "print", "scan": None, "print": print_on("endura-premier-style", "ra4-reversal"),
 }
+for pid, name, paper, process in (("print-radiance-iii", "Radiance III print, for slides", "radiance-iii-style", "r3-standard"),
+                                  ("print-radiance-iii-hc", "Radiance III HC print, for slides", "radiance-iii-hc-style", "r3-standard"),
+                                  ("print-ilfochrome", "Ilfochrome print, for slides", "ilfochrome-style", "ilfochrome-p5")):
+    presets[f"output/{pid}"] = {**env("output", pid, name), "mode": "print", "scan": None, "print": print_on(paper, process)}
 presets["output/print-bw-multigrade"] = {
     **env("output", "print-bw-multigrade", "B&W print, Multigrade"), "mode": "print", "scan": None,
     "print": print_on("multigrade-iv-rc-style", "bw-paper-standard", contrast_filter="2"),
