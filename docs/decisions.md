@@ -101,6 +101,8 @@ the file is the history, by phase. Where they disagree, this section wins.
     The print's own grain and sharpness aren't simulated, as with all papers.
   - *Slides printed directly:* Ilfochrome and Radiance III. Ilfochrome's only sheet with curves is for a micrographic film, and stands for the paper.
   - *Harman Red* is Phoenix 200 exposed through its base. The blue that its red-sensitive layer records and the speed of the blue-sensitive layer are from Red's own sheet.
+  - *Kodak 2238* (separation film, charts only, in the same zip as the three-strip data): the blue chart's legend is wrong by one step, which its own inset shows. Speed from the sensitivity chart, which is in real units.
+    To trace it, join the zip's four PDFs in the order blue, green, red, sensitivity.
   - *Very fast slides* (Ektachrome P1600, ScotchChrome 640T) have larger grains (1.5 instead of 0.6 of the ISO 400 negatives') that need 10 photons instead of 4: with the usual
     ones, no number of grains gave the sheet's speed and granularity.
   - *Slide speeds are the sheets' own curves'*, which for fast films is less or more than on the box (P1600: 1250; Sensia 200: 285).
@@ -464,6 +466,10 @@ the file is the history, by phase. Where they disagree, this section wins.
     The two-colour film's is also fitted to its own greys. It is a matrix and not a table, so saturated colours are approximate.
   - *Blue Aerochrome*: infrared forms yellow dye, green light magenta, red light cyan. The infrared layer is about a stop faster than Aerochrome's, or greys would be olive. Skies turn green, because the film doesn't see blue.
   - *Giant grain*: diameters and clouds × 4, number and quantum efficiency ÷ 16, which keeps speed and tones. *Strong couplers*: Ektar's inhibition between layers × 4, reaching 60 µm instead of 30; bright tones are flatter.
+  - *Three-strip camera* (`experimental-three-strip`, user's request, 2027-01-01): the three films of Technicolor's camera as the layers of a slide, tagged Vintage. From a student project's files (T. Edwards, 2006,
+    `datasheets/new_stocks/TEdwards.zip`) only the dye and filter curves are used (`tools/film_data/three-strip.json`). Its code isn't: the step with the dyes is switched off, it multiplies logarithms of sensitivity as if they were
+    sensitivities, and it has no licence. The dyes are probably Cinecolor's, so the name doesn't say Technicolor. With these dyes reds and greens are a little duller than Ektachrome's. Measured dyes of a real print would go into the same file.
+    Run the tool again after refitting Double-X or Ortho Plus too.
   - *Thought of, not built:* Autochrome and other mosaic screens (the engine has no colour screen), a slide with a negative's latitude, solarisation (one layer negative, the next positive: reversal belongs to the development).
 - **LomoChrome Purple** (user's request, built 2026-12-23, `lomochrome-purple-style`, same tool). There is no datasheet, and Lomography doesn't say how it works. The stock is Superia X-TRA 400
   with the dyes of the blue- and green-sensitive layers exchanged, no yellow filter, no orange mask, and a greenish base.

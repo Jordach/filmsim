@@ -91,6 +91,7 @@ preset notes,stocks: experimental-portra-no-antihalation,"C-41, Portra 400 witho
 preset notes,stocks: experimental-redscale-gold,"C-41, Gold 200 exposed from the reverse side",,experimental-redscale-gold
 preset notes,stocks: experimental-split-tone-slide,"E-6, B&W slide with blue shadows and brown highlights",,experimental-split-tone-slide
 preset notes,stocks: experimental-swapped-dyes,"C-41, Portra 400 with the dyes swapped between layers",,experimental-swapped-dyes
+preset notes,stocks: experimental-three-strip,"E-6, three separate films behind colour filters, as in the Technicolor camera; the dyes are probably Cinecolor's, tones and grain are from Ektachrome E100",,experimental-three-strip
 preset notes,stocks: experimental-tri-x-colour,"C-41, Portra 400 with Tri-X 400 grain",,experimental-tri-x-colour
 preset notes,stocks: experimental-two-colour-slide,"E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",,experimental-two-colour-slide
 preset notes,stocks: exr-100t-5248-style,"ECN-2, based on datasheet Kodak EXR 100T 5248 H-1-7248 (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,exr-100t-5248-style
@@ -155,6 +156,7 @@ preset notes,stocks: kodachrome-200-style,"K-14, based on datasheet Kodachrome 2
 preset notes,stocks: kodachrome-25-style,"K-14, based on datasheet Kodachrome 25 E-55 (2009); grain and edge effect are estimated",,kodachrome-25-style
 preset notes,stocks: kodachrome-64-style,"K-14, based on datasheet Kodachrome 64 E-55 (2009); grain and edge effect are estimated",,kodachrome-64-style
 preset notes,stocks: kodak-2234-style,"D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain is estimated",,kodak-2234-style
+preset notes,stocks: kodak-2238-style,"D-96, film for archiving colour films as three B&W films, based on charts for Kodak 2238 (2006); speed is for daylight, grain and sharpness are estimated",,kodak-2238-style
 preset notes,stocks: kodak-2366-style,"D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain is estimated",,kodak-2366-style
 preset notes,stocks: kodak-2383-style,"ECP-2, cinema print film, based on datasheet Kodak Vision Color Print Film 2383 H-1-2383t; grain is estimated",,kodak-2383-style
 preset notes,stocks: kodak-2393-style,"ECP-2, cinema print film, based on datasheet Kodak Vision Premier Color Print Film 2393 H-1-2393t; grain is estimated",,kodak-2393-style

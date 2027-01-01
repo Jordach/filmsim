@@ -1203,6 +1203,16 @@
    "Fine grain"
   ]
  },
+ "kodak-2238-style": {
+  "notes": "D-96, film for archiving colour films as three B&W films, based on charts for Kodak 2238 (2006); speed is for daylight, grain and sharpness are estimated",
+  "developers": [
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Fine grain"
+  ]
+ },
  "kodak-2366-style": {
   "notes": "D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain is estimated",
   "developers": [
@@ -1422,6 +1432,18 @@
    "Fine grain",
    "Vintage",
    "Unusual colours"
+  ]
+ },
+ "experimental-three-strip": {
+  "notes": "E-6, three separate films behind colour filters, as in the Technicolor camera; the dyes are probably Cinecolor's, tones and grain are from Ektachrome E100",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Fine grain",
+   "Vintage",
+   "Cinematic"
   ]
  },
  "experimental-split-tone-slide": {

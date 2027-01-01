@@ -290,6 +290,23 @@ def test_two_colour_slide_has_reds_and_blue_greens_only():
     assert min(green[1:]) > green[0] and min(sky[1:]) > sky[0] + 0.1
 
 
+def test_three_strip_records_are_apart_and_its_greys_are_neutral():
+    s = Library().resolve("experimental-three-strip").model
+    e = {lay.id: lay for lay in s.layers}
+    assert list(e) == ["green", "blue", "red"]  # the red record lies behind the blue one
+    sees = {i: np.array(lay.sensitivity.sensitised.values) for i, lay in e.items()}
+    for a, b in (("blue", "green"), ("green", "red"), ("blue", "red")):
+        assert np.minimum(sees[a] / sees[a].sum(), sees[b] / sees[b].sum()).sum() < 0.05
+    assert all(c.from_ == c.to for c in s.couplers.dir)
+    shown, note = render("experimental-three-strip", "e6-standard", rgb=[*GREYS, RED, GREEN, SKY])
+    plain = render("ektachrome-e100-style", "e6-standard", rgb=[*GREYS, RED, GREEN])[0]
+    assert "no scan profile" not in note
+    assert np.abs(shown[:5] - plain[:5]).max() < 0.02
+    red, green, sky = shown[5:]
+    assert red[0] > 2.5 * max(red[1:]) and green[1] > 2 * max(green[0], green[2]) and sky[2] > sky[1] > sky[0]
+    assert np.ptp(red) < np.ptp(plain[5]) and np.ptp(green) < np.ptp(plain[6])  # its dyes are less pure
+
+
 def test_split_tone_has_cold_shadows_and_warm_highlights():
     seen = render("experimental-split-tone-slide", "e6-standard", rgb=GREYS)[0]
     assert (np.diff(seen[:, 1]) > 0).all()

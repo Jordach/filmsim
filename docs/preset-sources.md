@@ -376,6 +376,10 @@ Developer: c41-standard. An experiment, not a film that exists. portra-400-style
 
 Developer: c41-standard. An experiment, not a film that exists. portra-400-style with the grains of tri-x-400-style in every layer, clumps and all; each layer keeps its speed at mid-grey. Layer order, sensitivities, dyes and couplers are Portra's, the grain and the shape of the tone curve are Tri-X's.
 
+### experimental-three-strip
+
+Developer: e6-standard. An experiment, not a film that exists. The records of a camera for three B&W films, as Technicolor used from 1932, shown as a slide. A prism sends green light to one film (Double-X's sensitivity behind a Wratten 61 filter). Behind a magenta filter (Wratten 32) two films lie face to face: the first doesn't see red (Ortho Plus's sensitivity) and records blue, the second (Double-X's) lies behind it and behind a red filter on it (Wratten 12 stands for that one). Nothing passes between the films in the developer, so there are no couplers between layers. The filters' curves and the dyes are from the files of T. Edwards's project on Technicolor (NCCA Bournemouth, 2006), where the filters have no source. The dyes are traced from a chart whose file name says Cinecolor, so this is not a measurement of Technicolor: none was found. Assumed: the modern films in place of those of the time, which filters, ISO 8, and tone curves and grain, which are ektachrome-e100-style's. Left out: the dyes' spreading when they were printed, and the faint B&W picture under the colours of early prints.
+
 ### experimental-two-colour-slide
 
 Developer: e6-standard. An experiment, not a film that exists. ektachrome-e100-style without its blue-sensitive layer. One layer records blue and green light and forms orange dye, the other records red and forms blue-green dye, as in two-colour Technicolor and Cinecolor. The dyes are Ektachrome's magenta and cyan, with its yellow split 60 to 40 between them.
@@ -627,6 +631,10 @@ Developer: k14-standard. Unofficial approximation, made from Kodak's datasheet E
 ### kodak-2234-style
 
 Developer: d96-standard (8 min at 21 °C, published for 4 to 12). A film for making duplicate negatives from master positives, here loaded in a camera. Unofficial approximation, made from Kodak's datasheet H-1-2234 (March 2026). From the datasheet: the tone curves, the grey base, spectral sensitivity, MTF and granularity 4.0 (off its chart, at 1.0 above base and fog). The sheet gives no speed and no normal time. 8 min is the middle one of its curves, with a gamma of 0.65. The curves are for tungsten light; its own two charts agree at 3200 K, and the difference to daylight follows from the spectral sensitivity: 0.23 in log exposure, which makes the film ISO 4. Assumed: everything beyond the charts (so also the maximum density), grain sizes and clumps, layer thickness, antihalation.
+
+### kodak-2238-style
+
+Developer: d96-standard (8 min at 21 °C, published for 4 to 10). A film for archiving colour films as three B&W separations, here loaded in a camera. Unofficial approximation, made from four charts from Kodak's web site (February 2006), without the rest of the sheet. From the charts: the tone curves and spectral sensitivity. The tone curves are for exposures through a blue, a green and a red filter; the green ones, which lie in the middle, are used for daylight. The curve for 8 min leaves the chart at a density of 3.0, and all are used up to that exposure. The sensitivity chart is in real units, and puts the film at ISO 10 in daylight; a photographer has used it at EI 12. No normal time is given: 8 min gives a gamma of about 1.0, which is what Kodak's sheet for 2237, its successor, aims at with 8 min. Assumed: a granularity of 7, sharpness as Pan F Plus, the ESTAR base's thickness, everything beyond the charts (so also the maximum density), grain sizes and clumps, layer thickness, antihalation.
 
 ### kodak-2366-style
 

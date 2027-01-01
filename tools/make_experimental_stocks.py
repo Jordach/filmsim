@@ -184,6 +184,7 @@ SPLIT_WARM = {"yellow": 1.6, "magenta": 1.2, "cyan": 0.8}  # dye at full develop
 SPLIT_COLD = {"yellow": 1.2, "magenta": 1.9, "cyan": 2.5}
 BLUE_GREY = 0.9  # yellow dye in mid-grey: Aerochrome's infrared layer is slow, which would leave greys olive
 GIANT = 4  # × diameter
+THREE_STRIP_ISO = 8  # chosen: the light is divided between three films behind dark filters, which needed bright sun or very strong lamps
 COUPLERS, COUPLERS_UM = 4.0, 60.0  # × strength between the layers, and how far they reach
 
 
@@ -389,6 +390,37 @@ def strong_couplers() -> dict:
     return s | {"name": "Ektar 100 with strong couplers (experiment)"}
 
 
+def three_strip() -> dict:
+    """A slide with the records of a camera for three films, as Technicolor's from 1932: a prism sends green light to one film, and red and blue to two
+    that lie face to face.  Each layer sees what the filters let through to its film, and nothing passes between them in the developer.
+
+    The dyes are those of ``film_data/three-strip.json``, probably Cinecolor's: no measurement of Technicolor's was found.  Tones and grain are Ektachrome's.
+    """
+    data = json.loads((ROOT / "tools/film_data/three-strip.json").read_text(encoding="utf-8"))
+    curves = {k: np.interp(WL, *np.array(v).T) for k, v in (data["filters"] | data["dyes"]).items()}
+    s = load("stocks", "ektachrome-e100-style")
+    want = grey_amounts(s, "e6-standard")  # blue, green, red
+    pan, ortho_film = (seen(emulsions(load("stocks", f"{f}-style"))["emulsion"]) for f in ("double-x", "ortho-plus"))
+    e = emulsions(s)
+    old = np.stack([spectrum(lay) for lay in e.values()])
+    records = {"blue": (ortho_film * curves["32"], "yellow", "Blue record, on film that doesn't see red, behind a magenta filter"),
+               "green": (pan * curves["61"], "magenta", "Green record, behind a green filter"),
+               "red": (pan * curves["32"] * curves["12"], "cyan", "Red record, behind the blue one and its red filter")}
+    for i, (sees, dye, label) in records.items():
+        e[i]["sensitivity"]["sensitised"] = sampled(sees / sees.max() * seen(e[i]).max())
+        e[i]["dye"]["spectral_density"] = sampled(curves[dye] / curves[dye].max())
+        e[i]["label"] = f"{label}, printed in {dye} dye"
+    new = np.stack([spectrum(lay) for lay in e.values()])
+    grey = positive.dyes_for(lambda q: status_a(q @ new), status_a(want[None] @ old))[0]  # as dense as Ektachrome's mid-grey
+    for lay, k in zip(e.values(), grey / want, strict=True):
+        lay["dye"]["max_density"] = round(lay["dye"]["max_density"] * float(k), 3)
+    s["layers"] = [e["green"], e["blue"], e["red"]]
+    s["couplers"]["dir"] = [d for d in s["couplers"]["dir"] if d["from"] == d["to"]]
+    s |= {"id": "experimental-three-strip", "name": "Three-strip camera (experiment)", "box_iso": THREE_STRIP_ISO}
+    hold_grey(s, "e6-standard", grey[[1, 0, 2]])
+    return s
+
+
 def presets() -> list[dict]:
     child = {"schema_version": 1, "type": "stock"}
     return [
@@ -396,7 +428,7 @@ def presets() -> list[dict]:
 harman_red(),
         child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
         tri_x_colour(), swapped(), ortho(), masked_kodachrome(), lomochrome_purple(),
-        ektachrome_bw(), kodachrome_bw(), black_layer(), two_colour(), split_tone(), blue_aerochrome(), giant_grain(), strong_couplers(),
+        ektachrome_bw(), kodachrome_bw(), black_layer(), two_colour(), split_tone(), blue_aerochrome(), giant_grain(), strong_couplers(), three_strip(),
     ]
 
 

@@ -11,6 +11,9 @@ import math
 
 import numpy as np
 
+from filmsim.settings import spectral_grid
+from filmsim.sim import colour
+
 UNIT = 46.125  # points per unit of density and of log exposure on most of Kodak's charts
 SPECTRUM = np.arange(380, 721, 5)
 
@@ -35,6 +38,7 @@ def sheets(t) -> dict:
         """A frame that is higher than its axis: only the part up to 4.0."""
         return left, bottom - 4 * UNIT, left + 4 * UNIT, bottom
 
+    sep_x, sep_y = t.ticks(114.0, 193.2, 275.0, 355.0, 435.9, 515.3, values=(-1, 0, 1, 2, 3, 4)), t.ticks(552.0, 455.3, 359.0, 262.4, values=(0, 1, 2, 3))
     f32 = "Kodak publication F-32, March 2002"
     return {
         "tmax-p3200": {
@@ -245,6 +249,20 @@ def sheets(t) -> dict:
                 "tone_dk50": tone(3, (74.6, 60.4, 259.1, 244.9), (-2, 2), {4: "5"}),
             },
         },
+        "kodak-2238": {  # four files of one page each, joined: blue, green, red, sensitivity
+            "film": "Kodak Panchromatic Separation Film 2238", "source": "Four charts from Kodak's web site, February 2006",
+            "granularity": rms(7, "D-96", assumed=True), "developments": [t.dev("D-96", "tone_green", 8, "machine, 21 °C")],
+            "notes": "Only the charts, without the rest of the sheet: no granularity, MTF or normal time. 8 min is the time for a gamma of 1.0, as for 2237, the film that replaced it. "
+                     "The tone charts are for exposures through a blue, a green and a red filter that aren't named. "
+                     "The blue chart's legend says 2, 4, 6 and 8 min, but by the fog and the gamma in its own inset the curves are for 4, 6, 8 and 10 min, as in the other two. ",
+            "charts": {
+                **{f"tone_{c}": t.TONE | {"page": i, "at": np.round(np.arange(-0.5, 4.01, 0.05), 3), "x_ticks": x, "y_ticks": y, "curves": curves} for i, (c, x, y, curves) in enumerate((
+                    ("blue", sep_x, sep_y, {0: "4", 1: "6", 2: "8", 3: "10"}), ("green", sep_x, sep_y, {3: "4", 2: "6", 1: "8", 0: "10"}),
+                    ("red", t.ticks(105.8, 190.2, 276.5, 361.1, 444.9, 530.5, values=(-1, 0, 1, 2, 3, 4)), t.ticks(588.7, 502.5, 416.8, 331.4, 245.8, values=(0, 1, 2, 3, 4)),
+                     {3: "4", 4: "6", 5: "8", 6: "10"})), 1)},
+                "log_sensitivity": sens(4, (96.4, 199.4, 562.9, 539.7), (-2, 3), 3, x=(300, 750)),
+            },
+        },
         "kodak-2475": {
             "film": "Kodak Recording Film 2475", "source": "Kodak data sheet for Recording Film 2475, one page, undated", "lamp_k": 2850,
             "developments": [t.dev("DK-50", "tone_dk50", 6, "small tank, 20 °C")],
@@ -329,11 +347,25 @@ def copy(data: dict, tool) -> dict:
     return toes(data | {"charts": data["charts"] | {"tone_hc110": chart | {"curves": {t: [[round(grey - a, 4), b] for a, b in pts[::-1]] for t, pts in chart["curves"].items()}}}})
 
 
+def separation(data: dict, tool) -> dict:
+    """The green chart's curves, moved to where the sensitivity chart (in real units) puts a density of 0.3 above fog in daylight."""
+    g = spectral_grid()
+    nm, log_s = np.array(data["charts"]["log_sensitivity"]["curves"]["0.3 above fog"]).T
+    s = np.where(g.wavelengths <= nm[-1], 10.0 ** np.interp(g.wavelengths, nm, log_s), 0.0)
+    light = colour.daylight(5503.0, g)
+    want = math.log10(0.683 * float((light * colour.cmf(g)[1]).sum() / (light * s).sum()))  # lux·s; 683 lm/W, 1000 erg/cm² = 1 J/m²
+    green = data["charts"]["tone_green"]
+    x, d = np.array(green["curves"]["8"]).T
+    # it leaves the chart at 3.0 while it still rises; the shorter times end there too, or the tools would take it to go on level
+    data = data | {"charts": data["charts"] | {"tone_green": green | {"curves": {t: [p for p in pts if p[0] <= x[-1]] for t, pts in green["curves"].items()}}}}
+    return toes(moved(data, want - float(np.interp(d[0] + 0.3, np.maximum.accumulate(d), x)), ("tone_green",)))
+
+
 LOAD = {
     "tmax-p3200": lambda data, tool: toes(data, base=0.21), "double-x-2405": lambda data, tool: toes(data), "aerecon-3409": lambda data, tool: toes(data),
     "ektapan": lambda data, tool: toes(sensitivity(data, "plus-x-5231", tool), base=0.04), "verichrome-pan": like_plus_x, "plus-x-pan-professional": like_plus_x,
     "plus-x-pan-professional-sheet": like_plus_x, "technical-pan": technical_pan, "kodak-2475": recording, "kodak-commercial": commercial,
-    "kodak-copy": copy,
+    "kodak-copy": copy, "kodak-2238": separation,
 }
 
 DEVELOPERS = {
@@ -386,6 +418,7 @@ BW = {
         start={"log_sigma": [0.5, 0.5, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423], "max_density": 3.2}),
     "aerecon-3409": film("aerecon-3409", "Aerecon 3409", 16, slow([0.01, 0.006, 0.003], 3.6, 0.3), sheet_film(63)),
     "kodak-2475": film("kodak-2475", "Recording Film 2475", 1600, FAST, sheet_film(100), toe_weight=3.0),
+    "kodak-2238": film("kodak-2238", "Kodak 2238 separation", 10, slow([0.01, 0.003, 0.0004], 3.8), sheet_film(120)),
     "kodak-copy": film("kodak-copy", "Professional Copy Film", 15, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(), label="Orthochromatic emulsion"),
     "kodak-commercial": film("kodak-commercial", "Commercial Film", 50, FINE, sheet_film(), label="Blue-sensitive emulsion"),
 }
@@ -393,13 +426,14 @@ BW = {
 INSTANT = {k: {"id": f"{k}-style", "name": f"{name} style", "box_iso": iso, "rms": rms, "colour": False, "mtf_from": k, "process": "bw-reversal"} for k, name, iso, rms in (
     ("plus-x-reversal-7265", "Plus-X Reversal 7265", 100, 12.0), ("plus-x-reversal-7276", "Plus-X Reversal 7276", 50, 9.0), ("tri-x-reversal-7278", "Tri-X Reversal 7278", 200, 16.0))}
 
-# Frieser's K for the sheets without an MTF chart: as Plus-X, 2475 as Delta 3200
-SCATTER = {"verichrome-pan": 11, "ektapan": 11, "kodak-2475": 18.5, "kodak-copy": 11, "kodak-commercial": 11}
+# Frieser's K for the sheets without an MTF chart: as Plus-X, 2475 as Delta 3200, 2238 as Pan F Plus
+SCATTER = {"verichrome-pan": 11, "ektapan": 11, "kodak-2475": 18.5, "kodak-copy": 11, "kodak-commercial": 11, "kodak-2238": 8.5}
 
 OFF = {
     "kodak-2475": {"pixels": 1},
     "double-x-2405": {"tone": 0.024},  # at the end of the chart, D 2.15, where granularity 26 leaves the model too few grains
     "aerecon-3409": {"tone": 0.038, "iso": 0.18, "rms": 1.3},  # a long toe and a sharp shoulder, which its few kinds of grain don't both have
+    "kodak-2238": {"tone": 0.014},  # the chart's line is drawn with a few long strokes, so its slope goes up and down
     "kodak-copy": {"tone": 0.015},  # in the toe, which is assumed
     "kodak-commercial": {"tone": 0.015},  # in the toe, which is assumed
 }

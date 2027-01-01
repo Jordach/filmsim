@@ -95,6 +95,15 @@ def test_printing_films_are_faster_in_daylight(name, iso):
     assert 0.8 / 10**day == pytest.approx(iso, rel=0.25)
 
 
+def test_separation_film():
+    raw = json.loads((REPO / "tools/film_data/kodak-2238.json").read_text(encoding="utf-8"))["charts"]
+    # the three charts agree on which curve is which, though the blue one's legend doesn't
+    fog = [[raw[f"tone_{c}"]["curves"][t][0][1] for t in ("4", "6", "8", "10")] for c in ("blue", "green", "red")]
+    assert np.ptp(fog, axis=0).max() < 0.025
+    # its sensitivity chart is in real units: about the EI 12 that a photographer has used
+    assert 0.8 / 10 ** stocks.speed_point(*stocks.at_time(*curves("kodak-2238", "D-96")))[0] == pytest.approx(10, rel=0.1)
+
+
 def test_the_lamp_is_taken_out_of_fomas_sensitivity():
     raw = json.loads((REPO / "tools/film_data/fomapan-100.json").read_text(encoding="utf-8"))
     nm, h = stocks.curve(raw["charts"]["spectrogram"]["curves"]["35 mm"])
