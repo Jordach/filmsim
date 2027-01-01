@@ -218,7 +218,7 @@ def test_search_filters_every_tab(w):
     b = w.browser
     everything = rows(b.lists["stock"])
     b.search.setText("PORTRA kodak")
-    assert rows(b.lists["stock"]) == ["Kodak", *sorted(e.id for e in Library().entries.values() if e.id.startswith("portra-") and not e.id.startswith(("portra-endura", "portra-iii"))]
+    assert rows(b.lists["stock"]) == ["Kodak", *sorted(e.id for e in Library().entries.values() if e.id.startswith("portra-") and not e.id.startswith(("portra-endura", "portra-iii")))]
     b.search.setText("endura")  # only papers and what prints on them
     assert b.current_tab() != "stock" and "endura-premier-style" in rows(b.lists["paper"])
     b.search.setText("microphen")  # a developer
