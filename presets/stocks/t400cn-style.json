@@ -3,9 +3,13 @@
   "type": "stock",
   "id": "t400cn-style",
   "name": "T400 CN style",
+  "group": "Kodak",
+  "notes": "C-41, based on datasheet Kodak T400 CN F-2350; the image is dye, size of the dye clouds is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["c41-standard"],
+  "tags": ["B&W", "Portraits", "Everyday", "Fine grain"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

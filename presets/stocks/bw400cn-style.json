@@ -3,9 +3,13 @@
   "type": "stock",
   "id": "bw400cn-style",
   "name": "BW400CN style",
+  "group": "Kodak",
+  "notes": "C-41, based on datasheets Kodak BW400CN F-4036 (2004) and Portra 400BW F-4012, which have the same curves; the image is dye, size of the dye clouds is estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["c41-standard"],
+  "tags": ["B&W", "Portraits", "Everyday", "Fine grain"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",

@@ -3,9 +3,13 @@
   "type": "stock",
   "id": "xp2-super-style",
   "name": "XP2 Super style",
+  "group": "Ilford",
+  "notes": "C-41, based on datasheet Ilford XP2 Super (2018); the image is dye, grain, sharpness and the dyes' colour are estimated",
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
+  "developers": ["c41-standard"],
+  "tags": ["B&W", "Everyday", "Street", "Fine grain"],
   "box_iso": 400,
   "base": {
     "material": "triacetate",
@@ -103,5 +107,12 @@
     "r": [0.2126, 0.7152, 0.0722],
     "g": [0.2126, 0.7152, 0.0722],
     "b": [0.2126, 0.7152, 0.0722]
+  },
+  "reciprocity": {
+    "points": [
+      [1, 0],
+      [10, 1.03],
+      [100, 2.06]
+    ]
   }
 }

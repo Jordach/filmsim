@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "fp-3000b-style",
+  "name": "FP-3000B style",
+  "group": "Fujifilm",
+  "notes": "Peel-apart B&W print, ISO 3200, based on datasheet Fujifilm FP-3000B AF3-814E; grain and sharpness are estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["instant-print"],
+  "tags": ["B&W", "Night", "Moody", "High contrast", "Vintage"],
+  "film_format": "Polaroid pack",
+  "box_iso": 3200,
+  "base": {
+    "material": "rc_paper",
+    "thickness_um": 220,
+    "base_density": 0.1,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.7609, 0.7474, 0.7835, 0.8019, 0.796, 0.7738, 0.729, 0.6721, 0.6235, 0.5876, 0.5641, 0.5468, 0.5297, 0.5104, 0.5466, 0.547, 0.4328, 0.2952, 0.233, 0.2033, 0.1791, 0.1613, 0.1536, 0.1545, 0.1625, 0.1806, 0.2067, 0.237, 0.2653, 0.2908, 0.3118, 0.3288, 0.342, 0.3595, 0.3893, 0.4261, 0.4555, 0.4781, 0.4923, 0.5036, 0.5255, 0.5545, 0.5927, 0.6385, 0.6799, 0.7369, 0.809, 0.9137, 1.0, 0.9865, 0.8477, 0.5374, 0.2335, 0.08615, 0.03449, 0.01381, 0.005531, 0.002215, 0.0008871, 0.0003553, 0.0001423, 5.7e-05, 2.283e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.2089,
+            "per_um2": 4.638,
+            "quantum_efficiency": 0.5848,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.1964,
+            "per_um2": 5.56,
+            "quantum_efficiency": 0.6146,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.6761,
+            "per_um2": 2.118,
+            "quantum_efficiency": 1.0,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.732,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [0.306, 0.98],
+          [0.588, 0.917],
+          [0.882, 0.86],
+          [1.176, 0.81],
+          [1.471, 0.765],
+          [1.765, 0.724],
+          [2.353, 0.648],
+          [2.941, 0.579],
+          [3.529, 0.516],
+          [4.118, 0.458],
+          [4.706, 0.4]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0],
+      [0.02, 0],
+      [0.1, 0.07],
+      [1, 0.4],
+      [10, 1]
+    ]
+  }
+}

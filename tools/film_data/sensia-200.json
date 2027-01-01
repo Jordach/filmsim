@@ -1,6 +1,6 @@
 {
  "film": "Fujichrome Sensia 200 [RM]",
- "source": "Fujifilm data sheet, Sensia 200",
+ "source": "Fujifilm data sheet AF3-080E",
  "process": "E-6 / CR-56",
  "granularity": {
   "rms_x1000": 13,

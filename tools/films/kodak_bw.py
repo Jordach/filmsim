@@ -278,23 +278,26 @@ TOE = 2.0  # assumed: below the first point of a chart, density above fog falls 
 COPY_EI = 15  # the sheet's exposure index for pulsed xenon, the light of its tone chart
 
 
-def toes(data: dict, floor: float = 0.0) -> dict:
-    """Curves that start above the toe are continued down; where to, comes from their slope at the first point.  ``floor``: the least that it can be."""
+def toes(data: dict, floor: float = 0.0, base: float | None = None) -> dict:
+    """Curves that start above the toe are continued down; where to, comes from their slope at the first point.  ``floor``: the least that it can be.
+
+    ``base``: density of the base, assumed, where the developers' own lowest densities are further apart than fog and base can tell.
+    """
     charts = dict(data["charts"])
     for v in data["developments"]:
-        family = {}
-        for t, pts in charts[v["chart"]]["curves"].items():
+        family, before = {}, floor
+        for t, pts in sorted(charts[v["chart"]]["curves"].items(), key=lambda kv: float(kv[0])):
             x, d = np.array(pts).T
             d = np.maximum.accumulate(d)
             near = x < x[0] + 0.21
             least = d[0] - max(np.polyfit(x[near], d[near], 1)[0], 0) / (TOE * math.log(10))
-            least = min(max(least, floor), d[0])
+            least = before = min(max(least, before), d[0])  # fog doesn't get less with time
             if d[0] - least > 0.004:
                 down = x[0] - np.arange(1.0, 0.0, -0.1)
                 x, d = np.r_[down, x], np.r_[least + (d[0] - least) * 10.0 ** (TOE * (down - x[0])), d]
             family[t] = [[round(float(a), 4), round(float(b), 4)] for a, b in zip(x, d, strict=True)]
         charts[v["chart"]] = charts[v["chart"]] | {"curves": family}
-    return data | {"charts": charts}
+    return data | {"charts": charts} | ({} if base is None else {"base": base})
 
 
 def moved(data: dict, shift: float, charts: tuple = ()) -> dict:
@@ -325,7 +328,7 @@ def recording(data: dict, tool) -> dict:
 
 def commercial(data: dict, tool) -> dict:
     """In daylight its exposure index is 50, in tungsten light 8."""
-    return toes(moved(sensitivity(data, "kodak-5302", tool), math.log10(8 / 50)))
+    return toes(moved(sensitivity(data, "kodak-5302", tool), math.log10(8 / 50)), base=0.02)
 
 
 def ektagraphic(data: dict, tool) -> dict:
@@ -341,7 +344,8 @@ def copy(data: dict, tool) -> dict:
 
 
 LOAD = {
-    "tmax-p3200": lambda data, tool: toes(data), "ektapan": like_plus_x, "verichrome-pan": like_plus_x, "plus-x-pan-professional": like_plus_x,
+    "tmax-p3200": lambda data, tool: toes(data, base=0.21), "double-x-2405": lambda data, tool: toes(data), "aerecon-3409": lambda data, tool: toes(data),
+    "ektapan": lambda data, tool: toes(sensitivity(data, "plus-x-5231", tool), base=0.04), "verichrome-pan": like_plus_x, "plus-x-pan-professional": like_plus_x,
     "plus-x-pan-professional-sheet": like_plus_x, "technical-pan": technical_pan, "kodak-2475": recording, "kodak-commercial": commercial, "ektagraphic-hc": ektagraphic,
     "kodak-copy": copy, "kodak-5302": lambda data, tool: toes(tool.in_daylight(data), floor=0.04),
 }
@@ -377,9 +381,9 @@ def film(stem: str, name: str, iso: float, *parts: dict, **more) -> dict:
 
 
 BW = {
-    "tmax-p3200": film("tmax-p3200", "T-Max P3200", 3200, FAST),
+    "tmax-p3200": film("tmax-p3200", "T-Max P3200", 3200, FAST, start=FAST["start"] | {"max_density": 3.4}),
     "tmax-100-2002": film("tmax-100-2002", "T-Max 100 (2002)", 100, FINE, geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0))),
-    "tmax-400-2002": film("tmax-400-2002", "T-Max 400 (2002)", 400),
+    "tmax-400-2002": film("tmax-400-2002", "T-Max 400 (2002)", 400, toe_weight=3.0),
     "technical-pan": film("technical-pan", "Technical Pan", 25, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(100)),
     "tri-x-320": film("tri-x-320", "Tri-X 320", 320, CUBIC, sheet_film()),
     "tri-x-pan-professional": film("tri-x-pan-professional", "Tri-X Pan Professional", 320, CUBIC),
@@ -389,13 +393,14 @@ BW = {
     "verichrome-pan": film("verichrome-pan", "Verichrome Pan", 125, FINE),
     "plus-x-5231": film("plus-x-5231", "Plus-X 5231", 80, FINE),
     "ektapan": film("ektapan", "Ektapan", 100, FINE, sheet_film()),
-    "double-x-2405": film("double-x-aerographic", "Double-X Aerographic 2405", 400, CUBIC, sheet_film(100)),
-    "aerecon-3409": film("aerecon-3409", "Aerecon 3409", 16, slow([0.01, 0.003, 0.0004], 2.6), sheet_film(63)),
-    "kodak-2475": film("kodak-2475", "Recording Film 2475", 1600, FAST, sheet_film(100)),
-    "kodak-5302": film("kodak-5302", "Fine Grain Release Positive 5302", 4, slow([0.0015, 0.0005, 0.0001], 4.2), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Blue-sensitive emulsion"),
+    "double-x-2405": film("double-x-aerographic", "Double-X Aerographic 2405", 400, CUBIC, sheet_film(100), toe_weight=3.0,
+        start={"log_sigma": [0.5, 0.5, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423], "max_density": 3.2}),
+    "aerecon-3409": film("aerecon-3409", "Aerecon 3409", 16, slow([0.01, 0.006, 0.003], 3.6, 0.3), sheet_film(63)),
+    "kodak-2475": film("kodak-2475", "Recording Film 2475", 1600, FAST, sheet_film(100), toe_weight=3.0),
+    "kodak-5302": film("kodak-5302", "Fine Grain Release Positive 5302", 4, slow([0.0015, 0.0008, 0.0005], 5.3, 0.35), toe_weight=3.0, geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Blue-sensitive emulsion"),
     "kodak-copy": film("kodak-copy", "Professional Copy Film", 15, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(), label="Orthochromatic emulsion"),
     "kodak-commercial": film("kodak-commercial", "Commercial Film", 50, FINE, sheet_film(), label="Blue-sensitive emulsion"),
-    "ektagraphic-hc": film("ektagraphic-hc", "Ektagraphic HC", 25, slow([0.004, 0.002, 0.0008], 5.2, 0.3), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Orthochromatic emulsion"),
+    "ektagraphic-hc": film("ektagraphic-hc", "Ektagraphic HC", 25, slow([0.002, 0.001, 0.0008], 5.4, 0.2), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Orthochromatic emulsion"),
 }
 
 INSTANT = {k: {"id": f"{k}-style", "name": f"{name} style", "box_iso": iso, "rms": rms, "colour": False, "mtf_from": k, "process": "bw-reversal"} for k, name, iso, rms in (

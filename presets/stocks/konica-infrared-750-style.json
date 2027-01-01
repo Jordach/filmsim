@@ -8,7 +8,7 @@
   "inherits": null,
   "kind": "film",
   "process_type": "bw_negative",
-  "developers": ["d76-standard", "microphen-standard", "dk20-standard"],
+  "developers": ["d76-standard", "dk20-standard", "microphen-standard"],
   "tags": ["B&W", "Landscape", "Architecture", "Moody", "High contrast", "Fine grain"],
   "box_iso": 32,
   "lens_filter": "25",

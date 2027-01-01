@@ -22,8 +22,8 @@ import sys
 import make_colour_stocks as cs
 import make_film_stocks as fs
 import numpy as np
+from preset_groups import format_preset
 
-from filmsim.presets.jsonio import format_preset
 from filmsim.presets.library import write_atomic
 from filmsim.schema.models import Stock
 from filmsim.sim import colour, pipeline

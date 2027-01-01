@@ -210,16 +210,16 @@ def sheets(t) -> dict:
 FUJI = {"maker": "Fujifilm", "base_um": 122, "at_box_speed": True}
 COLOUR = {
     "superia-premium-400": FUJI | {"id": "superia-premium-400-style", "name": "Superia Premium 400 style", "box_iso": 400, "sheet": "013AR0324A", "year": 2009},
-    "fujicolor-c200": FUJI | {"id": "fujicolor-c200-style", "name": "Fujicolor C200 style", "box_iso": 200, "sheet": "AF3-0249E", "year": 2017},
+    "fujicolor-c200": FUJI | {"id": "fujicolor-c200-style", "name": "Fujicolor C200 style", "box_iso": 200, "sheet": "AF3-0249E", "year": 2017, "turns": 12},
     "fujicolor-npl-160": FUJI | {"id": "fujicolor-npl-160-style", "name": "Fujicolor NPL 160 style", "box_iso": 160, "sheet": "AF3-207U", "year": 2005, "balance": "tungsten"},
-    "true-definition-400": FUJI | {"id": "fujicolor-true-definition-400-style", "name": "Fujicolor True Definition 400 style", "box_iso": 400, "sheet": "AF3-196E", "year": 2005},
+    "true-definition-400": FUJI | {"id": "fujicolor-true-definition-400-style", "name": "Fujicolor True Definition 400 style", "box_iso": 400, "sheet": "AF3-196E", "year": 2005, "turns": 12},
     "fujicolor-160-npc": FUJI | {"id": "fujicolor-160-npc-style", "name": "Fujicolor 160 NPC style", "box_iso": 160, "sheet": "163AR090A", "year": 2003},
     "new-pro-400": FUJI | {"id": "fujicolor-new-pro-400-style", "name": "Fujicolor New Pro 400 style", "box_iso": 400, "sheet": "163AR088B", "year": 2002},
     "fujicolor-160-ns": FUJI | {"id": "fujicolor-160-ns-style", "name": "Fujicolor 160 NS style", "box_iso": 160, "sheet": "163Ai063B", "year": 1998},
     "superia-venus-400": FUJI | {"id": "superia-venus-400-style", "name": "Superia Venus 400 style", "box_iso": 400, "sheet": "013AR283A", "year": 2003},
     "superia-venus-800": FUJI | {"id": "superia-venus-800-style", "name": "Superia Venus 800 style", "box_iso": 800, "sheet": "013AR284A", "year": 2003},
-    "fujifilm-400": FUJI | {"id": "fujifilm-400-style", "name": "Fujifilm 400 style", "box_iso": 400, "sheet": "163AR0131A", "year": 2024, "mtf_from": "superia-xtra-400", "assumed_rms": 4, "base_um": 100, "material": "polyester"},
-    "fujifilm-200": FUJI | {"id": "fujifilm-200-style", "name": "Fujifilm 200 style", "box_iso": 200, "sheet": "AF3-0261E", "year": 2022, "mtf_from": "superia-200", "assumed_rms": 4},
+    "fujifilm-400": FUJI | {"id": "fujifilm-400-style", "name": "Fujifilm 400 style", "box_iso": 400, "sheet": "163AR0131A", "year": 2024, "mtf_from": "superia-xtra-400", "assumed_rms": 4, "base_um": 100, "material": "polyester", "turns": 12},
+    "fujifilm-200": FUJI | {"id": "fujifilm-200-style", "name": "Fujifilm 200 style", "box_iso": 200, "sheet": "AF3-0261E", "year": 2022, "mtf_from": "superia-200", "assumed_rms": 4, "turns": 12},
     "pro-160ns": FUJI | {"id": "pro-160ns-style", "name": "Pro 160 NS style", "box_iso": 160, "sheet": "163AR109A", "year": 2004},
     "pro-160nc": FUJI | {"id": "pro-160nc-style", "name": "Pro 160 NC style", "box_iso": 160, "sheet": "163AR113A", "year": 2005},
     "pro-160nh": FUJI | {"id": "pro-160nh-style", "name": "Pro 160 NH style", "box_iso": 160, "sheet": "163AR110A", "year": 2004},
@@ -228,4 +228,23 @@ COLOUR = {
     "fujicolor-160-nc": FUJI | {"id": "fujicolor-160-nc-style", "name": "Fujicolor 160 NC style", "box_iso": 160, "sheet": "163Ai065A", "year": 1994},
     "nexia-a200": FUJI | {"id": "nexia-a200-style", "name": "Nexia A200 style (APS)", "box_iso": 200, "sheet": "AF3-207U", "year": 2005, "base_um": 90, "material": "polyethylene naphthalate (PEN)"},
 }
-DAYLIGHT_FILTER = {"fujicolor-npl-160": [0.98, -1.37]}  # found by rendering grey patches
+DAYLIGHT_FILTER = {"fujicolor-npl-160": [0.94, -1.4]}  # found by rendering grey patches
+# Fujifilm's tone and dye charts disagree about D-min in these sheets, mostly in green (see D_MIN_OFF in tests/test_colour_stocks.py); the Nexia's by 0.33 to 0.55.
+# edge_most: MTF curves with less edge effect than the developer's exhaustion makes by itself, as in the older 160 films.
+# tone and iso: curves with a sharp bend at the toe (Fujifilm 200 and 400, C200), which the grains follow less closely
+OFF = {
+    "fujicolor-c200": {"d_min": 0.19, "tone": 0.04},
+    "fujicolor-npl-160": {"d_min": 0.14, "edge_most": 0.2},
+    "true-definition-400": {"d_min": 0.1},
+    "fujicolor-160-npc": {"d_min": 0.1},
+    "fujicolor-160-ns": {"d_min": 0.1, "edge_most": 0.23},
+    "superia-venus-400": {"d_min": 0.18},
+    "superia-venus-800": {"d_min": 0.26},
+    "fujifilm-400": {"d_min": 0.2, "tone": 0.04, "iso": 0.1},
+    "fujifilm-200": {"d_min": 0.23, "tone": 0.05},
+    "pro-160nc": {"d_min": 0.09, "edge_most": 0.19},
+    "pro-160nh": {"edge_most": 0.22},
+    "reala-ace": {"d_min": 0.11},
+    "fujicolor-160-nc": {"d_min": 0.13, "sensitivity": 0.39, "edge_most": 0.22},  # its yellow-forming layer is drawn 0.38 less sensitive than the tone chart has it
+    "nexia-a200": {"d_min_even": 1, "d_min": 0.14},
+}

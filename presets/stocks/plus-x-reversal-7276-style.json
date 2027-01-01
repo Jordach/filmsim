@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "plus-x-reversal-7276-style",
+  "name": "Plus-X Reversal 7276 style",
+  "group": "Kodak",
+  "notes": "B&W slide film, based on datasheet Kodak Plus-X Reversal 7276 H-1-7276 (1999); grain is estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["bw-reversal"],
+  "tags": ["B&W", "Portraits", "Cinematic", "Vintage"],
+  "box_iso": 50,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.261,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.987, 0.9744, 0.962, 0.95, 0.9383, 0.9428, 0.9389, 0.9246, 0.8972, 0.8581, 0.8085, 0.7543, 0.7025, 0.6535, 0.6094, 0.5694, 0.5342, 0.5033, 0.4762, 0.4527, 0.4346, 0.4265, 0.4327, 0.4519, 0.4793, 0.5111, 0.5448, 0.5774, 0.6036, 0.6185, 0.6252, 0.6311, 0.6424, 0.6615, 0.6883, 0.7175, 0.7415, 0.7579, 0.7654, 0.7627, 0.747, 0.7157, 0.6683, 0.6123, 0.5557, 0.4978, 0.4369, 0.3752, 0.3147, 0.2434, 0.1726, 0.1146, 0.07862, 0.05395, 0.03702, 0.02541, 0.01744, 0.01197, 0.008214, 0.005639, 0.003871, 0.002657, 0.001824, 0.001253, 0.00086, 0.0005905, 0.0004055, 0.0002785, 0.0001912, 0.0001313, 9.02e-05, 6.195e-05, 4.255e-05, 2.923e-05, 2.008e-05, 1.379e-05, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.15,
+            "per_um2": 1.048,
+            "quantum_efficiency": 0.01521,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.3369,
+            "per_um2": 5.728,
+            "quantum_efficiency": 0.01164,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.3813,
+            "per_um2": 6.123,
+            "quantum_efficiency": 0.005501,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.165,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [2.5, 0.908],
+          [5.0, 1.0],
+          [10.0, 0.984],
+          [15.0, 0.909],
+          [20.0, 0.819],
+          [25.0, 0.731],
+          [30.0, 0.652],
+          [40.0, 0.516],
+          [50.0, 0.409],
+          [60.0, 0.331],
+          [70.0, 0.273],
+          [80.0, 0.229],
+          [100.0, 0.168],
+          [120.0, 0.128]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.0001, 0.5],
+      [0.001, 0],
+      [1, 0]
+    ]
+  }
+}

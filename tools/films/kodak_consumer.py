@@ -150,7 +150,7 @@ def film(name: str, iso: float, sheet: str, year: int, mtf_from: str | None, **m
 APS = {"base_um": 90, "material": "polyethylene naphthalate (PEN)"}  # not on Kodak's sheet: as for the Nexias
 
 COLOUR = {
-    "hd-200": film("High Definition 200", 200, "E-7017 (2003)", 2003, None) | {"name": "High Definition 200 / Elite Color 200 style"},  # first: others take its light scatter
+    "hd-200": film("High Definition 200", 200, "E-7017 (2003)", 2003, None) | {"name": "High Definition 200 / Supra 200 style"},  # first: others take its light scatter
     "ultramax-400": film("UltraMax 400", 400, "E-7023 (2016)", 2016, "portra-400"),
     "royal-gold-25": film("Royal Gold 25", 25, "E-40 (1996)", 1996, "ektar-100") | {"name": "Royal Gold 25 / Ektar 25 style"},
     # Sold as an ISO 100 film for cameras.  Kodak gives only an aerial speed
@@ -158,12 +158,10 @@ COLOUR = {
     "royal-gold-1000": film("Royal Gold 1000", 1000, "E-44 (1998)", 1998, "portra-800"),
     "royal-gold-100": film("Royal Gold 100", 100, "E-41 (1998)", 1998, "hd-200"),
     "royal-gold-200": film("Royal Gold 200 (1998)", 200, "E-42 (1998)", 1998, "hd-200"),
-    "royal-gold-400-1998": film("Royal Gold 400 (1998)", 400, "E-43 (1998)", 1998, "portra-400"),
     "royal-gold-400-2000": film("Royal Gold 400 (2000)", 400, "E-2509 (2000)", 2000, "portra-400"),
     "bright-sun": film("Bright Sun 100", 100, "E-2328 (2003)", 2003, "hd-200"),
     "bright-sun-flash": film("Bright Sun & Flash 200", 200, "E-2329 (2003)", 2003, "hd-200") | {"id": "bright-sun-flash-200-style"},
     "max-400": film("MAX Versatility 400", 400, "E-2330 (2001)", 2001, "portra-400"),
-    "max-800": film("MAX Versatility Plus 800", 800, "E-2452 (2001)", 2001, "portra-800"),
     "advantix-100-1998": film("Advantix 100", 100, "E-46 (1998)", 1998, "hd-200", **APS) | {"name": "Advantix 100 style (APS)"},
     "advantix-200-1998": film("Advantix 200", 200, "E-46 (1998)", 1998, "hd-200", **APS) | {"name": "Advantix 200 style (APS)"},
     "advantix-400-1998": film("Advantix 400", 400, "E-46 (1998)", 1998, "portra-400", **APS) | {"name": "Advantix 400 style (APS)"},
@@ -216,6 +214,6 @@ LOAD = {"hd-200": elites_mtf, "aerocolor-iv": aerocolor}
 
 # Where the two charts of a sheet differ about D-min, by as much as this
 OFF = {
-    "ultramax-400": {"d_min": 0.115}, "royal-gold-1000": {"d_min": 0.1}, "royal-gold-400-2000": {"d_min": 0.145}, "max-400": {"d_min": 0.1}, "max-800": {"d_min": 0.12},
+    "ultramax-400": {"d_min": 0.115}, "royal-gold-1000": {"d_min": 0.1, "tone": 0.05, "edge_most": 0.21}, "royal-gold-400-2000": {"d_min": 0.145}, "max-400": {"d_min": 0.11}, "max-800": {"d_min": 0.12},
     "advantix-400-1998": {"d_min": 0.085},
 }

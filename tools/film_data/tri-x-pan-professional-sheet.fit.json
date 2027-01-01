@@ -1,0 +1,20 @@
+{
+ "log_sigma": [
+  0.4869,
+  0.9,
+  0.502
+ ],
+ "per_um2": [
+  12.87,
+  165.0,
+  181.7
+ ],
+ "quantum_efficiency": [
+  0.2138,
+  0.0066,
+  0.003065
+ ],
+ "max_density": 2.6,
+ "fog_probability": 0.005129,
+ "base_density": 0.078
+}

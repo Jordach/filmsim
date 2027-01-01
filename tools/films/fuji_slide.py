@@ -103,13 +103,13 @@ def sheets(t) -> dict:
                                     "curves": {17: "Y", 18: "M", 19: "C"}},
             "Where the green and blue tone curves run into the red one, only the red one is drawn. "),
         "sensia-200": bulletin(
-            "Fujichrome Sensia 200 [RM]", "Fujifilm data sheet, Sensia 200", 13, 5,
+            "Fujichrome Sensia 200 [RM]", "Fujifilm data sheet AF3-080E", 13, 5,
             ((92.5, 106.9, 296.4, 285.2), (-3.5, 0.5), (0, 3.5), {4: "R", 5: "G", 6: "B"}),
             ((355.1, 416.4, 476.5, 537.3), (225.0, 165.7), (193, 194, 195)),
             ((105.1, 159.5, 183.2, 205.7, 236.8, 258.7, 281.4), (395.4, 409.6, 422.1, 433.4, 450.8, 464.2, 488.5, 500.6, 511.7, 529.2, 543.0), 413),
             dyes(5, 0, (152, 402.5, 644.5, 891.5), (618.5, 371, 117.5))),
         "sensia-400": bulletin(
-            "Fujichrome Sensia 400 [RH]", "Fujifilm data sheet, Sensia 400", 13, 5,
+            "Fujichrome Sensia 400 [RH]", "Fujifilm data sheet AF3-081E", 13, 5,
             ((94.2, 110.6, 298.4, 289.3), (-4, 0), (0, 3.5), {146: "R", 149: "G", 147: "G end", 148: "B", 150: "B end"}),
             ((359.1, 420.5, 480.5, 541.3), (228.4, 169.1), (341, 342, 343)),
             ((104.0, 158.3, 182.1, 204.6, 235.7, 257.6, 280.3), (394.6, 408.9, 421.4, 432.7, 450.1, 463.4, 487.8, 499.8, 511.0, 528.5, 542.2), 4),
@@ -237,3 +237,41 @@ def joined(name: str):
         data["charts"]["tone"]["curves"] = out
         return data
     return load
+
+
+def t779(data: dict, tool) -> dict:
+    """The sheet has no sensitivities: those of the 600, the film of the same speed and system."""
+    data["charts"]["log_sensitivity"] = tool.load("polaroid-600")["charts"]["log_sensitivity"]
+    return data
+
+
+def neopan_ss(data: dict, tool) -> dict:
+    """A granularity of 10 is assumed, as Kodak gives for Plus-X, and the light of the spectrogram is divided out."""
+    return data | {"granularity": {"rms_x1000": 10.0}, "charts": data["charts"] | {"log_sensitivity": tool.unlit(data["charts"]["spectrogram"], 5400.0)}}
+
+
+# red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
+DAYLIGHT_FILTER = {"fujichrome-64t-ii": [0.93, -1.39]}
+
+LOAD = {name: joined(name) for name in JOINS} | {"polaroid-779": t779, "neopan-ss": neopan_ss}
+
+REVERSAL = {
+    "provia-400f": {"id": "provia-400f-style", "name": "Provia 400F style", "box_iso": 400, "sheet": "AF3-066E"},
+    "sensia-200": {"id": "sensia-200-style", "name": "Sensia 200 style", "box_iso": 200, "sheet": "AF3-080E"},
+    "sensia-400": {"id": "sensia-400-style", "name": "Sensia 400 / Trebi 400 style", "box_iso": 400, "sheet": "AF3-081E"},
+    "fujichrome-64t-ii": {"id": "fujichrome-64t-ii-style", "name": "Fujichrome 64T Type II style", "box_iso": 64, "sheet": "AF3-024E", "balance": "tungsten"},
+}
+
+BW = {
+    "neopan-ss": {"id": "neopan-ss-style", "name": "Neopan SS style", "box_iso": 100, "base_um": 127, "geometry": ((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+                  "start": {"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006], "max_density": 2.8}},
+}
+SCATTER = {"neopan-ss": 11}  # as FP4 Plus
+
+# No MTF on these sheets: that of the Polaroid film of the same kind, moved to this film's resolution in line pairs/mm
+INSTANT = {
+    "fp-100c": {"id": "fp-100c-style", "name": "FP-100C style", "box_iso": 100, "rms": 8.0, "mtf_scale": 15 / 8.5},
+    "fp-3000b": {"id": "fp-3000b-style", "name": "FP-3000B style", "box_iso": 3200, "rms": 12.0, "colour": False, "mtf_from": "polaroid-667", "mtf_scale": 20 / 17},
+    "fp-100b": {"id": "fp-100b-style", "name": "FP-100B style", "box_iso": 100, "rms": 8.0, "colour": False, "mtf_from": "polaroid-664", "mtf_scale": 25 / 22.5},
+    "polaroid-779": {"id": "polaroid-779-style", "name": "Polaroid 779 style", "box_iso": 640, "rms": 8.0},
+}

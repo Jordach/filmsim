@@ -198,7 +198,7 @@ def sheets(t) -> dict:
                                         (3, (129.68, 271.16), (439.06, 592.05), 26, 27), (3, (314.39, 364.4, 385.42, 434.82, 456.13), (435.21, 456.24, 506.13, 526.93), 15)),
         "konica-impresa-50": impresa(t),
         "konica-professional-160": negative(t, "Minolta Professional 160", None, (4, (152.39, 321.91), (923.97, 1045.08), 284, 285, 286), (4, (397.37, 510.74), (955.95, 1012.64), 448, 449, 450),
-                                            (4, (380.25, 550.04), (1177.57, 1290.94), 186, 187), None, notes="No granularity and no MTF in the leaflet. ", source="leaflet AB3, July 2004"),
+                                            (4, (380.25, 550.04), (1120.88, 1347.63), 186, 187), None, notes="No granularity and no MTF in the leaflet. ", source="leaflet AB3, July 2004"),
         "konica-chrome-r-100": chrome(t, "Chrome R-100", ((417.9, 539.15), (636.0, 722.6), {6: "B", 7: "G 1", 8: "G 2", 10: "R 1", 9: "R 2"}),
                                       ((230.44, 324.78), (638.29, 685.54, 732.83), 2, 3, 4), ((219.13, 360.83), (251.41, 327.35), 2, 3, 4),
                                       ((430.37, 447.71, 471.7, 495.26, 526.35), (226.16, 249.93, 281.03, 304.59, 328.58, 345.92), 0)),
@@ -251,7 +251,17 @@ def infrared_750(data: dict, tool) -> dict:
     return data | {"charts": charts, "granularity": {"rms_x1000": INFRARED_RMS}}
 
 
-LOAD = {"konica-infrared-750": infrared_750} | dict.fromkeys(("konica-chrome-r-100", "konica-chrome-centuria-100", "konica-chrome-centuria-200"), whole)
+# Konica's MTF curves of its negative films are at 110 to 120% already at 2.4 cycles/mm, which the tool's estimate takes for a much larger edge effect under a
+# strong blur.  This is the least that explains the curve from 7 cycles/mm on.
+EDGE = {"impresa-50": 0.34, "centuria-super-100": 0.5, "centuria-super-200": 0.45, "centuria-super-400": 0.32, "centuria-super-800": 0.32, "centuria-super-1600": 0.3,
+        "vx-100": 0.57, "vx-200": 0.37, "vx-400": 0.32, "vx-super-100": 0.5, "vx-super-200": 0.45, "vx-super-400": 0.32}
+
+
+def with_edge(value: float):
+    return lambda data, tool: data | {"edge_effect": value}
+
+
+LOAD = {"konica-infrared-750": infrared_750} | {f"konica-{n}": with_edge(v) for n, v in EDGE.items()} | dict.fromkeys(("konica-chrome-r-100", "konica-chrome-centuria-100", "konica-chrome-centuria-200"), whole)
 
 
 def colour(name: str, iso: float, sheet: str = "data sheet", year: int = 2002, **more) -> dict:
@@ -287,4 +297,6 @@ BW = {
 }
 SCATTER = {"konica-infrared-750": 8.5}  # as Pan F Plus
 DEVELOPERS = {"dk20-standard": ("DK-20", 0.15)}
-OFF = {"konica-infrared-750": {"pixels": 1}}
+# d_min and sensitivity: the charts of one sheet disagree by this much.  tone: what the fit leaves
+OFF = {"konica-infrared-750": {"pixels": 1}, "konica-impresa-50": {"sensitivity": 0.38, "tone": 0.035}, "konica-centuria-super-100": {"d_min": 0.1, "rms": 0.1}, "konica-centuria-super-1600": {"d_min": 0.1},
+       "konica-vx-100": {"d_min": 0.13}, "konica-vx-super-100": {"d_min": 0.13}, "konica-vx-super-200": {"d_min": 0.12}, "konica-vx-400": {"tone": 0.045}}

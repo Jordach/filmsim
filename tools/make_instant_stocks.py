@@ -15,11 +15,12 @@ From the sheet:
 
 * **Tone**: density of the print, per colour.
 * **Sensitivities**, relative.
-* **MTF**: T-600, T-667, T-664, T-665 and T-55.  T-669, T-690 and T-64 borrow T-600's.  Past the chart it falls as the engine does for every
+* **MTF**: T-600, T-667, T-664, T-665 and T-55.  T-669, T-690, T-779 and T-64 borrow T-600's, and Fujifilm's films
+  those of the Polaroids of their kind, moved to the resolution on the sheet.  Past the chart it falls as the engine does for every
   film; for T-600 that leaves 5% at 8.5 line pairs/mm, and the sheet has a resolution of 7 to 10.
 
 Not on any sheet, so assumed: where mid-grey lies (a density of 0.75, the "neutral density" the sheets' sensitivities are for,
-at the box speed), the dyes (Endura paper's), Status A for the densities, the granularity, the size of the dye clouds, grain sizes,
+at the box speed), the dyes (Endura paper's, but FP-100C has its own), Status A for the densities, the granularity, the size of the dye clouds, grain sizes,
 layer thicknesses, absorptances and the yellow filter.  The dyes and silver are taken to have no couplers and no edge effects.
 """
 
@@ -61,6 +62,7 @@ class Film:
     balance: str = "daylight"
     process: str = "instant-print"
     scatter_um: float | None = None  # Frieser's K for a sheet without an MTF chart
+    mtf_scale: float = 1.0  # the borrowed MTF reaches this many times as far: this film's resolution over the other's
 
 
 FILMS = {
@@ -130,9 +132,9 @@ def tone(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate([dark, x]), np.concatenate([np.repeat(d[:1], len(dark), axis=0), d])
 
 
-def dyes() -> dict[str, np.ndarray]:
-    """Per layer, at a peak of 1: those of Kodak's Endura paper."""
-    curves = cs.load("endura-premier")["charts"]["dyes"]["curves"]
+def dyes(data: dict) -> dict[str, np.ndarray]:
+    """Per layer, at a peak of 1: the sheet's own, or those of Kodak's Endura paper."""
+    curves = (data if "dyes" in data["charts"] else cs.load("endura-premier"))["charts"]["dyes"]["curves"]
     out = {c: np.maximum(cs.on_grid(curves[rs.DYE[c]]), 0.0) for c in RGB}
     return {c: v / v.max() for c, v in out.items()}
 
@@ -143,7 +145,7 @@ def amounts(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
     want = want - want[-1]
     if not FILMS[name].colour:
         return x, want
-    spectra, q = np.array([dyes()[c] for c in RGB]), want.copy()
+    spectra, q = np.array([dyes(data)[c] for c in RGB]), want.copy()
     for _ in range(30):
         step = 1e-3
         f = rs.status_a(q @ spectra)
@@ -171,9 +173,9 @@ def stock(name: str, data: dict, fit: dict) -> dict:
     film = FILMS[name]
     if film.scatter_um is None:
         x, y = cs.curve(cs.load(film.mtf_from)["charts"]["mtf"]["curves"]["all"])
-        x, y = x.tolist(), y / 100
+        x, y = (x if film.mtf_scale == 1 else np.round(x * film.mtf_scale, 3)).tolist(), y / 100
     if film.colour:
-        sens, dye = cs.photon_sensitivities(data), dyes()
+        sens, dye = cs.photon_sensitivities(data), dyes(data)
         mtf = [[a, round(min(float(b), 1.0), 3)] for a, b in zip(x, y / cs.disc_mtf(CLOUD_UM, np.array(x)), strict=True)]
         layers = []
         for c, colour, forms in (("B", "Blue", "yellow"), ("G", "Green", "magenta"), ("R", "Red", "cyan")):

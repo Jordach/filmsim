@@ -9,16 +9,16 @@
  },
  "developments": [
   {
-   "developer": "HC-110",
-   "chart": "tone_hc110",
-   "minutes": 4.25,
-   "conditions": "dilution B, large tank, 20 °C"
-  },
-  {
    "developer": "D-76",
    "chart": "tone_d76",
    "minutes": 7.5,
    "conditions": "large tank, 20 °C"
+  },
+  {
+   "developer": "HC-110",
+   "chart": "tone_hc110",
+   "minutes": 4.25,
+   "conditions": "dilution B, large tank, 20 °C"
   }
  ],
  "notes": "The sheet doesn't say for which of its two films the sensitivity and MTF charts are. The legend of the sensitivity chart has its two densities the wrong way round. ",
