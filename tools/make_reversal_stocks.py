@@ -79,6 +79,7 @@ class Film:
     lens_filter: str | None = None
     material: str = "triacetate"
     hits: float = 4  # a grain needs this many photons: more make a steeper curve
+    grain: float = SIZE  # as SIZE: a fast film with coarse grain needs larger ones
 
 
 FILMS = {
@@ -184,7 +185,7 @@ def stock(name: str, data: dict, fit: dict) -> dict:
             "id": LAYERS[c], "role": "emulsion", "label": labels[c][0], "thickness_um": cs.THICKNESS[c], "absorptance": cs.ABSORPTANCE[c],
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(sens[c])},
             "grain": {"shape": "tabular", "fog_probability": FOG, "populations": [
-                {"id": i, "mean_diameter_um": round(d * SIZE, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
+                {"id": i, "mean_diameter_um": round(d * film.grain, 3), "log_sigma": s, "per_um2": n, "quantum_efficiency": q,
                  "hits_to_develop": film.hits, "aspect_ratio": a}
                 for i, (d, a), s, n, q in zip(("fast", "medium", "slow"), GRAINS[c], f["log_sigma"], f["per_um2"],
                                               f["quantum_efficiency"], strict=True)]},
@@ -296,7 +297,7 @@ def fit_film(name: str, data: dict) -> dict:
     fit = {"inhibition": dict.fromkeys(RGB, 1.5), "edge": {c: [1.0] * len(cycles[c]) for c in RGB},
            "layers": {c: {k: list(v) for k, v in START.items()} for c in RGB}}
     for i, c in enumerate(RGB):
-        fit["layers"][c]["quantum_efficiency"] = [q * speed[c] for q in START["quantum_efficiency"]]
+        fit["layers"][c]["quantum_efficiency"] = [min(q * speed[c], 0.9) for q in START["quantum_efficiency"]]
         fit["layers"][c]["max_density"] = round(float(want[0, i]) / (1 - FOG), 3)
     goal, ex = dict.fromkeys(RGB, 0.01), dev.developer.exhaustion
     sheet = data["granularity"]["rms_x1000"]
@@ -321,7 +322,7 @@ def fit_film(name: str, data: dict) -> dict:
 
             def run(p, m=m, other=other, mine=mine):
                 dmax = math.exp(min(p[9], 3.0))
-                s, n, q = np.clip(np.exp(p[:3]), 0.15, 0.8), np.clip(np.exp(p[3:6]), 0.1, 2000), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
+                s, n, q = np.clip(np.exp(p[:3]), 0.15, 0.8), np.clip(np.exp(p[3:6]), 0.005, 2000), np.clip(np.exp(p[6:9]), 1e-6, 1.0)
                 pops = [type(o)(o.id, float(b), o.mean_d, float(a), float(e), o.k, o.fog, o.weights, o.tail_blue, o.tail_red, o.thickness, balanced_weight=o.balanced_weight, infrared_weight=o.infrared_weight)
                         for o, a, b, e in zip(m.pops, s, n, q, strict=True)]
                 cap = sum(o.per_um2 * o.mean_silver for o in pops)

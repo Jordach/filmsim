@@ -12,7 +12,7 @@
   "tags": ["Colour", "Night", "Architecture", "Cinematic"],
   "box_iso": 160,
   "balance": "tungsten",
-  "daylight_filter_ev": [0.95, -1.29],
+  "daylight_filter_ev": [1.11, -1.75],
   "base": {
     "material": "triacetate",
     "thickness_um": 127,

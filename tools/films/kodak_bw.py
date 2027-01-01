@@ -245,15 +245,6 @@ def sheets(t) -> dict:
                 "tone_dk50": tone(3, (74.6, 60.4, 259.1, 244.9), (-2, 2), {4: "5"}),
             },
         },
-        "ektagraphic-hc": {
-            "film": "Kodak Ektagraphic HC Slide Film (HCS)", "source": "Kodak publication F-12, December 2002", "lamp_k": 2850,
-            "developments": [t.dev("D-11", "tone_d11", 2.5, "small tank, 20 °C"), t.dev("Kodalith RT", "tone_kodalith", 2.75, "Kodalith Super RT, small tank, 20 °C")],
-            "notes": "Exposures are to tungsten light, for 10 s. The sheet has no spectral sensitivity, no MTF chart and no granularity. ",
-            "charts": {
-                "tone_d11": tone(3, (362.6, 382.3, 547.1, 566.8), (-1, 3), {3: "2", 5: "2.5", 4: "3"}),
-                "tone_kodalith": tone(3, (362.6, 166.3, 547.1, 350.8), (-1, 3), {0: "2.25", 1: "2.75", 2: "3.25"}),
-            },
-        },
         "kodak-2475": {
             "film": "Kodak Recording Film 2475", "source": "Kodak data sheet for Recording Film 2475, one page, undated", "lamp_k": 2850,
             "developments": [t.dev("DK-50", "tone_dk50", 6, "small tank, 20 °C")],
@@ -331,11 +322,6 @@ def commercial(data: dict, tool) -> dict:
     return toes(moved(sensitivity(data, "kodak-5302", tool), math.log10(8 / 50)), base=0.02)
 
 
-def ektagraphic(data: dict, tool) -> dict:
-    """The exposures are 10 s long, where the sheet says that the film loses 2 stops."""
-    return toes(moved(tool.in_daylight(sensitivity(data, "kodak-copy", tool) | {"granularity": {"rms_x1000": 9.0}}), -2 * math.log10(2)), floor=0.04)
-
-
 def copy(data: dict, tool) -> dict:
     """Reflection density of the original → log H: a print's mid-grey (18%) gets the exposure of a mid-grey at the exposure index."""
     grey = math.log10(8 / COPY_EI) - math.log10(0.18)
@@ -346,14 +332,14 @@ def copy(data: dict, tool) -> dict:
 LOAD = {
     "tmax-p3200": lambda data, tool: toes(data, base=0.21), "double-x-2405": lambda data, tool: toes(data), "aerecon-3409": lambda data, tool: toes(data),
     "ektapan": lambda data, tool: toes(sensitivity(data, "plus-x-5231", tool), base=0.04), "verichrome-pan": like_plus_x, "plus-x-pan-professional": like_plus_x,
-    "plus-x-pan-professional-sheet": like_plus_x, "technical-pan": technical_pan, "kodak-2475": recording, "kodak-commercial": commercial, "ektagraphic-hc": ektagraphic,
-    "kodak-copy": copy, "kodak-5302": lambda data, tool: toes(tool.in_daylight(data), floor=0.04),
+    "plus-x-pan-professional-sheet": like_plus_x, "technical-pan": technical_pan, "kodak-2475": recording, "kodak-commercial": commercial,
+    "kodak-copy": copy,
 }
 
 DEVELOPERS = {
     "tmax-rs-standard": ("T-MAX RS", 0.15), "technidol-standard": ("Technidol", 0.15), "hc110-dilution-d": ("HC-110 (D)", 0.15), "hc110-dilution-e": ("HC-110 (E)", 0.15),
     "hc110-dilution-f": ("HC-110 (F)", 0.15), "d19-standard": ("D-19", 0.15), "d19-1-2": ("D-19 1:2", 0.15), "dektol-standard": ("Dektol", 0.15), "dk50-standard": ("DK-50", 0.15),
-    "d11-standard": ("D-11", 0.15), "kodalith-rt-standard": ("Kodalith RT", 0.0), "versamat-885": ("Versamat 885", 0.15), "versamat-641": ("Versamat 641", 0.15),
+    "versamat-885": ("Versamat 885", 0.15), "versamat-641": ("Versamat 641", 0.15),
 }
 
 # The models' starting points, from films of about the same speed and kind in make_film_stocks.py
@@ -380,6 +366,9 @@ def film(stem: str, name: str, iso: float, *parts: dict, **more) -> dict:
     return out | more
 
 
+# Left out, because the model misses the end of their curves by more than 0.1: Ektagraphic HC (F-12), up to D 3.9 and with a gamma of 4.5, and
+# 5302 (H-1-5302), up to D 3.3.  5302's sheet stays for its sensitivity, which Commercial Film borrows.
+# F-4001 (2018) for T-Max P3200 has the charts of T-Max 100
 BW = {
     "tmax-p3200": film("tmax-p3200", "T-Max P3200", 3200, FAST, start=FAST["start"] | {"max_density": 3.4}),
     "tmax-100-2002": film("tmax-100-2002", "T-Max 100 (2002)", 100, FINE, geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0))),
@@ -397,16 +386,20 @@ BW = {
         start={"log_sigma": [0.5, 0.5, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423], "max_density": 3.2}),
     "aerecon-3409": film("aerecon-3409", "Aerecon 3409", 16, slow([0.01, 0.006, 0.003], 3.6, 0.3), sheet_film(63)),
     "kodak-2475": film("kodak-2475", "Recording Film 2475", 1600, FAST, sheet_film(100), toe_weight=3.0),
-    "kodak-5302": film("kodak-5302", "Fine Grain Release Positive 5302", 4, slow([0.0015, 0.0008, 0.0005], 5.3, 0.35), toe_weight=3.0, geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Blue-sensitive emulsion"),
     "kodak-copy": film("kodak-copy", "Professional Copy Film", 15, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(), label="Orthochromatic emulsion"),
     "kodak-commercial": film("kodak-commercial", "Commercial Film", 50, FINE, sheet_film(), label="Blue-sensitive emulsion"),
-    "ektagraphic-hc": film("ektagraphic-hc", "Ektagraphic HC", 25, slow([0.002, 0.001, 0.0008], 5.4, 0.2), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Orthochromatic emulsion"),
 }
 
 INSTANT = {k: {"id": f"{k}-style", "name": f"{name} style", "box_iso": iso, "rms": rms, "colour": False, "mtf_from": k, "process": "bw-reversal"} for k, name, iso, rms in (
     ("plus-x-reversal-7265", "Plus-X Reversal 7265", 100, 12.0), ("plus-x-reversal-7276", "Plus-X Reversal 7276", 50, 9.0), ("tri-x-reversal-7278", "Tri-X Reversal 7278", 200, 16.0))}
 
-# Frieser's K for the sheets without an MTF chart: as Plus-X; 2475 as Delta 3200; Ektagraphic as TF 12's neighbours; Copy and Commercial between those and Plus-X
-SCATTER = {"verichrome-pan": 11, "ektapan": 11, "kodak-2475": 18.5, "kodak-copy": 11, "kodak-commercial": 11, "ektagraphic-hc": 8.5}
+# Frieser's K for the sheets without an MTF chart: as Plus-X, 2475 as Delta 3200
+SCATTER = {"verichrome-pan": 11, "ektapan": 11, "kodak-2475": 18.5, "kodak-copy": 11, "kodak-commercial": 11}
 
-OFF = {"kodak-2475": {"pixels": 1}}
+OFF = {
+    "kodak-2475": {"pixels": 1},
+    "double-x-2405": {"tone": 0.024},  # at the end of the chart, D 2.15, where granularity 26 leaves the model too few grains
+    "aerecon-3409": {"tone": 0.038, "iso": 0.18, "rms": 1.3},  # a long toe and a sharp shoulder, which its few kinds of grain don't both have
+    "kodak-copy": {"tone": 0.015},  # in the toe, which is assumed
+    "kodak-commercial": {"tone": 0.015},  # in the toe, which is assumed
+}

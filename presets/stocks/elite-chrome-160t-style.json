@@ -12,7 +12,7 @@
   "tags": ["Colour", "Night", "Everyday"],
   "box_iso": 160,
   "balance": "tungsten",
-  "daylight_filter_ev": [0.95, -1.29],
+  "daylight_filter_ev": [0.66, -1.64],
   "base": {
     "material": "triacetate",
     "thickness_um": 127,

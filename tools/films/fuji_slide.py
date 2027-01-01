@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 # Where its curves lie on top of each other, a sheet draws only one of them: the red one, or blue's along with green's
 JOINS = {
-    "sensia-400": {"G": ("G", "G end", "R"), "B": ("B", "B end", "R")},
+    "sensia-400": {"G": ("G", "G end", "R"), "B": ("B", "B end", "G", "R")},
     "fujichrome-64t-ii": {"G": ("G", "R"), "B": ("B", "G", "R")},
 }
 
@@ -251,7 +249,7 @@ def neopan_ss(data: dict, tool) -> dict:
 
 
 # red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
-DAYLIGHT_FILTER = {"fujichrome-64t-ii": [0.93, -1.39]}
+DAYLIGHT_FILTER = {"fujichrome-64t-ii": [0.93, -1.30]}
 
 LOAD = {name: joined(name) for name in JOINS} | {"polaroid-779": t779, "neopan-ss": neopan_ss}
 
@@ -275,3 +273,6 @@ INSTANT = {
     "fp-100b": {"id": "fp-100b-style", "name": "FP-100B style", "box_iso": 100, "rms": 8.0, "colour": False, "mtf_from": "polaroid-664", "mtf_scale": 25 / 22.5},
     "polaroid-779": {"id": "polaroid-779-style", "name": "Polaroid 779 style", "box_iso": 640, "rms": 8.0},
 }
+
+# speed: by their own curves the films are ISO 500, 270, 500 and 50.  779: the sheet's red and green fall more abruptly from the shoulder than the model's
+OFF = {"provia-400f": {"speed": 0.255}, "sensia-200": {"speed": 0.36}, "sensia-400": {"speed": 0.26}, "fujichrome-64t-ii": {"speed": 0.225}, "polaroid-779": {"tone": 0.066}}

@@ -94,7 +94,7 @@ def slide(stem, name, iso, sheet, **more):
 
 REVERSAL = {
     "ektachrome-e100vs": slide("ektachrome-e100vs", "Ektachrome E100VS / Elite Chrome Extra Color 100", 100, "E-163 (2005)"),
-    "ektachrome-p1600": slide("ektachrome-p1600", "Ektachrome P1600", 1600, "E-147 (2007)"),
+    "ektachrome-p1600": slide("ektachrome-p1600", "Ektachrome P1600", 1600, "E-147 (2007)", grain=1.5, hits=10),
     "ektachrome-e200": slide("ektachrome-e200", "Ektachrome E200 / Elite Chrome 200", 200, "E-28 (2005)"),
     "ektachrome-64": slide("ektachrome-64-epr", "Ektachrome 64 EPR", 64, "E-8 (2005)"),
     "ektachrome-e100g": slide("ektachrome-e100g", "Ektachrome E100G / Elite Chrome 100", 100, "E-4024 (2005)"),
@@ -112,8 +112,9 @@ REVERSAL = {
 
 LOG_H_SHIFT = {"Kodak Ektachrome 160T (EPT)": 0.20}  # its chart would make it ISO 254 instead of 160
 
-DAYLIGHT_FILTER = {"ektachrome-320t": [0.99, -1.33], "ektachrome-160t": [0.95, -1.29], "elite-chrome-160t": [0.95, -1.29]}
+# So that a grey card in daylight comes out neutral through the whole simulation, as T64's does
+DAYLIGHT_FILTER = {"ektachrome-320t": [1.14, -1.58], "ektachrome-160t": [1.11, -1.75], "elite-chrome-160t": [0.66, -1.64]}
 
-# speed: the sheets' own curves give about 310 and 320.  edge: the developer's exhaustion alone makes a little more edge effect than these curves, which show none.
+# speed: the sheets' own curves give about 310, 320 and 1250.  edge: the developer's exhaustion alone makes a little more edge effect than these curves, which show none.
 # d_max: P1600's chart is for a push of two stops, which lowers the maximum density
-OFF = {"ektachrome-400x": {"speed": 0.23, "edge": 0.055}, "elite-chrome-400": {"speed": 0.2, "edge": 0.055}, "ektachrome-p1600": {"d_max": 2.2}}
+OFF = {"ektachrome-400x": {"speed": 0.23, "edge": 0.055}, "elite-chrome-400": {"speed": 0.2, "edge": 0.055}, "ektachrome-p1600": {"speed": 0.23, "d_max": 2.2, "tone": 0.085}}

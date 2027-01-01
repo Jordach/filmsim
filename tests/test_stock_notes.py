@@ -25,8 +25,10 @@ def test_stocks_with_a_film_format(lib):
     assert found.pop("daguerreotype-plate") == "Sixth plate" and found.pop("tintype-plate") == "Carte-de-visite plate"
     assert found.pop("autochrome-style") == "9×12 cm plate"
     assert {found.pop(p) for p in ("nexia-400-style", "nexia-zoom-master-800-style", "fujichrome-100ix-style")} == {"APS-H"}  # sold for APS only
+    aps = {p for p in found if p.startswith(("advantix-", "nexia-"))}
+    assert aps and {found.pop(p) for p in aps} == {"APS-H"}
     assert found.pop("neopan-ortho-style") == "4×5 sheet"
-    assert all((f or "").startswith("Polaroid") == p.startswith("polaroid") for p, f in found.items())
+    assert all((f or "").startswith("Polaroid") == p.startswith(("polaroid", "fp-")) for p, f in found.items())
 
 
 def test_film_formats():
