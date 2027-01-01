@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "fomapan-r-100-style",
+  "name": "Fomapan R 100 style",
+  "group": "Foma",
+  "notes": "B&W slide film, based on datasheet Fomapan R 100; grain is estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["bw-reversal"],
+  "tags": ["B&W", "Portraits", "Landscape", "Cinematic", "High contrast"],
+  "box_iso": 100,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.092,
+    "antihalation": { "type": "dyed_base", "strength": 0.9 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.987, 0.9744, 0.962, 0.95, 0.9265, 0.9298, 0.9269, 0.9106, 0.8816, 0.8461, 0.8111, 0.7763, 0.7465, 0.7194, 0.6877, 0.6487, 0.5991, 0.538, 0.4729, 0.4341, 0.4314, 0.449, 0.4788, 0.5125, 0.5485, 0.5815, 0.6022, 0.6011, 0.5739, 0.5274, 0.4717, 0.4201, 0.3814, 0.3668, 0.3633, 0.376, 0.4006, 0.4349, 0.461, 0.4498, 0.4049, 0.3659, 0.3647, 0.3772, 0.3852, 0.3975, 0.4101, 0.4231, 0.4366, 0.4504, 0.4647, 0.4786, 0.492, 0.5044, 0.5163, 0.5258, 0.5326, 0.5354, 0.5326, 0.523, 0.5123, 0.4164, 0.1467, 0.03995, 0.01237, 0.003833, 0.001187, 0.0003678, 0.000114, 3.531e-05, 1.094e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.005,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 1.1,
+            "log_sigma": 0.5189,
+            "per_um2": 2.241,
+            "quantum_efficiency": 0.0008044,
+            "hits_to_develop": 4,
+            "aspect_ratio": 12.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.55,
+            "log_sigma": 0.4135,
+            "per_um2": 16.33,
+            "quantum_efficiency": 0.06679,
+            "hits_to_develop": 4,
+            "aspect_ratio": 4.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.33,
+            "log_sigma": 0.2681,
+            "per_um2": 19.58,
+            "quantum_efficiency": 0.07317,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.5
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.638,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": {
+        "mode": "sampled",
+        "points": [
+          [2.5, 1.0],
+          [5.0, 1.0],
+          [10.0, 0.975],
+          [15.0, 0.842],
+          [20.0, 0.717],
+          [25.0, 0.612],
+          [30.0, 0.523],
+          [40.0, 0.385],
+          [50.0, 0.283],
+          [60.0, 0.202],
+          [70.0, 0.117]
+        ]
+      }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

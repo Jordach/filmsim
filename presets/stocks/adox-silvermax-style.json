@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "adox-silvermax-style",
+  "name": "ADOX Silvermax style",
+  "group": "ADOX",
+  "notes": "SILVERMAX Developer, based on datasheet ADOX Silvermax (2019); grain and sharpness are estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_negative",
+  "developers": ["silvermax-standard"],
+  "tags": ["B&W", "Portraits", "Landscape", "Everyday"],
+  "box_iso": 100,
+  "base": {
+    "material": "triacetate",
+    "thickness_um": 125,
+    "base_density": 0.14,
+    "antihalation": { "type": "dyed_base", "strength": 0.62 },
+    "halation": { "mode": "derived", "back_reflectance": 0.04 }
+  },
+  "optics": { "halation": true, "mtf": true, "light_path": true },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Panchromatic emulsion",
+      "thickness_um": 10.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [1.0, 0.987, 0.9744, 0.962, 0.95, 0.9383, 0.8676, 0.7889, 0.7146, 0.6507, 0.5977, 0.5537, 0.5203, 0.4963, 0.4778, 0.4613, 0.4437, 0.4234, 0.3975, 0.3695, 0.3411, 0.3128, 0.2842, 0.2589, 0.2384, 0.2227, 0.2202, 0.242, 0.2662, 0.2849, 0.2957, 0.2965, 0.3003, 0.3206, 0.3492, 0.3838, 0.4254, 0.4735, 0.502, 0.4442, 0.3387, 0.2644, 0.2282, 0.2183, 0.219, 0.2223, 0.2203, 0.2133, 0.2054, 0.2009, 0.1923, 0.1733, 0.1271, 0.06667, 0.02748, 0.01449, 0.006758, 0.003151, 0.001469, 0.0006853, 0.0003196, 0.0001491, 6.953e-05, 3.243e-05, 1.513e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "tabular",
+        "fog_probability": 0.01644,
+        "populations": [
+          {
+            "id": "fast",
+            "mean_diameter_um": 0.75,
+            "log_sigma": 0.7355,
+            "per_um2": 135.8,
+            "quantum_efficiency": 0.01035,
+            "hits_to_develop": 4,
+            "aspect_ratio": 5.0
+          },
+          {
+            "id": "medium",
+            "mean_diameter_um": 0.38,
+            "log_sigma": 0.9,
+            "per_um2": 500.0,
+            "quantum_efficiency": 0.0008187,
+            "hits_to_develop": 4,
+            "aspect_ratio": 2.0
+          },
+          {
+            "id": "slow",
+            "mean_diameter_um": 0.3,
+            "log_sigma": 0.8477,
+            "per_um2": 500.0,
+            "quantum_efficiency": 7.616e-07,
+            "hits_to_develop": 4,
+            "aspect_ratio": 1.0
+          }
+        ],
+        "clumping": { "radius_um": 1.25, "grains_per_clump": 45, "fraction": 0.1 }
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 2.6,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived", "scatter_um": 11 }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  },
+  "reciprocity": {
+    "points": [
+      [0.001, 0],
+      [0.5, 0],
+      [1, 0.5],
+      [10, 1]
+    ]
+  },
+  "published_development": [
+    {
+      "developer": "SILVERMAX Developer",
+      "conditions": "1+29, 20 °C",
+      "source": "ADOX, Silvermax S/W Film, 22 February 2019",
+      "normal_minutes": 11,
+      "curves": [
+        {
+          "minutes": 11.0,
+          "points": [
+            [-3.61, 0.0604],
+            [-3.51, 0.0604],
+            [-3.41, 0.0605],
+            [-3.31, 0.0607],
+            [-3.21, 0.0609],
+            [-3.11, 0.0612],
+            [-3.01, 0.0618],
+            [-2.91, 0.0627],
+            [-2.81, 0.0641],
+            [-2.71, 0.0663],
+            [-2.61, 0.0698],
+            [-2.51, 0.0754],
+            [-2.41, 0.0842],
+            [-2.31, 0.0982],
+            [-2.21, 0.1204],
+            [-2.11, 0.1555],
+            [-1.959, 0.213],
+            [-1.809, 0.2715],
+            [-1.658, 0.3561],
+            [-1.508, 0.4419],
+            [-1.357, 0.5114],
+            [-1.207, 0.5845],
+            [-1.056, 0.6784],
+            [-0.906, 0.7734],
+            [-0.755, 0.8725],
+            [-0.605, 0.9727],
+            [-0.454, 1.0733],
+            [-0.304, 1.1735],
+            [-0.153, 1.2625],
+            [-0.003, 1.3525],
+            [0.148, 1.418],
+            [0.298, 1.482],
+            [0.449, 1.5381],
+            [0.599, 1.5923],
+            [0.75, 1.6281],
+            [0.9, 1.6627],
+            [1.051, 1.692],
+            [1.201, 1.7215],
+            [1.352, 1.7568],
+            [1.502, 1.7924],
+            [1.653, 1.8081],
+            [1.803, 1.8219],
+            [1.954, 1.8323],
+            [2.104, 1.8427],
+            [2.255, 1.8461],
+            [2.405, 1.853]
+          ]
+        }
+      ]
+    }
+  ]
+}

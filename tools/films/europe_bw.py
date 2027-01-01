@@ -17,10 +17,9 @@ DEVELOPERS = {
     "perceptol-standard": (PERCEPTOL, 0.15),
     "pq-universal-standard": (PQ, 0.15),
     "phenisol-standard": (PHENISOL, 0.15),
-    "foma-retro-special": (RETRO, 0.15),
+    "retro-special-standard": (RETRO, 0.15),
     "silvermax-standard": (SILVERMAX, 0.15),
     "fx39-standard": (FX39, 0.15),
-    "dk50-standard": (DK50, 0.15),
     "iso-7829-standard": (AERIAL, 0.15),
 }
 
@@ -226,3 +225,249 @@ def sheets(t) -> dict:
             },
         },
     }
+
+
+# (ISO speed at the first developer's normal time, RMS granularity × 1000).  None of these sheets gives a granularity but those of Foma Ortho, Air 200 and Agfaortho
+PLACED = {
+    "delta-100": (100, 8.0), "delta-400": (400, 10.0),  # tabular grains: as Kodak gives for T-Max 100 and T-Max 400
+    "ortho-plus": (80, 8.0),  # as Pan F Plus here
+    "fp4-original": (125, 10.0),  # as Plus-X, a cubic film of the same speed
+    "foma-ortho-400": (400, None), "foma-retropan-320": (320, 17.5),  # as Fomapan 400
+    "foma-air-200": (200, None), "agfaortho-25": (25, None),
+    "bergger-pancro-400": (400, 17.0), "maco-cube-400c": (400, 17.0),  # as Tri-X 400
+    "maco-ir-820c": (100, 11.0),  # as Rollei Infrared
+    "maco-po-100c": (100, 9.0), "adox-silvermax": (100, 9.0),  # as APX 100
+    "adox-hr-50": (50, 9.0),  # as Aviphot Pan 80, which Rollei Retro 80S is
+}
+GAMMA = 0.65  # the contrast that Maco's developing times are for
+
+
+def rising(points, decades: float = 1.5, floor: float = 0.06) -> tuple[np.ndarray, np.ndarray]:
+    """A curve that starts where the density is rising already, with a toe below it: density above fog ∝ exposure², meeting the curve at its own slope.
+
+    Where that would end below ``floor``, the toe is steeper and ends there.
+    """
+    a = np.array(points, float)
+    x, d = a[:, 0], np.maximum.accumulate(a[:, 1])
+    slope = float(np.polyfit(x[:4], d[:4], 1)[0])
+    above = min(slope / (2 * math.log(10)), d[0] - floor)
+    power, down = slope / (above * math.log(10)), x[0] - np.arange(decades, 0.0, -0.1)
+    return np.r_[down, x], np.r_[d[0] - above + above * 10.0 ** (power * (down - x[0])), d]
+
+
+def steepest(x, d, span: float = 0.9) -> float:
+    return max(float(np.polyfit(x[(x >= a) & (x <= a + span)], d[(x >= a) & (x <= a + span)], 1)[0]) for a in np.arange(x[0], x[-1] - span + 1e-6, 0.1))
+
+
+def placed(data: dict, tool, name: str, families: dict, seen: dict, speed: dict | None = None, base: float | None = None) -> dict:
+    """The sheet's relative curves → absolute ones, for every developer.
+
+    ``families``: {developer: {minutes: (x, d)}}.  One shift puts the first developer at the film's ISO speed; with ``speed``
+    ({developer: exposure index}) every developer has its own.
+    """
+    (iso, rms), first = PLACED[name], data["developments"][0]
+
+    def shift(developer: str, minutes: float, index: float) -> float:
+        fam = {t: list(zip(x.tolist(), d.tolist(), strict=True)) for t, (x, d) in families[developer].items()}
+        return math.log10(0.8 / index) - tool.speed_point(*tool.at_time(fam, minutes))[0]
+
+    one, charts, devs = shift(first["developer"], first["minutes"], iso), {"log_sensitivity": seen}, []
+    for v in data["developments"]:
+        s = one if speed is None else shift(v["developer"], v["minutes"], speed[v["developer"]])
+        key = "tone_" + "".join(c for c in v["developer"].lower() if c.isalnum())
+        charts[key] = {"curves": {t: [[round(float(a) + s, 4), round(float(b), 4)] for a, b in zip(x, np.maximum.accumulate(d), strict=True)] for t, (x, d) in families[v["developer"]].items()}}
+        devs.append(v | {"chart": key})
+    if "mtf" in data["charts"]:
+        charts["mtf"] = data["charts"]["mtf"]
+    least = min(float(d[0]) for _, d in families[first["developer"]].values())
+    return data | {"charts": charts, "developments": devs, "base": base if base is not None else round(max(least - 0.06, 0.8 * least), 3)} | ({"granularity": {"rms_x1000": rms}} if rms else {})
+
+
+def drawn(data: dict, chart: str) -> dict:
+    return {t: (np.array(p, float)[:, 0], np.maximum.accumulate(np.array(p, float)[:, 1])) for t, p in data["charts"][chart]["curves"].items()}
+
+
+def same(data: dict, family: dict) -> dict:
+    """The first developer's curve at its normal time, for every other developer at its own."""
+    def at(t):
+        keys = sorted(family, key=float)
+        lt = np.log([float(k) for k in keys])
+        x = family[keys[0]][0]
+        y = np.stack([np.interp(x, *family[k]) for k in keys])
+        return x, np.array([np.interp(math.log(t), lt, y[:, i]) for i in range(len(x))])
+    first = data["developments"][0]
+    return {first["developer"]: family} | {v["developer"]: {f"{v['minutes']:g}": at(first["minutes"])} for v in data["developments"][1:]}
+
+
+def sensitivity(nm, log_s) -> dict:
+    return {"curves": {"0.3 above fog": [[float(a), round(float(b), 4)] for a, b in zip(nm, log_s, strict=True)]}}
+
+
+def spectrogram(data: dict, lamp=None, decades: float = 1.0, kelvin: float = 2850.0) -> dict:
+    """The chart's height × ``decades``, with the lamp divided out if ``lamp`` is the tool's function for it."""
+    nm, h = np.array(next(iter(data["charts"]["spectrogram"]["curves"].values())), float).T
+    return sensitivity(nm, h * decades - (lamp(nm, kelvin) if lamp else 0.0))
+
+
+def delta_100(data, tool):
+    return placed(data, tool, "delta-100", same(data, drawn(data, "tone_d76")), spectrogram(data, tool.lamp))
+
+
+def delta_400(data, tool):
+    """One curve, ID-11 for 8 minutes at 24 °C.  Its density above fog is scaled to the average gradient that each developer reaches at 20 °C."""
+    ((x, d),) = drawn(data, "tone_d76").values()
+
+    def gradient(chart, t):
+        return float(np.interp(t, *np.array(data["charts"][f"gradient_{chart}"]["curves"]["gradient"]).T))
+    families = {}
+    for v, chart in zip(data["developments"], ("d76", "ddx", "microphen", "perceptol"), strict=True):
+        families[v["developer"]] = {f"{t:g}": (x, d[0] + (d - d[0]) * gradient(chart, t) / gradient("warm", 8)) for t in sorted({5.0, float(v["minutes"]), 14.0, 19.0})}
+    return placed(data, tool, "delta-400", families, spectrogram(data, tool.lamp), data["exposure_index"])
+
+
+def ortho_plus(data, tool):
+    d76 = drawn(data, "tone_d76")
+    families = {"D-76": d76, PQ: drawn(data, "tone_pq"), PHENISOL: drawn(data, "tone_phenisol")}
+    for v in data["developments"]:
+        if v["developer"] not in families:
+            families[v["developer"]] = {f"{v['minutes']:g}": d76["8"], f"{data['strong'][v['developer']]:g}": d76["10"]}
+    return placed(data, tool, "ortho-plus", families, spectrogram(data, tool.lamp))
+
+
+def fp4_original(data, tool):
+    d76 = drawn(data, "tone_d76")
+    families = {"D-76": d76} | {v["developer"]: {f"{v['minutes']:g}": d76["6.5"], f"{data['strong'][v['developer']]:g}": d76["10"]} for v in data["developments"][1:]}
+    return placed(data, tool, "fp4-original", families, data["charts"]["log_sensitivity"], data["exposure_index"])
+
+
+def toed(name: str, chart: str, seen, base: float | None = None, extra: float = 0.0, scale: float = 1.0):
+    """A film whose drawn curves start on the rise."""
+    def load(data, tool):
+        curves = {t: rising([[a * scale, b + extra] for a, b in p]) for t, p in data["charts"][chart]["curves"].items()}
+        family = {t: (np.round(x, 4), d) for t, (x, d) in curves.items()}
+        return placed(data, tool, name, same(data, family), seen(data, tool), base=base)
+    return load
+
+
+def air_200(data, tool):
+    """Foma Air 200 has one curve, ISO 7829 for 8 minutes, and charts of speed, gamma and fog against time."""
+    ch = data["charts"]
+
+    def at(chart, t):
+        return float(np.interp(t, *np.array(next(iter(ch[chart]["curves"].values()))).T))
+    ((_, points),) = ch["tone_iso"]["curves"].items()
+    x, d = rising(points, floor=0.0)  # above base and fog: it starts below the base density, and on the rise
+    d = d - d[0]
+    charts, devs = {"log_sensitivity": spectrogram(data, tool.lamp, tool.SPECTROGRAM_DECADES), "mtf": ch["mtf"]}, []
+    for v, key in zip(data["developments"], ("iso", "dk50"), strict=True):
+        family = {}
+        for t in (5, 8, 11, 14) if key == "dk50" else (5, 8, 11):
+            y = at(f"fog_{key}", t) + (d - d[0]) * at(f"gamma_{key}", t) / at("gamma_iso", 8)
+            # the speed of aerial film: 1.5 ÷ the exposure in lux·s that gives 0.3 above fog
+            s = math.log10(1.5 / at(f"speed_{key}", t)) - float(np.interp(y[0] + 0.3, y, x))
+            family[str(t)] = [[round(float(a) + s, 4), round(float(b), 4)] for a, b in zip(x, y, strict=True)]
+        charts[f"tone_{key}"] = {"curves": family}
+        devs.append(v | {"chart": f"tone_{key}"})
+    return data | {"charts": charts, "developments": devs, "base": 0.09}
+
+
+def maco(name: str, seen):
+    """Maco's curves are steeper than the contrast of 0.65 that its developing times are for, and name no developer: their density above fog is scaled to 0.65."""
+    def load(data, tool):
+        ((t, (x, d)),) = drawn(data, "tone_d76").items()
+        family = {t: (x, d[0] + (d - d[0]) * GAMMA / steepest(x, d))}
+        return placed(data, tool, name, same(data, family), seen(data, tool))
+    return load
+
+
+def ir_820c(data, tool):
+    """The chart's height is in points, 0.0078 log10 each: with the lamp divided out a No. 89B filter then costs the sheet's 4 stops."""
+    out = spectrogram(data, tool.lamp, 0.0078)
+    pts = out["curves"]["0.3 above fog"]
+    return {"curves": {"0.3 above fog": pts + [[pts[-1][0] + 20, pts[-1][1] - 1.0], [pts[-1][0] + 40, pts[-1][1] - 2.5]]}}
+
+
+def po_100c(data, tool):
+    pts = data["charts"]["log_sensitivity"]["curves"]["0.3 above fog"]
+    return {"curves": {"0.3 above fog": pts + [[640.0, pts[-1][1] - 2.0]]}}  # the chart ends before the film does
+
+
+def reversal(data, tool):
+    import make_film_stocks as fs
+    return data | {"charts": data["charts"] | {"log_sensitivity": spectrogram(data, fs.lamp, fs.SPECTROGRAM_DECADES)}}
+
+
+def as_printed(data, tool):
+    return data["charts"]["log_sensitivity"]
+
+
+LOAD = {
+    "delta-100": delta_100, "delta-400": delta_400, "ortho-plus": ortho_plus, "fp4-original": fp4_original,
+    "foma-ortho-400": toed("foma-ortho-400", "tone_microphen", lambda d, t: spectrogram(d, t.lamp, t.SPECTROGRAM_DECADES), base=0.05),
+    "foma-retropan-320": toed("foma-retropan-320", "tone_retro", lambda d, t: spectrogram(d, t.lamp, t.SPECTROGRAM_DECADES)),
+    "fomapan-r-100": reversal, "foma-air-200": air_200,
+    "agfaortho-25": lambda d, t: placed(d, t, "agfaortho-25", {"Refinal": drawn(d, "tone")}, as_printed(d, t)),
+    "bergger-pancro-400": lambda d, t: placed(d, t, "bergger-pancro-400", same(d, drawn(d, "tone_d76")), as_printed(d, t)),
+    "maco-ir-820c": maco("maco-ir-820c", ir_820c), "maco-cube-400c": maco("maco-cube-400c", as_printed), "maco-po-100c": maco("maco-po-100c", po_100c),
+    # a gridline is 0.5 log10: the sheet's contrast of 0.65 then comes out as 0.68
+    "adox-hr-50": toed("adox-hr-50", "tone_fx39", lambda d, t: spectrogram(d), base=0.1, scale=0.5),
+    # densities are above base and fog, taken as 0.2.  The spectrum's scale has no numbers: 1.7 decades make it fit that of APX 100
+    "adox-silvermax": toed("adox-silvermax", "tone_silvermax", lambda d, t: spectrogram(d, None, 1.7), base=0.14, extra=0.2),
+}
+
+PET = {"material": "polyester (PET)"}
+SLOW = {"geometry": ((0.55, 4.0), (0.32, 2.0), (0.25, 1.0)),
+        "start": {"log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0008], "max_density": 3.0}}
+MEDIUM = {"geometry": ((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+          "start": {"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006], "max_density": 2.8}}
+FAST = {"geometry": ((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))}
+INFRARED = {"geometry": ((1.45, 20.0), (0.5, 6.0), (0.3, 1.5)), "toe_weight": 10.0,
+            "start": {"log_sigma": [0.7, 0.8, 0.6], "per_um2": [50.0, 300.0, 200.0], "quantum_efficiency": [0.6, 0.02, 0.0004], "max_density": 2.6}}
+ORTHO, RED = {"label": "Orthochromatic emulsion"}, {"label": "Extended red emulsion"}
+
+
+def film(name: str, title: str, iso: float, kind: dict, *more: dict, most: float | None = None) -> dict:
+    out = {"id": f"{name}-style", "name": f"{title} style", "box_iso": iso} | kind
+    for m in more:
+        out |= m
+    if most:
+        out["start"] = (out.get("start") or {"log_sigma": [0.6, 0.6, 0.6], "per_um2": [21.6, 65.5, 59.6], "quantum_efficiency": [0.0178, 0.00752, 0.000423]}) | {"max_density": most}
+    return out
+
+
+BW = {
+    "delta-100": film("delta-100", "Delta 100", 100, {"geometry": ((0.7, 14.0), (0.32, 3.0), (0.25, 1.0)), "start": {
+        "log_sigma": [0.5, 0.5, 0.5], "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": [0.012, 0.004, 0.0005], "max_density": 3.0}}),
+    "delta-400": film("delta-400", "Delta 400", 400, {"start": {
+        "log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 150.0, 150.0], "quantum_efficiency": [0.06, 0.015, 0.001], "max_density": 3.0}}),
+    "ortho-plus": film("ortho-plus", "Ortho Plus", 80, SLOW, ORTHO, {"toe_weight": 3.0}, most=2.6),
+    "fp4-original": film("fp4-original", "FP4 (original)", 125, MEDIUM),
+    "foma-ortho-400": film("foma-ortho-400", "Foma Ortho 400", 400, FAST, ORTHO, {"toe_weight": 4.0}, most=3.2),
+    "foma-retropan-320": film("foma-retropan-320", "Foma Retropan 320 Soft", 320, FAST),
+    "foma-air-200": film("foma-air-200", "Foma Air 200", 200, FAST, {"base_um": 100, "base": PET}, most=4.0),
+    "agfaortho-25": film("agfaortho-25", "Agfaortho 25", 25, SLOW, ORTHO, most=3.6),
+    "bergger-pancro-400": film("bergger-pancro-400", "Bergger Pancro 400", 400, FAST, most=2.6),
+    "maco-ir-820c": film("maco-ir-820c", "Maco IR 820c", 100, INFRARED, {"lens_filter": "89B", "label": "Infrared-sensitive emulsion", "toe_weight": 3.0}, most=1.5),
+    "maco-cube-400c": film("maco-cube-400c", "Maco Cube 400c", 400, FAST, RED),
+    "maco-po-100c": film("maco-po-100c", "Maco PO 100c", 100, MEDIUM, ORTHO),
+    "adox-hr-50": film("adox-hr-50", "ADOX HR-50", 50, MEDIUM, RED, {"base_um": 100, "base": PET}),
+    "adox-silvermax": film("adox-silvermax", "ADOX Silvermax", 100, MEDIUM, most=2.0),
+}
+INSTANT = {"fomapan-r-100": {"id": "fomapan-r-100-style", "name": "Fomapan R 100 style", "box_iso": 100, "rms": 13.0, "colour": False, "mtf_from": "fomapan-r-100", "process": "bw-reversal"}}
+
+# Frieser's K (µm) for the sheets without an MTF chart, from the nearest film that has one
+SCATTER = {"delta-100": 6, "delta-400": 14, "ortho-plus": 8.5, "fp4-original": 11, "foma-ortho-400": 14, "foma-retropan-320": 14, "bergger-pancro-400": 14,
+           "maco-ir-820c": 14, "maco-cube-400c": 14, "maco-po-100c": 11, "adox-hr-50": 8.5, "adox-silvermax": 11}
+
+# The model has three kinds of grain, and can't follow every bend of these curves
+OFF = {
+    "delta-100": {"tone": 0.017}, "delta-400": {"tone": 0.017}, "agfaortho-25": {"tone": 0.016}, "maco-po-100c": {"tone": 0.014},
+    "foma-retropan-320": {"tone": 0.017},  # in the toe, which is assumed
+    "adox-hr-50": {"tone": 0.017, "iso": 0.09},
+    "ortho-plus": {"tone": 0.02, "iso": 0.1},  # a toe sharper than the model's
+    "bergger-pancro-400": {"tone": 0.019},  # a wave in the sheet's curve, and a shoulder
+    "foma-ortho-400": {"tone": 0.025},  # where the assumed toe meets the curve
+    "adox-silvermax": {"tone": 0.03, "iso": 0.09},  # a kink in the sheet's curve between D 1.8 and 2.0
+    "foma-air-200": {"tone": 0.043, "iso": 0.11},  # at the last point, D 4.2; 0.02 below that
+    "maco-ir-820c": {"tone": 0.052, "iso": 0.14},  # a long toe and an early shoulder, as with Rollei Infrared
+}

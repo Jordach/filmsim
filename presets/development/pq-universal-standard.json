@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "pq-universal-standard",
+  "name": "PQ Universal, normal time",
+  "group": "B&W film",
+  "notes": "Ilford PQ Universal 1+9, 20 °C, for medium contrast with Ortho Plus",
+  "inherits": null,
+  "process": "PQ Universal",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "PQ Universal", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}
