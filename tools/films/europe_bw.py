@@ -30,7 +30,7 @@ def sheets(t) -> dict:
     ilford_notes = "Exposures are relative. The sheet has no granularity and no MTF chart. The spectrogram's scale of 0.5 and 1.0 is read as log10 units. "
     foma_sens = {"kind": "nm → height in the chart (0 to 1, logarithmic, 2850 K lamp)", "page": 1, "outline": True, "at": np.arange(400, 721, 5)}
     foma_lamp = "The spectrogram has no numbers on its vertical axis. "
-    time = {"page": 2, "outline": True, "at": np.round(np.arange(4.5, 14.01, 0.5), 2), "x_ticks": ticks(242.0, 337.7, values=(5, 13))}
+    time = {"page": 2, "outline": True, "frame": (229.9, 60.0, 361.6, 530.0), "at": np.round(np.arange(4.5, 14.01, 0.5), 2), "x_ticks": ticks(242.0, 337.7, values=(5, 13))}
 
     def contrast(page, curve, six, one):
         """Ilford's contrast-time charts: a gridline every 3 minutes and every 0.2."""
