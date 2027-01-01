@@ -95,7 +95,7 @@ PHOENIX_DENSITY, PHOENIX_LATITUDE = 0.75, 1.25
 PHOENIX_DYES = "vista-200"  # of the same speed, with each chart that is needed
 
 
-def phoenix_ii(data: dict) -> dict:
+def phoenix_ii(data: dict, latitude: float = PHOENIX_LATITUDE, density: float = PHOENIX_DENSITY) -> dict:
     """The sheet's sensitivities, without the daylight they were measured with, and what stands in for the other charts."""
     ch = data["charts"]
     day = np.log10(colour.daylight(5503.0, spectral_grid()))
@@ -103,7 +103,7 @@ def phoenix_ii(data: dict) -> dict:
     top = max(b for pts in sens.values() for _, b in pts)
     sens = {c: [[a, round(b - top, 4)] for a, b in pts] for c, pts in sens.items()}
     first = json.loads((DATA / "phoenix-200.json").read_text(encoding="utf-8"))["charts"]["tone"]["curves"]
-    curves = {c: [[round(a * PHOENIX_LATITUDE, 4), round(pts[0][1] + (b - pts[0][1]) * PHOENIX_DENSITY, 4)] for a, b in pts] for c, pts in first.items()}
+    curves = {c: [[round(a * latitude, 4), round(pts[0][1] + (b - pts[0][1]) * density, 4)] for a, b in pts] for c, pts in first.items()}
     # Vista 200's dyes with the absorption that its masks cancel in Vista itself
     other = json.loads((DATA / f"{PHOENIX_DYES}.json").read_text(encoding="utf-8"))["charts"]
     preset = json.loads((ROOT / f"presets/stocks/{FILMS[PHOENIX_DYES].id}.json").read_text(encoding="utf-8"))

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "fomaspeed-n-style",
+  "name": "Fomaspeed N style paper",
+  "group": "Foma",
+  "notes": "B&W paper, based on datasheet Fomaspeed 412 (2002); the grade is fixed; speed, grain and sharpness are estimated",
+  "inherits": null,
+  "kind": "paper",
+  "process_type": "bw_paper",
+  "developers": ["bw-paper-standard"],
+  "box_iso": 50,
+  "base": {
+    "material": "rc_paper",
+    "thickness_um": 150,
+    "base_density": 0.05,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.85 }
+  },
+  "optics": { "halation": false },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Emulsion",
+      "thickness_um": 6.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.4662, 0.5844, 0.7013, 0.7539, 0.8378, 0.9846, 0.9562, 0.9401, 0.9779, 0.8877, 0.8916, 0.7778, 0.8399, 0.8691, 0.9601, 0.9585, 1.0, 0.9888, 0.8834, 0.8453, 0.8183, 0.7192, 0.5807, 0.4773, 0.3716, 0.2492, 0.1011, 0.04016, 0.02295, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.0,
+        "populations": [
+          {
+            "id": "grains_1",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.09459,
+            "per_um2": 7.692,
+            "quantum_efficiency": 0.05,
+            "hits_to_develop": 12
+          },
+          {
+            "id": "grains_2",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.1245,
+            "per_um2": 8.346,
+            "quantum_efficiency": 0.02225,
+            "hits_to_develop": 12
+          },
+          {
+            "id": "grains_3",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.08361,
+            "per_um2": 7.962,
+            "quantum_efficiency": 0.01084,
+            "hits_to_develop": 12
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.94,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

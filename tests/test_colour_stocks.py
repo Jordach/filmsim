@@ -141,7 +141,7 @@ def test_layers_peak_in_their_own_colour_at_the_sheets_heights(name):
     g = spectral_grid()
     eff = spectral.effective_sensitivities([lay.model_dump(by_alias=True) for lay in st.layers], g, (), True)
     want = {c: max(10**y / x for x, y in curves[c] if x >= g.start_nm) for c in cs.RGB}
-    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 690 if name in INTERMEDIATE else 675 if name == "phoenix-ii" else 665)}.items():
+    for c, (lo, hi) in {"B": (400, 480), "G": (525, 565), "R": (610, 690 if name in INTERMEDIATE else 675 if name.startswith("phoenix-i") else 665)}.items():
         e = eff[cs.LAYERS[c]]
         assert lo <= g.wavelengths[e["own"].argmax()] <= hi  # so that a layer absorbs most where it should
         assert e["effective"].max() == pytest.approx(want[c] / max(want.values()), rel=0.03)

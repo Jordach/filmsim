@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 
-
 def kodak(t, film, source, tone, sens, dyes, process="RA-4", notes="") -> dict:
     """One of Kodak's colour papers.  ``tone``, ``sens``, ``dyes``: what differs from sheet to sheet (page, frame, scales, curves)."""
     return {
@@ -156,5 +155,113 @@ def ilfochrome(t) -> dict:
         }}}
 
 
+MULTIGRADE_DEV = "Multigrade developer 1+9, {} min, 20 °C"
+SPECTROGRAM = "The spectrogram's height has no scale: a decade is taken to be as high as 98 nm are wide, as in Ilford's film sheets. "
+
+
+def ilford_bw(t) -> dict:
+    def tone(page, frame, curves, start, end, x=(0, 4.5)):
+        return {"kind": "relative log H → reflection density", "page": page, "frame": frame, "x": x, "y": (0, 2.5), "at": np.round(np.arange(start, end, 0.05), 3), "curves": curves}
+
+    def wedge(page, nm400, nm500, bottom, at, curves, kelvin=2850):
+        decade = 0.98 * (nm500 - nm400)
+        return {"kind": f"nm → relative log10 sensitivity to {kelvin} K light", "page": page, "at": np.arange(*at, 5), "x_ticks": ((nm400, 400), (nm500, 500)),
+                "y_ticks": ((bottom, 0), (bottom - decade, 1)), **curves}
+
+    def pixels(k, **names):
+        """Points read off the picture: column → height of each curve's middle."""
+        return {"images": {n: (k, tuple(v)) for n, v in names.items()}}
+
+    toe = ((30, 355), (150, 354.5), (215, 354.5))
+    hard = ((30, 355), (200, 355), (279, 355))
+    top = ((455, 85.5), (479, 84.5), (515, 84), (551, 83.5))
+    return {
+        "multigrade-fb-classic": {
+            "film": "Ilford Multigrade FB Classic", "source": "Harman technology, Multigrade FB Classic technical information, October 2013", "process": MULTIGRADE_DEV.format(2),
+            "iso_range": {"00": 170, "0": 140, "1": 110, "2": 95, "3": 80, "4": 60, "5": 50, "none": 95},
+            "iso_speed": {"00": 230, "0": 230, "1": 230, "2": 230, "3": 230, "4": 210, "5": 210, "none": 500},
+            "notes": SPECTROGRAM,
+            "charts": {"tone": tone(2, (345.7, 120.4, 526.7, 212.2), {1: "00", 4: "0", 7: "1", 10: "2", 11: "3"}, 0.1, 2.46, (0, 2.5)),
+                       "tone_hard": tone(2, (345.5, 283.6, 526.6, 375.4), {12: "4", 13: "5"}, 0.1, 2.46, (0, 2.5)),
+                       "spectrogram": wedge(1, 379.5, 424.1, 319.7, (360, 551), {"curves": {(1, 2, 3, 4, 5, 6): "unnamed"}}, 2856)}},
+        "multigrade-warmtone": {
+            "film": "Ilford Multigrade RC Warmtone", "source": "Ilford fact sheet Multigrade RC Warmtone, December 2001", "process": MULTIGRADE_DEV.format(1),
+            "iso_range": {"00": 190, "0": 160, "1": 130, "2": 110, "3": 90, "4": 70, "5": 50, "none": 110},
+            "iso_speed": {"00": 125, "0": 125, "1": 125, "2": 125, "3": 125, "4": 64, "5": 64, "none": 250},
+            "notes": "The sheet Multigrade FB Warmtone of July 2018 has nearly the same curves, and the same picture of them as the RC sheet of October 2020. " + SPECTROGRAM,
+            "charts": {"tone": tone(2, (327.0, 89.6, 511.2, 191.6), {13: "00", 14: "0", 15: "1", 16: "2", 17: "3"}, 1.35, 4.11),
+                       "tone_hard": tone(2, (327.2, 233.6, 511.3, 335.6), {43: "4", 44: "5"}, 1.7, 4.01),
+                       "spectrogram": wedge(1, 353.2, 405.9, 345.4, (380, 551), {"curves": {31: "unnamed"}})}},
+        "multigrade-cooltone": {
+            "film": "Ilford Multigrade RC Cooltone", "source": "Ilford fact sheet Multigrade RC Cooltone, December 2001", "process": MULTIGRADE_DEV.format(2),
+            "iso_range": {"00": 180, "0": 160, "1": 120, "2": 100, "3": 80, "4": 60, "5": 50, "none": 100},
+            "iso_speed": {"00": 200, "0": 200, "1": 200, "2": 200, "3": 200, "4": 100, "5": 100, "none": 500},
+            "notes": SPECTROGRAM,
+            "charts": {"tone": tone(2, (328.2, 89.6, 512.4, 191.7), {16: "00", 24: "0", 15: "1", 14: "2", 13: "3"}, 1.4, 4.11),
+                       "tone_hard": tone(2, (328.2, 234.5, 512.4, 336.5), {41: "4", 40: "5"}, 1.6, 4.06),
+                       "spectrogram": wedge(1, 353.5, 406.2, 346.2, (380, 561), {"curves": {31: "unnamed"}})}},
+        "multigrade-rc-deluxe": {
+            "film": "Ilford Multigrade RC Deluxe (2020)", "source": "Harman technology, Multigrade RC Deluxe and Portfolio technical information, March 2020", "process": MULTIGRADE_DEV.format(1),
+            "iso_range": {"00": 160, "0": 130, "1": 110, "2": 90, "3": 70, "4": 60, "5": 50, "none": 90},
+            "iso_speed": {"00": 240, "0": 240, "1": 240, "2": 240, "3": 240, "4": 220, "5": 220, "none": 500},
+            "notes": "The sheet of October 2020 has the same curves, for RC Portfolio too. In the toe the curves run together: their order is taken from where they part. " + SPECTROGRAM,
+            "charts": {
+                "tone": {"kind": "relative log H → reflection density", "page": 3, "grid": 2, "snap": (2, 4), "dark": True, "at": np.round(np.arange(1.2, 4.03, 0.05), 3),
+                         "x_ticks": ((28.9, 0), (544.5, 4)), "y_ticks": ((363.2, 0), (96.3, 2)), **pixels(2,
+                    **{"00": (*toe, (239, 350), (251, 341), (263, 329), (275, 314), (287, 299), (299, 285.5), (311, 271), (323, 256.5), (335, 242.5), (347, 228.5), (359, 213.5), (371, 198.5), (383, 183.5), (395, 167),
+                              (407, 151.5), (419, 136.5), (431, 123), (443, 112), (455, 102.5), (467, 96), (479, 90), (491, 87), (515, 84), (551, 83.5)),
+                       "0": (*toe, (239, 351), (251, 343), (263, 331.5), (275, 317), (287, 302), (299, 286), (311, 269), (323, 252.5), (335, 236.5), (347, 219), (359, 200), (371, 178.5), (383, 157), (395, 136),
+                             (407, 117.5), (419, 103), (431, 94.5), (443, 89.5), (455, 87.5), (467, 86), (491, 85), (515, 84), (551, 83.5)),
+                       "1": (*toe, (239, 352), (251, 345), (263, 334), (275, 320), (287, 305), (299, 286.5), (311, 267), (323, 246.5), (335, 223.5), (347, 196), (359, 164), (371, 133), (383, 109.5), (395, 96),
+                             (407, 90.5), (419, 87.5), (431, 86.5), *top),
+                       "2": (*toe, (239, 353), (251, 350), (263, 340.5), (275, 326), (287, 310), (299, 288), (311, 263), (323, 237), (335, 202.5), (347, 161), (359, 124.5), (371, 102.5), (383, 94), (395, 89.5),
+                             (407, 88), (431, 86), *top),
+                       "3": (*toe, (239, 354), (251, 352), (263, 346), (275, 333), (287, 314), (299, 289), (311, 255.5), (323, 213.5), (335, 165), (347, 124.5), (359, 101), (371, 91.5), (383, 88.5), (395, 87),
+                             (407, 86), *top)})},
+                "tone_hard": {"kind": "relative log H → reflection density", "page": 3, "grid": 3, "snap": (2, 4), "dark": True, "at": np.round(np.arange(1.7, 4.03, 0.05), 3),
+                              "x_ticks": ((28.9, 0), (544.5, 4)), "y_ticks": ((363.2, 0), (96.3, 2)), **pixels(3,
+                    **{"4": (*hard, (287, 354.5), (295, 350), (303, 342.5), (311, 329.5), (319, 309.5), (327, 282), (335, 248.5), (343, 210.5), (351, 171.5), (359, 138.5), (367, 116.5), (375, 102), (383, 94.5),
+                             (391, 91), (399, 89), (407, 87.5), (431, 86.5), *top),
+                       "5": (*hard, (287, 355), (295, 354), (303, 352), (311, 345), (319, 330), (327, 305), (335, 271.5), (343, 233), (351, 191), (359, 151.5), (367, 122.5), (375, 106), (383, 96.5), (391, 92),
+                             (399, 89.5), (407, 88), (431, 86.5), *top)})},
+                "spectrogram": wedge(2, 73.1, 201.9, 199, (380, 551), {"grid": 0, "snap": (3, 5), "dark": True, **pixels(0, unnamed=tuple(
+                    (round(x / 1.0403, 1), round(y / 1.0403, 1)) for x, y in ((43, 205), (60, 177), (75, 161), (90, 156), (110, 155), (130, 159), (152, 163.5), (170, 158), (190, 142), (222, 134), (236, 112),
+                                                                              (243, 109), (251, 115), (262, 146), (270, 182), (277, 206))))})}},
+        "galerie": {
+            "film": "Ilford Ilfobrom Galerie FB, glossy", "source": "Harman technology, Ilfobrom Galerie FB technical information", "process": "PQ Universal or Multigrade developer 1+9, 2 min, 20 °C",
+            "iso_range": {"1": 130, "2": 110, "3": 90, "4": 70}, "iso_speed": {"none": 400},
+            "notes": "The curves are named after the paper's grade. The matt paper has the same grades 1 to 3 at a lower black of 1.4. " + SPECTROGRAM,
+            "charts": {"tone": tone(2, (326.5, 93.1, 516.9, 198.7), {21: "1", 19: "2", 18: "3", 1: "4"}, 1.5, 3.76),
+                       "spectrogram": wedge(1, 352.1, 400.4, 612.4, (360, 496), {"curves": {0: "unnamed"}})}},
+        "harman-direct-positive": {
+            "film": "Harman Direct Positive Paper", "source": "Harman technology, Direct Positive Paper FB technical information, June 2015", "process": "paper developer", "iso": [1, 3],
+            "notes": "A paper for the camera, which gives a positive. Exposures are relative. The chart of sensitivity is taken to be a spectrogram to light of 2850 K, as in Ilford's paper sheets. " + SPECTROGRAM,
+            "charts": {"tone": {"kind": "relative log H → reflection density", "page": 1, "frame": (70.1, 579.7, 227.2, 677.3), "x": (0, 4), "y": (0, 3), "at": np.round(np.arange(0.0, 3.11, 0.05), 3), "curves": {0: "print"}},
+                       "spectrogram": wedge(1, 361.8, 422.4, 672.4, (370, 651), {"curves": {tuple(range(7, 36)): "unnamed"}})}},
+    }
+
+
+def foma_bw(t) -> dict:
+    """Foma's papers; the spectrogram's whole height is taken as 1, as in Foma's film leaflets."""
+    def tone(bottom, two, x0, x1, curves, at, page):
+        return {"kind": "relative log H → reflection density", "page": page, "x_ticks": (x0, x1), "y_ticks": (bottom, two), "at": np.round(np.arange(*at, 0.05), 3), "curves": curves}
+
+    return {
+        "fomatone-mg": {
+            "film": "Fomatone MG Classic", "source": "Foma, Fomatone MG Classic leaflet, April 2025", "process": "paper developer", "iso_range": {"0": 120, "1": 105, "2": 90, "3": 75, "4": 65},
+            "notes": "The curves are named after the grade: extra soft to hard. The sheet doesn't say which filters made them. Exposures are relative. ",
+            "charts": {"tone": tone((467.7, 0), (337.4, 2), (108.5, 1), (239.7, 2.5), {
+                                   (182, 184, 185, 187): "0", (66, 67, 68, 70): "1", (62, 61, 60, 59, 58, 57): "2", (71, 72, 74): "3", (190, 192, 193, 194, 195): "4"}, (0.8, 2.66), 2),
+                       "spectrogram": {"kind": "nm → relative height (log scale)", "page": 2, "at": np.arange(400, 571, 5), "x_ticks": ((73.7, 400), (181.5, 600)), "y_ticks": ((258.6, 0), (203.5, 1)),
+                                       "curves": {(17, 18, 20, 21, 22, 24, 25, 28, 29, 30, 31, 32): "unnamed"}}}},
+        "fomaspeed-n": {
+            "film": "Fomaspeed N 412", "source": "Foma, Fomaspeed 412 leaflet, July 2002", "process": "Fomatol LQN 1+7, 60 to 90 s, 20 °C", "iso_range": {"N": 80}, "iso_speed": {"none": 400},
+            "notes": "One grade, normal. Exposures are relative. ",
+            "charts": {"tone": tone((561.3, 0), (449.6, 2), (75.4, 0), (198.4, 1.5), {(20, 21, 22, 23): "N"}, (-0.05, 1.46), 1),
+                       "spectrogram": {"kind": "nm → relative height (log scale)", "page": 1, "at": np.arange(360, 521, 5), "x_ticks": ((80.1, 400), (188.9, 600)), "y_ticks": ((386.2, 0), (331.5, 1)),
+                                       "curves": {(53, 54, 55, 56): "unnamed"}}}},
+    }
+
+
 def sheets(t) -> dict:
-    return kodak_sheets(t) | ilfochrome(t)
+    return kodak_sheets(t) | ilfochrome(t) | ilford_bw(t) | foma_bw(t)

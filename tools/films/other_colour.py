@@ -199,12 +199,7 @@ def phoenix(data: dict, tool) -> dict:
     day, lamp = (np.log10(v) for v in (tool.colour.daylight(5503.0, at), tool.colour.blackbody(2856.0, at)))  # phoenix_ii divides out daylight, this sheet's light is a lamp's
     chart = data["charts"]["spectrogram"]
     curves = {c: [[a, b + float(np.interp(a, at.wavelengths, day - lamp))] for a, b in p if a >= at.wavelengths[0]] for c, p in chart["curves"].items()}
-    kept = tool.PHOENIX_LATITUDE, tool.PHOENIX_DENSITY
-    tool.PHOENIX_LATITUDE = tool.PHOENIX_DENSITY = 1.0
-    try:
-        return tool.phoenix_ii(data | {"charts": data["charts"] | {"spectrogram": chart | {"curves": curves}}})
-    finally:
-        tool.PHOENIX_LATITUDE, tool.PHOENIX_DENSITY = kept
+    return tool.phoenix_ii(data | {"charts": data["charts"] | {"spectrogram": chart | {"curves": curves}}}, latitude=1.0, density=1.0)
 
 
 def own_d_min(data: dict, tool) -> dict:
@@ -245,5 +240,6 @@ REVERSAL = {
 # red and blue (EV) that make a mid-grey in daylight neutral, found by rendering grey patches
 DAYLIGHT_FILTER = {"scotchchrome-640t": [0.99, -1.22]}
 
-# tone: the slides' shoulders are more abrupt than the model's.  sensitivity: Phoenix's layers are 0.35 apart in the tone chart and the spectrogram
-OFF = {"agfachrome-crd": {"tone": 0.07}, "scotchchrome-100": {"tone": 0.07}, "scotchchrome-400": {"tone": 0.075}, "phoenix-i": {"sensitivity": 0.37}}
+# tone: the shoulders are more abrupt than the model's.  sensitivity: Phoenix's layers are 0.35 apart in the tone chart and the spectrogram
+OFF = {"agfaphoto-vista-400": {"tone": 0.04}, "scotch-atg-100": {"tone": 0.05}, "scotch-atg-200": {"tone": 0.05},
+       "agfachrome-crd": {"tone": 0.07}, "scotchchrome-100": {"tone": 0.07}, "scotchchrome-400": {"tone": 0.075}, "phoenix-i": {"sensitivity": 0.37}}

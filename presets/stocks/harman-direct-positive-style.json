@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "type": "stock",
+  "id": "harman-direct-positive-style",
+  "name": "Harman Direct Positive style paper",
+  "group": "Harman",
+  "notes": "B&W reversal stands for its paper developer, based on datasheet Harman Direct Positive Paper (2015); a paper for the camera that gives a positive; speed, grain and sharpness are estimated",
+  "inherits": null,
+  "kind": "film",
+  "process_type": "bw_reversal",
+  "developers": ["bw-reversal"],
+  "tags": ["B&W", "High contrast"],
+  "film_format": "4×5 sheet",
+  "box_iso": 2.0,
+  "base": {
+    "material": "fibre_paper",
+    "thickness_um": 270,
+    "base_density": 0.05,
+    "antihalation": { "type": "none", "strength": 0.0 },
+    "halation": { "mode": "derived", "back_reflectance": 0.85 }
+  },
+  "optics": { "halation": false },
+  "layers": [
+    {
+      "id": "emulsion",
+      "role": "emulsion",
+      "label": "Emulsion",
+      "thickness_um": 6.0,
+      "sensitivity": {
+        "native_blue": 0.0,
+        "sensitised": {
+          "model": "sampled",
+          "start_nm": 380,
+          "step_nm": 5,
+          "values": [0.8556, 0.8637, 0.88, 0.9706, 1.0, 0.977, 0.9158, 0.8575, 0.756, 0.6515, 0.5816, 0.5117, 0.4876, 0.4331, 0.4082, 0.3958, 0.3944, 0.3824, 0.3616, 0.3541, 0.3498, 0.3597, 0.3796, 0.3901, 0.3879, 0.4016, 0.406, 0.4014, 0.3983, 0.4037, 0.3976, 0.3951, 0.3843, 0.387, 0.3696, 0.3623, 0.3388, 0.3322, 0.2985, 0.2362, 0.1822, 0.1311, 0.09327, 0.06139, 0.04241, 0.03129, 0.02446, 0.02215, 0.02083, 0.01943, 0.01794, 0.01632, 0.01597, 0.01521, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        }
+      },
+      "grain": {
+        "shape": "cubic",
+        "fog_probability": 0.0,
+        "populations": [
+          {
+            "id": "grains_1",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.09895,
+            "per_um2": 7.998,
+            "quantum_efficiency": 0.00585,
+            "hits_to_develop": 12
+          },
+          {
+            "id": "grains_2",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.0653,
+            "per_um2": 12.58,
+            "quantum_efficiency": 0.008351,
+            "hits_to_develop": 12
+          },
+          {
+            "id": "grains_3",
+            "mean_diameter_um": 0.42,
+            "log_sigma": 0.1739,
+            "per_um2": 3.42,
+            "quantum_efficiency": 0.004711,
+            "hits_to_develop": 12
+          }
+        ]
+      },
+      "response": { "mode": "emergent" },
+      "dye": {
+        "forms": "silver",
+        "spectral_density": { "model": "neutral", "value": 1.0 },
+        "max_density": 1.957,
+        "cloud_radius_um": 0.0,
+        "masking_coupler": null
+      },
+      "mtf": { "mode": "derived" }
+    }
+  ],
+  "couplers": {
+    "dir": []
+  }
+}

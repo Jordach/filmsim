@@ -41,33 +41,33 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.422,
-            "log_sigma": 0.7669,
-            "per_um2": 32.31,
-            "quantum_efficiency": 0.005829,
+            "mean_diameter_um": 1.434,
+            "log_sigma": 0.8,
+            "per_um2": 34.44,
+            "quantum_efficiency": 0.004476,
             "hits_to_develop": 4,
             "aspect_ratio": 10.0,
-            "dye_limit": 2.274
+            "dye_limit": 2.189
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.711,
+            "mean_diameter_um": 0.717,
             "log_sigma": 0.8,
-            "per_um2": 88.65,
-            "quantum_efficiency": 0.0006575,
+            "per_um2": 96.63,
+            "quantum_efficiency": 0.0005449,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0,
-            "dye_limit": 1.977
+            "dye_limit": 2.074
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.415,
-            "log_sigma": 0.7284,
-            "per_um2": 64.91,
-            "quantum_efficiency": 0.0002051,
+            "mean_diameter_um": 0.418,
+            "log_sigma": 0.7298,
+            "per_um2": 66.52,
+            "quantum_efficiency": 0.0001966,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5,
-            "dye_limit": 0.0972
+            "dye_limit": 0.01778
           }
         ]
       },
@@ -81,21 +81,21 @@
           "values": [0.373, 0.4298, 0.4899, 0.5522, 0.6156, 0.7183, 0.7526, 0.7673, 0.8189, 0.9064, 0.9419, 0.9556, 0.9685, 0.9866, 1.0, 0.9978, 0.9764, 0.9323, 0.888, 0.8446, 0.767, 0.6965, 0.6424, 0.589, 0.5311, 0.4683, 0.4146, 0.3588, 0.3012, 0.2516, 0.2126, 0.1761, 0.1443, 0.1184, 0.0939, 0.07396, 0.05706, 0.04327, 0.03395, 0.02689, 0.0193, 0.01417, 0.01067, 0.007455, 0.005442, 0.00392, 0.002745, 0.001885, 0.001267, 0.0008631, 0.0005835, 0.0003845, 0.0002521, 0.000163, 0.0001055, 6.593e-05, 4.143e-05, 2.561e-05, 1.569e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
         "max_density": 2.87,
-        "cloud_radius_um": 1.66,
+        "cloud_radius_um": 1.67,
         "masking_coupler": null
       },
       "mtf": {
         "mode": "sampled",
         "points": [
-          [5.0, 0.919],
-          [10.0, 0.8],
-          [15.0, 0.688],
-          [20.0, 0.58],
-          [25.0, 0.465],
-          [30.0, 0.378],
-          [40.0, 0.258],
-          [50.0, 0.177],
-          [60.0, 0.142]
+          [5.0, 0.917],
+          [10.0, 0.797],
+          [15.0, 0.685],
+          [20.0, 0.577],
+          [25.0, 0.463],
+          [30.0, 0.377],
+          [40.0, 0.257],
+          [50.0, 0.176],
+          [60.0, 0.141]
         ]
       }
     },
@@ -133,33 +133,33 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.303,
+            "mean_diameter_um": 1.314,
             "log_sigma": 0.8,
-            "per_um2": 14.03,
-            "quantum_efficiency": 0.004471,
+            "per_um2": 14.76,
+            "quantum_efficiency": 0.004429,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0,
-            "dye_limit": 2.29
+            "dye_limit": 2.216
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.652,
-            "log_sigma": 0.7883,
-            "per_um2": 23.22,
-            "quantum_efficiency": 0.001461,
+            "mean_diameter_um": 0.657,
+            "log_sigma": 0.8,
+            "per_um2": 29.91,
+            "quantum_efficiency": 0.001055,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0,
-            "dye_limit": 0.6013
+            "dye_limit": 1.216
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.391,
-            "log_sigma": 0.5999,
-            "per_um2": 28.51,
-            "quantum_efficiency": 0.0001943,
+            "mean_diameter_um": 0.394,
+            "log_sigma": 0.7693,
+            "per_um2": 25.85,
+            "quantum_efficiency": 9.081e-05,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5,
-            "dye_limit": 0.0327
+            "dye_limit": 0.05127
           }
         ]
       },
@@ -173,7 +173,7 @@
           "values": [0.4084, 0.4084, 0.4084, 0.4084, 0.4084, 0.3487, 0.3258, 0.3158, 0.3145, 0.3214, 0.3277, 0.3341, 0.3376, 0.3371, 0.3323, 0.3292, 0.3289, 0.3245, 0.3216, 0.3208, 0.3222, 0.3259, 0.3393, 0.3578, 0.3818, 0.4182, 0.4859, 0.5754, 0.6674, 0.7618, 0.862, 0.9345, 0.9779, 1.0, 0.9638, 0.8997, 0.8025, 0.6861, 0.5918, 0.5025, 0.3772, 0.2824, 0.2116, 0.1433, 0.09897, 0.06577, 0.04144, 0.02496, 0.01436, 0.008163, 0.004492, 0.002349, 0.001192, 0.0005818, 0.0002773, 0.0001244, 5.474e-05, 2.311e-05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         },
         "max_density": 2.02,
-        "cloud_radius_um": 1.9,
+        "cloud_radius_um": 1.91,
         "masking_coupler": {
           "spectral_density": {
             "model": "sampled",
@@ -187,15 +187,15 @@
       "mtf": {
         "mode": "sampled",
         "points": [
-          [5.0, 0.922],
-          [10.0, 0.805],
-          [15.0, 0.693],
-          [20.0, 0.584],
-          [25.0, 0.469],
-          [30.0, 0.382],
-          [40.0, 0.261],
-          [50.0, 0.18],
-          [60.0, 0.145]
+          [5.0, 0.925],
+          [10.0, 0.81],
+          [15.0, 0.698],
+          [20.0, 0.588],
+          [25.0, 0.472],
+          [30.0, 0.385],
+          [40.0, 0.263],
+          [50.0, 0.181],
+          [60.0, 0.146]
         ]
       }
     },
@@ -220,33 +220,33 @@
         "populations": [
           {
             "id": "fast",
-            "mean_diameter_um": 1.362,
-            "log_sigma": 0.7925,
-            "per_um2": 28.05,
-            "quantum_efficiency": 0.004493,
+            "mean_diameter_um": 1.374,
+            "log_sigma": 0.7999,
+            "per_um2": 30.33,
+            "quantum_efficiency": 0.003963,
             "hits_to_develop": 4,
             "aspect_ratio": 12.0,
-            "dye_limit": 3.219
+            "dye_limit": 3.624
           },
           {
             "id": "medium",
-            "mean_diameter_um": 0.652,
-            "log_sigma": 0.7697,
-            "per_um2": 51.57,
-            "quantum_efficiency": 0.00285,
+            "mean_diameter_um": 0.657,
+            "log_sigma": 0.7793,
+            "per_um2": 54.42,
+            "quantum_efficiency": 0.002722,
             "hits_to_develop": 4,
             "aspect_ratio": 4.0,
-            "dye_limit": 0.5804
+            "dye_limit": 0.6351
           },
           {
             "id": "slow",
-            "mean_diameter_um": 0.391,
+            "mean_diameter_um": 0.394,
             "log_sigma": 0.8,
-            "per_um2": 72.17,
-            "quantum_efficiency": 9.742e-05,
+            "per_um2": 67.01,
+            "quantum_efficiency": 0.0001106,
             "hits_to_develop": 4,
             "aspect_ratio": 1.5,
-            "dye_limit": 1.163
+            "dye_limit": 0.92
           }
         ]
       },
@@ -260,7 +260,7 @@
           "values": [0.0004893, 0.0006216, 0.0007867, 0.0009918, 0.001246, 0.001649, 0.001976, 0.002319, 0.002871, 0.003712, 0.00454, 0.005461, 0.006612, 0.00811, 0.009981, 0.01221, 0.01481, 0.01779, 0.02176, 0.02734, 0.03441, 0.04584, 0.0658, 0.09749, 0.1407, 0.1865, 0.2239, 0.2461, 0.2611, 0.2731, 0.2841, 0.296, 0.3106, 0.329, 0.3481, 0.37, 0.3889, 0.3998, 0.4238, 0.4346, 0.4376, 0.4483, 0.469, 0.4749, 0.5068, 0.5431, 0.5768, 0.6067, 0.6318, 0.672, 0.7177, 0.7491, 0.7788, 0.8089, 0.8475, 0.8631, 0.8904, 0.9104, 0.9291, 0.945, 0.9614, 0.9747, 0.9925, 1.0, 0.9824, 0.977, 0.9679, 0.9552, 0.9391, 0.9197, 0.8973, 0.8721, 0.8444, 0.8144, 0.7825, 0.7489, 0.7141, 0.6783, 0.6418, 0.6049, 0.568]
         },
         "max_density": 3.03,
-        "cloud_radius_um": 2.13,
+        "cloud_radius_um": 2.15,
         "masking_coupler": {
           "spectral_density": {
             "model": "sampled",
@@ -274,28 +274,28 @@
       "mtf": {
         "mode": "sampled",
         "points": [
-          [5.0, 0.922],
-          [10.0, 0.806],
-          [15.0, 0.694],
-          [20.0, 0.586],
-          [25.0, 0.471],
-          [30.0, 0.384],
-          [40.0, 0.263],
-          [50.0, 0.182],
-          [60.0, 0.148]
+          [5.0, 0.919],
+          [10.0, 0.802],
+          [15.0, 0.69],
+          [20.0, 0.583],
+          [25.0, 0.468],
+          [30.0, 0.382],
+          [40.0, 0.262],
+          [50.0, 0.181],
+          [60.0, 0.147]
         ]
       }
     }
   ],
   "couplers": {
     "dir": [
-      { "from": "green", "to": "blue", "strength": 0.03, "spread_um": 30.0, "runs_out_at": 0.2746 },
-      { "from": "blue", "to": "blue", "strength": 0.02, "spread_um": 30.0, "runs_out_at": 0.2743 },
-      { "from": "red", "to": "green", "strength": 0.0175, "spread_um": 30.0, "runs_out_at": 0.2735 },
-      { "from": "blue", "to": "green", "strength": 0.0125, "spread_um": 30.0, "runs_out_at": 0.2743 },
-      { "from": "green", "to": "green", "strength": 0.02, "spread_um": 30.0, "runs_out_at": 0.2746 },
-      { "from": "green", "to": "red", "strength": 0.035, "spread_um": 30.0, "runs_out_at": 0.2746 },
-      { "from": "red", "to": "red", "strength": 0.015, "spread_um": 30.0, "runs_out_at": 0.2735 }
+      { "from": "green", "to": "blue", "strength": 0.03, "spread_um": 30.0, "runs_out_at": 0.261 },
+      { "from": "blue", "to": "blue", "strength": 0.02, "spread_um": 30.0, "runs_out_at": 0.2828 },
+      { "from": "red", "to": "green", "strength": 0.0175, "spread_um": 30.0, "runs_out_at": 0.2886 },
+      { "from": "blue", "to": "green", "strength": 0.0125, "spread_um": 30.0, "runs_out_at": 0.2828 },
+      { "from": "green", "to": "green", "strength": 0.02, "spread_um": 30.0, "runs_out_at": 0.261 },
+      { "from": "green", "to": "red", "strength": 0.035, "spread_um": 30.0, "runs_out_at": 0.261 },
+      { "from": "red", "to": "red", "strength": 0.015, "spread_um": 30.0, "runs_out_at": 0.2886 }
     ]
   },
   "scan_profile": { "mode": "dyes" },

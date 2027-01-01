@@ -14,10 +14,12 @@ import math
 from pathlib import Path
 
 import numpy as np
+from make_colour_stocks import film_status_m
 from preset_groups import format_preset
 
-from filmsim.presets.library import write_atomic
+from filmsim.presets.library import Library, write_atomic
 from filmsim.schema.models import Development, Stock
+from filmsim.settings import spectral_grid
 from filmsim.sim import colour, positive
 from filmsim.sim.densitometry import status_a
 from filmsim.sim.pipeline import (
@@ -391,10 +393,40 @@ def presets() -> list[dict]:
     child = {"schema_version": 1, "type": "stock"}
     return [
         child | {"id": "experimental-redscale-gold", "name": "Redscale Gold 200 (experiment)", "inherits": "gold-200-style", "optics": {"through_base": True}},
+harman_red(),
         child | {"id": "experimental-portra-no-antihalation", "name": "Portra 400 without antihalation (experiment)", "inherits": "portra-400-style", "base": {"antihalation": {"type": "none", "strength": 0.0}}, "optics": {"halation": True}},
         tri_x_colour(), swapped(), ortho(), masked_kodachrome(), lomochrome_purple(),
         ektachrome_bw(), kodachrome_bw(), black_layer(), two_colour(), split_tone(), blue_aerochrome(), giant_grain(), strong_couplers(),
     ]
+
+
+RED_BLUE_BEHIND = 1.16  # log H, the blue-sensitive layer against the red-sensitive one, for a density of 0.3 above D-min
+
+
+def harman_red() -> dict:
+    """Harman Red: Phoenix 200 wound the other way round, as it is sold.
+
+    In Phoenix the yellow filter hides that the red- and the green-sensitive layer record blue light too.  Red's sheet (June 2025) has a
+    spectrogram in 2856 K light: in the blue, the red-sensitive layer's is as high at 435 nm as at 578 nm.  The green-sensitive layer's is
+    much lower there; 0.3 of it is estimated.  The sheet's tone chart shows how much slower the blue-sensitive layer is behind all others:
+    the yellow filter, which is in front of it here, gets the density for that.
+    """
+    d = json.loads((ROOT / "presets/stocks/phoenix-200-style.json").read_text(encoding="utf-8"))
+    d |= {"id": "harman-red-style", "name": "Harman Red style", "box_iso": 125, "optics": d.get("optics", {}) | {"through_base": True}}
+    nm = spectral_grid().wavelengths
+    light = nm * colour.blackbody(2856.0, spectral_grid())
+    layers = {lay["id"]: lay for lay in d["layers"]}
+    at = [int(np.searchsorted(nm, v)) for v in (435, 580)]
+    red = layers["red"]["sensitivity"]["sensitised"]["values"][at[1]] * light[at[1]] / light[at[0]]
+    layers["red"]["sensitivity"]["native_blue"], layers["green"]["sensitivity"]["native_blue"] = round(float(red), 4), round(0.3 * float(red), 4)
+    c41, more, pale = Library().resolve("c41-standard").model, 0.0, np.array(layers["yellow_filter"]["transmittance"]["values"])
+    x = np.linspace(-4.0, 2.5, 131)
+    for _ in range(6):
+        layers["yellow_filter"]["transmittance"] = sampled(pale ** (1.0 + more))
+        curves = film_status_m(prepare(Stock.model_validate(d), c41), x)
+        r, _, b = (float(np.interp(c[0] + 0.3, np.maximum.accumulate(c), x)) for c in curves.T)
+        more += (RED_BLUE_BEHIND - (b - r)) / -math.log10(pale.min())
+    return d
 
 
 def main() -> None:

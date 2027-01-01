@@ -114,7 +114,7 @@ def test_cross_processed_slide_is_the_slide_turned_around(name):
         assert (np.diff(a) > (-3e-3 if name == "aerochrome" else -1e-3)).all()  # the couplers used to turn the highlights around
     grad = [c.avg_gradient for c in calibrate(st, c41).channels.values()]
     usual = [c.avg_gradient for c in calibrate(model("portra-400-style"), c41).channels.values()]
-    assert min(grad) > 1.9 * max(usual)
+    assert min(grad) > (1.4 if name == "agfachrome-crd" else 1.9) * max(usual)  # a duplicating film is softer
 
 
 def test_cross_processed_monte_carlo_agrees_with_the_analytic_grain():

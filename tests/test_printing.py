@@ -54,12 +54,43 @@ def test_colour_paper_matches_its_datasheet(lib):
     assert np.abs(mp.colour_errors(mp.cs.load("endura-premier"), st)).max() < 0.07
 
 
-@pytest.mark.parametrize("name", ["multigrade-iv-rc", "vc-select"])
-def test_vc_paper_matches_every_filter(lib, name):
-    err = mp.vc_errors(mp.cs.load(name), lib.resolve(mp.NAMES[name]).data)
-    assert set(err) == {"00", "0", "1", "2", "3", "4", "5"}
+# Color Metallic and Ultra III have a blue or red curve with a kink that two sizes of grain can't follow
+@pytest.mark.parametrize("name", [n for n in mp.COLOUR if n not in ("endura-premier", "crystal-archive")])
+def test_colour_papers_match_their_datasheets(lib, name):
+    st = lib.resolve(mp.NAMES[name]).data
+    assert np.abs(mp.colour_errors(mp.load(name), st)).max() < {"color-metallic": 0.09, "ultra-iii": 0.08}.get(name, 0.07)
+
+
+@pytest.mark.parametrize(("name", "most"), [("multigrade-iv-rc", 0.1), ("vc-select", 0.1), ("multigrade-rc-deluxe", 0.1), ("multigrade-fb-classic", 0.12),
+                                            ("multigrade-cooltone", 0.15), ("fomatone-mg", 0.13), ("multigrade-warmtone", 0.18)])
+def test_vc_paper_matches_every_filter(lib, name, most):  # the later ones have to do with Multigrade IV's filters
+    err = mp.vc_errors(mp.load(name), lib.resolve(mp.NAMES[name]).data)
+    assert set(err) == ({"0", "1", "2", "3", "4"} if name == "fomatone-mg" else {"00", "0", "1", "2", "3", "4", "5"})
     for f, e in err.items():
-        assert np.abs(e).max() < (0.2 if f == "5" else 0.1), f  # filter 5 climbs 1.8 in 0.4 log H
+        assert np.abs(e).max() < (0.2 if f == "5" else most), f  # filter 5 climbs 1.8 in 0.4 log H
+
+
+@pytest.mark.parametrize("name", list(mp.GRADED))
+def test_graded_paper_matches_its_datasheet(lib, name):
+    assert np.abs(mp.graded_errors(name, mp.load(name), lib.resolve(mp.NAMES[name]).data)).max() < 0.07
+
+
+def test_galeries_grades_get_harder(lib):
+    slopes = []
+    for g in "1234":
+        p, fm, mid = printer(lib, "hp5-plus-style", "ilfotec-hc-standard", f"galerie-{g}-style", "bw-paper-standard")
+        dark, light = reflection_density(p.wedge(fm, mid + STOP * np.array([-0.5, 0.5])))
+        slopes.append(dark - light)
+    assert (np.diff(slopes) > 0).all()
+
+
+def test_direct_positive_paper_darkens_where_no_light_fell(lib):
+    from filmsim.sim.pipeline import mean_density
+
+    st = model(lib, "harman-direct-positive-style")
+    d = mean_density(prepare(st, model(lib, "bw-reversal")), np.array([-3.0, np.log10(8.0 / st.box_iso), 4.0]))[0]
+    assert d[0] == pytest.approx(2.0, abs=0.1) and d[2] == pytest.approx(0.05, abs=0.02)
+    assert d[1] - d[2] == pytest.approx(mp.DIRECT_POSITIVE["mid"], abs=0.02)
 
 
 def test_vc_selects_axis_gives_the_sheets_iso_ranges():
@@ -84,7 +115,10 @@ def test_paper_presets_are_what_the_tool_makes(lib):
 
     for name, pid in mp.NAMES.items():
         fit = json.loads((mp.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
-        made = mp.colour_paper(name, mp.load(name), fit) if name in mp.COLOUR else mp.vc_paper(mp.load(name), fit, name)
+        made = (mp.colour_paper(name, mp.load(name), fit) if name in mp.COLOUR else mp.graded_paper(name, mp.load(name), fit) if name in mp.GRADED
+                else mp.vc_paper(mp.load(name), fit, name))
+        if name == mp.DIRECT_POSITIVE["name"]:
+            made = mp.direct_positive(made)
         assert made | labels(pid) == lib.resolve(pid).data | {"inherits": None}
 
 
@@ -148,6 +182,26 @@ def test_a_slide_prints_straight_onto_reversal_paper(lib, paper):
 
 
 # ---------------------------------------------------------------- B&W prints
+
+
+@pytest.mark.parametrize("output", ["print-radiance-iii", "print-radiance-iii-hc", "print-ilfochrome"])
+def test_a_slide_prints_onto_the_papers_made_for_slides(lib, output):
+    out = model(lib, output).print
+    name = next(k for k, v in mp.NAMES.items() if v == out.paper_stock)
+    assert out.paper_development == mp.POSITIVE[name] and model(lib, out.paper_development).reversal
+    p, fm, mid = printer(lib, "provia-100f-style", "e6-standard", out.paper_stock, out.paper_development)
+    rgb = p.wedge(fm, mid + STOP * np.arange(-4, 5))
+    assert rgb[4] == pytest.approx([0.18] * 3, abs=0.002)
+    assert (np.diff(rgb @ printing.LUMA) > 0).all()
+    assert (rgb @ printing.LUMA)[0] < 0.02 and (rgb @ printing.LUMA)[-1] > 0.9
+
+
+@pytest.mark.parametrize("name", [n for n in mp.COLOUR if n not in mp.POSITIVE])
+def test_a_metered_grey_prints_neutral_on_every_colour_paper(lib, name):
+    p, fm, mid = printer(lib, paper=mp.NAMES[name])
+    rgb = p.wedge(fm, mid + STOP * np.arange(-4, 5))
+    assert rgb[4] == pytest.approx([0.18] * 3, abs=0.002)
+    assert (np.diff(rgb @ printing.LUMA) > 0).all() and (rgb @ printing.LUMA)[-1] > 0.85
 
 
 def test_contrast_filters_order_the_contrast(lib):

@@ -40,6 +40,7 @@ import make_colour_stocks as cs
 import make_reversal_stocks as rs
 import numpy as np
 from make_colour_stocks import DATA, GRID, LAYERS, RGB, ROOT, curve, sampled
+from make_film_stocks import LAMP_K, SPECTROGRAM_DECADES, lamp
 from preset_groups import format_preset
 
 from filmsim.presets.library import write_atomic
@@ -72,7 +73,21 @@ COLOUR = {
 }
 # Papers that turn a slide into a print: paper → its development preset.  Where light fell, the dye is missing
 POSITIVE = {"radiance-iii": "r3-standard", "radiance-iii-hc": "r3-standard", "ilfochrome": "ilfochrome-p5"}
-NAMES = {k: v[0] for k, v in COLOUR.items()} | {"multigrade-iv-rc": "multigrade-iv-rc-style", "vc-select": "kentmere-vc-select-style"}
+VC = {  # id, name, base in µm and its material
+    "multigrade-iv-rc": ("multigrade-iv-rc-style", "Multigrade IV RC style paper", 220, "rc_paper"),
+    "vc-select": ("kentmere-vc-select-style", "Kentmere VC Select style paper", 245, "rc_paper"),
+    "multigrade-fb-classic": ("multigrade-fb-classic-style", "Multigrade FB Classic style paper", 270, "fibre_paper"),
+    "multigrade-rc-deluxe": ("multigrade-rc-deluxe-style", "Multigrade RC Deluxe style paper (2020)", 220, "rc_paper"),
+    "multigrade-warmtone": ("multigrade-warmtone-style", "Multigrade Warmtone style paper", 220, "rc_paper"),
+    "multigrade-cooltone": ("multigrade-cooltone-style", "Multigrade RC Cooltone style paper", 220, "rc_paper"),
+    "fomatone-mg": ("fomatone-mg-style", "Fomatone MG Classic style paper", 270, "fibre_paper"),
+}
+GRADED = {  # sheet, grade, then as above
+    **{f"galerie-{g}": ("galerie", g, f"galerie-{g}-style", f"Ilfobrom Galerie {g} style paper", 270, "fibre_paper") for g in "1234"},
+    "fomaspeed-n": ("fomaspeed-n", "N", "fomaspeed-n-style", "Fomaspeed N style paper", 150, "rc_paper"),
+    "harman-direct-positive": ("harman-direct-positive", "print", "harman-direct-positive-style", "Harman Direct Positive style paper", 270, "fibre_paper"),
+}
+NAMES = {k: v[0] for k, v in COLOUR.items()} | {k: v[0] for k, v in VC.items()} | {k: v[2] for k, v in GRADED.items()}
 HITS = 4
 PHOTON = 6.62607015e-34 * 2.99792458e8 / 1e-9  # J · nm
 DIAMETERS = {"B": (0.75, 0.6), "G": (0.45, 0.35), "R": (0.45, 0.35)}  # µm, cubic silver chloride; blue is the coarsest (assumed)
@@ -84,7 +99,7 @@ def development(name: str) -> Development:
 
 
 def load(name: str) -> dict:
-    data = cs.load(name)
+    data = cs.load(GRADED[name][0] if name in GRADED else name)
     if "tone" not in data["charts"]:  # borrowed, see above
         endura = cs.load("endura-premier")["charts"]
         data["charts"]["tone"] = endura["tone"]
@@ -93,6 +108,10 @@ def load(name: str) -> dict:
         data["charts"]["log_sensitivity"]["curves"] = {c: [[x, v + up] for x, v in pts] for c, pts in sens.items()}
     if name == "ilfochrome":
         ilfochrome_sensitivity(data)
+    if "spectrogram" in data["charts"]:
+        nm, height = curve(data["charts"]["spectrogram"]["curves"]["unnamed"])
+        log_s = height * (SPECTROGRAM_DECADES if data["film"].startswith("Foma") else 1.0) - lamp(nm, LAMP_K)
+        data["charts"]["log_sensitivity"] = {"curves": {"unnamed": [[float(a), float(b)] for a, b in zip(nm, log_s, strict=True)]}}
     data["positive"] = name in POSITIVE
     return data
 
@@ -244,6 +263,7 @@ LAMP = "tungsten_3200K"
 VC_N = 4  # Ilford has three emulsions; with four of the model's, the soft filters' curves come out even
 VC_D = 0.42  # µm (assumed)
 VC_TOP = 2.1
+TOP = {"Ilford Multigrade RC Warmtone": 2.27, "Ilford Multigrade RC Cooltone": 2.13, "Fomatone MG Classic": 1.74}  # sheets whose highest density isn't near 2.1
 VC_SELECT_AT = 0.6  # density above white that VC Select's sensitivity curve is taken to be for (assumed)
 VC_HITS = 12  # so that three alike emulsions can be as steep as filter 5 (assumed)
 
@@ -252,6 +272,8 @@ def vc_curves(data: dict) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     ch = data["charts"]
     out = {}
     for f in FILTERS:
+        if f not in ch["tone"]["curves"] and f not in ch.get("tone_hard", ch["tone"])["curves"]:
+            continue
         x, d = curve((ch["tone"] if f in ch["tone"]["curves"] else ch["tone_hard"])["curves"][f])
         if "tone_hard" not in ch:  # VC Select's all start and end at the same densities, and what goes on beyond is flat
             d = np.minimum(d, d[-1])
@@ -285,8 +307,9 @@ def fit_vc(data: dict, filters: dict | None = None) -> dict:
     curves = vc_curves(data)
     blue, green, seen = vc_sensitivity(data)
     wl_ok = [(d, j) for d, s in seen.items() for j in range(0, len(GRID), 2) if not np.isnan(s[j]) and GRID[j] <= 540]
-    lamp = colour.blackbody(printing.LAMPS[LAMP]) * GRID
-    lamp = lamp / lamp.sum()
+    light_on = colour.blackbody(printing.LAMPS[LAMP]) * GRID
+    light_on = light_on / light_on.sum()
+    top = TOP.get(data["film"], VC_TOP)
     log_phi = np.linspace(-2.5, 3.5, 121)
 
     SPLIT = np.cumsum([VC_N, VC_N - 1, VC_N - 1, VC_N, 1])
@@ -308,12 +331,12 @@ def fit_vc(data: dict, filters: dict | None = None) -> dict:
 
     def density(part, f, b, g, lh):
         """Density in light with these blue and green contents, per unit of exposure."""
-        return VC_TOP * sum(np.interp(lh + math.log10(b * f["blue"][j] + g * f["green"][j]), log_phi, part[j]) for j in range(VC_N))
+        return top * sum(np.interp(lh + math.log10(b * f["blue"][j] + g * f["green"][j]), log_phi, part[j]) for j in range(VC_N))
 
     def light(f, name):
         k = FILTERS.index(name)
         cc = np.array([0, f["magenta"][k - 4] if k > 3 else 0, f["yellow"][2 - k] if k < 3 else 0]) * 100
-        t = lamp * printing.filter_transmittance(cc)
+        t = light_on * printing.filter_transmittance(cc)
         return float((t * blue).sum()), float((t * green).sum())
 
     grid = np.linspace(-1.5, 5.0, 261)
@@ -353,11 +376,8 @@ def fit_vc(data: dict, filters: dict | None = None) -> dict:
     return {k: [float(f"{x:.4g}") for x in np.atleast_1d(v)] for k, v in f.items()}
 
 
-VC_PAPERS = {"multigrade-iv-rc": ("Multigrade IV RC style paper", 220), "vc-select": ("Kentmere VC Select style paper", 245)}  # name, base in µm
-
-
 def vc_paper(data: dict, fit: dict, name: str = "multigrade-iv-rc") -> dict:
-    title, base_um = VC_PAPERS[name]
+    pid, title, base_um, material = VC[name]
     blue, green, _ = vc_sensitivity(data)
     total = 24.0  # grains/µm² (assumed)
     share = np.array(fit["share"]) / sum(fit["share"])
@@ -366,16 +386,93 @@ def vc_paper(data: dict, fit: dict, name: str = "multigrade-iv-rc") -> dict:
                 sensitivity={"native_blue": 0.0, "sensitised": sampled(b * blue + g * green)})
             for i, d, s, a, b, g in zip(("green_1", "green_2", "green_3", "green_4"), [VC_D] * VC_N, fit["log_sigma"], share, fit["blue"], fit["green"], strict=True)]
     return {
-        "schema_version": 1, "type": "stock", "id": NAMES[name], "name": title,
-        "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05, base_um),
+        "schema_version": 1, "type": "stock", "id": pid, "name": title,
+        "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05, base_um) | {"material": material},
         "layers": [{
             "id": "emulsion", "role": "emulsion", "label": "Mixed emulsions in one layer", "thickness_um": 6.0,
             "sensitivity": {"native_blue": 0.0, "sensitised": sampled(blue + green)},
             "grain": {"shape": "cubic", "fog_probability": 0.0, "populations": pops},
             "response": {"mode": "emergent"},
-            "dye": {"forms": "silver", "spectral_density": {"model": "neutral", "value": 1.0}, "max_density": VC_TOP, "cloud_radius_um": 0.0, "masking_coupler": None},
+            "dye": {"forms": "silver", "spectral_density": {"model": "neutral", "value": 1.0}, "max_density": TOP.get(data["film"], VC_TOP), "cloud_radius_um": 0.0, "masking_coupler": None},
             "mtf": {"mode": "derived"}}],
         "couplers": {"dir": []}, "optics": {"halation": False}}
+
+
+def graded_curve(name: str, data: dict) -> tuple[np.ndarray, np.ndarray]:
+    """(log H, density that the developed grains make); in direct positive paper that is what the exposure takes away."""
+    x, d = curve(data["charts"]["tone"]["curves"][GRADED[name][1]])
+    if d[0] > d[-1]:
+        d = -d
+    return x, np.maximum.accumulate(d) - d[0]
+
+
+def graded_paper(name: str, data: dict, fit: dict) -> dict:
+    """A paper of one fixed grade: grains of two sizes' spread, all with the sheet's sensitivity."""
+    _, _, pid, title, base_um, material = GRADED[name]
+    nm, log_s = curve(data["charts"]["log_sensitivity"]["curves"]["unnamed"])
+    seen = np.where((nm[0] <= GRID) & (nm[-1] >= GRID), 10.0 ** np.interp(GRID, nm, log_s) / GRID, 0.0)
+    share = np.array(fit["share"]) / sum(fit["share"])
+    pops = [pop(f"grains_{i}", VC_D, s, float(f"{24.0 * a:.4g}"), q, hits_to_develop=VC_HITS)
+            for i, (s, a, q) in enumerate(zip(fit["log_sigma"], share, fit["qe"], strict=True), 1)]
+    return {
+        "schema_version": 1, "type": "stock", "id": pid, "name": title,
+        "inherits": None, "kind": "paper", "process_type": "bw_paper", "box_iso": 50, "base": base(0.05, base_um) | {"material": material},
+        "layers": [{
+            "id": "emulsion", "role": "emulsion", "label": "Emulsion", "thickness_um": 6.0,
+            "sensitivity": {"native_blue": 0.0, "sensitised": sampled(seen / seen.max())},
+            "grain": {"shape": "cubic", "fog_probability": 0.0, "populations": pops},
+            "response": {"mode": "emergent"},
+            "dye": {"forms": "silver", "spectral_density": {"model": "neutral", "value": 1.0}, "max_density": round(float(graded_curve(name, data)[1][-1]), 3), "cloud_radius_um": 0.0, "masking_coupler": None},
+            "mtf": {"mode": "derived"}}],
+        "couplers": {"dir": []}, "optics": {"halation": False}}
+
+
+DIRECT_POSITIVE = {"name": "harman-direct-positive", "iso": 2.0, "mid": 0.75}  # the sheet says ISO 1 to 3; density of a metered mid-grey as for instant prints (assumed)
+
+
+def direct_positive(st: dict) -> dict:
+    """The graded paper as a film for the camera that gives a positive, with grains for its exposure index."""
+    st = st | {"kind": "film", "process_type": "bw_reversal", "box_iso": DIRECT_POSITIVE["iso"]}
+    x = np.linspace(-6, 6, 961)
+    d = mean_density(prepare(Stock.model_validate(st), development("bw-reversal")), x)[0]
+    faster = 10.0 ** (float(np.interp(-DIRECT_POSITIVE["mid"], d[-1] - d, x)) - math.log10(8.0 / DIRECT_POSITIVE["iso"]))
+    for p in st["layers"][0]["grain"]["populations"]:
+        p["quantum_efficiency"] = float(f"{p['quantum_efficiency'] * faster:.4g}")
+    return st
+
+
+def graded_errors(name: str, data: dict, st: dict) -> np.ndarray:
+    """Density error of the finished paper, lined up at 0.6 above white (the exposure is free)."""
+    x, want = graded_curve(name, data)
+    lh = np.linspace(-6, 6, 961)
+    d = mean_density(prepare(Stock.model_validate(st), development("bw-paper-standard" if st["kind"] == "paper" else "bw-reversal")), lh)[0]
+    d = np.abs(d - d[0])
+    return np.interp(x + np.interp(0.6, d, lh) - np.interp(0.6, want, x), lh, d) - want
+
+
+def fit_graded(name: str, data: dict) -> dict:
+    x, want = graded_curve(name, data)
+    lh, top = np.linspace(-4, 4, 321), float(want[-1])
+
+    def unpack(p):
+        return {"log_sigma": np.clip(np.exp(p[:3]), 0.03, 0.7), "share": np.exp(np.r_[0.0, p[3:5]]), "qe": 0.05 * np.exp(np.r_[0.0, p[5:7]])}
+
+    def miss(p):
+        f, d = unpack(p), 0.0
+        for s, a, q in zip(f["log_sigma"], f["share"] / f["share"].sum(), f["qe"], strict=True):
+            o = PopulationModel("", 1.0, VC_D, float(s), 1.0, VC_HITS, 0.0, np.zeros(3))
+            d = d + top * a * o.moments(10.0**lh * q * 1000)[0] / o.mean_silver
+        return np.interp(x + np.interp(0.6, d, lh) - np.interp(0.6, want, x), lh, d) - want
+
+    def loss(p):
+        r = miss(p)
+        return float(np.mean(r**2) + 0.01 * np.mean((np.diff(r) / 0.05) ** 2) + 1e-5 * (p**2).sum())
+
+    p = np.log([0.2, 0.2, 0.2, 1.0, 1.0, 0.5, 0.25])
+    for step in (0.4, 0.3, 0.2, 0.1):
+        p = nelder_mead(loss, p, step=step, iters=1500, tol=1e-10)
+    print(name, "worst error while fitting", round(float(np.abs(miss(p)).max()), 3), flush=True)
+    return {k: [float(f"{v:.4g}") for v in a] for k, a in unpack(p).items()}
 
 
 PAPER_NEGATIVE_ISO = 6.0  # the usual exposure index for paper negatives, not a measurement
@@ -416,28 +513,37 @@ def main() -> None:
         if refit and name not in refit:
             continue
         data, path = load(name), DATA / f"{name}.fit.json"
-        colour_kind = name in COLOUR
         if name in refit:
-            known = {"filters": json.loads((DATA / "multigrade-iv-rc.fit.json").read_text(encoding="utf-8"))} if name == "vc-select" else {}
-            made = (fit_colour if colour_kind else fit_vc)(data, **known)
-            if known:  # the fit leaves the speed open, and the exposure is always set for the negative: as Multigrade's, by the unfiltered ISO P 640 and 500
-                made["qe"] = [round(known["filters"]["qe"][0] * data["iso_speed"]["none"] / 500, 4)]
+            if name in COLOUR:
+                made = fit_colour(data)
+            elif name in GRADED:
+                made = fit_graded(name, data)
+            elif name == "multigrade-iv-rc":
+                made = fit_vc(data)
+            else:  # the filters are Multigrade IV's; the fit leaves the speed open, and the exposure is always set for the negative: as Multigrade's, by the unfiltered ISO P
+                known = json.loads((DATA / "multigrade-iv-rc.fit.json").read_text(encoding="utf-8"))
+                made = fit_vc(data, filters=known)
+                made["qe"] = [round(known["qe"][0] * data.get("iso_speed", {}).get("none", 500) / 500, 4)]
             path.write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8", newline="\n")
         fit = json.loads(path.read_text(encoding="utf-8"))
-        st = colour_paper(name, data, fit) if colour_kind else vc_paper(data, fit, name)
+        st = colour_paper(name, data, fit) if name in COLOUR else graded_paper(name, data, fit) if name in GRADED else vc_paper(data, fit, name)
+        if name == DIRECT_POSITIVE["name"]:
+            st = direct_positive(st)
         write_atomic(ROOT / "presets/stocks" / f"{pid}.json", format_preset(st))
-        if colour_kind:
+        if name in COLOUR:
             print(name, "worst error", np.abs(colour_errors(data, st)).max(axis=0).round(3))
-        elif name == "vc-select":
-            print(name, "worst error", {k: round(float(np.abs(v).max()), 3) for k, v in vc_errors(data, st).items()})
-        else:
+            continue
+        if name in GRADED:
+            print(name, "worst error", round(float(np.abs(graded_errors(name, data, st)).max()), 3))
+            continue
+        if name == "multigrade-iv-rc":
             negative = paper_negative(st)
             write_atomic(ROOT / "presets/stocks" / f"{negative['id']}.json", format_preset(negative))
             made = {f: (0.0, round(v, 3)) for f, v in zip(("1", "0", "00"), fit["yellow"], strict=True)} | {"2": (0.0, 0.0)} \
                 | {f: (round(v, 3), 0.0) for f, v in zip(("3", "4", "5"), fit["magenta"], strict=True)}
             if any(printing.CONTRAST_FILTERS[f] != v for f, v in made.items()):
                 print("put into printing.CONTRAST_FILTERS:", dict(sorted(made.items())))
-            print(name, "worst error", {k: round(float(np.abs(v).max()), 3) for k, v in vc_errors(data, st).items()})
+        print(name, "worst error", {k: round(float(np.abs(v).max()), 3) for k, v in vc_errors(data, st).items()})
 
 
 if __name__ == "__main__":
