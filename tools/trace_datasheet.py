@@ -1738,6 +1738,19 @@ SHEETS["ferrania-p30"]["developments"].append(MAZUR)
 SHEETS["ferrania-p30"]["charts"]["tone_xtol"] = MAZUR_TONE
 
 
+def add_sheets() -> None:
+    import films
+
+    for m in films.modules():
+        for name, sheet in (m.sheets(sys.modules[__name__]) if hasattr(m, "sheets") else {}).items():
+            if name in SHEETS:
+                raise ValueError(f"{name} is there already")
+            SHEETS[name] = sheet
+
+
+add_sheets()
+
+
 def centre_line(path, at: np.ndarray) -> list[tuple[float, float]]:
     """(x, y) along the middle of a line that is drawn as a thin filled shape."""
     q = polyline(path)

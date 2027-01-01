@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import films
 from preset_groups import format_preset
 
 from filmsim.presets.library import write_atomic
@@ -218,7 +219,7 @@ presets["development/xtol-standard"] = dev("xtol-standard", "XTOL, normal time",
                                             developer="XTOL") | {
     "match_published": True}
 for pid, name, solvent in (("refinal-standard", "Refinal", 0.15), ("rodinal-1-25", "Rodinal 1+25", 0.0), ("rodinal-1-50", "Rodinal 1+50", 0.0), ("g74c-standard", "G 74 c", 0.15),
-                           ("orwo-1183-standard", "ORWO 1183", 0.15), ("d97-standard", "D-97", 0.15)):
+                           ("orwo-1183-standard", "ORWO 1183", 0.15), ("d97-standard", "D-97", 0.15), *((k, *v) for k, v in films.collect("DEVELOPERS").items())):
     presets[f"development/{pid}"] = dev(pid, f"{name}, normal time", name, 0.35, 60, solvent, developer=name) | {"match_published": True}  # Rodinal has no silver solvent
 presets["development/ecn2-standard"] = dev("ecn2-standard", "ECN-2 standard", "ECN-2", 0.2, 40) | {
     }

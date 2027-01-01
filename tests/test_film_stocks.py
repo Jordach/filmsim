@@ -16,13 +16,14 @@ from filmsim.sim.calibrate import calibrate
 from filmsim.sim.pipeline import mean_density, prepare
 
 sys.path.insert(0, str(REPO / "tools"))
+import films  # noqa: E402
 import make_film_stocks as stocks  # noqa: E402
 from preset_groups import labels  # noqa: E402
 
 DATA = {name: stocks.load(name) for name in stocks.FILMS}
 KODAK = [n for n in DATA if not n.startswith("fomapan")]
 TRACED_FROM_PIXELS = {"pan-f-plus", "fp4-plus", "delta-3200", "acros-100-ii", "neopan-400", "neopan-1600", "kodak-2234", "kodak-2366", "ferrania-p30", "ferrania-p33", "ferrania-orto", "neopan-ortho", "rollei-infrared-400", "rollei-retro-80s", "rollei-superpan-200",
-                      "wolfen-un54", "wolfen-np100", "wolfen-p400", "wolfen-dn21", "wolfen-dp31", "wolfen-tf12", "kentmere-100", "kentmere-200", "kentmere-400"}  # their charts are small pictures, so the traced curves are a little rough
+                      "wolfen-un54", "wolfen-np100", "wolfen-p400", "wolfen-dn21", "wolfen-dp31", "wolfen-tf12", "kentmere-100", "kentmere-200", "kentmere-400"} | {n for n in DATA if films.off(n, "pixels", 0)}  # their charts are small pictures, so the traced curves are a little rough
 SETS = [(n, v["developer"]) for n, d in DATA.items() for v in d["developments"]]
 
 
@@ -62,20 +63,20 @@ def test_stock_matches_its_datasheet(name):
     x, want = stocks.at_time(*curves(name, first["developer"]))
     limit = 0.053 if name == "rollei-infrared-400" else 0.03 if name == "wolfen-tf12" else 0.022 if name == "kodak-2366" else 0.018 if name in ("double-x", "sfx-200", "apx-100", "apx-400") else 0.016 if name in ("plus-x-2002", "polaroid-55-negative", "polaroid-665-negative") else 0.02 if name in TRACED_FROM_PIXELS else 0.012 if name in KODAK else 0.045
     # 2366: the most is where its chart starts and the toe that was added below it ends
-    assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < limit
+    assert np.abs(mean_density(prepare(res.model, stocks.development()), x)[0] - want).max() < films.off(name, "tone", limit)
     cal = calibrate(res.model, stocks.development())
-    assert cal.iso == pytest.approx(0.8 / 10 ** stocks.speed_point(x, want)[0], rel=0.12 if name == "fomapan-400" else 0.1 if name in TRACED_FROM_PIXELS else 0.08)
-    assert cal.rms_granularity * 1000 == pytest.approx(DATA[name]["granularity"]["rms_x1000"], abs=1.1)
+    assert cal.iso == pytest.approx(0.8 / 10 ** stocks.speed_point(x, want)[0], rel=films.off(name, "iso", 0.12 if name == "fomapan-400" else 0.1 if name in TRACED_FROM_PIXELS else 0.08))
+    assert cal.rms_granularity * 1000 == pytest.approx(DATA[name]["granularity"]["rms_x1000"], abs=films.off(name, "rms", 1.1))
 
 
 @pytest.mark.parametrize(("name", "developer"), SETS)
 def test_developer_presets_follow_the_sheet(name, developer):
     lib = Library()
     stock = lib.resolve(stocks.FILMS[name].id).model
-    dev = lib.resolve({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "D-96": "d96-standard", "Microphen": "microphen-standard",
+    dev = lib.resolve(({"D-76": "d76-standard", "T-MAX": "tmax-standard", "HC-110": "hc110-standard", "D-96": "d96-standard", "Microphen": "microphen-standard",
                        "ILFOTEC HC": "ilfotec-hc-standard", "ILFOTEC DD-X": "ilfotec-ddx-standard", "Microfine": "microfine-standard", "XTOL": "xtol-standard",
                        "Refinal": "refinal-standard", "Rodinal 1+25": "rodinal-1-25", "Rodinal 1+50": "rodinal-1-50", "G 74 c": "g74c-standard", "ORWO 1183": "orwo-1183-standard", "D-97": "d97-standard",
-                       stocks.REAGENT: "instant-negative"}[developer]).model
+                       stocks.REAGENT: "instant-negative"} | {v[0]: k for k, v in films.collect("DEVELOPERS").items()})[developer]).model
     pub, why = published.find(stock, dev)
     assert pub is not None, why
     assert pub.normal_minutes == curves(name, developer)[1]

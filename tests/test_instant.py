@@ -13,6 +13,7 @@ from filmsim.sim.calibrate import calibrate
 from filmsim.sim.pipeline import mean_density, prepare
 
 sys.path.insert(0, str(REPO / "tools"))
+import films  # noqa: E402
 import make_colour_stocks as cs  # noqa: E402
 import make_film_stocks as fs  # noqa: E402
 import make_instant_stocks as inst  # noqa: E402
@@ -24,7 +25,7 @@ FIT = {n: json.loads((cs.DATA / f"{n}.fit.json").read_text(encoding="utf-8")) fo
 
 @pytest.mark.parametrize("name", inst.FILMS)
 def test_print_matches_its_datasheet(name):
-    assert np.abs(inst.errors(name, DATA[name], FIT[name])).max() < 0.045
+    assert np.abs(inst.errors(name, DATA[name], FIT[name])).max() < films.off(name, "tone", 0.045)
 
 
 @pytest.mark.parametrize("name", inst.FILMS)

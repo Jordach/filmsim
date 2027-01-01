@@ -30,6 +30,7 @@ import math
 import sys
 from dataclasses import dataclass
 
+import films
 import make_colour_stocks as cs
 import make_film_stocks as fs
 import make_reversal_stocks as rs
@@ -76,6 +77,7 @@ FILMS = {
     # the granularity is that of the negative, and an upper limit
     "wolfen-un54-reversal": Film("wolfen-un54-reversal-style", "Wolfen UN54 style (slide)", 100, 12.0, colour=False, process="bw-reversal", scatter_um=fs.SCATTER["wolfen-un54"]),
 }
+films.add(FILMS, "INSTANT", lambda v: Film(**v))
 
 DEVELOPMENTS = {
     f"instant-{kind}": {

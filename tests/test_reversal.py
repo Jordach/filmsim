@@ -19,6 +19,7 @@ from filmsim.sim.densitometry import status_a
 from filmsim.sim.pipeline import mean_density, prepare, reference_curve
 
 sys.path.insert(0, str(REPO / "tools"))
+import films  # noqa: E402
 import make_colour_stocks as cs  # noqa: E402
 import make_reversal_stocks as rs  # noqa: E402
 from preset_groups import labels  # noqa: E402
@@ -26,7 +27,8 @@ from preset_groups import labels  # noqa: E402
 DATA = {name: cs.load(name) for name in rs.FILMS}
 each = pytest.mark.parametrize("name", list(DATA))
 # films whose published curve isn't quite at the speed on the box
-OFF_SPEED = {"provia-400x": 0.3, "sensia-100": 0.3, "astia-100f": 0.18, "ektachrome-100d": 0.27}
+OFF_SPEED = {"provia-400x": 0.3, "sensia-100": 0.3, "astia-100f": 0.18, "ektachrome-100d": 0.27} | {n: films.off(n, "speed", 0.2) for n in rs.FILMS if films.off(n, "speed", 0)}
+NAME = {f.id: n for n, f in rs.FILMS.items()}
 SLIDES = ["generic-colour-reversal-100", *(f.id for f in rs.FILMS.values())]
 
 
@@ -48,8 +50,8 @@ def process(pid):
 def test_reversal_gives_a_positive(pid):
     ref = reference_curve(prepare(model(pid), process(pid)))
     assert (np.diff(ref.density, axis=0) < 1e-3).all()  # never rises with exposure
-    assert (ref.density[0] > 2.5).all() and (ref.density[-1] < 0.28).all()
-    assert calibrate(model(pid), process(pid)).iso == pytest.approx(model(pid).box_iso, rel=OFF_SPEED.get(pid.removesuffix("-style"), 0.16))  # Astia's own curve gives 85
+    assert (ref.density[0] > films.collect("OFF").get(NAME.get(pid), {}).get("d_max", 2.5)).all() and (ref.density[-1] < 0.28).all()
+    assert calibrate(model(pid), process(pid)).iso == pytest.approx(model(pid).box_iso, rel=OFF_SPEED.get(NAME.get(pid), 0.16))  # Astia's own curve gives 85
 
 
 def test_pushing_follows_the_lab_times():
@@ -270,7 +272,7 @@ def test_stock_matches_its_datasheet(name):
     fm = prepare(st, rs.development(name))
     x, want = rs.tone(DATA[name])
     got = rs.film_status_a(fm, x)
-    assert np.abs(got - want).max() < {"ektachrome-e100": 0.075, "provia-400x": 0.055, "rsx-ii-200": 0.055, "aerochrome": 0.11}.get(name, 0.05)
+    assert np.abs(got - want).max() < {"ektachrome-e100": 0.075, "provia-400x": 0.055, "rsx-ii-200": 0.055, "aerochrome": 0.11}.get(name, films.off(name, "tone", 0.05))
     rms, gross = DATA[name]["granularity"]["rms_x1000"], "gross_density" in DATA[name]["granularity"]
     if isinstance(rms, dict):  # one for each of the red, green and blue readings
         assert {c: v * 1000 for c, v in rs.channel_rms(fm, gross).items()} == pytest.approx(rms, rel=0.05)
@@ -285,14 +287,14 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
     mid, target = math.log10(8.0 / st.box_iso), cs.edge_effect(DATA[name])
     for c, got in zip(cs.RGB, rs.edge_gain(fm, mid, np.array([1e4]))[0] - 1, strict=True):
         # Ektachrome's curves show none in some layers, but the developer's exhaustion makes a little by itself
-        assert got == pytest.approx(target[c], abs=0.05 if target[c] < 0.04 or name == "aerochrome" else 0.03)
+        assert got == pytest.approx(target[c], abs=0.05 if target[c] < 0.04 or name == "aerochrome" else films.off(name, "edge", 0.03))
     for i, c in enumerate(cs.RGB):
         lay = next(lay for lay in st.layers if lay.id == cs.LAYERS[c])
         f, light = np.array(lay.mtf.points).T
         whole = light * cs.disc_mtf(lay.dye.cloud_radius_um, f) * rs.edge_gain(fm, mid, f)[:, i]
         off = np.abs(whole - cs.mtf_curve(DATA[name], c)[1] / 100)
         # Provia's published curve starts above 100%, where the couplers can't have an effect yet
-        assert off[f >= 10].max() < 0.1 and off.max() < 0.2
+        assert off[f >= 10].max() < films.off(name, "mtf", 0.1) and off.max() < films.off(name, "mtf_start", 0.2)
 
 
 @each

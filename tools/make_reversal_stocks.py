@@ -28,6 +28,7 @@ import math
 import sys
 from dataclasses import dataclass
 
+import films
 import make_colour_stocks as cs
 import numpy as np
 from make_colour_stocks import (
@@ -101,6 +102,9 @@ FILMS = {
     "rsx-ii-200": Film("agfachrome-rsx-ii-200-style", "Agfachrome RSX II 200 style", 200, "F-PF-E4 (2004)", maker="Agfa", base_um=120),
     "aerochrome": Film("aerochrome-style", "Kodak Aerochrome infrared style", 40, "AS-77", base_um=102, maker="Kodak", lens_filter="12", material="polyester (ESTAR)", hits=12),
 }
+
+films.add(FILMS, "REVERSAL", lambda v: Film(**v))
+films.add(LOG_H_SHIFT, "LOG_H_SHIFT")
 
 
 def shoulder(x: np.ndarray, a: np.ndarray, b: np.ndarray, d_max: float | None) -> np.ndarray:

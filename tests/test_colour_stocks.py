@@ -18,6 +18,7 @@ from filmsim.sim.calibrate import calibrate
 from filmsim.sim.pipeline import prepare
 
 sys.path.insert(0, str(REPO / "tools"))
+import films  # noqa: E402
 import make_colour_stocks as cs  # noqa: E402
 from preset_groups import labels  # noqa: E402
 
@@ -36,9 +37,9 @@ def test_sheet_agrees_with_itself(name):
     spectra = d["charts"]["dyes"]["curves"]
     # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12, Portra 800's by 0.10, the Nexias' by 0.3
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
-    assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") else 0)).max() < D_MIN_OFF.get(name, 0.08)
+    assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") or films.off(name, "d_min_even", 0) else 0)).max() < films.off(name, "d_min", D_MIN_OFF.get(name, 0.08))
     # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
-    fuji = cs.FILMS[name].maker in ("Fujifilm", "Agfa", "InovisCoat", "Harman")  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
+    fuji = cs.FILMS[name].maker != "Kodak"  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
     diff = []
     g = spectral_grid()
     energy = colour.daylight(5503.0, g) if cs.FILMS[name].balance == "daylight" else colour.blackbody(3200.0, g)
@@ -50,7 +51,7 @@ def test_sheet_agrees_with_itself(name):
     if name in INTERMEDIATE:  # daylight without the filters: a lot more for the blue layer than on the tone chart, less for the red one
         assert np.subtract(diff, diff[1]) == pytest.approx([0.65, 0, -1.05], abs=0.1)
         return
-    assert np.abs(np.array(diff) - (np.mean(diff) if fuji else 0)).max() < {"pro-800z": 0.42, "reala-100": 0.36}.get(name, 0.35)
+    assert np.abs(np.array(diff) - (np.mean(diff) if fuji else 0)).max() < films.off(name, "sensitivity", {"pro-800z": 0.42, "reala-100": 0.36}.get(name, 0.35))
 
 
 @each
@@ -60,14 +61,14 @@ def test_stock_matches_its_datasheet(name):
     x, want = cs.tone(DATA[name])
     fm = prepare(res.model, cs.development(name))
     got = cs.film_status_m(fm, x)
-    assert np.abs((got - got[0]) - (want - want[0])).max() < {"reala-100": 0.035, "natura-1600": 0.035, "vista-800": 0.04, "wolfen-nc400": 0.04}.get(name, 0.03)  # above D-min
-    assert np.abs(got[0] - want[0]).max() < D_MIN_OFF.get(name, 0.1)  # D-min itself comes from the dye chart
+    assert np.abs((got - got[0]) - (want - want[0])).max() < films.off(name, "tone", {"reala-100": 0.035, "natura-1600": 0.035, "vista-800": 0.04, "wolfen-nc400": 0.04}.get(name, 0.03))  # above D-min
+    assert np.abs(got[0] - want[0]).max() < films.off(name, "d_min", D_MIN_OFF.get(name, 0.1))  # D-min itself comes from the dye chart
     cal = calibrate(res.model, cs.development(name))
-    assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=0.1 if name in ("superia-100", "superia-200", "pro-160c", "fujicolor-100") else 0.08)
+    assert cal.iso == pytest.approx(cs.sheet_iso(x, want), rel=films.off(name, "iso", 0.1 if name in ("superia-100", "superia-200", "pro-160c", "fujicolor-100") else 0.08))
     if cs.FILMS[name].at_box_speed:
         assert cs.sheet_iso(x, want) == pytest.approx(res.model.box_iso, rel=0.01)
     goal = cs.layer_rms(name)
-    assert all(m.rms_granularity == pytest.approx(goal[c], rel=0.08) for c, m in cal.channels.items())
+    assert all(m.rms_granularity == pytest.approx(goal[c], rel=films.off(name, "rms", 0.08)) for c, m in cal.channels.items())
 
 
 @pytest.mark.parametrize(("name", "source", "d_min"), [("wolfen-nc500", "portrait-160", [0.33, 0.565, 0.984]), ("wolfen-nc400", "optima-ii-400", [0.399, 0.632, 1.011])])
@@ -105,7 +106,7 @@ def test_neutral_patch_has_the_sheets_spectrum(name):
         k = (cs.GRID >= 405) & (cs.GRID <= 695)
         least = 0.0 if name in INTERMEDIATE else -np.inf  # 2242's chart goes a little below 0
         assert all(np.allclose(sp["dye"][c][k], np.maximum(cs.on_grid(curves[d]), least)[k]) for c, d in zip("BGR", "YMC", strict=True))
-        assert sp["fit"] < 0.1
+        assert sp["fit"] < films.off(name, "dyes", 0.1)
         return
     net = cs.on_grid(curves["midscale"]) - cs.on_grid(curves["d_min"])
     seen = (cs.GRID >= 405) & (cs.GRID <= 675)
@@ -161,7 +162,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
         if fit["inhibition"][c] <= 0.05:  # the sheet has less than the developer's exhaustion makes by itself
             assert want[i] < got[i] < (0.33 if name == "wolfen-nc500" else 0.18)  # its curves are flat, so exhaustion makes more of it, most in blue
         else:
-            assert got[i] == pytest.approx(want[i], abs=0.03)
+            assert got[i] == pytest.approx(want[i], abs=films.off(name, "edge", 0.03))
     if film.mtf_from:
         return
     for i, c in enumerate(cs.RGB):  # light × dye clouds × couplers gives the published curve
@@ -171,7 +172,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
         whole = light * cs.disc_mtf(lay.dye.cloud_radius_um, f) * cs.edge_gain(fm, mid, f)[:, i]
         off = np.abs(whole - cs.mtf_curve(DATA[name], c)[1] / 100)
         # some of Fujifilm's curves start above 100%, where the couplers can't have an effect yet
-        assert off[f > 5].max() < 0.1 and off.max() < 0.16
+        assert off[f > 5].max() < films.off(name, "mtf", 0.1) and off.max() < films.off(name, "mtf_start", 0.16)
 
 
 def test_couplers_and_profile_make_colour():

@@ -7,12 +7,14 @@ docs/preset-sources.md has the long version: what was measured and what is assum
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from filmsim.presets import jsonio
 
 TEXT = Path(__file__).with_name("preset_text.json")
 # From the makers' sheets, see docs/preset-sources.md.  A filter of density d in a layer's light: that layer lost d / 0.301 stops less
+TEXTS = json.loads(TEXT.read_text(encoding="utf-8"))
 RECIPROCITY = json.loads(Path(__file__).with_name("reciprocity.json").read_text(encoding="utf-8"))
 
 GROUPS = {
@@ -41,6 +43,14 @@ GROUPS = {
     "Prints": ("print-",),
 }
 
+# Text that isn't merged into the files yet: a folder of JSON files with "text", "reciprocity" and "groups"
+for _path in sorted(Path(os.environ["FILM_FRAGMENTS"]).glob("*.json")) if "FILM_FRAGMENTS" in os.environ else ():
+    _part = json.loads(_path.read_text(encoding="utf-8"))
+    RECIPROCITY |= _part.get("reciprocity", {})
+    TEXTS |= _part.get("text", {})
+    for _name, _starts in _part.get("groups", {}).items():
+        GROUPS[_name] = (*GROUPS.get(_name, ()), *_starts)
+
 
 def group(preset_id: str) -> str:
     found = [g for g, starts in GROUPS.items() if preset_id.startswith(starts)]
@@ -52,7 +62,7 @@ def group(preset_id: str) -> str:
 def labels(preset_id: str) -> dict:
     """The group, the notes and, for a stock, its developers, tags, film format and reciprocity."""
     more = {"reciprocity": RECIPROCITY[preset_id]} if preset_id in RECIPROCITY else {}
-    return {"group": group(preset_id), "notes": ""} | json.loads(TEXT.read_text(encoding="utf-8")).get(preset_id, {}) | more
+    return {"group": group(preset_id), "notes": ""} | TEXTS.get(preset_id, {}) | more
 
 
 def format_preset(data: dict) -> str:

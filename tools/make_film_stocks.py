@@ -20,6 +20,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import films
 import numpy as np
 from preset_groups import format_preset
 
@@ -372,6 +373,8 @@ def load(name: str) -> dict:
     if name in ("polaroid-55-negative", "polaroid-665-negative"):
         return instant_negative(json.loads((DATA / f"{name[:-9]}.json").read_text(encoding="utf-8")), 50 if "-55-" in name else 80)
     data = json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
+    if name in films.collect("LOAD"):
+        return films.collect("LOAD")[name](data, sys.modules[__name__])
     if name in ILFORD:
         return ilford(name, data)
     if name in FERRANIA:
@@ -629,6 +632,9 @@ FILMS = {
                "max_density": 3.2}),
     "fomapan-400": Film("fomapan-400-style", "Fomapan 400 style (35 mm)", 400, base_um=135),
 }
+
+films.add(FILMS, "BW", lambda v: Film(**v))
+films.add(SCATTER, "SCATTER")
 
 
 def development() -> Development:

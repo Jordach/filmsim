@@ -36,6 +36,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
+import films
 import numpy as np
 from preset_groups import format_preset
 
@@ -68,6 +69,8 @@ def load(name: str) -> dict:
     if name in D_MIN_IN_DYES:
         dyes = data["charts"]["dyes"]
         dyes["curves"] = without_d_min(dyes["curves"], D_MIN_IN_DYES[name])
+    if name in films.collect("LOAD"):
+        data = films.collect("LOAD")[name](data, sys.modules[__name__])
     film = FILMS.get(name)
     if name == "phoenix-ii":
         data = phoenix_ii(data)
@@ -463,6 +466,10 @@ FILMS = {
 
 PGI = {"portra-800": {4.4: 48, 8.8: 70, 17.8: 99}, "portra-400": {4.4: 37, 8.8: 59, 17.8: 89}, "portra-160": {4.4: 28, 8.8: 50, 17.8: 79},
        "ektar-100": {8.8: 38, 17.8: 66}, "gold-200": {4.4: 44}, "royal-gold-400": {4.4: 39}}
+
+films.add(FILMS, "COLOUR", lambda v: Film(**v))
+films.add(DAYLIGHT_FILTER, "DAYLIGHT_FILTER")
+films.add(PGI, "PGI")
 
 
 def granularity_ratio(name: str) -> float:
