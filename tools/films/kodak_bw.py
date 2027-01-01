@@ -77,7 +77,7 @@ def sheets(t) -> dict:
         },
         "technical-pan": {
             "film": "Kodak Professional Technical Pan Film (2415, 4415, 6415)", "source": "Kodak publication P-255, June 2003",
-            "granularity": rms(5, "Technidol"), "lamp_charts": ["tone_d76", "tone_d19", "tone_d19_12", "tone_dektol", "tone_hc110_d", "tone_hc110_f"],
+            "granularity": rms(5, "Technidol"), 
             "developments": [t.dev("Technidol", "tone_technidol", 9, "Technidol Liquid, small tank, 20 °C"), t.dev("HC-110 (F)", "tone_hc110_f", 8, "dilution F, small tank, 20 °C"),
                              t.dev("HC-110 (D)", "tone_hc110_d", 6, "dilution D, small tank, 20 °C"), t.dev("HC-110", "tone_hc110_b", 6, "dilution B, small tank, 20 °C"),
                              t.dev("D-76", "tone_d76", 8, "small tank, 20 °C"), t.dev("D-19", "tone_d19", 4, "small tank, 20 °C"), t.dev("D-19 1:2", "tone_d19_12", 5.5, "small tank, 20 °C"),
@@ -99,7 +99,7 @@ def sheets(t) -> dict:
         "tri-x-320": {
             "film": "Kodak Professional Tri-X 320 (320TXP), sheets", "source": "Kodak Alaris publication F-4017, revised December 2016",
             "granularity": rms(16, "HC-110 (B)"),
-            "developments": [t.dev("HC-110", "tone_hc110", 4.25, "dilution B, large tank, 20 °C"), t.dev("D-76", "tone_d76", 7.5, "large tank, 20 °C")],
+            "developments": [t.dev("D-76", "tone_d76", 7.5, "large tank, 20 °C"), t.dev("HC-110", "tone_hc110", 4.25, "dilution B, large tank, 20 °C")],
             "notes": "The sheet doesn't say for which of its two films the sensitivity and MTF charts are. The legend of the sensitivity chart has its two densities the wrong way round. ",
             "charts": {
                 "tone_hc110": tone(8, (352.9, 339.0, 537.4, 523.5), (-4, 1), {20: "4", 21: "6", 22: "9", 19: "14"}),
@@ -167,7 +167,8 @@ def sheets(t) -> dict:
         },
         "plus-x-reversal-7265": {
             "film": "Kodak Plus-X Reversal 7265", "source": "Kodak publication H-1-7265, September 2003", "process": "B&W reversal",
-            "granularity": {"gross_density": 1.0, "aperture_um": 48},
+            "granularity": {"rms_x1000": 12, "gross_density": 1.0, "aperture_um": 48},
+            "notes": "The granularity is read from a chart, at density 1.0. ",
             "charts": {
                 "tone": t.TONE | {"page": 4, "frame": (81.4, 84.9, 266.0, 269.4), "x": (-4, 2), "y": (0, 3), "at": fine, "curves": {1: "print"}},
                 "log_sensitivity": t.SENS | {"page": 4, "frame": (350.8, 89.0, 551.4, 240.5), "y": (-1, 3), "at": SPECTRUM, "curves": {tuple(range(18, 41)): "1.0 above fog"}},
@@ -253,4 +254,154 @@ def sheets(t) -> dict:
                 "tone_kodalith": tone(3, (362.6, 166.3, 547.1, 350.8), (-1, 3), {0: "2.25", 1: "2.75", 2: "3.25"}),
             },
         },
+        "kodak-2475": {
+            "film": "Kodak Recording Film 2475", "source": "Kodak data sheet for Recording Film 2475, one page, undated", "lamp_k": 2850,
+            "developments": [t.dev("DK-50", "tone_dk50", 6, "small tank, 20 °C")],
+            "notes": "A scan, slightly turned. Exposures are to tungsten light. The gammas written on the chart (0.40 to 1.30) are about a quarter higher than those of its own axes, which are used here. "
+                     "The chart for D-19 is left out: its two axes don't have the same scale. No granularity, spectral sensitivity or MTF. ",
+            "charts": {
+                "tone_dk50": t.TONE | {"page": 1, "clip": (0, 570, 200, 787, 300), "grid": 0, "dark": True, "snap": (3, 9), "at": fine,
+                                       "x_ticks": t.ticks(265, 482, values=(-3, -2)), "y_ticks": t.ticks(820, 293, values=(0.2, 2.6)), "images": {
+                    "2": (0, [(56, 823), (120, 823), (170, 821), (200, 822), (230, 822), (265, 818), (300, 811), (340, 802), (380, 792), (430, 779), (470, 767), (520, 751), (560, 737), (600, 724), (640, 710), (680, 697), (712, 685)]),
+                    "3": (0, [(56, 821), (120, 821), (170, 819), (200, 819), (230, 814), (265, 806), (300, 797), (340, 784), (380, 771), (430, 750), (470, 732), (520, 709), (560, 691), (600, 674), (640, 656), (680, 636), (712, 619)]),
+                    "5": (0, [(56, 820), (120, 820), (170, 816), (200, 808), (230, 797), (265, 782), (300, 766), (340, 744), (380, 719), (430, 687), (470, 663), (520, 632), (560, 607), (600, 582), (640, 559), (680, 536), (712, 517)]),
+                    "8": (0, [(56, 817), (120, 817), (170, 811), (200, 798), (230, 784), (265, 762), (300, 735), (340, 699), (380, 661), (430, 613), (470, 579), (520, 539), (560, 508), (600, 481), (640, 456), (680, 433), (712, 420)]),
+                    "12": (0, [(56, 806), (120, 806), (170, 797), (200, 785), (230, 769), (265, 743), (300, 710), (340, 665), (380, 615), (430, 559), (470, 519), (520, 475), (560, 443), (600, 418), (640, 397), (680, 381), (712, 371)])}},
+            },
+        },
     }
+
+
+# What the sheets lack --------------------------------------------------------------------------------------------------------
+
+TOE = 2.0  # assumed: below the first point of a chart, density above fog falls with this power of the exposure, as in make_film_stocks.py
+COPY_EI = 15  # the sheet's exposure index for pulsed xenon, the light of its tone chart
+
+
+def toes(data: dict, floor: float = 0.0) -> dict:
+    """Curves that start above the toe are continued down; where to, comes from their slope at the first point.  ``floor``: the least that it can be."""
+    charts = dict(data["charts"])
+    for v in data["developments"]:
+        family = {}
+        for t, pts in charts[v["chart"]]["curves"].items():
+            x, d = np.array(pts).T
+            d = np.maximum.accumulate(d)
+            near = x < x[0] + 0.21
+            least = d[0] - max(np.polyfit(x[near], d[near], 1)[0], 0) / (TOE * math.log(10))
+            least = min(max(least, floor), d[0])
+            if d[0] - least > 0.004:
+                down = x[0] - np.arange(1.0, 0.0, -0.1)
+                x, d = np.r_[down, x], np.r_[least + (d[0] - least) * 10.0 ** (TOE * (down - x[0])), d]
+            family[t] = [[round(float(a), 4), round(float(b), 4)] for a, b in zip(x, d, strict=True)]
+        charts[v["chart"]] = charts[v["chart"]] | {"curves": family}
+    return data | {"charts": charts}
+
+
+def moved(data: dict, shift: float, charts: tuple = ()) -> dict:
+    """``shift`` is added to the log exposures of these tone charts, or of all."""
+    names = charts or tuple(v["chart"] for v in data["developments"])
+    return data | {"charts": data["charts"] | {n: data["charts"][n] | {"curves": {
+        t: [[round(a + shift, 4), b] for a, b in pts] for t, pts in data["charts"][n]["curves"].items()}} for n in names}}
+
+
+def sensitivity(data: dict, film: str, tool) -> dict:
+    """The sensitivity of another film."""
+    other = json.loads((tool.DATA / f"{film}.json").read_text(encoding="utf-8"))["charts"]["log_sensitivity"]
+    return data | {"charts": data["charts"] | {"log_sensitivity": other}}
+
+
+def like_plus_x(data: dict, tool) -> dict:
+    return toes(sensitivity(data, "plus-x-5231", tool))
+
+
+def technical_pan(data: dict, tool) -> dict:
+    """Most charts are for tungsten light, where the film is 10% faster, as the sheet says."""
+    return toes(moved(data, math.log10(1.1), ("tone_d76", "tone_d19", "tone_d19_12", "tone_dektol", "tone_hc110_d", "tone_hc110_f")), floor=0.11)
+
+
+def recording(data: dict, tool) -> dict:
+    return toes(tool.in_daylight(sensitivity(data, "double-x-2405", tool) | {"granularity": {"rms_x1000": 26.0}}))
+
+
+def commercial(data: dict, tool) -> dict:
+    """In daylight its exposure index is 50, in tungsten light 8."""
+    return toes(moved(sensitivity(data, "kodak-5302", tool), math.log10(8 / 50)))
+
+
+def ektagraphic(data: dict, tool) -> dict:
+    """The exposures are 10 s long, where the sheet says that the film loses 2 stops."""
+    return toes(moved(tool.in_daylight(sensitivity(data, "kodak-copy", tool) | {"granularity": {"rms_x1000": 9.0}}), -2 * math.log10(2)), floor=0.04)
+
+
+def copy(data: dict, tool) -> dict:
+    """Reflection density of the original → log H: a print's mid-grey (18%) gets the exposure of a mid-grey at the exposure index."""
+    grey = math.log10(8 / COPY_EI) - math.log10(0.18)
+    chart = data["charts"]["tone_hc110"]
+    return toes(data | {"charts": data["charts"] | {"tone_hc110": chart | {"curves": {t: [[round(grey - a, 4), b] for a, b in pts[::-1]] for t, pts in chart["curves"].items()}}}})
+
+
+LOAD = {
+    "tmax-p3200": lambda data, tool: toes(data), "ektapan": like_plus_x, "verichrome-pan": like_plus_x, "plus-x-pan-professional": like_plus_x,
+    "plus-x-pan-professional-sheet": like_plus_x, "technical-pan": technical_pan, "kodak-2475": recording, "kodak-commercial": commercial, "ektagraphic-hc": ektagraphic,
+    "kodak-copy": copy, "kodak-5302": lambda data, tool: toes(tool.in_daylight(data), floor=0.04),
+}
+
+DEVELOPERS = {
+    "tmax-rs-standard": ("T-MAX RS", 0.15), "technidol-standard": ("Technidol", 0.15), "hc110-dilution-d": ("HC-110 (D)", 0.15), "hc110-dilution-e": ("HC-110 (E)", 0.15),
+    "hc110-dilution-f": ("HC-110 (F)", 0.15), "d19-standard": ("D-19", 0.15), "d19-1-2": ("D-19 1:2", 0.15), "dektol-standard": ("Dektol", 0.15), "dk50-standard": ("DK-50", 0.15),
+    "d11-standard": ("D-11", 0.15), "kodalith-rt-standard": ("Kodalith RT", 0.0), "versamat-885": ("Versamat 885", 0.15), "versamat-641": ("Versamat 641", 0.15),
+}
+
+# The models' starting points, from films of about the same speed and kind in make_film_stocks.py
+FINE = {"geometry": ((0.75, 5.0), (0.38, 2.0), (0.3, 1.0)),
+        "start": {"log_sigma": [0.5, 0.6, 0.6], "per_um2": [30.0, 120.0, 120.0], "quantum_efficiency": [0.02, 0.006, 0.0006], "max_density": 2.8}}
+CUBIC = {"geometry": ((0.95, 5.0), (0.45, 2.0), (0.37, 1.0))}
+FAST = {"geometry": ((1.5, 12.0), (0.6, 3.0), (0.45, 1.0)),
+        "start": {"log_sigma": [0.6, 0.6, 0.6], "per_um2": [15.0, 35.0, 40.0], "quantum_efficiency": [0.03, 0.01, 0.0006], "max_density": 2.8}}
+SLOW = {"geometry": ((0.55, 4.0), (0.32, 2.0), (0.25, 1.0))}
+
+
+def slow(qe: list, most: float, sigma: float = 0.5) -> dict:
+    return SLOW | {"start": {"log_sigma": [sigma] * 3, "per_um2": [45.0, 120.0, 120.0], "quantum_efficiency": qe, "max_density": most}}
+
+
+def sheet_film(um: float = 180) -> dict:
+    return {"base_um": um, "base": {"material": "polyester (ESTAR)"}}
+
+
+def film(stem: str, name: str, iso: float, *parts: dict, **more) -> dict:
+    out = {"id": f"{stem}-style", "name": f"{name} style", "box_iso": iso}
+    for p in parts:
+        out |= p
+    return out | more
+
+
+BW = {
+    "tmax-p3200": film("tmax-p3200", "T-Max P3200", 3200, FAST),
+    "tmax-100-2002": film("tmax-100-2002", "T-Max 100 (2002)", 100, FINE, geometry=((0.7, 14.0), (0.32, 3.0), (0.25, 1.0))),
+    "tmax-400-2002": film("tmax-400-2002", "T-Max 400 (2002)", 400),
+    "technical-pan": film("technical-pan", "Technical Pan", 25, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(100)),
+    "tri-x-320": film("tri-x-320", "Tri-X 320", 320, CUBIC, sheet_film()),
+    "tri-x-pan-professional": film("tri-x-pan-professional", "Tri-X Pan Professional", 320, CUBIC),
+    "tri-x-pan-professional-sheet": film("tri-x-pan-professional-sheet", "Tri-X Pan Professional (sheet film)", 320, CUBIC, sheet_film()),
+    "plus-x-pan-professional": film("plus-x-pan-professional", "Plus-X Pan Professional", 125, FINE),
+    "plus-x-pan-professional-sheet": film("plus-x-pan-professional-sheet", "Plus-X Pan Professional (sheet film)", 125, FINE, sheet_film()),
+    "verichrome-pan": film("verichrome-pan", "Verichrome Pan", 125, FINE),
+    "plus-x-5231": film("plus-x-5231", "Plus-X 5231", 80, FINE),
+    "ektapan": film("ektapan", "Ektapan", 100, FINE, sheet_film()),
+    "double-x-2405": film("double-x-aerographic", "Double-X Aerographic 2405", 400, CUBIC, sheet_film(100)),
+    "aerecon-3409": film("aerecon-3409", "Aerecon 3409", 16, slow([0.01, 0.003, 0.0004], 2.6), sheet_film(63)),
+    "kodak-2475": film("kodak-2475", "Recording Film 2475", 1600, FAST, sheet_film(100)),
+    "kodak-5302": film("kodak-5302", "Fine Grain Release Positive 5302", 4, slow([0.0015, 0.0005, 0.0001], 4.2), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Blue-sensitive emulsion"),
+    "kodak-copy": film("kodak-copy", "Professional Copy Film", 15, slow([0.01, 0.003, 0.0004], 2.8), sheet_film(), label="Orthochromatic emulsion"),
+    "kodak-commercial": film("kodak-commercial", "Commercial Film", 50, FINE, sheet_film(), label="Blue-sensitive emulsion"),
+    "ektagraphic-hc": film("ektagraphic-hc", "Ektagraphic HC", 25, slow([0.004, 0.002, 0.0008], 5.2, 0.3), geometry=((0.5, 3.0), (0.3, 2.0), (0.22, 1.0)), label="Orthochromatic emulsion"),
+}
+
+INSTANT = {k: {"id": f"{k}-style", "name": f"{name} style", "box_iso": iso, "rms": rms, "colour": False, "mtf_from": k, "process": "bw-reversal"} for k, name, iso, rms in (
+    ("plus-x-reversal-7265", "Plus-X Reversal 7265", 100, 12.0), ("plus-x-reversal-7276", "Plus-X Reversal 7276", 50, 9.0), ("tri-x-reversal-7278", "Tri-X Reversal 7278", 200, 16.0))}
+
+# Frieser's K for the sheets without an MTF chart: as Plus-X; 2475 as Delta 3200; Ektagraphic as TF 12's neighbours; Copy and Commercial between those and Plus-X
+SCATTER = {"verichrome-pan": 11, "ektapan": 11, "kodak-2475": 18.5, "kodak-copy": 11, "kodak-commercial": 11, "ektagraphic-hc": 8.5}
+
+OFF = {"kodak-2475": {"pixels": 1}}

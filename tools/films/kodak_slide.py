@@ -113,3 +113,7 @@ REVERSAL = {
 LOG_H_SHIFT = {"Kodak Ektachrome 160T (EPT)": 0.20}  # its chart would make it ISO 254 instead of 160
 
 DAYLIGHT_FILTER = {"ektachrome-320t": [0.99, -1.33], "ektachrome-160t": [0.95, -1.29], "elite-chrome-160t": [0.95, -1.29]}
+
+# speed: the sheets' own curves give about 310 and 320.  edge: the developer's exhaustion alone makes a little more edge effect than these curves, which show none.
+# d_max: P1600's chart is for a push of two stops, which lowers the maximum density
+OFF = {"ektachrome-400x": {"speed": 0.23, "edge": 0.055}, "elite-chrome-400": {"speed": 0.2, "edge": 0.055}, "ektachrome-p1600": {"d_max": 2.2}}

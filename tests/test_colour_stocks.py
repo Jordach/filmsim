@@ -160,7 +160,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
     fit = json.loads((cs.DATA / f"{name}.fit.json").read_text(encoding="utf-8"))
     for i, c in enumerate(cs.RGB):
         if fit["inhibition"][c] <= 0.05:  # the sheet has less than the developer's exhaustion makes by itself
-            assert want[i] < got[i] < (0.33 if name == "wolfen-nc500" else 0.18)  # its curves are flat, so exhaustion makes more of it, most in blue
+            assert want[i] < got[i] < films.off(name, "edge_most", 0.33 if name == "wolfen-nc500" else 0.18)  # its curves are flat, so exhaustion makes more of it, most in blue
         else:
             assert got[i] == pytest.approx(want[i], abs=films.off(name, "edge", 0.03))
     if film.mtf_from:

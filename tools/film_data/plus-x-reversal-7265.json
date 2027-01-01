@@ -3,9 +3,11 @@
  "source": "Kodak publication H-1-7265, September 2003",
  "process": "B&W reversal",
  "granularity": {
+  "rms_x1000": 12,
   "gross_density": 1.0,
   "aperture_um": 48
  },
+ "notes": "The granularity is read from a chart, at density 1.0. ",
  "charts": {
   "tone": {
    "axes": "log H (lux·s) → diffuse density",

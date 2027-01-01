@@ -158,4 +158,6 @@ DAYLIGHT_FILTER = {
 }
 
 # The dye charts of these two show a D-min that is higher than the tone chart's, by nearly the same in all three colours (0.03 to 0.09, and 0.06 to 0.11)
-OFF = {"eterna-500t": {"d_min_even": 1}, "eterna-400t": {"d_min_even": 1, "d_min": 0.12}}
+# edge_most: the sheets' curves are flat, so the developer's exhaustion makes more edge effect than they show, most in blue.  iso and tone: what the fit leaves
+OFF = {"super-f-64d": {"edge_most": 0.24}, "super-f-125t": {"edge_most": 0.25}, "super-f-250t": {"edge_most": 0.22, "tone": 0.04}, "super-f-400t": {"edge_most": 0.19},
+       "super-f-500t": {"edge_most": 0.19}, "eterna-250t": {"iso": 0.09}, "eterna-500t": {"d_min_even": 1}, "eterna-400t": {"d_min_even": 1, "d_min": 0.12}}

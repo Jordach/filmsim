@@ -167,4 +167,5 @@ PGI = {
     "ektapress-pj100": pgi(28, 50, 79), "ektapress-pj400": pgi(41, 62, 92), "ektapress-pj800": pgi(53, 75, 104),
 }
 
-OFF = {}
+# d_min: the sheet's tone chart and dye chart differ by this much; sensitivity: so do its tone chart and sensitivity chart
+OFF = {"vericolor-iii": {"d_min": 0.1}, "supra-400": {"d_min": 0.145}, "supra-800": {"d_min": 0.115}, "ektapress-pj100": {"sensitivity": 0.37}}

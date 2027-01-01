@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "versamat-641",
+  "name": "Versamat 641, normal time",
+  "group": "B&W film",
+  "notes": "Kodak Versamat 641, 35.5 °C, for aerial film in a roller processor",
+  "inherits": null,
+  "process": "Versamat 641",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "Versamat 641", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

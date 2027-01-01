@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "tmax-rs-standard",
+  "name": "T-MAX RS, normal time",
+  "group": "B&W film",
+  "notes": "Kodak T-MAX RS, 24 °C",
+  "inherits": null,
+  "process": "T-MAX RS",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "T-MAX RS", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

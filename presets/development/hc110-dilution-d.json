@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "hc110-dilution-d",
+  "name": "HC-110 (D), normal time",
+  "group": "B&W film",
+  "notes": "Kodak HC-110 dilution D, 20 °C",
+  "inherits": null,
+  "process": "HC-110 (D)",
+  "match_published": true,
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "name": "HC-110 (D)", "exhaustion": 0.35, "exhaustion_spread_um": 60, "solvent_action": 0.15 },
+  "reversal": false,
+  "layer_overrides": {}
+}

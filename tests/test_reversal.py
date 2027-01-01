@@ -287,7 +287,7 @@ def test_edge_effect_and_mtf_match_the_sheet(name):
     mid, target = math.log10(8.0 / st.box_iso), cs.edge_effect(DATA[name])
     for c, got in zip(cs.RGB, rs.edge_gain(fm, mid, np.array([1e4]))[0] - 1, strict=True):
         # Ektachrome's curves show none in some layers, but the developer's exhaustion makes a little by itself
-        assert got == pytest.approx(target[c], abs=0.05 if target[c] < 0.04 or name == "aerochrome" else films.off(name, "edge", 0.03))
+        assert got == pytest.approx(target[c], abs=films.off(name, "edge", 0.05 if target[c] < 0.04 or name == "aerochrome" else 0.03))
     for i, c in enumerate(cs.RGB):
         lay = next(lay for lay in st.layers if lay.id == cs.LAYERS[c])
         f, light = np.array(lay.mtf.points).T
