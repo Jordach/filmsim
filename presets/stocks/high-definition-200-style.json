@@ -2,7 +2,7 @@
   "schema_version": 1,
   "type": "stock",
   "id": "high-definition-200-style",
-  "name": "High Definition 200 / Elite Color 200 style",
+  "name": "High Definition 200 / Supra 200 style",
   "group": "Kodak",
   "notes": "C-41, based on datasheet Kodak High Definition 200 E-7017 (2003); grain and couplers are estimated",
   "inherits": null,

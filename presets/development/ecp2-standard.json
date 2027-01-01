@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "type": "development",
+  "id": "ecp2-standard",
+  "name": "ECP-2 standard (cinema prints)",
+  "group": "Colour film",
+  "notes": "Kodak ECP-2, for cinema print films",
+  "inherits": null,
+  "process": "ECP-2",
+  "push_pull_stops": 0,
+  "time_scale": 1.0,
+  "contrast_scale": 1.0,
+  "fog_scale": 1.0,
+  "dir_scale": 1.0,
+  "developer": { "exhaustion": 0.05, "exhaustion_spread_um": 20, "solvent_action": 0.0 },
+  "reversal": false,
+  "layer_overrides": {}
+}

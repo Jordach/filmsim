@@ -1900,5 +1900,2446 @@
    "Vivid",
    "High contrast"
   ]
+ },
+ "t400cn-style": {
+  "notes": "C-41, based on datasheet Kodak T400 CN F-2350; the image is dye, size of the dye clouds is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "bw400cn-style": {
+  "notes": "C-41, based on datasheets Kodak BW400CN F-4036 (2004) and Portra 400BW F-4012, which have the same curves; the image is dye, size of the dye clouds is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "xp2-super-style": {
+  "notes": "C-41, based on datasheet Ilford XP2 Super (2018); the image is dye, grain, sharpness and the dyes' colour are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Everyday",
+   "Street",
+   "Fine grain"
+  ]
+ },
+ "delta-100-style": {
+  "notes": "ID-11 / ILFOTEC DD-X / Microphen / Perceptol / XTOL / Rodinal, based on datasheet Ilford Delta 100 (2023); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "microphen-standard",
+   "perceptol-standard",
+   "xtol-standard",
+   "rodinal-1-50"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "delta-400-style": {
+  "notes": "ID-11 / ILFOTEC DD-X / Microphen / Perceptol, based on datasheet Ilford Delta 400 (2018); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "microphen-standard",
+   "perceptol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "ortho-plus-style": {
+  "notes": "ID-11 / ILFOTEC DD-X / ILFOTEC HC / Microphen / Perceptol / PQ Universal / Phenisol, doesn't see red, based on datasheet Ilford Ortho Plus (2019); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "ilfotec-ddx-standard",
+   "ilfotec-hc-standard",
+   "microphen-standard",
+   "perceptol-standard",
+   "pq-universal-standard",
+   "phenisol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "fp4-original-style": {
+  "notes": "ID-11 / Microphen / Perceptol, the film before FP4 Plus, based on an undated datasheet Ilford FP4; grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "microphen-standard",
+   "perceptol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Everyday",
+   "Vintage"
+  ]
+ },
+ "foma-ortho-400-style": {
+  "notes": "Microphen / D-76 / XTOL, doesn't see red, based on datasheet Foma Ortho 400 (2025); sharpness is estimated",
+  "developers": [
+   "microphen-standard",
+   "d76-standard",
+   "xtol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Street",
+   "Coarse grain"
+  ]
+ },
+ "foma-retropan-320-style": {
+  "notes": "Retro Special Developer / Microphen / HC-110, soft contrast, based on datasheet Foma Retropan 320 soft (2019); grain and sharpness are estimated",
+  "developers": [
+   "retro-special-standard",
+   "microphen-standard",
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Moody",
+   "Coarse grain",
+   "Vintage"
+  ]
+ },
+ "fomapan-r-100-style": {
+  "notes": "B&W slide film, based on datasheet Fomapan R 100; grain is estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Cinematic",
+   "High contrast"
+  ]
+ },
+ "foma-air-200-style": {
+  "notes": "ISO 7829 / DK-50, aerial film with high contrast, based on datasheet Foma Air 200 (2016); grain is estimated",
+  "developers": [
+   "iso-7829-standard",
+   "dk50-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "High contrast",
+   "Coarse grain"
+  ]
+ },
+ "agfaortho-25-style": {
+  "notes": "Refinal, high contrast, doesn't see red, based on datasheet Agfa Agfaortho 25 (1995); grain is estimated",
+  "developers": [
+   "refinal-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "High contrast",
+   "Fine grain",
+   "Vintage"
+  ]
+ },
+ "bergger-pancro-400-style": {
+  "notes": "D-76 / HC-110 / XTOL / Rodinal, based on datasheet Bergger Pancro 400 (2017); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "hc110-standard",
+   "xtol-standard",
+   "rodinal-1-25",
+   "rodinal-1-50"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Street",
+   "Coarse grain"
+  ]
+ },
+ "maco-ir-820c-style": {
+  "notes": "D-76 / HC-110 / T-MAX, infrared film, based on datasheet Maco IR 820c (2004), behind a No. 89B filter; grain and sharpness are estimated, infrared is estimated from colour",
+  "developers": [
+   "d76-standard",
+   "hc110-standard",
+   "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Moody"
+  ]
+ },
+ "maco-cube-400c-style": {
+  "notes": "D-76 / HC-110, sees far into the red, based on datasheet Maco Cube 400c (2004); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Street",
+   "Coarse grain"
+  ]
+ },
+ "maco-po-100c-style": {
+  "notes": "D-76 / HC-110 / T-MAX, sees little red, based on datasheet Maco PO 100c (2004); grain and sharpness are estimated",
+  "developers": [
+   "d76-standard",
+   "hc110-standard",
+   "tmax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Architecture"
+  ]
+ },
+ "adox-hr-50-style": {
+  "notes": "FX-39 / ILFOTEC DD-X, extended red film, based on datasheet ADOX HR-50 (2018); grain and sharpness are estimated",
+  "developers": [
+   "fx39-standard",
+   "ilfotec-ddx-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "adox-silvermax-style": {
+  "notes": "SILVERMAX Developer, based on datasheet ADOX Silvermax (2019); grain and sharpness are estimated",
+  "developers": [
+   "silvermax-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Landscape",
+   "Everyday"
+  ]
+ },
+ "perceptol-standard": {
+  "notes": "Ilford Perceptol, undiluted, 20 °C. The finer grain is not currently simulated"
+ },
+ "pq-universal-standard": {
+  "notes": "Ilford PQ Universal 1+9, 20 °C, for medium contrast with Ortho Plus"
+ },
+ "phenisol-standard": {
+  "notes": "Ilford Phenisol 1+4, 20 °C, for high contrast with Ortho Plus"
+ },
+ "retro-special-standard": {
+  "notes": "Foma Retro Special Developer, undiluted, 20 °C, for Retropan 320"
+ },
+ "silvermax-standard": {
+  "notes": "ADOX SILVERMAX Developer 1+29, 20 °C"
+ },
+ "fx39-standard": {
+  "notes": "FX-39 1+9, 20 °C"
+ },
+ "iso-7829-standard": {
+  "notes": "Developer according to ISO 7829, 20 °C, for aerial film"
+ },
+ "eterna-500t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor Eterna 500 (8573) KB-501E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Fine grain",
+   "Cinematic"
+  ]
+ },
+ "eterna-400t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor Eterna 400 (8583) KB-000E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night",
+   "Moody",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "eterna-vivid-160t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor Eterna Vivid 160 (8543) KB-0701E (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Vivid",
+   "High contrast",
+   "Cinematic"
+  ]
+ },
+ "eterna-250t-style": {
+  "notes": "ECN-2, tones based on Fujifilm's manual KB-0707E (2007) for Fujicolor Eterna 250 (8553); sensitivity and sharpness are the older F-250's, colours Eterna 500's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Cinematic"
+  ]
+ },
+ "eterna-250d-style": {
+  "notes": "ECN-2, tones based on Fujifilm's manual KB-0707E (2007) for Fujicolor Eterna 250D (8563); sensitivity and sharpness are the older F-250D's, colours Eterna 500's, grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Cinematic"
+  ]
+ },
+ "reala-500d-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor Reala 500D (8592) KB-111E (2001); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Cinematic"
+  ]
+ },
+ "super-f-64d-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-64D (8522) KB-912E (1999); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain",
+   "Cinematic"
+  ]
+ },
+ "super-f-125t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-125 (8532) KB-913E (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Fine grain",
+   "Cinematic"
+  ]
+ },
+ "super-f-250t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-250 (8552) KB-914E (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Cinematic"
+  ]
+ },
+ "super-f-250d-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-250D (8562) KB-915E (1999); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Street",
+   "Travel",
+   "Cinematic"
+  ]
+ },
+ "super-f-400t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-400 (8582) KB-001E (2000); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "super-f-500t-style": {
+  "notes": "ECN-2, based on datasheet Fujicolor F-500 (8572) KB-813E (2000); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Cinematic"
+  ]
+ },
+ "superia-premium-400-style": {
+  "notes": "C-41, based on datasheet Fujicolor Superia Premium 400 013AR0324A; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "fujicolor-c200-style": {
+  "notes": "C-41, based on datasheet Fujicolor C200 AF3-0249E (2017); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "fujicolor-npl-160-style": {
+  "notes": "C-41, based on datasheet Fujicolor NPL 160 in the Professional Data Guide AF3-207U; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night"
+  ]
+ },
+ "fujicolor-true-definition-400-style": {
+  "notes": "C-41, based on datasheet Fujicolor True Definition 400 AF3-196E (2005); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Muted"
+  ]
+ },
+ "fujicolor-160-npc-style": {
+  "notes": "C-41, based on datasheet Fujicolor 160 NPC 163AR090A (2003); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Landscape"
+  ]
+ },
+ "fujicolor-new-pro-400-style": {
+  "notes": "C-41, based on datasheet Fujicolor New Pro 400 163AR088B (2002); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits"
+  ]
+ },
+ "fujicolor-160-ns-style": {
+  "notes": "C-41, based on datasheet Fujicolor 160 NS 163Ai063B (1998); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits"
+  ]
+ },
+ "superia-venus-400-style": {
+  "notes": "C-41, based on datasheet Fujicolor Superia Venus 400 013AR283A (2003); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "superia-venus-800-style": {
+  "notes": "C-41, based on datasheet Fujicolor Superia Venus 800 013AR284A (2003); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Everyday"
+  ]
+ },
+ "fujifilm-400-style": {
+  "notes": "C-41, based on datasheet Fujifilm 400 163AR0131A (2024); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "fujifilm-200-style": {
+  "notes": "C-41, based on datasheet Fujifilm 200 AF3-0261E (2022); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "pro-160ns-style": {
+  "notes": "C-41, based on datasheet Fujicolor Pro 160 NS 163AR109A (2004); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Fine grain"
+  ]
+ },
+ "pro-160nc-style": {
+  "notes": "C-41, based on datasheet Fujicolor Pro 160 NC 163AR113A (2005); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Landscape",
+   "Fine grain"
+  ]
+ },
+ "pro-160nh-style": {
+  "notes": "C-41, based on datasheet Fujicolor Pro 160 NH 163AR110A (2004); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Fine grain"
+  ]
+ },
+ "fujicolor-pro-800-style": {
+  "notes": "C-41, based on datasheet Fujicolor Pro 800 163Ai097A (2001); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night"
+  ]
+ },
+ "reala-ace-style": {
+  "notes": "C-41, based on datasheet Fujicolor Reala Ace 013Ai158A (1996); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Landscape",
+   "Travel"
+  ]
+ },
+ "fujicolor-160-nc-style": {
+  "notes": "C-41, based on datasheet Fujicolor 160 NC 163Ai065A (1994); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Landscape",
+   "Vintage"
+  ]
+ },
+ "nexia-a200-style": {
+  "notes": "C-41, APS film, based on datasheet Fujicolor Nexia A200 in the Professional Data Guide AF3-207U; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ],
+  "film_format": "APS-H"
+ },
+ "provia-400f-style": {
+  "notes": "E-6, based on datasheet Fujichrome Provia 400F AF3-066E; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "sensia-200-style": {
+  "notes": "E-6, based on datasheet Fujichrome Sensia 200 AF3-080E; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "sensia-400-style": {
+  "notes": "E-6, based on datasheet Fujichrome Sensia 400 AF3-081E; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "fujichrome-64t-ii-style": {
+  "notes": "E-6, based on datasheet Fujichrome 64T Type II AF3-024E; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Night",
+   "Fine grain"
+  ]
+ },
+ "fp-100c-style": {
+  "notes": "Peel-apart colour print, ISO 100, based on datasheet Fujifilm FP-100C AF3-129E; grain and sharpness are estimated",
+  "developers": [
+   "instant-print"
+  ],
+  "film_format": "Polaroid pack",
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "High contrast",
+   "Vintage"
+  ]
+ },
+ "fp-3000b-style": {
+  "notes": "Peel-apart B&W print, ISO 3200, based on datasheet Fujifilm FP-3000B AF3-814E; grain and sharpness are estimated",
+  "developers": [
+   "instant-print"
+  ],
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Night",
+   "Moody",
+   "High contrast",
+   "Vintage"
+  ]
+ },
+ "fp-100b-style": {
+  "notes": "Peel-apart B&W print, ISO 100, based on datasheet Fujifilm FP-100B AF3-788E; grain and sharpness are estimated",
+  "developers": [
+   "instant-print"
+  ],
+  "film_format": "Polaroid pack",
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Vintage"
+  ]
+ },
+ "polaroid-779-style": {
+  "notes": "Instant colour print, ISO 640, based on datasheet Polaroid 779; colour sensitivities, dyes, grain and sharpness are estimated",
+  "developers": [
+   "instant-print"
+  ],
+  "film_format": "Polaroid 600",
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "High contrast",
+   "Vintage"
+  ]
+ },
+ "neopan-ss-style": {
+  "notes": "Microfine, based on datasheet Fujifilm Neopan SS AF3-411E; grain and sharpness are estimated",
+  "developers": [
+   "microfine-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Everyday",
+   "Vintage"
+  ]
+ },
+ "tmax-p3200-style": {
+  "notes": "T-MAX RS / T-MAX / D-76, developed for EI 3200 at 24 °C, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated. Metered at 3200, real speed is about ISO 1200",
+  "developers": [
+   "tmax-rs-standard",
+   "tmax-standard",
+   "d76-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Night",
+   "Moody",
+   "Coarse grain"
+  ]
+ },
+ "tmax-100-2002-style": {
+  "notes": "D-76 / T-MAX / T-MAX RS, the film as it was in 2002, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated",
+  "developers": [
+   "d76-standard",
+   "tmax-standard",
+   "tmax-rs-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "tmax-400-2002-style": {
+  "notes": "D-76 / T-MAX / T-MAX RS, the film before its change of 2007, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated",
+  "developers": [
+   "d76-standard",
+   "tmax-standard",
+   "tmax-rs-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Street",
+   "Everyday"
+  ]
+ },
+ "technical-pan-style": {
+  "notes": "Technidol for normal contrast, everything else gives high contrast, based on datasheet Kodak Technical Pan P-255 (2003); grain is estimated",
+  "developers": [
+   "technidol-standard",
+   "hc110-dilution-f",
+   "hc110-dilution-d",
+   "hc110-standard",
+   "d76-standard",
+   "d19-standard",
+   "d19-1-2",
+   "dektol-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "tri-x-320-style": {
+  "notes": "D-76 / HC-110, sheet film, based on datasheet Kodak Tri-X 320 F-4017 (2016); grain is estimated",
+  "developers": [
+   "d76-standard",
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Moody"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "tri-x-pan-professional-style": {
+  "notes": "HC-110, rolls of ISO 320, based on datasheet Kodak Tri-X Pan F-9 (2003); grain, sharpness and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Moody",
+   "Vintage"
+  ]
+ },
+ "tri-x-pan-professional-sheet-style": {
+  "notes": "HC-110, sheet film of ISO 320, based on datasheet Kodak Tri-X Pan F-9 (2003); grain, sharpness and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Moody",
+   "Vintage"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "plus-x-pan-professional-style": {
+  "notes": "HC-110, medium format, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Architecture",
+   "Vintage"
+  ]
+ },
+ "plus-x-pan-professional-sheet-style": {
+  "notes": "HC-110, sheet film with brilliant highlights, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Vintage"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "verichrome-pan-style": {
+  "notes": "D-76 / HC-110, based on datasheet Kodak Verichrome Pan F-7 (2002); grain, sharpness and colour sensitivity are estimated",
+  "developers": [
+   "d76-standard",
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Everyday",
+   "Travel",
+   "Vintage"
+  ]
+ },
+ "plus-x-5231-style": {
+  "notes": "D-96, B&W cine film, based on datasheet Kodak Plus-X 5231 H-1-5231 (1999); grain is estimated",
+  "developers": [
+   "d96-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "ektapan-style": {
+  "notes": "HC-110, sheet film for portraits with flash, based on datasheet Kodak Ektapan F-10 (2002); grain, sharpness and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Vintage"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "double-x-aerographic-style": {
+  "notes": "Versamat 885, film for aerial photographs, sees far into the red, based on datasheet Kodak Double-X Aerographic 2405 AS-75 (2005); grain is estimated",
+  "developers": [
+   "versamat-885"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Moody",
+   "High contrast",
+   "Coarse grain"
+  ]
+ },
+ "aerecon-3409-style": {
+  "notes": "Versamat 885 / Versamat 641, film for aerial photographs, sees far into the red, high contrast, based on datasheet Kodak Aerecon 3409 AS-210 (2005); grain is estimated",
+  "developers": [
+   "versamat-885",
+   "versamat-641"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "kodak-2475-style": {
+  "notes": "DK-50, fast film for poor light, based on a scanned datasheet Kodak Recording Film 2475; grain, sharpness, contrast and colour sensitivity are estimated",
+  "developers": [
+   "dk50-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Night",
+   "Moody",
+   "Coarse grain"
+  ]
+ },
+ "kodak-copy-style": {
+  "notes": "HC-110 dilution E, sheet film for copying prints, steep in the highlights, not sensitive to red, based on datasheet Kodak Professional Copy Film F-17 (2003); grain, sharpness and shadows are estimated",
+  "developers": [
+   "hc110-dilution-e"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Vintage"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "kodak-commercial-style": {
+  "notes": "HC-110 / DK-50, sheet film, sees only blue light, based on datasheet Kodak Commercial Film F-16 (2002); grain, sharpness and colour sensitivity are estimated",
+  "developers": [
+   "hc110-standard",
+   "dk50-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Architecture",
+   "Vintage"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "plus-x-reversal-7265-style": {
+  "notes": "B&W slide film, based on datasheet Kodak Plus-X Reversal 7265 H-1-7265 (2003); grain is estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "High contrast",
+   "Cinematic"
+  ]
+ },
+ "plus-x-reversal-7276-style": {
+  "notes": "B&W slide film, based on datasheet Kodak Plus-X Reversal 7276 H-1-7276 (1999); grain is estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Portraits",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "tri-x-reversal-7278-style": {
+  "notes": "B&W slide film, based on datasheet Kodak Tri-X Reversal 7278 H-1-7278 (1999); grain is estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "Street",
+   "Moody",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "tmax-rs-standard": {
+  "notes": "Kodak T-MAX RS, 24 °C"
+ },
+ "technidol-standard": {
+  "notes": "Kodak Technidol Liquid, 20 °C, for normal contrast on Technical Pan"
+ },
+ "hc110-dilution-d": {
+  "notes": "Kodak HC-110 dilution D, 20 °C"
+ },
+ "hc110-dilution-e": {
+  "notes": "Kodak HC-110 dilution E, 20 °C"
+ },
+ "hc110-dilution-f": {
+  "notes": "Kodak HC-110 dilution F, 20 °C"
+ },
+ "d19-standard": {
+  "notes": "Kodak D-19, 20 °C, high contrast"
+ },
+ "d19-1-2": {
+  "notes": "Kodak D-19 diluted 1:2, 20 °C, high contrast"
+ },
+ "dektol-standard": {
+  "notes": "Kodak Dektol, 20 °C, a paper developer, high contrast on film"
+ },
+ "dk50-standard": {
+  "notes": "Kodak DK-50, 20 °C"
+ },
+ "versamat-885": {
+  "notes": "Kodak Versamat 885, 29.5 °C, for aerial film in a roller processor"
+ },
+ "versamat-641": {
+  "notes": "Kodak Versamat 641, 35.5 °C, for aerial film in a roller processor"
+ },
+ "verita-200d-style": {
+  "notes": "ECN-2, based on datasheet Kodak Verita 200D 5206 H-1-5206 (2026); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Landscape",
+   "Travel",
+   "Cinematic"
+  ]
+ },
+ "vision-500t-5279-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision 500T 5279 H-1-5279 (1996); the mask's colour is Vision 500T 5263's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Cinematic"
+  ]
+ },
+ "vision-500t-5263-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision 500T 5263 H-1-5263 (2002); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "vision-320t-5277-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision 320T 5277 H-1-5277 (1996); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "vision-250d-5246-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision 250D 5246 H-1-5246 (2003); dyes are Vision 500T 5279's, grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Everyday",
+   "Cinematic"
+  ]
+ },
+ "vision-800t-5289-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision 800T 5289 H-1-5289 (1999); the mask's colour is Vision 500T 5263's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Coarse grain",
+   "Cinematic"
+  ]
+ },
+ "vision2-50d-5201-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 50D 5201 H-1-5201 (2005); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain",
+   "Cinematic"
+  ]
+ },
+ "vision2-100t-5212-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 100T 5212 H-1-5212 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Everyday",
+   "Fine grain",
+   "Cinematic"
+  ]
+ },
+ "vision2-200t-5217-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 200T 5217 H-1-5217 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Cinematic"
+  ]
+ },
+ "vision2-250d-5205-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 250D 5205 H-1-5205 (2004); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Everyday",
+   "Cinematic"
+  ]
+ },
+ "vision2-500t-5218-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 500T 5218 H-1-5218 (2006); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Cinematic"
+  ]
+ },
+ "vision2-500t-5260-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 500T 5260 H-1-5260 (2008); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Vivid",
+   "Cinematic"
+  ]
+ },
+ "vision2-expression-500t-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 Expression 500T 5229 H-1-5229 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "vision2-hd-7299-style": {
+  "notes": "ECN-2, based on datasheet Kodak Vision2 HD Color Scan 7299 H-1-7299 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night",
+   "Muted",
+   "Cinematic"
+  ]
+ },
+ "kodak-500t-5230-style": {
+  "notes": "ECN-2, based on datasheet Kodak 500T 5230 H-1-5230 (2011); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Cinematic"
+  ]
+ },
+ "exr-50d-5245-style": {
+  "notes": "ECN-2, based on datasheet Kodak EXR 50D 5245 H-1-5245 (2003); grain and couplers are estimated",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "exr-100t-5248-style": {
+  "notes": "ECN-2, based on datasheet Kodak EXR 100T 5248 H-1-7248 (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Fine grain",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "exr-200t-5293-style": {
+  "notes": "ECN-2, based on datasheet Kodak EXR 200T 5293 H-1-5293 (2003); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "exr-500t-5298-style": {
+  "notes": "ECN-2, based on datasheet Kodak EXR 500T 5298 TI2082 (1993); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "ecn2-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Moody",
+   "Coarse grain",
+   "Cinematic",
+   "Vintage"
+  ]
+ },
+ "ultramax-400-style": {
+  "notes": "C-41, based on datasheet Kodak Ultra Max 400 E-7023 (2016); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Street",
+   "Travel",
+   "Vivid"
+  ]
+ },
+ "royal-gold-25-style": {
+  "notes": "C-41, based on datasheet Kodak Royal Gold 25 E-40 (1996); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Fine grain",
+   "High contrast"
+  ]
+ },
+ "aerocolor-iv-style": {
+  "notes": "C-41, based on datasheet Kodak Aerocolor IV 2460 AS-2652 (2009); dyes, grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Everyday",
+   "Unusual colours"
+  ]
+ },
+ "royal-gold-1000-style": {
+  "notes": "C-41, based on datasheet Kodak Royal Gold 1000 E-44 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Street",
+   "Coarse grain",
+   "Muted"
+  ]
+ },
+ "royal-gold-100-style": {
+  "notes": "C-41, based on datasheet Kodak Royal Gold 100 E-41 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Landscape",
+   "Fine grain"
+  ]
+ },
+ "royal-gold-200-1998-style": {
+  "notes": "C-41, based on datasheet Kodak Royal Gold 200 E-42 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Travel"
+  ]
+ },
+ "royal-gold-400-2000-style": {
+  "notes": "C-41, based on datasheet Kodak Royal Gold 400 E-2509 (2000); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Street",
+   "High contrast"
+  ]
+ },
+ "high-definition-200-style": {
+  "notes": "C-41, based on datasheet Kodak High Definition 200 E-7017 (2003); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "bright-sun-100-style": {
+  "notes": "C-41, based on datasheet Kodak Bright Sun E-2328 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "Vintage"
+  ]
+ },
+ "bright-sun-flash-200-style": {
+  "notes": "C-41, based on datasheet Kodak Bright Sun & Flash E-2329 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Travel",
+   "Vivid",
+   "Vintage"
+  ]
+ },
+ "max-versatility-400-style": {
+  "notes": "C-41, based on datasheet Kodak MAX Versatility E-2330 (2001); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Street",
+   "Vivid"
+  ]
+ },
+ "advantix-100-style": {
+  "notes": "C-41, based on datasheet Kodak Advantix 100 E-46 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Landscape",
+   "Fine grain",
+   "Vintage"
+  ],
+  "film_format": "APS-H"
+ },
+ "advantix-200-style": {
+  "notes": "C-41, based on datasheet Kodak Advantix 200 E-46 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vintage"
+  ],
+  "film_format": "APS-H"
+ },
+ "advantix-400-style": {
+  "notes": "C-41, based on datasheet Kodak Advantix 400 E-46 (1998); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Street",
+   "Vintage"
+  ],
+  "film_format": "APS-H"
+ },
+ "portra-160nc-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 160NC E-190 (2006); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted"
+  ]
+ },
+ "portra-160nc-2006-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 160NC E-4040 (2006); grain, dyes and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted",
+   "Fine grain"
+  ]
+ },
+ "portra-160vc-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 160VC E-190 (2006); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Vivid"
+  ]
+ },
+ "portra-160vc-2006-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 160VC E-4040 (2006); grain, dyes and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "portra-400nc-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 400NC E-190 (2006); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Muted"
+  ]
+ },
+ "portra-400nc-2006-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 400NC E-4040 (2006); grain, dyes and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Muted"
+  ]
+ },
+ "portra-400vc-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 400VC E-190 (2006); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "portra-400vc-2006-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 400VC E-4040 (2006); grain, dyes and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "portra-800-2006-style": {
+  "notes": "C-41, based on datasheet Kodak Portra 800 E-190 (2006); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Night"
+  ]
+ },
+ "vericolor-iii-style": {
+  "notes": "C-41, based on datasheet Kodak Vericolor III E-26 (1997); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted",
+   "Vintage"
+  ]
+ },
+ "ultra-color-100uc-style": {
+  "notes": "C-41, based on datasheet Kodak Ultra Color 100UC E-4035 (2007); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "ultra-color-400uc-style": {
+  "notes": "C-41, based on datasheet Kodak Ultra Color 400UC E-4035 (2007); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Street",
+   "Travel",
+   "Vivid"
+  ]
+ },
+ "kodak-pro-image-100-style": {
+  "notes": "C-41, based on datasheet Kodak Pro Image 100 E-4L (1997); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "kodak-pro-100t-style": {
+  "notes": "C-41, based on datasheet Kodak Pro 100T E-29 (1999); grain, sharpness and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "supra-100-style": {
+  "notes": "C-41, based on datasheet Kodak Supra 100 E-2519 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "supra-400-style": {
+  "notes": "C-41, based on datasheet Kodak Supra 400 E-2519 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "supra-800-style": {
+  "notes": "C-41, based on datasheet Kodak Supra 800 E-2519 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night"
+  ]
+ },
+ "ektapress-pj100-style": {
+  "notes": "C-41, based on datasheet Kodak Ektapress PJ100 E-116 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "ektapress-pj400-style": {
+  "notes": "C-41, based on datasheet Kodak Ektapress PJ400 E-116 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Everyday"
+  ]
+ },
+ "ektapress-pj800-style": {
+  "notes": "C-41, based on datasheet Kodak Ektapress PJ800 E-116 (2003); grain, sharpness and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night",
+   "Coarse grain"
+  ]
+ },
+ "ektachrome-e100vs-style": {
+  "notes": "E-6, also for Elite Chrome Extra Color 100, whose curves are the same, based on datasheet Kodak Ektachrome E100VS E-163 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "High contrast"
+  ]
+ },
+ "ektachrome-p1600-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome P1600 E-147 (2007), its push of 2 stops is part of the film here, so develop it normally; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Street",
+   "Vivid",
+   "High contrast",
+   "Coarse grain"
+  ]
+ },
+ "ektachrome-e200-style": {
+  "notes": "E-6, also for Elite Chrome 200, whose curves are the same, based on datasheet Kodak Ektachrome E200 E-28 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Travel"
+  ]
+ },
+ "ektachrome-64-epr-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 64 EPR E-8 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Vintage"
+  ]
+ },
+ "ektachrome-e100g-style": {
+  "notes": "E-6, also for Elite Chrome 100, whose curves are nearly the same, based on datasheet Kodak Ektachrome E100G E-4024 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "ektachrome-e100gx-style": {
+  "notes": "E-6, the warmer version of E100G, based on datasheet Kodak Ektachrome E100GX E-4024 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Portraits",
+   "Fine grain"
+  ]
+ },
+ "ektachrome-320t-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 320T E-145 (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Cinematic",
+   "High contrast"
+  ]
+ },
+ "ektachrome-100-epn-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 100 EPN E-27 (2007); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Architecture",
+   "Everyday"
+  ]
+ },
+ "ektachrome-100-plus-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 100 Plus EPP E-113 (2007); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday"
+  ]
+ },
+ "ektachrome-160t-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 160T E-144 (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Architecture",
+   "Cinematic"
+  ]
+ },
+ "ektachrome-400x-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome 400X E-161 (2005); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "High contrast"
+  ]
+ },
+ "elite-chrome-400-style": {
+  "notes": "E-6, based on datasheet Kodak Elite Chrome 400 E-149 (1998); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "High contrast"
+  ]
+ },
+ "ektachrome-e100s-style": {
+  "notes": "E-6, based on datasheet Kodak Ektachrome E100S E-164 (2003); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Everyday"
+  ]
+ },
+ "ektachrome-e100sw-style": {
+  "notes": "E-6, the warmer version of E100S, based on datasheet Kodak Ektachrome E100SW E-164 (2003); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Travel"
+  ]
+ },
+ "elite-chrome-160t-style": {
+  "notes": "E-6, based on datasheet Kodak Elite Chrome 160T E-154 (1998); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Everyday"
+  ]
+ },
+ "konica-centuria-super-100-style": {
+  "notes": "C-41, based on datasheet Konica Color Centuria Super 100; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "konica-centuria-super-200-style": {
+  "notes": "C-41, based on datasheet Konica Color Centuria Super 200; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "konica-centuria-super-400-style": {
+  "notes": "C-41, based on datasheet Konica Color Centuria Super 400; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday"
+  ]
+ },
+ "konica-centuria-super-800-style": {
+  "notes": "C-41, based on datasheet Konica Color Centuria Super 800; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Street",
+   "Night"
+  ]
+ },
+ "konica-centuria-super-1600-style": {
+  "notes": "C-41, based on datasheet Konica Color Centuria Super 1600; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night",
+   "Moody",
+   "Coarse grain"
+  ]
+ },
+ "konica-vx-100-style": {
+  "notes": "C-41, based on datasheet Konica Color VX 100; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "konica-vx-200-style": {
+  "notes": "C-41, based on datasheet Konica Color VX 200 TDSN-202E; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "konica-vx-400-style": {
+  "notes": "C-41, based on datasheet Konica Color VX 400; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Vivid"
+  ]
+ },
+ "konica-vx-super-100-style": {
+  "notes": "C-41, based on datasheet Konica Color VX Super 100; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vivid",
+   "Fine grain"
+  ]
+ },
+ "konica-vx-super-200-style": {
+  "notes": "C-41, based on datasheet Konica Color VX Super 200; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "konica-vx-super-400-style": {
+  "notes": "C-41, based on datasheet Konica Color VX Super 400; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Everyday",
+   "Vivid"
+  ]
+ },
+ "konica-impresa-50-style": {
+  "notes": "C-41, based on datasheet Konica Color Impresa 50 Professional TDSN-501; grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Architecture",
+   "Fine grain"
+  ]
+ },
+ "konica-professional-160-style": {
+  "notes": "C-41, based on datasheet Konica Minolta Professional 160 AB3 (2004); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Muted",
+   "Fine grain"
+  ]
+ },
+ "konica-chrome-r-100-style": {
+  "notes": "E-6, based on datasheet Konica Chrome R-100; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Portraits",
+   "Vintage"
+  ]
+ },
+ "konica-chrome-centuria-100-style": {
+  "notes": "E-6, based on datasheet Konica Chrome Centuria 100; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "High contrast"
+  ]
+ },
+ "konica-chrome-centuria-200-style": {
+  "notes": "E-6, based on datasheet Konica Chrome Centuria 200; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Travel",
+   "High contrast"
+  ]
+ },
+ "konica-infrared-750-style": {
+  "notes": "D-76, infrared film, based on datasheet Konica Infrared 750 TDSB-701, behind a No. 25 filter; grain is estimated, infrared is estimated from colour",
+  "developers": [
+   "d76-standard",
+   "dk20-standard",
+   "microphen-standard"
+  ],
+  "tags": [
+   "B&W",
+   "Landscape",
+   "Architecture",
+   "Moody",
+   "High contrast",
+   "Fine grain"
+  ]
+ },
+ "dk20-standard": {
+  "notes": "Kodak DK-20, 20 °C"
+ },
+ "agfaphoto-vista-100-style": {
+  "notes": "C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Portraits",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "agfaphoto-vista-200-style": {
+  "notes": "C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Travel"
+  ]
+ },
+ "agfaphoto-vista-400-style": {
+  "notes": "C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Everyday"
+  ]
+ },
+ "phoenix-200-style": {
+  "notes": "C-41, no orange mask, based on datasheet Harman Phoenix 200 (2023); dyes and sharpness are Agfa Vista 200's, grain is estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Travel",
+   "Moody",
+   "Vivid",
+   "High contrast",
+   "Coarse grain",
+   "Unusual colours"
+  ]
+ },
+ "scotch-atg-100-style": {
+  "notes": "C-41, based on datasheet Imation Scotch ATG 100 (1996); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Portraits",
+   "Vintage"
+  ]
+ },
+ "scotch-atg-200-style": {
+  "notes": "C-41, based on datasheet Imation Scotch ATG 200 (1996); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Travel",
+   "Vintage"
+  ]
+ },
+ "scotch-hp-400-style": {
+  "notes": "C-41, based on datasheet Imation Scotch HP400 (1996); grain and couplers are estimated",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Street",
+   "Vintage"
+  ]
+ },
+ "scotchchrome-100-style": {
+  "notes": "E-6, based on datasheet Imation ScotchChrome 100 (1996); grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Travel",
+   "Everyday",
+   "High contrast",
+   "Vintage"
+  ]
+ },
+ "scotchchrome-400-style": {
+  "notes": "E-6, based on datasheet Imation ScotchChrome 400 (1996), dyes are those of ScotchChrome 100; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Night",
+   "Vintage",
+   "Coarse grain"
+  ]
+ },
+ "scotchchrome-640t-style": {
+  "notes": "E-6, based on datasheet Imation ScotchChrome 640T (1996), dyes are those of ScotchChrome 100; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Night",
+   "Cinematic",
+   "Vintage",
+   "Coarse grain"
+  ]
+ },
+ "agfachrome-crd-style": {
+  "notes": "E-6, a film for copying slides, slow, with low contrast and fine grain, based on datasheet Agfachrome CRD F-89-E6 (2002); used here as a camera film with the sheet's filters for daylight, ISO 12; grain and couplers are estimated",
+  "developers": [
+   "e6-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Landscape",
+   "Muted",
+   "Fine grain",
+   "Unusual colours"
+  ]
+ },
+ "harman-red-style": {
+  "notes": "C-41, Phoenix 200 exposed through its base, based on datasheet Harman Red (June 2025)",
+  "developers": [
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Street",
+   "Moody",
+   "Vivid",
+   "High contrast",
+   "Coarse grain",
+   "Unusual colours"
+  ]
+ },
+ "ultra-endura-style": {
+  "notes": "RA-4, based on datasheet Kodak Ultra Endura E-4020 (2003); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "portra-endura-style": {
+  "notes": "RA-4, based on datasheet Kodak Portra Endura E-4021 (2003); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "supra-endura-style": {
+  "notes": "RA-4, based on datasheet Kodak Supra Endura E-4021 (2003); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "endura-metallic-style": {
+  "notes": "RA-4, based on datasheet Kodak Endura Metallic E-4028 (2003); without the metallic shine, grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "portra-iii-style": {
+  "notes": "RA-4, based on datasheet Kodak Portra III E-140 (2002); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "supra-iii-style": {
+  "notes": "RA-4, based on datasheet Kodak Supra III E-141 (2002); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "ultra-iii-style": {
+  "notes": "RA-4, based on datasheet Kodak Ultra III E-142 (2003); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "color-metallic-style": {
+  "notes": "RA-4, based on datasheet Kodak Color Metallic E-4005 (2003); without the metallic shine, grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "ektacolor-royal-vii-style": {
+  "notes": "RA-4, based on datasheets Kodak Ektacolor Royal VII E-23 and Edge 7 E-19 (2003), whose curves are the same; grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "royal-generations-style": {
+  "notes": "RA-4, based on datasheet Kodak Royal Generations E-7009 (2002); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "edge-generations-style": {
+  "notes": "RA-4, based on datasheet Kodak Edge Generations E-7010 (2002); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "kodak-digital-iii-style": {
+  "notes": "RA-4, for laser printers, based on datasheet Kodak Digital III E-2446 (2003); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "kodak-digital-2976-style": {
+  "notes": "RA-4, for laser printers, based on datasheet Kodak Digital Paper Type 2976 E-118 (1997); grain and sharpness are estimated",
+  "developers": [
+   "ra4-standard"
+  ]
+ },
+ "radiance-iii-style": {
+  "notes": "R-3, prints slides directly, based on datasheet Kodak Ektachrome Radiance III E-2410 (2003); grain and sharpness are estimated",
+  "developers": [
+   "r3-standard"
+  ]
+ },
+ "radiance-iii-hc-style": {
+  "notes": "R-3, prints slides directly, based on datasheet Kodak Ektachrome Radiance III HC E-2411 (2003); grain and sharpness are estimated, high contrast",
+  "developers": [
+   "r3-standard"
+  ]
+ },
+ "ilfochrome-style": {
+  "notes": "P-5, prints slides directly, based on datasheet Ilfochrome Micrographic Type P, a film; the white base is assumed, grain and sharpness are estimated",
+  "developers": [
+   "ilfochrome-p5"
+  ]
+ },
+ "r3-standard": {
+  "notes": "Reversal process for Ektachrome Radiance paper, prints slides directly"
+ },
+ "ilfochrome-p5": {
+  "notes": "Silver dye bleach process for Ilfochrome, prints slides directly"
+ },
+ "print-radiance-iii": {
+  "notes": "Slide printed directly on Ektachrome Radiance III"
+ },
+ "print-radiance-iii-hc": {
+  "notes": "Slide printed directly on Ektachrome Radiance III HC: high contrast"
+ },
+ "print-ilfochrome": {
+  "notes": "Slide printed directly on Ilfochrome"
+ },
+ "multigrade-fb-classic-style": {
+  "notes": "B&W paper, based on datasheet Ilford Multigrade FB Classic (2013); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "multigrade-rc-deluxe-style": {
+  "notes": "B&W paper, based on datasheet Ilford Multigrade RC Deluxe and Portfolio (2020); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "multigrade-warmtone-style": {
+  "notes": "B&W paper, based on datasheet Ilford Multigrade RC Warmtone (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the warm image colour",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "multigrade-cooltone-style": {
+  "notes": "B&W paper, based on datasheet Ilford Multigrade RC Cooltone (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the cool image colour",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "fomatone-mg-style": {
+  "notes": "B&W paper, based on datasheet Fomatone MG Classic (2025); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the warm image colour and tinted base",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "fomaspeed-n-style": {
+  "notes": "B&W paper, based on datasheet Fomaspeed 412 (2002); the grade is fixed; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "harman-direct-positive-style": {
+  "notes": "B&W reversal stands for its paper developer, based on datasheet Harman Direct Positive Paper (2015); a paper for the camera that gives a positive; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-reversal"
+  ],
+  "tags": [
+   "B&W",
+   "High contrast"
+  ],
+  "film_format": "4×5 sheet"
+ },
+ "galerie-1-style": {
+  "notes": "B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 1; the grade is fixed; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "galerie-2-style": {
+  "notes": "B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 2; the grade is fixed; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "galerie-3-style": {
+  "notes": "B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 3; the grade is fixed; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "galerie-4-style": {
+  "notes": "B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 4; the grade is fixed; speed, grain and sharpness are estimated",
+  "developers": [
+   "bw-paper-standard"
+  ]
+ },
+ "kodak-2383-style": {
+  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Color Print Film 2383 H-1-2383t; grain is estimated"
+ },
+ "print-2383": {
+  "notes": "Printed on Kodak 2383, the film for cinema prints"
+ },
+ "kodak-2393-style": {
+  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Premier Color Print Film 2393 H-1-2393t; grain is estimated"
+ },
+ "print-2393": {
+  "notes": "Printed on Kodak 2393, the film for cinema prints"
+ },
+ "ecp2-standard": {
+  "notes": "Kodak ECP-2, for cinema print films"
  }
 }

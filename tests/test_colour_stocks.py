@@ -38,7 +38,7 @@ def test_sheet_agrees_with_itself(name):
     # D-min in the dye chart and in the tone chart (also checks the Status M weights); Superia's differ by an even 0.12, Portra 800's by 0.10, the Nexias' by 0.3
     off = cs.status_m(cs.on_grid(spectra["d_min"])) - want[0]
     assert np.abs(off - (off.mean() if name in ("superia-xtra-400", "portra-800", "nexia-400", "nexia-800") or films.off(name, "d_min_even", 0) else 0)).max() < films.off(name, "d_min", D_MIN_OFF.get(name, 0.08))
-    # exposure for 0.2 above D-min: from the sensitivity chart, and from the tone chart
+    # exposure for 0.2 above D-min, or what the sheet says: from the sensitivity chart, and from the tone chart
     fuji = cs.FILMS[name].maker != "Kodak"  # 1.0 above D-min (Agfa's amateur films 0.5), and only relative between the layers
     diff = []
     g = spectral_grid()
@@ -47,7 +47,7 @@ def test_sheet_agrees_with_itself(name):
     for i, c in enumerate(cs.RGB):
         a, b = cs.curve(d["charts"]["log_sensitivity"]["curves"][c])
         s = np.where((g.wavelengths >= a[0]) & (g.wavelengths <= a[-1]), 10 ** np.interp(g.wavelengths, a, b), 0)
-        diff.append(-math.log10((erg * s).sum()) - np.interp(want[0, i] + (1.0 if fuji or name in INTERMEDIATE else 0.2), want[:, i], x))
+        diff.append(-math.log10((erg * s).sum()) - np.interp(want[0, i] + (1.0 if fuji else d.get("sensitivity_above_d_min", 0.2)), want[:, i], x))
     if name in INTERMEDIATE:  # daylight without the filters: a lot more for the blue layer than on the tone chart, less for the red one
         assert np.subtract(diff, diff[1]) == pytest.approx([0.65, 0, -1.05], abs=0.1)
         return

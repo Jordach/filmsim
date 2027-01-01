@@ -263,5 +263,20 @@ def foma_bw(t) -> dict:
     }
 
 
+def cinema(t) -> dict:
+    """Films that a cinema's print is made on: made as papers are, but clear."""
+    at = {"at": np.round(np.arange(-1.0, 2.61, 0.05), 3)}
+    return {
+        "kodak-2383": kodak(
+            t, "Vision Color Print Film 2383 / 3383", "H-1-2383t", at | {"page": 5, "frame": (96.4, 82.5, 280.8, 267.1), "x": (-3, 3), "y": (0, 6), "curves": {1: "R", 2: "G", 4: "B"}},
+            {"page": 6, "frame": (74.8, 67.5, 275.2, 219.0), "y": (-3, 1), "curves": {6: "B", 4: "G", 1: "R"}},
+            {"page": 6, "frame": (357.7, 61.7, 541.9, 246.1), "x": (250, 750), "y": (0, 1.4), "curves": {13: "Y", (11, 12): "M", 10: "C"}}, process="ECP-2D"),
+        "kodak-2393": kodak(
+            t, "Vision Premier Color Print Film 2393", "H-1-2393t", at | {"page": 5, "frame": (185.6, 109.4, 369.9, 293.9), "x": (-1, 3), "y": (0, 6), "curves": {1: "R", 0: "G", 2: "B"}},
+            {"page": 5, "frame": (185.6, 422.4, 385.9, 573.8), "y": (-3, 1), "curves": {3: "B", 5: "G", 4: "R"}},
+            {"page": 5, "frame": (452.7, 461.4, 636.9, 645.7), "x": (350, 750), "y": (0, 1.4), "curves": {13: "Y", 15: "M", 14: "C"}}, process="ECP-2B"),
+    }
+
+
 def sheets(t) -> dict:
-    return kodak_sheets(t) | ilfochrome(t) | ilford_bw(t) | foma_bw(t)
+    return kodak_sheets(t) | cinema(t) | ilfochrome(t) | ilford_bw(t) | foma_bw(t)

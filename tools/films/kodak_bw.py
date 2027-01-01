@@ -77,7 +77,7 @@ def sheets(t) -> dict:
         },
         "technical-pan": {
             "film": "Kodak Professional Technical Pan Film (2415, 4415, 6415)", "source": "Kodak publication P-255, June 2003",
-            "granularity": rms(5, "Technidol"), 
+            "granularity": rms(5, "Technidol"),
             "developments": [t.dev("Technidol", "tone_technidol", 9, "Technidol Liquid, small tank, 20 °C"), t.dev("HC-110 (F)", "tone_hc110_f", 8, "dilution F, small tank, 20 °C"),
                              t.dev("HC-110 (D)", "tone_hc110_d", 6, "dilution D, small tank, 20 °C"), t.dev("HC-110", "tone_hc110_b", 6, "dilution B, small tank, 20 °C"),
                              t.dev("D-76", "tone_d76", 8, "small tank, 20 °C"), t.dev("D-19", "tone_d19", 4, "small tank, 20 °C"), t.dev("D-19 1:2", "tone_d19_12", 5.5, "small tank, 20 °C"),

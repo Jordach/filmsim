@@ -70,7 +70,10 @@ COLOUR = {
     "radiance-iii": ("radiance-iii-style", "Ektachrome Radiance III style paper"),
     "radiance-iii-hc": ("radiance-iii-hc-style", "Ektachrome Radiance III HC style paper"),
     "ilfochrome": ("ilfochrome-style", "Ilfochrome style paper"),
+    "kodak-2383": ("kodak-2383-style", "Kodak 2383 style print film"),
+    "kodak-2393": ("kodak-2393-style", "Kodak 2393 style print film"),
 }
+CINEMA = ("kodak-2383", "kodak-2393")  # clear films for projection
 # Papers that turn a slide into a print: paper → its development preset.  Where light fell, the dye is missing
 POSITIVE = {"radiance-iii": "r3-standard", "radiance-iii-hc": "r3-standard", "ilfochrome": "ilfochrome-p5"}
 VC = {  # id, name, base in µm and its material
@@ -236,7 +239,7 @@ def colour_paper(name: str, data: dict, fit: dict) -> dict:
             "mtf": {"mode": "derived"}})
     return {
         "schema_version": 1, "type": "stock", "id": pid, "name": title,
-        "inherits": None, "kind": "paper", "process_type": "colour_paper", "box_iso": 100, "base": base(paper_amounts(data)[2]),
+        "inherits": None, "kind": "paper", "process_type": "colour_paper", "box_iso": 100, "base": base(paper_amounts(data)[2]) | ({"material": "polyester (ESTAR)", "thickness_um": 120} if name in CINEMA else {}),
         "layers": layers, "couplers": {"dir": []}, "optics": {"halation": False}}
 
 

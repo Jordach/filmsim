@@ -229,6 +229,7 @@ presets["development/ra4-reversal"] = dev("ra4-reversal", "RA-4 reversal (slides
     }
 presets["development/r3-standard"] = dev("r3-standard", "R-3 standard (Ektachrome paper)", "R-3", 0.0, 20, reversal=True, developer="R-3")
 presets["development/ilfochrome-p5"] = dev("ilfochrome-p5", "Ilfochrome P-5", "P-5", 0.0, 20, reversal=True, developer="P-5")
+presets["development/ecp2-standard"] = dev("ecp2-standard", "ECP-2 standard (cinema prints)", "ECP-2", 0.05, 20)
 presets["development/bw-paper-standard"] = dev("bw-paper-standard", "B&W paper, full development", "B&W paper", 0.0, 60, 0.0) | {
     }
 
@@ -261,6 +262,8 @@ for pid, name, paper, process in (("print-radiance-iii", "Radiance III print, fo
                                   ("print-radiance-iii-hc", "Radiance III HC print, for slides", "radiance-iii-hc-style", "r3-standard"),
                                   ("print-ilfochrome", "Ilfochrome print, for slides", "ilfochrome-style", "ilfochrome-p5")):
     presets[f"output/{pid}"] = {**env("output", pid, name), "mode": "print", "scan": None, "print": print_on(paper, process)}
+for n in ("2383", "2393"):
+    presets[f"output/print-{n}"] = {**env("output", f"print-{n}", f"Cinema print, Kodak {n}"), "mode": "print", "scan": None, "print": print_on(f"kodak-{n}-style", "ecp2-standard")}
 presets["output/print-bw-multigrade"] = {
     **env("output", "print-bw-multigrade", "B&W print, Multigrade"), "mode": "print", "scan": None,
     "print": print_on("multigrade-iv-rc-style", "bw-paper-standard", contrast_filter="2"),

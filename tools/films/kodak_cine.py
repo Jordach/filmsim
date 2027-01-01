@@ -275,6 +275,6 @@ DAYLIGHT_FILTER = {
 # 5279 is within 0.11, 5289 within 0.12, 5245 within 0.31 and 5248 within 0.52.  Those of the three Vision2 films are for 0.2, but all three curves are too high, by nearly
 # the same.  Only the relation between the layers is used, and it is right within 0.2 on every sheet.
 # d_min: what the dye chart shows less (5245) or more (5298, a small bitmap) than the tone chart.  iso: what the fit leaves
-OFF = {"vision-500t-5279": {"sensitivity": 1.5}, "vision-800t-5289": {"sensitivity": 0.54}, "exr-50d-5245": {"sensitivity": 0.7, "d_min": 0.085}, "exr-100t-5248": {"sensitivity": 0.93},
+OFF = {"exr-50d-5245": {"d_min": 0.085}, "exr-100t-5248": {"sensitivity": 0.55},
        "exr-500t-5298": {"d_min": 0.09}, "vision2-50d-5201": {"sensitivity": 0.37}, "vision2-100t-5212": {"sensitivity": 0.55}, "vision2-250d-5205": {"sensitivity": 0.45},
        "kodak-500t-5230": {"iso": 0.1}}

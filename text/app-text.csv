@@ -1,12 +1,20 @@
 ﻿kind,where,current,new,id
 preset notes,stocks: acros-100-ii-style,"D-76 / Microfine, based on datasheet Fujifilm Neopan Acros 100 II AF3-0258E (2020); grain and sharpness are estimated",,acros-100-ii-style
+preset notes,stocks: adox-hr-50-style,"FX-39 / ILFOTEC DD-X, extended red film, based on datasheet ADOX HR-50 (2018); grain and sharpness are estimated",,adox-hr-50-style
+preset notes,stocks: adox-silvermax-style,"SILVERMAX Developer, based on datasheet ADOX Silvermax (2019); grain and sharpness are estimated",,adox-silvermax-style
+preset notes,stocks: advantix-100-style,"C-41, based on datasheet Kodak Advantix 100 E-46 (1998); grain, sharpness and couplers are estimated",,advantix-100-style
+preset notes,stocks: advantix-200-style,"C-41, based on datasheet Kodak Advantix 200 E-46 (1998); grain, sharpness and couplers are estimated",,advantix-200-style
+preset notes,stocks: advantix-400-style,"C-41, based on datasheet Kodak Advantix 400 E-46 (1998); grain, sharpness and couplers are estimated",,advantix-400-style
+preset notes,stocks: aerecon-3409-style,"Versamat 885 / Versamat 641, film for aerial photographs, sees far into the red, high contrast, based on datasheet Kodak Aerecon 3409 AS-210 (2005); grain is estimated",,aerecon-3409-style
 preset notes,stocks: aerochrome-style,"E-6, false colour infrared slide film, based on datasheet AS-77 (AR-5 process) behind a No. 12 filter; infrared is estimated from colour",,aerochrome-style
+preset notes,stocks: aerocolor-iv-style,"C-41, based on datasheet Kodak Aerocolor IV 2460 AS-2652 (2009); dyes, grain and couplers are estimated",,aerocolor-iv-style
 preset notes,stocks: agfa-scala-200x-style,"B&W slide film, based on datasheet Agfa Scala 200x F-SW12-E6 (2000); grain is estimated",,agfa-scala-200x-style
 preset notes,stocks: agfa-ultra-100-style,"C-41, based on datasheet Agfa Ultra 100, F-AF-E6 (2003), whose tone curves are Optima 100's; grain and couplers are estimated",,agfa-ultra-100-style
 preset notes,stocks: agfa-vista-100-style,"C-41, based on datasheet Agfa Vista 100, F-AF-E6 (2003); grain and couplers are estimated",,agfa-vista-100-style
 preset notes,stocks: agfa-vista-200-style,"C-41, based on datasheet Agfa Vista 200, F-AF-E6 (2003); grain and couplers are estimated",,agfa-vista-200-style
 preset notes,stocks: agfa-vista-400-style,"C-41, based on datasheet Agfa Vista 400, F-AF-E6 (2003); grain and couplers are estimated",,agfa-vista-400-style
 preset notes,stocks: agfa-vista-800-style,"C-41, based on datasheet Agfa Vista 800, F-AF-E6 (2003); grain and couplers are estimated",,agfa-vista-800-style
+preset notes,stocks: agfachrome-crd-style,"E-6, a film for copying slides, slow, with low contrast and fine grain, based on datasheet Agfachrome CRD F-89-E6 (2002); used here as a camera film with the sheet's filters for daylight, ISO 12; grain and couplers are estimated",,agfachrome-crd-style
 preset notes,stocks: agfachrome-rsx-ii-100-style,"E-6, based on datasheet Agfachrome RSX II 100, F-PF-E4 (2004); grain and couplers are estimated",,agfachrome-rsx-ii-100-style
 preset notes,stocks: agfachrome-rsx-ii-200-style,"E-6, based on datasheet Agfachrome RSX II 200, F-PF-E4 (2004); grain and couplers are estimated",,agfachrome-rsx-ii-200-style
 preset notes,stocks: agfachrome-rsx-ii-50-style,"E-6, based on datasheet Agfachrome RSX II 50, F-PF-E4 (2004); grain and couplers are estimated",,agfachrome-rsx-ii-50-style
@@ -15,23 +23,62 @@ preset notes,stocks: agfacolor-optima-ii-200-style,"C-41, based on datasheet Agf
 preset notes,stocks: agfacolor-optima-ii-400-style,"C-41, based on datasheet Agfacolor Optima II 400, Technical Data PF (1998); grain and couplers are estimated",,agfacolor-optima-ii-400-style
 preset notes,stocks: agfacolor-portrait-160-style,"C-41, based on datasheet Agfacolor Portrait 160, F-PF-E4 (2004); grain and couplers are estimated",,agfacolor-portrait-160-style
 preset notes,stocks: agfacolor-ultra-50-style,"C-41, based on datasheet Agfacolor Ultra 50, Technical Data PF (1998); grain and couplers are estimated",,agfacolor-ultra-50-style
+preset notes,stocks: agfaortho-25-style,"Refinal, high contrast, doesn't see red, based on datasheet Agfa Agfaortho 25 (1995); grain is estimated",,agfaortho-25-style
 preset notes,stocks: agfapan-apx-100-style,"Refinal / Rodinal, based on datasheet Agfapan APX 100 (1995); grain and Rodinal's curves are estimated",,agfapan-apx-100-style
 preset notes,stocks: agfapan-apx-200-s-style,"Refinal, extended red film, based on datasheet Agfapan APX 200 S (2001); grain is estimated",,agfapan-apx-200-s-style
 preset notes,stocks: agfapan-apx-25-style,"Refinal / Rodinal, based on datasheet Agfapan APX 25 (1995); grain and Rodinal's curves are estimated",,agfapan-apx-25-style
 preset notes,stocks: agfapan-apx-400-style,"Refinal / Rodinal, based on datasheet Agfapan APX 400 (1995); grain and Rodinal's curves are estimated",,agfapan-apx-400-style
+preset notes,stocks: agfaphoto-vista-100-style,"C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",,agfaphoto-vista-100-style
+preset notes,stocks: agfaphoto-vista-200-style,"C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",,agfaphoto-vista-200-style
+preset notes,stocks: agfaphoto-vista-400-style,"C-41, based on datasheet AgfaPhoto standard films AP-F (2007); grain and couplers are estimated",,agfaphoto-vista-400-style
 preset notes,stocks: astia-100f-style,"E-6, based on datasheet Fujichrome Astia 100F AF3-149E (2003); grain and couplers are estimated",,astia-100f-style
 preset notes,stocks: autochrome-style,"Colour plate from 1907, ISO 0.25, a mosaic of dyed starch grains over a B&W emulsion; grain colours measured by Lavédrine and Gandolfo, tones are estimated",,autochrome-style
+preset notes,stocks: bergger-pancro-400-style,"D-76 / HC-110 / XTOL / Rodinal, based on datasheet Bergger Pancro 400 (2017); grain and sharpness are estimated",,bergger-pancro-400-style
+preset notes,stocks: bright-sun-100-style,"C-41, based on datasheet Kodak Bright Sun E-2328 (2003); grain, sharpness and couplers are estimated",,bright-sun-100-style
+preset notes,stocks: bright-sun-flash-200-style,"C-41, based on datasheet Kodak Bright Sun & Flash E-2329 (2003); grain, sharpness and couplers are estimated",,bright-sun-flash-200-style
+preset notes,stocks: bw400cn-style,"C-41, based on datasheets Kodak BW400CN F-4036 (2004) and Portra 400BW F-4012, which have the same curves; the image is dye, size of the dye clouds is estimated",,bw400cn-style
 preset notes,stocks: cinestill-800t-style,"C-41, Vision3 500T without the remjet layer, rated at ISO 800. Tungsten film, for daylight tick Daylight on tungsten film",,cinestill-800t-style
+preset notes,stocks: color-metallic-style,"RA-4, based on datasheet Kodak Color Metallic E-4005 (2003); without the metallic shine, grain and sharpness are estimated",,color-metallic-style
 preset notes,stocks: crystal-archive-style,"RA-4, based on datasheet Fujifilm Crystal Archive AF3-198E (2012); contrast and speed are taken from Endura Premier",,crystal-archive-style
 preset notes,stocks: cyanotype-paper,"Washed in water, printed from a B&W negative with print-cyanotype, colour and contrast are estimated",,cyanotype-paper
 preset notes,stocks: daguerreotype-plate,"Mercury based, scanned as a positive; contrast and colours are estimated. ISO 0.05, sensitive to blue only",,daguerreotype-plate
+preset notes,stocks: delta-100-style,"ID-11 / ILFOTEC DD-X / Microphen / Perceptol / XTOL / Rodinal, based on datasheet Ilford Delta 100 (2023); grain and sharpness are estimated",,delta-100-style
 preset notes,stocks: delta-3200-style,"ILFOTEC DD-X / Microphen, based on datasheet Ilford Delta 3200 (2025); grain and sharpness are estimated. Metered at 3200, real speed is ISO 1000",,delta-3200-style
+preset notes,stocks: delta-400-style,"ID-11 / ILFOTEC DD-X / Microphen / Perceptol, based on datasheet Ilford Delta 400 (2018); grain and sharpness are estimated",,delta-400-style
+preset notes,stocks: double-x-aerographic-style,"Versamat 885, film for aerial photographs, sees far into the red, based on datasheet Kodak Double-X Aerographic 2405 AS-75 (2005); grain is estimated",,double-x-aerographic-style
 preset notes,stocks: double-x-style,"D-96, B&W cine film, based on datasheet Kodak Double-X H-1-5222 (2015); grain is estimated",,double-x-style
+preset notes,stocks: edge-generations-style,"RA-4, based on datasheet Kodak Edge Generations E-7010 (2002); grain and sharpness are estimated",,edge-generations-style
+preset notes,stocks: ektachrome-100-epn-style,"E-6, based on datasheet Kodak Ektachrome 100 EPN E-27 (2007); grain and couplers are estimated",,ektachrome-100-epn-style
+preset notes,stocks: ektachrome-100-plus-style,"E-6, based on datasheet Kodak Ektachrome 100 Plus EPP E-113 (2007); grain and couplers are estimated",,ektachrome-100-plus-style
 preset notes,stocks: ektachrome-100d-style,"E-6, based on datasheet Kodak Ektachrome 100D H-1-5285 (2000), an older film than E100; grain and couplers are estimated",,ektachrome-100d-style
+preset notes,stocks: ektachrome-160t-style,"E-6, based on datasheet Kodak Ektachrome 160T E-144 (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,ektachrome-160t-style
+preset notes,stocks: ektachrome-320t-style,"E-6, based on datasheet Kodak Ektachrome 320T E-145 (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,ektachrome-320t-style
+preset notes,stocks: ektachrome-400x-style,"E-6, based on datasheet Kodak Ektachrome 400X E-161 (2005); grain and couplers are estimated",,ektachrome-400x-style
+preset notes,stocks: ektachrome-64-epr-style,"E-6, based on datasheet Kodak Ektachrome 64 EPR E-8 (2005); grain and couplers are estimated",,ektachrome-64-epr-style
 preset notes,stocks: ektachrome-64t-style,"E-6, based on datasheet Kodak Ektachrome 64T H-1-7280 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,ektachrome-64t-style
 preset notes,stocks: ektachrome-e100-style,"E-6, based on datasheet Kodak Ektachrome 100D 5294, the cine version of E100; grain and couplers are estimated",,ektachrome-e100-style
+preset notes,stocks: ektachrome-e100g-style,"E-6, also for Elite Chrome 100, whose curves are nearly the same, based on datasheet Kodak Ektachrome E100G E-4024 (2005); grain and couplers are estimated",,ektachrome-e100g-style
+preset notes,stocks: ektachrome-e100gx-style,"E-6, the warmer version of E100G, based on datasheet Kodak Ektachrome E100GX E-4024 (2005); grain and couplers are estimated",,ektachrome-e100gx-style
+preset notes,stocks: ektachrome-e100s-style,"E-6, based on datasheet Kodak Ektachrome E100S E-164 (2003); grain and couplers are estimated",,ektachrome-e100s-style
+preset notes,stocks: ektachrome-e100sw-style,"E-6, the warmer version of E100S, based on datasheet Kodak Ektachrome E100SW E-164 (2003); grain and couplers are estimated",,ektachrome-e100sw-style
+preset notes,stocks: ektachrome-e100vs-style,"E-6, also for Elite Chrome Extra Color 100, whose curves are the same, based on datasheet Kodak Ektachrome E100VS E-163 (2005); grain and couplers are estimated",,ektachrome-e100vs-style
+preset notes,stocks: ektachrome-e200-style,"E-6, also for Elite Chrome 200, whose curves are the same, based on datasheet Kodak Ektachrome E200 E-28 (2005); grain and couplers are estimated",,ektachrome-e200-style
+preset notes,stocks: ektachrome-p1600-style,"E-6, based on datasheet Kodak Ektachrome P1600 E-147 (2007), its push of 2 stops is part of the film here, so develop it normally; grain and couplers are estimated",,ektachrome-p1600-style
+preset notes,stocks: ektacolor-royal-vii-style,"RA-4, based on datasheets Kodak Ektacolor Royal VII E-23 and Edge 7 E-19 (2003), whose curves are the same; grain and sharpness are estimated",,ektacolor-royal-vii-style
+preset notes,stocks: ektapan-style,"HC-110, sheet film for portraits with flash, based on datasheet Kodak Ektapan F-10 (2002); grain, sharpness and colour sensitivity are estimated",,ektapan-style
+preset notes,stocks: ektapress-pj100-style,"C-41, based on datasheet Kodak Ektapress PJ100 E-116 (2003); grain, sharpness and couplers are estimated",,ektapress-pj100-style
+preset notes,stocks: ektapress-pj400-style,"C-41, based on datasheet Kodak Ektapress PJ400 E-116 (2003); grain, sharpness and couplers are estimated",,ektapress-pj400-style
+preset notes,stocks: ektapress-pj800-style,"C-41, based on datasheet Kodak Ektapress PJ800 E-116 (2003); grain, sharpness and couplers are estimated",,ektapress-pj800-style
 preset notes,stocks: ektar-100-style,"C-41, based on datasheet Kodak Ektar 100 E-4046 (2016); grain and couplers are estimated",,ektar-100-style
+preset notes,stocks: elite-chrome-160t-style,"E-6, based on datasheet Kodak Elite Chrome 160T E-154 (1998); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,elite-chrome-160t-style
+preset notes,stocks: elite-chrome-400-style,"E-6, based on datasheet Kodak Elite Chrome 400 E-149 (1998); grain and couplers are estimated",,elite-chrome-400-style
+preset notes,stocks: endura-metallic-style,"RA-4, based on datasheet Kodak Endura Metallic E-4028 (2003); without the metallic shine, grain and sharpness are estimated",,endura-metallic-style
 preset notes,stocks: endura-premier-style,"RA-4, based on datasheet Kodak Endura Premier E-4070 (2017); grain and sharpness are estimated",,endura-premier-style
+preset notes,stocks: eterna-250d-style,"ECN-2, tones based on Fujifilm's manual KB-0707E (2007) for Fujicolor Eterna 250D (8563); sensitivity and sharpness are the older F-250D's, colours Eterna 500's, grain and couplers are estimated",,eterna-250d-style
+preset notes,stocks: eterna-250t-style,"ECN-2, tones based on Fujifilm's manual KB-0707E (2007) for Fujicolor Eterna 250 (8553); sensitivity and sharpness are the older F-250's, colours Eterna 500's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,eterna-250t-style
+preset notes,stocks: eterna-400t-style,"ECN-2, based on datasheet Fujicolor Eterna 400 (8583) KB-000E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,eterna-400t-style
+preset notes,stocks: eterna-500t-style,"ECN-2, based on datasheet Fujicolor Eterna 500 (8573) KB-501E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,eterna-500t-style
+preset notes,stocks: eterna-vivid-160t-style,"ECN-2, based on datasheet Fujicolor Eterna Vivid 160 (8543) KB-0701E (2007); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,eterna-vivid-160t-style
 preset notes,stocks: experimental-aerochrome-blue,"E-6, Aerochrome with the dyes swapped, foliage turns blue; infrared is estimated from colour",,experimental-aerochrome-blue
 preset notes,stocks: experimental-ektachrome-black-layer,"E-6, Ektachrome E100 with less dye and a fourth layer that forms black, muted colours",,experimental-ektachrome-black-layer
 preset notes,stocks: experimental-ektachrome-bw,"E-6, Ektachrome E100 with black dye in all three layers",,experimental-ektachrome-bw
@@ -46,15 +93,44 @@ preset notes,stocks: experimental-split-tone-slide,"E-6, B&W slide with blue sha
 preset notes,stocks: experimental-swapped-dyes,"C-41, Portra 400 with the dyes swapped between layers",,experimental-swapped-dyes
 preset notes,stocks: experimental-tri-x-colour,"C-41, Portra 400 with Tri-X 400 grain",,experimental-tri-x-colour
 preset notes,stocks: experimental-two-colour-slide,"E-6, two layers from Ektachrome E100, one forms orange dye and one blue-green",,experimental-two-colour-slide
+preset notes,stocks: exr-100t-5248-style,"ECN-2, based on datasheet Kodak EXR 100T 5248 H-1-7248 (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,exr-100t-5248-style
+preset notes,stocks: exr-200t-5293-style,"ECN-2, based on datasheet Kodak EXR 200T 5293 H-1-5293 (2003); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,exr-200t-5293-style
+preset notes,stocks: exr-500t-5298-style,"ECN-2, based on datasheet Kodak EXR 500T 5298 TI2082 (1993); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,exr-500t-5298-style
+preset notes,stocks: exr-50d-5245-style,"ECN-2, based on datasheet Kodak EXR 50D 5245 H-1-5245 (2003); grain and couplers are estimated",,exr-50d-5245-style
 preset notes,stocks: ferrania-orto-style,"D-76, ISO 50, sensitive to blue and green only, based on a private test, not a datasheet; grain and sharpness are estimated",,ferrania-orto-style
 preset notes,stocks: ferrania-p30-style,"D-76 / XTOL, based on two private tests, not a datasheet. Box ISO 80, but it measures about 28, so shadows go dark; grain and sharpness are estimated",,ferrania-p30-style
 preset notes,stocks: ferrania-p33-style,"D-76, ISO 160, based on a private test, not a datasheet; grain and sharpness are estimated",,ferrania-p33-style
+preset notes,stocks: foma-air-200-style,"ISO 7829 / DK-50, aerial film with high contrast, based on datasheet Foma Air 200 (2016); grain is estimated",,foma-air-200-style
+preset notes,stocks: foma-ortho-400-style,"Microphen / D-76 / XTOL, doesn't see red, based on datasheet Foma Ortho 400 (2025); sharpness is estimated",,foma-ortho-400-style
+preset notes,stocks: foma-retropan-320-style,"Retro Special Developer / Microphen / HC-110, soft contrast, based on datasheet Foma Retropan 320 soft (2019); grain and sharpness are estimated",,foma-retropan-320-style
 preset notes,stocks: fomapan-100-style,"Microphen / D-76, based on leaflet Fomapan 100 (2002); grain, colour sensitivity and curve shape are estimated",,fomapan-100-style
 preset notes,stocks: fomapan-200-style,"Microphen, based on leaflet Fomapan 200 (2002); grain and colour sensitivity are estimated",,fomapan-200-style
 preset notes,stocks: fomapan-400-style,"Microphen / D-76, based on leaflet Fomapan 400 (2002); grain, colour sensitivity and the D-76 curves are estimated",,fomapan-400-style
+preset notes,stocks: fomapan-r-100-style,"B&W slide film, based on datasheet Fomapan R 100; grain is estimated",,fomapan-r-100-style
+preset notes,stocks: fomaspeed-n-style,"B&W paper, based on datasheet Fomaspeed 412 (2002); the grade is fixed; speed, grain and sharpness are estimated",,fomaspeed-n-style
+preset notes,stocks: fomatone-mg-style,"B&W paper, based on datasheet Fomatone MG Classic (2025); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the warm image colour and tinted base",,fomatone-mg-style
+preset notes,stocks: fp-100b-style,"Peel-apart B&W print, ISO 100, based on datasheet Fujifilm FP-100B AF3-788E; grain and sharpness are estimated",,fp-100b-style
+preset notes,stocks: fp-100c-style,"Peel-apart colour print, ISO 100, based on datasheet Fujifilm FP-100C AF3-129E; grain and sharpness are estimated",,fp-100c-style
+preset notes,stocks: fp-3000b-style,"Peel-apart B&W print, ISO 3200, based on datasheet Fujifilm FP-3000B AF3-814E; grain and sharpness are estimated",,fp-3000b-style
+preset notes,stocks: fp4-original-style,"ID-11 / Microphen / Perceptol, the film before FP4 Plus, based on an undated datasheet Ilford FP4; grain and sharpness are estimated",,fp4-original-style
 preset notes,stocks: fp4-plus-style,"ILFOTEC HC, based on datasheet Ilford FP4 Plus (2018); grain and sharpness are estimated",,fp4-plus-style
 preset notes,stocks: fujichrome-100ix-style,"E-6, APS slide film, based on datasheet Fujichrome 100ix 163Ai079A (1997); grain and couplers are estimated",,fujichrome-100ix-style
+preset notes,stocks: fujichrome-64t-ii-style,"E-6, based on datasheet Fujichrome 64T Type II AF3-024E; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,fujichrome-64t-ii-style
 preset notes,stocks: fujicolor-100-style,"C-41, also for Industrial 100, which is said to be the same film, based on datasheet Fujicolor 100 013AR0317A (2007); grain and couplers are estimated",,fujicolor-100-style
+preset notes,stocks: fujicolor-160-nc-style,"C-41, based on datasheet Fujicolor 160 NC 163Ai065A (1994); grain and couplers are estimated",,fujicolor-160-nc-style
+preset notes,stocks: fujicolor-160-npc-style,"C-41, based on datasheet Fujicolor 160 NPC 163AR090A (2003); grain and couplers are estimated",,fujicolor-160-npc-style
+preset notes,stocks: fujicolor-160-ns-style,"C-41, based on datasheet Fujicolor 160 NS 163Ai063B (1998); grain and couplers are estimated",,fujicolor-160-ns-style
+preset notes,stocks: fujicolor-c200-style,"C-41, based on datasheet Fujicolor C200 AF3-0249E (2017); grain and couplers are estimated",,fujicolor-c200-style
+preset notes,stocks: fujicolor-new-pro-400-style,"C-41, based on datasheet Fujicolor New Pro 400 163AR088B (2002); grain and couplers are estimated",,fujicolor-new-pro-400-style
+preset notes,stocks: fujicolor-npl-160-style,"C-41, based on datasheet Fujicolor NPL 160 in the Professional Data Guide AF3-207U; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,fujicolor-npl-160-style
+preset notes,stocks: fujicolor-pro-800-style,"C-41, based on datasheet Fujicolor Pro 800 163Ai097A (2001); grain and couplers are estimated",,fujicolor-pro-800-style
+preset notes,stocks: fujicolor-true-definition-400-style,"C-41, based on datasheet Fujicolor True Definition 400 AF3-196E (2005); grain and couplers are estimated",,fujicolor-true-definition-400-style
+preset notes,stocks: fujifilm-200-style,"C-41, based on datasheet Fujifilm 200 AF3-0261E (2022); grain, sharpness and couplers are estimated",,fujifilm-200-style
+preset notes,stocks: fujifilm-400-style,"C-41, based on datasheet Fujifilm 400 163AR0131A (2024); grain, sharpness and couplers are estimated",,fujifilm-400-style
+preset notes,stocks: galerie-1-style,"B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 1; the grade is fixed; speed, grain and sharpness are estimated",,galerie-1-style
+preset notes,stocks: galerie-2-style,"B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 2; the grade is fixed; speed, grain and sharpness are estimated",,galerie-2-style
+preset notes,stocks: galerie-3-style,"B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 3; the grade is fixed; speed, grain and sharpness are estimated",,galerie-3-style
+preset notes,stocks: galerie-4-style,"B&W paper, based on datasheet Ilford Ilfobrom Galerie FB, grade 4; the grade is fixed; speed, grain and sharpness are estimated",,galerie-4-style
 preset notes,stocks: generic-bw-pan-400,"B&W, not based on a real film",,generic-bw-pan-400
 preset notes,stocks: generic-colour-neg-400,"C-41, not based on a real film",,generic-colour-neg-400
 preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film",,generic-colour-reversal-100
@@ -64,8 +140,12 @@ preset notes,stocks: generic-pan-debias-100,"Any B&W developer, records brightne
 preset notes,stocks: generic-ra4-paper,"RA-4, not based on a real paper",,generic-ra4-paper
 preset notes,stocks: generic-vc-bw-paper,"B&W paper, not based on a real paper; contrast is set by the enlarger's filter",,generic-vc-bw-paper
 preset notes,stocks: gold-200-style,"C-41, based on datasheet Kodak Gold 200 E-7022 (2016); grain, sharpness and couplers are estimated",,gold-200-style
+preset notes,stocks: harman-direct-positive-style,"B&W reversal stands for its paper developer, based on datasheet Harman Direct Positive Paper (2015); a paper for the camera that gives a positive; speed, grain and sharpness are estimated",,harman-direct-positive-style
+preset notes,stocks: harman-red-style,"C-41, Phoenix 200 exposed through its base, based on datasheet Harman Red (June 2025)",,harman-red-style
 preset notes,stocks: hie-style,"D-76 / HC-110, infrared film without antihalation, based on datasheet F-13 (1999) behind a No. 25 filter; infrared is estimated from colour",,hie-style
+preset notes,stocks: high-definition-200-style,"C-41, based on datasheet Kodak High Definition 200 E-7017 (2003); grain and couplers are estimated",,high-definition-200-style
 preset notes,stocks: hp5-plus-style,"ILFOTEC HC, based on datasheet Ilford HP5 Plus (2018); grain and sharpness are estimated",,hp5-plus-style
+preset notes,stocks: ilfochrome-style,"P-5, prints slides directly, based on datasheet Ilfochrome Micrographic Type P, a film; the white base is assumed, grain and sharpness are estimated",,ilfochrome-style
 preset notes,stocks: impossible-no-yellow-filter,"C-41, generic colour negative without the yellow filter",,impossible-no-yellow-filter
 preset notes,stocks: kentmere-pan-100-style,"D-76 / ILFOTEC DD-X / ILFOTEC HC / Microphen, times and speed based on datasheet Kentmere Pan 100 (2026); tone curve is HP5 Plus's, colour sensitivity and grain are Rollei RPX 100's",,kentmere-pan-100-style
 preset notes,stocks: kentmere-pan-200-style,"D-76 / ILFOTEC DD-X / ILFOTEC HC / Microphen, times and speed based on datasheet Kentmere Pan 200 (2025); tone curve is HP5 Plus's with more contrast, colour sensitivity and grain are estimated",,kentmere-pan-200-style
@@ -76,19 +156,63 @@ preset notes,stocks: kodachrome-25-style,"K-14, based on datasheet Kodachrome 25
 preset notes,stocks: kodachrome-64-style,"K-14, based on datasheet Kodachrome 64 E-55 (2009); grain and edge effect are estimated",,kodachrome-64-style
 preset notes,stocks: kodak-2234-style,"D-96, film for copying B&W negatives, very fine grain, based on datasheet Kodak 2234 H-1-2234 (2026); speed is for daylight, grain is estimated",,kodak-2234-style
 preset notes,stocks: kodak-2366-style,"D-96, film for copying B&W negatives, sees only blue light, high contrast, based on datasheet Kodak 2366 H-1-2366 (2026); speed is for daylight, grain is estimated",,kodak-2366-style
+preset notes,stocks: kodak-2383-style,"ECP-2, cinema print film, based on datasheet Kodak Vision Color Print Film 2383 H-1-2383t; grain is estimated",,kodak-2383-style
+preset notes,stocks: kodak-2393-style,"ECP-2, cinema print film, based on datasheet Kodak Vision Premier Color Print Film 2393 H-1-2393t; grain is estimated",,kodak-2393-style
+preset notes,stocks: kodak-2475-style,"DK-50, fast film for poor light, based on a scanned datasheet Kodak Recording Film 2475; grain, sharpness, contrast and colour sensitivity are estimated",,kodak-2475-style
+preset notes,stocks: kodak-500t-5230-style,"ECN-2, based on datasheet Kodak 500T 5230 H-1-5230 (2011); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,kodak-500t-5230-style
+preset notes,stocks: kodak-commercial-style,"HC-110 / DK-50, sheet film, sees only blue light, based on datasheet Kodak Commercial Film F-16 (2002); grain, sharpness and colour sensitivity are estimated",,kodak-commercial-style
+preset notes,stocks: kodak-copy-style,"HC-110 dilution E, sheet film for copying prints, steep in the highlights, not sensitive to red, based on datasheet Kodak Professional Copy Film F-17 (2003); grain, sharpness and shadows are estimated",,kodak-copy-style
+preset notes,stocks: kodak-digital-2976-style,"RA-4, for laser printers, based on datasheet Kodak Digital Paper Type 2976 E-118 (1997); grain and sharpness are estimated",,kodak-digital-2976-style
+preset notes,stocks: kodak-digital-iii-style,"RA-4, for laser printers, based on datasheet Kodak Digital III E-2446 (2003); grain and sharpness are estimated",,kodak-digital-iii-style
+preset notes,stocks: kodak-pro-100t-style,"C-41, based on datasheet Kodak Pro 100T E-29 (1999); grain, sharpness and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,kodak-pro-100t-style
+preset notes,stocks: kodak-pro-image-100-style,"C-41, based on datasheet Kodak Pro Image 100 E-4L (1997); grain, sharpness and couplers are estimated",,kodak-pro-image-100-style
+preset notes,stocks: konica-centuria-super-100-style,"C-41, based on datasheet Konica Color Centuria Super 100; grain and couplers are estimated",,konica-centuria-super-100-style
+preset notes,stocks: konica-centuria-super-1600-style,"C-41, based on datasheet Konica Color Centuria Super 1600; grain and couplers are estimated",,konica-centuria-super-1600-style
+preset notes,stocks: konica-centuria-super-200-style,"C-41, based on datasheet Konica Color Centuria Super 200; grain and couplers are estimated",,konica-centuria-super-200-style
+preset notes,stocks: konica-centuria-super-400-style,"C-41, based on datasheet Konica Color Centuria Super 400; grain and couplers are estimated",,konica-centuria-super-400-style
+preset notes,stocks: konica-centuria-super-800-style,"C-41, based on datasheet Konica Color Centuria Super 800; grain and couplers are estimated",,konica-centuria-super-800-style
+preset notes,stocks: konica-chrome-centuria-100-style,"E-6, based on datasheet Konica Chrome Centuria 100; grain and couplers are estimated",,konica-chrome-centuria-100-style
+preset notes,stocks: konica-chrome-centuria-200-style,"E-6, based on datasheet Konica Chrome Centuria 200; grain and couplers are estimated",,konica-chrome-centuria-200-style
+preset notes,stocks: konica-chrome-r-100-style,"E-6, based on datasheet Konica Chrome R-100; grain and couplers are estimated",,konica-chrome-r-100-style
+preset notes,stocks: konica-impresa-50-style,"C-41, based on datasheet Konica Color Impresa 50 Professional TDSN-501; grain and couplers are estimated",,konica-impresa-50-style
+preset notes,stocks: konica-infrared-750-style,"D-76, infrared film, based on datasheet Konica Infrared 750 TDSB-701, behind a No. 25 filter; grain is estimated, infrared is estimated from colour",,konica-infrared-750-style
+preset notes,stocks: konica-professional-160-style,"C-41, based on datasheet Konica Minolta Professional 160 AB3 (2004); grain and couplers are estimated",,konica-professional-160-style
+preset notes,stocks: konica-vx-100-style,"C-41, based on datasheet Konica Color VX 100; grain and couplers are estimated",,konica-vx-100-style
+preset notes,stocks: konica-vx-200-style,"C-41, based on datasheet Konica Color VX 200 TDSN-202E; grain and couplers are estimated",,konica-vx-200-style
+preset notes,stocks: konica-vx-400-style,"C-41, based on datasheet Konica Color VX 400; grain and couplers are estimated",,konica-vx-400-style
+preset notes,stocks: konica-vx-super-100-style,"C-41, based on datasheet Konica Color VX Super 100; grain and couplers are estimated",,konica-vx-super-100-style
+preset notes,stocks: konica-vx-super-200-style,"C-41, based on datasheet Konica Color VX Super 200; grain and couplers are estimated",,konica-vx-super-200-style
+preset notes,stocks: konica-vx-super-400-style,"C-41, based on datasheet Konica Color VX Super 400; grain and couplers are estimated",,konica-vx-super-400-style
 preset notes,stocks: lomochrome-purple-style,"C-41, no datasheet; Superia X-TRA 400 with swapped dyes and no orange mask, colours matched to a colour chart and a scan, expose at ISO 100 to 400",,lomochrome-purple-style
+preset notes,stocks: maco-cube-400c-style,"D-76 / HC-110, sees far into the red, based on datasheet Maco Cube 400c (2004); grain and sharpness are estimated",,maco-cube-400c-style
+preset notes,stocks: maco-ir-820c-style,"D-76 / HC-110 / T-MAX, infrared film, based on datasheet Maco IR 820c (2004), behind a No. 89B filter; grain and sharpness are estimated, infrared is estimated from colour",,maco-ir-820c-style
+preset notes,stocks: maco-po-100c-style,"D-76 / HC-110 / T-MAX, sees little red, based on datasheet Maco PO 100c (2004); grain and sharpness are estimated",,maco-po-100c-style
+preset notes,stocks: max-versatility-400-style,"C-41, based on datasheet Kodak MAX Versatility E-2330 (2001); grain, sharpness and couplers are estimated",,max-versatility-400-style
+preset notes,stocks: multigrade-cooltone-style,"B&W paper, based on datasheet Ilford Multigrade RC Cooltone (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the cool image colour",,multigrade-cooltone-style
+preset notes,stocks: multigrade-fb-classic-style,"B&W paper, based on datasheet Ilford Multigrade FB Classic (2013); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-fb-classic-style
 preset notes,stocks: multigrade-iv-rc-style,"B&W paper, based on datasheet Ilford Multigrade IV RC (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-iv-rc-style
+preset notes,stocks: multigrade-rc-deluxe-style,"B&W paper, based on datasheet Ilford Multigrade RC Deluxe and Portfolio (2020); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated",,multigrade-rc-deluxe-style
+preset notes,stocks: multigrade-warmtone-style,"B&W paper, based on datasheet Ilford Multigrade RC Warmtone (2001); contrast is set by the enlarger's filter; speed, grain and sharpness are estimated, without the warm image colour",,multigrade-warmtone-style
 preset notes,stocks: natura-1600-style,"C-41, based on datasheet Fujicolor Natura 1600 013AR313B (2006); grain and couplers are estimated",,natura-1600-style
 preset notes,stocks: neopan-1600-style,"D-76, based on datasheet Fujifilm Neopan 1600 AF3-608E; grain and sharpness are estimated",,neopan-1600-style
 preset notes,stocks: neopan-400-style,"D-76, based on datasheet Fujifilm Neopan 400 AF3-706E; grain and sharpness are estimated",,neopan-400-style
 preset notes,stocks: neopan-ortho-style,"D-76, ISO 20, sensitive to blue and green only, based on datasheet Fujifilm Neopan Ortho 163Ai073A (1995); D-76 curves, grain and sharpness are estimated",,neopan-ortho-style
+preset notes,stocks: neopan-ss-style,"Microfine, based on datasheet Fujifilm Neopan SS AF3-411E; grain and sharpness are estimated",,neopan-ss-style
 preset notes,stocks: nexia-400-style,"C-41, APS film, based on datasheet Fujicolor Nexia 400 013Ai183A (2001); grain and couplers are estimated",,nexia-400-style
+preset notes,stocks: nexia-a200-style,"C-41, APS film, based on datasheet Fujicolor Nexia A200 in the Professional Data Guide AF3-207U; grain and couplers are estimated",,nexia-a200-style
 preset notes,stocks: nexia-zoom-master-800-style,"C-41, APS film, based on datasheet Fujicolor Nexia Zoom Master 800 013Ai179A (2000); grain and couplers are estimated",,nexia-zoom-master-800-style
+preset notes,stocks: ortho-plus-style,"ID-11 / ILFOTEC DD-X / ILFOTEC HC / Microphen / Perceptol / PQ Universal / Phenisol, doesn't see red, based on datasheet Ilford Ortho Plus (2019); grain and sharpness are estimated",,ortho-plus-style
 preset notes,stocks: pan-f-plus-style,"ILFOTEC HC, based on datasheet Ilford Pan F Plus (2018); grain and sharpness are estimated",,pan-f-plus-style
 preset notes,stocks: paper-negative-multigrade,"B&W paper cut to size and loaded in the camera like a 135 or 120 roll; Multigrade IV RC at ISO 6, not sensitive to red, high contrast; prints are made from a scan",,paper-negative-multigrade
 preset notes,stocks: passthrough,Special passthrough that does no development or film simulation,,passthrough
+preset notes,stocks: phoenix-200-style,"C-41, no orange mask, based on datasheet Harman Phoenix 200 (2023); dyes and sharpness are Agfa Vista 200's, grain is estimated",,phoenix-200-style
 preset notes,stocks: phoenix-ii-style,"C-41, no orange mask, colour sensitivity based on datasheet Harman Phoenix II (2025); tone curves are the first Phoenix's with less contrast, dyes and sharpness are Agfa Vista 200's, grain is estimated",,phoenix-ii-style
 preset notes,stocks: plus-x-2002-style,"HC-110 / T-MAX, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",,plus-x-2002-style
+preset notes,stocks: plus-x-5231-style,"D-96, B&W cine film, based on datasheet Kodak Plus-X 5231 H-1-5231 (1999); grain is estimated",,plus-x-5231-style
+preset notes,stocks: plus-x-pan-professional-sheet-style,"HC-110, sheet film with brilliant highlights, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",,plus-x-pan-professional-sheet-style
+preset notes,stocks: plus-x-pan-professional-style,"HC-110, medium format, based on datasheet Kodak Plus-X Pan F-8 (2002); grain and colour sensitivity are estimated",,plus-x-pan-professional-style
+preset notes,stocks: plus-x-reversal-7265-style,"B&W slide film, based on datasheet Kodak Plus-X Reversal 7265 H-1-7265 (2003); grain is estimated",,plus-x-reversal-7265-style
+preset notes,stocks: plus-x-reversal-7276-style,"B&W slide film, based on datasheet Kodak Plus-X Reversal 7276 H-1-7276 (1999); grain is estimated",,plus-x-reversal-7276-style
 preset notes,stocks: polaroid-55-negative-style,"The negative of Polaroid 55, B&W, exposed together with the print at ISO 50, thin in the shadows, +1 stop gives a fuller negative; grain and sharpness are estimated",,polaroid-55-negative-style
 preset notes,stocks: polaroid-55-style,"The print of Polaroid 55, B&W, ISO 50, based on datasheet Polaroid 55; grain is estimated",,polaroid-55-style
 preset notes,stocks: polaroid-600-style,"Instant colour print, ISO 640, based on datasheet Polaroid 600; dyes and grain are estimated",,polaroid-600-style
@@ -99,39 +223,117 @@ preset notes,stocks: polaroid-665-style,"The print of Polaroid 665, B&W, ISO 80,
 preset notes,stocks: polaroid-667-style,"Peel-apart B&W print, ISO 3000, based on datasheet Polaroid 667; grain is estimated",,polaroid-667-style
 preset notes,stocks: polaroid-669-style,"Peel-apart colour print, ISO 80, based on datasheet Polaroid 669; dyes, grain and sharpness are estimated",,polaroid-669-style
 preset notes,stocks: polaroid-690-style,"Peel-apart colour print, ISO 125, based on datasheet Polaroid 690; dyes, grain and sharpness are estimated",,polaroid-690-style
+preset notes,stocks: polaroid-779-style,"Instant colour print, ISO 640, based on datasheet Polaroid 779; colour sensitivities, dyes, grain and sharpness are estimated",,polaroid-779-style
 preset notes,stocks: portra-160-style,"C-41, based on datasheet Kodak Portra 160 E-4051 (2016); grain and couplers are estimated",,portra-160-style
+preset notes,stocks: portra-160nc-2006-style,"C-41, based on datasheet Kodak Portra 160NC E-4040 (2006); grain, dyes and couplers are estimated",,portra-160nc-2006-style
+preset notes,stocks: portra-160nc-style,"C-41, based on datasheet Kodak Portra 160NC E-190 (2006); grain and couplers are estimated",,portra-160nc-style
+preset notes,stocks: portra-160vc-2006-style,"C-41, based on datasheet Kodak Portra 160VC E-4040 (2006); grain, dyes and couplers are estimated",,portra-160vc-2006-style
+preset notes,stocks: portra-160vc-style,"C-41, based on datasheet Kodak Portra 160VC E-190 (2006); grain and couplers are estimated",,portra-160vc-style
 preset notes,stocks: portra-400-style,"C-41, based on datasheet Kodak Portra 400 E-4050 (2016); grain and couplers are estimated",,portra-400-style
+preset notes,stocks: portra-400nc-2006-style,"C-41, based on datasheet Kodak Portra 400NC E-4040 (2006); grain, dyes and couplers are estimated",,portra-400nc-2006-style
+preset notes,stocks: portra-400nc-style,"C-41, based on datasheet Kodak Portra 400NC E-190 (2006); grain and couplers are estimated",,portra-400nc-style
+preset notes,stocks: portra-400vc-2006-style,"C-41, based on datasheet Kodak Portra 400VC E-4040 (2006); grain, dyes and couplers are estimated",,portra-400vc-2006-style
+preset notes,stocks: portra-400vc-style,"C-41, based on datasheet Kodak Portra 400VC E-190 (2006); grain and couplers are estimated",,portra-400vc-style
+preset notes,stocks: portra-800-2006-style,"C-41, based on datasheet Kodak Portra 800 E-190 (2006); grain and couplers are estimated",,portra-800-2006-style
 preset notes,stocks: portra-800-style,"C-41, based on datasheet Kodak Portra 800 E-4040 (2025); grain and couplers are estimated",,portra-800-style
+preset notes,stocks: portra-endura-style,"RA-4, based on datasheet Kodak Portra Endura E-4021 (2003); grain and sharpness are estimated",,portra-endura-style
+preset notes,stocks: portra-iii-style,"RA-4, based on datasheet Kodak Portra III E-140 (2002); grain and sharpness are estimated",,portra-iii-style
 preset notes,stocks: pro-160c-style,"C-41, based on datasheet Fujicolor Pro 160C AF3-175E (2005); grain and couplers are estimated",,pro-160c-style
+preset notes,stocks: pro-160nc-style,"C-41, based on datasheet Fujicolor Pro 160 NC 163AR113A (2005); grain and couplers are estimated",,pro-160nc-style
+preset notes,stocks: pro-160nh-style,"C-41, based on datasheet Fujicolor Pro 160 NH 163AR110A (2004); grain and couplers are estimated",,pro-160nh-style
+preset notes,stocks: pro-160ns-style,"C-41, based on datasheet Fujicolor Pro 160 NS 163AR109A (2004); grain and couplers are estimated",,pro-160ns-style
 preset notes,stocks: pro-160s-style,"C-41, based on datasheet Fujicolor Pro 160S AF3-174E (2005); grain and couplers are estimated",,pro-160s-style
 preset notes,stocks: pro-400h-style,"C-41, based on datasheet Fujicolor Pro 400H AF3-176E (2005); grain and couplers are estimated",,pro-400h-style
 preset notes,stocks: pro-800z-style,"C-41, based on datasheet Fujicolor Pro 800Z AF3-177E (2005); grain and couplers are estimated",,pro-800z-style
 preset notes,stocks: provia-100f-style,"E-6, based on datasheet Fujichrome Provia 100F AF3-036E (2000); grain and couplers are estimated",,provia-100f-style
+preset notes,stocks: provia-400f-style,"E-6, based on datasheet Fujichrome Provia 400F AF3-066E; grain and couplers are estimated",,provia-400f-style
 preset notes,stocks: provia-400x-style,"E-6, based on datasheet Fujichrome Provia 400X AF3-0213E (2006); grain and couplers are estimated",,provia-400x-style
+preset notes,stocks: radiance-iii-hc-style,"R-3, prints slides directly, based on datasheet Kodak Ektachrome Radiance III HC E-2411 (2003); grain and sharpness are estimated, high contrast",,radiance-iii-hc-style
+preset notes,stocks: radiance-iii-style,"R-3, prints slides directly, based on datasheet Kodak Ektachrome Radiance III E-2410 (2003); grain and sharpness are estimated",,radiance-iii-style
 preset notes,stocks: reala-100-style,"C-41, based on datasheet Fujicolor Superia Reala AF3-967E (2000); grain and couplers are estimated",,reala-100-style
+preset notes,stocks: reala-500d-style,"ECN-2, based on datasheet Fujicolor Reala 500D (8592) KB-111E (2001); grain and couplers are estimated",,reala-500d-style
+preset notes,stocks: reala-ace-style,"C-41, based on datasheet Fujicolor Reala Ace 013Ai158A (1996); grain and couplers are estimated",,reala-ace-style
 preset notes,stocks: rollei-infrared-400-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 400S (2006), probably the same film, behind a No. 89B filter; grain is estimated, infrared is estimated from colour",,rollei-infrared-400-style
 preset notes,stocks: rollei-retro-80s-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 80 (2004), said to be the same film; grain is estimated",,rollei-retro-80s-style
 preset notes,stocks: rollei-superpan-200-style,"G 74 c, extended red film, based on datasheet Agfa Aviphot Pan 200 (2004), said to be the same film; grain is estimated",,rollei-superpan-200-style
+preset notes,stocks: royal-generations-style,"RA-4, based on datasheet Kodak Royal Generations E-7009 (2002); grain and sharpness are estimated",,royal-generations-style
+preset notes,stocks: royal-gold-100-style,"C-41, based on datasheet Kodak Royal Gold 100 E-41 (1998); grain, sharpness and couplers are estimated",,royal-gold-100-style
+preset notes,stocks: royal-gold-1000-style,"C-41, based on datasheet Kodak Royal Gold 1000 E-44 (1998); grain, sharpness and couplers are estimated",,royal-gold-1000-style
+preset notes,stocks: royal-gold-200-1998-style,"C-41, based on datasheet Kodak Royal Gold 200 E-42 (1998); grain, sharpness and couplers are estimated",,royal-gold-200-1998-style
+preset notes,stocks: royal-gold-25-style,"C-41, based on datasheet Kodak Royal Gold 25 E-40 (1996); grain, sharpness and couplers are estimated",,royal-gold-25-style
+preset notes,stocks: royal-gold-400-2000-style,"C-41, based on datasheet Kodak Royal Gold 400 E-2509 (2000); grain, sharpness and couplers are estimated",,royal-gold-400-2000-style
 preset notes,stocks: royal-gold-400-style,"C-41, based on datasheet Kodak Royal Gold 400 E-7007 (2003); grain, sharpness and couplers are estimated",,royal-gold-400-style
 preset notes,stocks: salt-paper,"Fixed and washed, printed from a B&W negative with print-salt; colour and contrast are estimated",,salt-paper
+preset notes,stocks: scotch-atg-100-style,"C-41, based on datasheet Imation Scotch ATG 100 (1996); grain and couplers are estimated",,scotch-atg-100-style
+preset notes,stocks: scotch-atg-200-style,"C-41, based on datasheet Imation Scotch ATG 200 (1996); grain and couplers are estimated",,scotch-atg-200-style
+preset notes,stocks: scotch-hp-400-style,"C-41, based on datasheet Imation Scotch HP400 (1996); grain and couplers are estimated",,scotch-hp-400-style
+preset notes,stocks: scotchchrome-100-style,"E-6, based on datasheet Imation ScotchChrome 100 (1996); grain and couplers are estimated",,scotchchrome-100-style
+preset notes,stocks: scotchchrome-400-style,"E-6, based on datasheet Imation ScotchChrome 400 (1996), dyes are those of ScotchChrome 100; grain and couplers are estimated",,scotchchrome-400-style
+preset notes,stocks: scotchchrome-640t-style,"E-6, based on datasheet Imation ScotchChrome 640T (1996), dyes are those of ScotchChrome 100; grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,scotchchrome-640t-style
 preset notes,stocks: sensia-100-style,"E-6, based on datasheet Fujichrome Sensia 100 AF3-091E; grain and couplers are estimated",,sensia-100-style
+preset notes,stocks: sensia-200-style,"E-6, based on datasheet Fujichrome Sensia 200 AF3-080E; grain and couplers are estimated",,sensia-200-style
+preset notes,stocks: sensia-400-style,"E-6, based on datasheet Fujichrome Sensia 400 AF3-081E; grain and couplers are estimated",,sensia-400-style
 preset notes,stocks: sfx-200-style,"D-76, extended red film, based on datasheet SFX 200 (2018), behind a No. 89B filter; grain is estimated, infrared is estimated from colour",,sfx-200-style
+preset notes,stocks: super-f-125t-style,"ECN-2, based on datasheet Fujicolor F-125 (8532) KB-913E (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,super-f-125t-style
+preset notes,stocks: super-f-250d-style,"ECN-2, based on datasheet Fujicolor F-250D (8562) KB-915E (1999); grain and couplers are estimated",,super-f-250d-style
+preset notes,stocks: super-f-250t-style,"ECN-2, based on datasheet Fujicolor F-250 (8552) KB-914E (1999); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,super-f-250t-style
+preset notes,stocks: super-f-400t-style,"ECN-2, based on datasheet Fujicolor F-400 (8582) KB-001E (2000); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,super-f-400t-style
+preset notes,stocks: super-f-500t-style,"ECN-2, based on datasheet Fujicolor F-500 (8572) KB-813E (2000); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,super-f-500t-style
+preset notes,stocks: super-f-64d-style,"ECN-2, based on datasheet Fujicolor F-64D (8522) KB-912E (1999); grain and couplers are estimated",,super-f-64d-style
 preset notes,stocks: superia-100-style,"C-41, based on datasheet Fujicolor Superia 100 AF3-007E (1998); grain and couplers are estimated",,superia-100-style
 preset notes,stocks: superia-1600-style,"C-41, based on datasheet Fujicolor Superia 1600 AF3-145E (2003); grain and couplers are estimated",,superia-1600-style
 preset notes,stocks: superia-200-style,"C-41, based on datasheet Fujicolor Superia 200 AF3-008E (1998); grain and couplers are estimated",,superia-200-style
+preset notes,stocks: superia-premium-400-style,"C-41, based on datasheet Fujicolor Superia Premium 400 013AR0324A; grain and couplers are estimated",,superia-premium-400-style
+preset notes,stocks: superia-venus-400-style,"C-41, based on datasheet Fujicolor Superia Venus 400 013AR283A (2003); grain and couplers are estimated",,superia-venus-400-style
+preset notes,stocks: superia-venus-800-style,"C-41, based on datasheet Fujicolor Superia Venus 800 013AR284A (2003); grain and couplers are estimated",,superia-venus-800-style
 preset notes,stocks: superia-xtra-400-style,"C-41, based on datasheet Fujicolor Superia X-TRA 400 AF3-0217E (2006); grain and couplers are estimated",,superia-xtra-400-style
 preset notes,stocks: superia-xtra-800-style,"C-41, based on datasheet Fujicolor Superia X-TRA 800 AF3-068E (2000); grain and couplers are estimated",,superia-xtra-800-style
+preset notes,stocks: supra-100-style,"C-41, based on datasheet Kodak Supra 100 E-2519 (2003); grain, sharpness and couplers are estimated",,supra-100-style
+preset notes,stocks: supra-400-style,"C-41, based on datasheet Kodak Supra 400 E-2519 (2003); grain, sharpness and couplers are estimated",,supra-400-style
+preset notes,stocks: supra-800-style,"C-41, based on datasheet Kodak Supra 800 E-2519 (2003); grain, sharpness and couplers are estimated",,supra-800-style
+preset notes,stocks: supra-endura-style,"RA-4, based on datasheet Kodak Supra Endura E-4021 (2003); grain and sharpness are estimated",,supra-endura-style
+preset notes,stocks: supra-iii-style,"RA-4, based on datasheet Kodak Supra III E-141 (2002); grain and sharpness are estimated",,supra-iii-style
+preset notes,stocks: t400cn-style,"C-41, based on datasheet Kodak T400 CN F-2350; the image is dye, size of the dye clouds is estimated",,t400cn-style
 preset notes,stocks: t64-style,"E-6, based on datasheet Fujichrome T64 AF3-178E (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,t64-style
+preset notes,stocks: technical-pan-style,"Technidol for normal contrast, everything else gives high contrast, based on datasheet Kodak Technical Pan P-255 (2003); grain is estimated",,technical-pan-style
 preset notes,stocks: tintype-plate,"Iron developer, scanned as a positive; contrast and colours are estimated. ISO 1, sensitive to blue only",,tintype-plate
+preset notes,stocks: tmax-100-2002-style,"D-76 / T-MAX / T-MAX RS, the film as it was in 2002, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated",,tmax-100-2002-style
 preset notes,stocks: tmax-100-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 100 F-4016 (2016); grain is estimated",,tmax-100-style
+preset notes,stocks: tmax-400-2002-style,"D-76 / T-MAX / T-MAX RS, the film before its change of 2007, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated",,tmax-400-2002-style
 preset notes,stocks: tmax-400-style,"D-76 / T-MAX, based on datasheet Kodak T-Max 400 F-4043 (2016); grain is estimated",,tmax-400-style
+preset notes,stocks: tmax-p3200-style,"T-MAX RS / T-MAX / D-76, developed for EI 3200 at 24 °C, based on datasheet Kodak T-Max Professional Films F-32 (2002); grain is estimated. Metered at 3200, real speed is about ISO 1200",,tmax-p3200-style
+preset notes,stocks: tri-x-320-style,"D-76 / HC-110, sheet film, based on datasheet Kodak Tri-X 320 F-4017 (2016); grain is estimated",,tri-x-320-style
 preset notes,stocks: tri-x-400-style,"D-76 / T-MAX, based on datasheet Kodak Tri-X 400 F-4017 (2016); grain is estimated",,tri-x-400-style
 preset notes,stocks: tri-x-pan-1999-style,"D-76 / T-MAX, based on datasheet Kodak Tri-X Pan F-9 (1999); grain is estimated",,tri-x-pan-1999-style
+preset notes,stocks: tri-x-pan-professional-sheet-style,"HC-110, sheet film of ISO 320, based on datasheet Kodak Tri-X Pan F-9 (2003); grain, sharpness and colour sensitivity are estimated",,tri-x-pan-professional-sheet-style
+preset notes,stocks: tri-x-pan-professional-style,"HC-110, rolls of ISO 320, based on datasheet Kodak Tri-X Pan F-9 (2003); grain, sharpness and colour sensitivity are estimated",,tri-x-pan-professional-style
+preset notes,stocks: tri-x-reversal-7278-style,"B&W slide film, based on datasheet Kodak Tri-X Reversal 7278 H-1-7278 (1999); grain is estimated",,tri-x-reversal-7278-style
 preset notes,stocks: tri-x-reversal-style,"B&W slide film, based on datasheet Kodak Tri-X Reversal 7266 H-1-7266 (2003); grain is estimated",,tri-x-reversal-style
+preset notes,stocks: ultra-color-100uc-style,"C-41, based on datasheet Kodak Ultra Color 100UC E-4035 (2007); grain and couplers are estimated",,ultra-color-100uc-style
+preset notes,stocks: ultra-color-400uc-style,"C-41, based on datasheet Kodak Ultra Color 400UC E-4035 (2007); grain and couplers are estimated",,ultra-color-400uc-style
+preset notes,stocks: ultra-endura-style,"RA-4, based on datasheet Kodak Ultra Endura E-4020 (2003); grain and sharpness are estimated",,ultra-endura-style
+preset notes,stocks: ultra-iii-style,"RA-4, based on datasheet Kodak Ultra III E-142 (2003); grain and sharpness are estimated",,ultra-iii-style
+preset notes,stocks: ultramax-400-style,"C-41, based on datasheet Kodak Ultra Max 400 E-7023 (2016); grain, sharpness and couplers are estimated",,ultramax-400-style
 preset notes,stocks: velvia-100-style,"E-6, based on datasheet Fujichrome Velvia 100 (RVP100); grain and couplers are estimated",,velvia-100-style
 preset notes,stocks: velvia-100f-style,"E-6, based on datasheet Fujichrome Velvia 100F AF3-148E; grain and couplers are estimated",,velvia-100f-style
 preset notes,stocks: velvia-50-style,"E-6, based on datasheet Fujichrome Velvia 50 AF3-0221E2 (2007); grain and couplers are estimated",,velvia-50-style
+preset notes,stocks: verichrome-pan-style,"D-76 / HC-110, based on datasheet Kodak Verichrome Pan F-7 (2002); grain, sharpness and colour sensitivity are estimated",,verichrome-pan-style
+preset notes,stocks: vericolor-iii-style,"C-41, based on datasheet Kodak Vericolor III E-26 (1997); grain and couplers are estimated",,vericolor-iii-style
+preset notes,stocks: verita-200d-style,"ECN-2, based on datasheet Kodak Verita 200D 5206 H-1-5206 (2026); grain and couplers are estimated",,verita-200d-style
 preset notes,stocks: vision-2242-style,"ECN-2, film for copying negatives, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision 2242 H-1-2242 (2026); couplers are estimated",,vision-2242-style
+preset notes,stocks: vision-250d-5246-style,"ECN-2, based on datasheet Kodak Vision 250D 5246 H-1-5246 (2003); dyes are Vision 500T 5279's, grain and couplers are estimated",,vision-250d-5246-style
+preset notes,stocks: vision-320t-5277-style,"ECN-2, based on datasheet Kodak Vision 320T 5277 H-1-5277 (1996); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision-320t-5277-style
+preset notes,stocks: vision-500t-5263-style,"ECN-2, based on datasheet Kodak Vision 500T 5263 H-1-5263 (2002); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision-500t-5263-style
+preset notes,stocks: vision-500t-5279-style,"ECN-2, based on datasheet Kodak Vision 500T 5279 H-1-5279 (1996); the mask's colour is Vision 500T 5263's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision-500t-5279-style
+preset notes,stocks: vision-800t-5289-style,"ECN-2, based on datasheet Kodak Vision 800T 5289 H-1-5289 (1999); the mask's colour is Vision 500T 5263's, grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision-800t-5289-style
+preset notes,stocks: vision2-100t-5212-style,"ECN-2, based on datasheet Kodak Vision2 100T 5212 H-1-5212 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-100t-5212-style
+preset notes,stocks: vision2-200t-5217-style,"ECN-2, based on datasheet Kodak Vision2 200T 5217 H-1-5217 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-200t-5217-style
+preset notes,stocks: vision2-250d-5205-style,"ECN-2, based on datasheet Kodak Vision2 250D 5205 H-1-5205 (2004); grain and couplers are estimated",,vision2-250d-5205-style
+preset notes,stocks: vision2-500t-5218-style,"ECN-2, based on datasheet Kodak Vision2 500T 5218 H-1-5218 (2006); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-500t-5218-style
+preset notes,stocks: vision2-500t-5260-style,"ECN-2, based on datasheet Kodak Vision2 500T 5260 H-1-5260 (2008); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-500t-5260-style
+preset notes,stocks: vision2-50d-5201-style,"ECN-2, based on datasheet Kodak Vision2 50D 5201 H-1-5201 (2005); grain and couplers are estimated",,vision2-50d-5201-style
+preset notes,stocks: vision2-expression-500t-style,"ECN-2, based on datasheet Kodak Vision2 Expression 500T 5229 H-1-5229 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-expression-500t-style
+preset notes,stocks: vision2-hd-7299-style,"ECN-2, based on datasheet Kodak Vision2 HD Color Scan 7299 H-1-7299 (2005); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision2-hd-7299-style
 preset notes,stocks: vision3-200t-style,"ECN-2, based on datasheet Kodak Vision3 200T H-1-5213 (2015); grain and couplers are estimated. Tungsten film, for daylight tick Daylight on tungsten film",,vision3-200t-style
 preset notes,stocks: vision3-2254-style,"ECN-2, film for digital recorders, very fine grain, assumes a filter that makes daylight neutral, based on datasheet Kodak Vision3 2254 H-1-2254 (2026); tones are for a laser recorder, speed and couplers are estimated",,vision3-2254-style
 preset notes,stocks: vision3-250d-style,"ECN-2, based on datasheet Kodak Vision3 250D H-1-5207 (2016); grain and couplers are estimated",,vision3-250d-style
@@ -146,41 +348,69 @@ preset notes,stocks: wolfen-p400-style,"D-76, surveillance film, ISO 250, based 
 preset notes,stocks: wolfen-tf12-style,"D-97, film for recording sound, very high contrast, based on datasheet Filmotec TF 12d (2010); speed and grain are estimated",,wolfen-tf12-style
 preset notes,stocks: wolfen-un54-reversal-style,"UN54 developed as a B&W slide, based on datasheet Filmotec UN 54 (2013); speed and grain are estimated",,wolfen-un54-reversal-style
 preset notes,stocks: wolfen-un54-style,"ORWO 1183 / D-96, based on datasheet Filmotec UN 54 (2013); D-96 is slower, ISO 64, grain and the 1183 curve are estimated",,wolfen-un54-style
+preset notes,stocks: xp2-super-style,"C-41, based on datasheet Ilford XP2 Super (2018); the image is dye, grain, sharpness and the dyes' colour are estimated",,xp2-super-style
 preset notes,development: bw-paper-standard,"B&W paper, contrast is set by the enlarger's filter",,bw-paper-standard
 preset notes,development: bw-reversal,"Turns B&W film into slides, made for Tri-X Reversal, Scala 200x and UN54",,bw-reversal
 preset notes,development: c41-cross-process,"Slide film developed as a negative: high contrast, colour shifts. Based on the film's E-6 curves",,c41-cross-process
 preset notes,development: collodion-iron,"Iron sulphate developer, for tintype-plate",,collodion-iron
 preset notes,development: cyanotype-wash,"Washed in water, for cyanotype-paper",,cyanotype-wash
+preset notes,development: d19-1-2,"Kodak D-19 diluted 1:2, 20 °C, high contrast",,d19-1-2
+preset notes,development: d19-standard,"Kodak D-19, 20 °C, high contrast",,d19-standard
 preset notes,development: d76-standard,"Kodak D-76, undiluted, 20 °C",,d76-standard
 preset notes,development: d96-standard,"Kodak D-96, 21 °C, for B&W cine film",,d96-standard
 preset notes,development: d97-standard,"Kodak D-97 / ORWO 2182, 21 °C, for sound recording and print film",,d97-standard
 preset notes,development: daguerreotype-mercury,"Mercury vapour, for daguerreotype-plate",,daguerreotype-mercury
+preset notes,development: dektol-standard,"Kodak Dektol, 20 °C, a paper developer, high contrast on film",,dektol-standard
+preset notes,development: dk20-standard,"Kodak DK-20, 20 °C",,dk20-standard
+preset notes,development: dk50-standard,"Kodak DK-50, 20 °C",,dk50-standard
 preset notes,development: e6-standard,"Colour slides, first developer 6 min at 38 °C, push 1 stop: push 1, time 1.33, push 2 stops: push 2, time 1.92",,e6-standard
 preset notes,development: ecn2-standard,"Motion picture negative film, 3 min at 41 °C",,ecn2-standard
+preset notes,development: ecp2-standard,"Kodak ECP-2, for cinema print films",,ecp2-standard
+preset notes,development: fx39-standard,"FX-39 1+9, 20 °C",,fx39-standard
 preset notes,development: g74c-standard,"Agfa G 74 c, a developer for aerial film",,g74c-standard
+preset notes,development: hc110-dilution-d,"Kodak HC-110 dilution D, 20 °C",,hc110-dilution-d
+preset notes,development: hc110-dilution-e,"Kodak HC-110 dilution E, 20 °C",,hc110-dilution-e
+preset notes,development: hc110-dilution-f,"Kodak HC-110 dilution F, 20 °C",,hc110-dilution-f
 preset notes,development: hc110-standard,"Kodak HC-110 dilution B, 20 °C",,hc110-standard
+preset notes,development: ilfochrome-p5,"Silver dye bleach process for Ilfochrome, prints slides directly",,ilfochrome-p5
 preset notes,development: ilfotec-ddx-standard,"Ilford ILFOTEC DD-X 1+4, 20 °C",,ilfotec-ddx-standard
 preset notes,development: ilfotec-hc-standard,"Ilford ILFOTEC HC 1+31, 20 °C",,ilfotec-hc-standard
 preset notes,development: instant-negative,For the negatives of Polaroid 55 and 665,,instant-negative
 preset notes,development: instant-print,For the prints of the Polaroid films,,instant-print
+preset notes,development: iso-7829-standard,"Developer according to ISO 7829, 20 °C, for aerial film",,iso-7829-standard
 preset notes,development: k14-bw,"For B&W Kodachrome, a B&W developer replaces the three colour developers and the silver is not bleached",,k14-bw
 preset notes,development: k14-standard,Kodachrome,,k14-standard
 preset notes,development: microfine-standard,"Fujifilm Microfine, 20 °C. The finer grain is not currently simulated",,microfine-standard
 preset notes,development: microphen-standard,"Ilford Microphen, undiluted, 20 °C",,microphen-standard
 preset notes,development: orwo-1183-standard,"ORWO 1183, 21 °C, for UN54 and NP100",,orwo-1183-standard
 preset notes,development: passthrough-development,No development effects. For use with passthrough film stock,,passthrough-development
+preset notes,development: perceptol-standard,"Ilford Perceptol, undiluted, 20 °C. The finer grain is not currently simulated",,perceptol-standard
+preset notes,development: phenisol-standard,"Ilford Phenisol 1+4, 20 °C, for high contrast with Ortho Plus",,phenisol-standard
+preset notes,development: pq-universal-standard,"Ilford PQ Universal 1+9, 20 °C, for medium contrast with Ortho Plus",,pq-universal-standard
+preset notes,development: r3-standard,"Reversal process for Ektachrome Radiance paper, prints slides directly",,r3-standard
 preset notes,development: ra4-reversal,"Prints slides directly on RA-4 paper: high contrast. Based on the paper's normal curves, not measured",,ra4-reversal
 preset notes,development: ra4-standard,"Colour paper, 45 s at 35 °C",,ra4-standard
 preset notes,development: refinal-standard,"Agfa Refinal, 20 °C",,refinal-standard
+preset notes,development: retro-special-standard,"Foma Retro Special Developer, undiluted, 20 °C, for Retropan 320",,retro-special-standard
 preset notes,development: rodinal-1-25,"Agfa Rodinal 1+25, 20 °C",,rodinal-1-25
 preset notes,development: rodinal-1-50,"Agfa Rodinal 1+50, 20 °C",,rodinal-1-50
 preset notes,development: salt-print-fix,"Fixed and washed, for salt-paper",,salt-print-fix
+preset notes,development: silvermax-standard,"ADOX SILVERMAX Developer 1+29, 20 °C",,silvermax-standard
+preset notes,development: technidol-standard,"Kodak Technidol Liquid, 20 °C, for normal contrast on Technical Pan",,technidol-standard
+preset notes,development: tmax-rs-standard,"Kodak T-MAX RS, 24 °C",,tmax-rs-standard
 preset notes,development: tmax-standard,"Kodak T-MAX developer 1:4, 20 or 24 °C depending on the film",,tmax-standard
+preset notes,development: versamat-641,"Kodak Versamat 641, 35.5 °C, for aerial film in a roller processor",,versamat-641
+preset notes,development: versamat-885,"Kodak Versamat 885, 29.5 °C, for aerial film in a roller processor",,versamat-885
 preset notes,development: xtol-standard,"Kodak XTOL, 20 °C",,xtol-standard
+preset notes,output: print-2383,"Printed on Kodak 2383, the film for cinema prints",,print-2383
+preset notes,output: print-2393,"Printed on Kodak 2393, the film for cinema prints",,print-2393
 preset notes,output: print-bw-multigrade,"Print on Multigrade IV RC. Filter 00 is the softest, 5 the hardest",,print-bw-multigrade
 preset notes,output: print-cyanotype,Contact print on cyanotype-paper,,print-cyanotype
+preset notes,output: print-ilfochrome,Slide printed directly on Ilfochrome,,print-ilfochrome
 preset notes,output: print-ra4-neutral,Print on Endura Premier with neutral filters,,print-ra4-neutral
 preset notes,output: print-ra4-reversal,Slide printed directly on Endura Premier: high contrast. For less contrast use print-ra4-neutral,,print-ra4-reversal
+preset notes,output: print-radiance-iii-hc,Slide printed directly on Ektachrome Radiance III HC: high contrast,,print-radiance-iii-hc
+preset notes,output: print-radiance-iii,Slide printed directly on Ektachrome Radiance III,,print-radiance-iii
 preset notes,output: print-salt,Contact print on salt-paper,,print-salt
 preset notes,sessions: session-bw-example,B&W example,,session-bw-example
 tooltip,schema/fields.py line 109,{model_cls.__name__} has no field {key!r},,t884db20a
@@ -485,35 +715,35 @@ app,gui/main_window.py line 526,Settings of {e.image.name} copied: {rep.summary(
 app,gui/main_window.py line 562,Could not save {e.path}: {ex},,t41acc56f
 app,gui/main_window.py line 570,Edits not saved,,t5e41971e
 app,gui/main_window.py line 570,"{self.doc.session_entry.path} could not be written, leave the image and lose its latest edits?",,t4a60fe53
-app,gui/main_window.py line 611,"The export would replace the image itself, choose another name",,teaf367bd
-app,gui/main_window.py line 620,", Monte Carlo grain takes ",,tf3953c49
-app,gui/main_window.py line 620,a few minutes,,ta2895197
-app,gui/main_window.py line 620,hours without the GPU (see Edit > Preferences),,t138efc5d
-app,gui/main_window.py line 621,Rendering {Path(path).name} at {size}x{slow},,t9e33b238
-app,gui/main_window.py line 641,"An export is still running, stop exporting and close now?",,tb335a42e
-app,gui/main_window.py line 717,Print on {preset_id},,ta370e180
-app,gui/main_window.py line 728,Print on {paper},,ta21b6400
-app,gui/main_window.py line 736,"The output is now a print ({output}), can be undone",,t27250030
-app,gui/main_window.py line 750,"The current session has unsaved changes, switch anyway?",,t20209950
-app,gui/main_window.py line 754,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
-app,gui/main_window.py line 767,Not a session preset,,t266bdd4a
-app,gui/main_window.py line 772,A preset with id {e.id!r} is already loaded,,t5ea5d05e
-app,gui/main_window.py line 791,"filmsim {log.version()}
+app,gui/main_window.py line 613,"The export would replace the image itself, choose another name",,teaf367bd
+app,gui/main_window.py line 622,", Monte Carlo grain takes ",,tf3953c49
+app,gui/main_window.py line 622,a few minutes,,ta2895197
+app,gui/main_window.py line 622,hours without the GPU (see Edit > Preferences),,t138efc5d
+app,gui/main_window.py line 623,Rendering {Path(path).name} at {size}x{slow},,t9e33b238
+app,gui/main_window.py line 643,"An export is still running, stop exporting and close now?",,tb335a42e
+app,gui/main_window.py line 719,Print on {preset_id},,ta370e180
+app,gui/main_window.py line 730,Print on {paper},,ta21b6400
+app,gui/main_window.py line 738,"The output is now a print ({output}), can be undone",,t27250030
+app,gui/main_window.py line 752,"The current session has unsaved changes, switch anyway?",,t20209950
+app,gui/main_window.py line 756,"Reset the session to its last saved state, including the image and presets? Can be undone",,t55965208
+app,gui/main_window.py line 769,Not a session preset,,t266bdd4a
+app,gui/main_window.py line 774,A preset with id {e.id!r} is already loaded,,t5ea5d05e
+app,gui/main_window.py line 793,"filmsim {log.version()}
 
 Film emulsion simulator for camera RAW files. MIT licence.",,t61bbcde8
-app,gui/main_window.py line 796,Save or undo your changes first,,t89cd31f9
-app,gui/main_window.py line 838,"{e.id!r} has {len(errs)} error(s); fix them first
+app,gui/main_window.py line 798,Save or undo your changes first,,t89cd31f9
+app,gui/main_window.py line 840,"{e.id!r} has {len(errs)} error(s); fix them first
 
 ",,t28551ca2
-app,gui/main_window.py line 843,Save built-in {e.id!r} as,,tc3551bec
-app,gui/main_window.py line 890,Fix the session's errors first,,t86e8ceac
-app,gui/main_window.py line 899,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
-app,gui/main_window.py line 906,"The stock, development and output are unchanged presets",,tfe8726a6
-app,gui/main_window.py line 913,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
-app,gui/main_window.py line 926,"The overrides have errors:
+app,gui/main_window.py line 845,Save built-in {e.id!r} as,,tc3551bec
+app,gui/main_window.py line 892,Fix the session's errors first,,t86e8ceac
+app,gui/main_window.py line 901,Saved session preset {pid}. {e.image.name} keeps its own edits,,t553d6c13
+app,gui/main_window.py line 908,"The stock, development and output are unchanged presets",,tfe8726a6
+app,gui/main_window.py line 915,Save this {kind} (from {parent!r}) as a new preset,,t9af646fc
+app,gui/main_window.py line 928,"The overrides have errors:
 ",,te6bba164
-app,gui/main_window.py line 939,Overrides > preset {pid},,tdea975d6
-app,gui/main_window.py line 1011,Save changes before closing?,,tb952c472
+app,gui/main_window.py line 941,Overrides > preset {pid},,tdea975d6
+app,gui/main_window.py line 1013,Save changes before closing?,,tb952c472
 app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
 app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
@@ -720,17 +950,17 @@ app,gui/widgets/preset_browser.py line 410,Cannot delete the session preset alre
 app,gui/widgets/preset_browser.py line 427,Import: id exists,,tacff257b
 app,gui/widgets/preset_browser.py line 441,"The built-in preset folder is read-only, choose another folder",,t9b93ad4a
 app,gui/widgets/preview.py line 14,"Image without exposure, tone and film",,t79c22248
-app,gui/widgets/preview.py line 67,No image yet,,tffb949fb
-app,gui/widgets/preview.py line 307,Fit to window,,ta95440af
-app,gui/widgets/preview.py line 309,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
-app,gui/widgets/preview.py line 309,Preview @ 100%,,td3845d59
-app,gui/widgets/preview.py line 311,One preview pixel on 2×2 screen pixels,,tc143f5ca
-app,gui/widgets/preview.py line 311,Preview @ 200%,,tf29507d0
-app,gui/widgets/preview.py line 313,Drag the divider. Before: Image before film simulation with the exposure offset applied,,t71368340
-app,gui/widgets/preview.py line 315,"Red = full white in the film picture
+app,gui/widgets/preview.py line 68,No image yet,,tffb949fb
+app,gui/widgets/preview.py line 320,Fit to window,,ta95440af
+app,gui/widgets/preview.py line 322,One preview pixel per screen pixel. The preview is smaller than the export unless the preview scale is 1,,t3898d7f1
+app,gui/widgets/preview.py line 322,Preview @ 100%,,td3845d59
+app,gui/widgets/preview.py line 324,One preview pixel on 2×2 screen pixels,,tc143f5ca
+app,gui/widgets/preview.py line 324,Preview @ 200%,,tf29507d0
+app,gui/widgets/preview.py line 326,Drag the divider. Before: Image before film simulation with the exposure offset applied,,t71368340
+app,gui/widgets/preview.py line 328,"Red = full white in the film picture
 Blue = full black in the film picture
 Magenta = clipped in the RAW",,tc3a3c392
-app,gui/widgets/preview.py line 315,Show Clipping Pixels,,t0ea6a4fd
+app,gui/widgets/preview.py line 328,Show Clipping Pixels,,t0ea6a4fd
 app,gui/widgets/spectral_editor.py line 81,Reset this curve to the parent's,,t77836f01
 app,gui/widgets/spectral_editor.py line 118,"Sampled on the app grid, click and drag on the plot to draw values",,t0af167d0
 app,gui/widgets/spectral_editor.py line 136,Inline the referenced CSV as a sampled curve (portable preset),,t053e7712

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "type": "stock",
   "id": "supra-800-style",
-  "name": "Supra 800 / Royal Supra 800 style",
+  "name": "Supra 800 / MAX 800 style",
   "group": "Kodak",
   "notes": "C-41, based on datasheet Kodak Supra 800 E-2519 (2003); grain, sharpness and couplers are estimated",
   "inherits": null,
