@@ -83,13 +83,31 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Archive of datasheets** (found by the user, 2026-12-23): [juneleung/filmdoc](https://github.com/juneleung/juneleung.github.io/tree/master/filmdoc), 154 PDFs, Kodak motion picture, Fujifilm and Polaroid.
   The sheets are the makers' copyright: trace points, never commit the PDFs. These were opened by a script, which looked for the charts' names and vector drawing; nobody has looked at the charts yet.
   - *Used* (2026-12-23): the films in "The rest of the library" below.
-  - *Cinema print film Vision 2383* (`Kodak/Print/2383_ti2397.pdf`), vector, all charts: would give the look of a projected cinema print from Vision3 stocks. A new kind of output, not only a preset.
+  - *Cinema print film Vision 2383* (`Kodak/Print/2383_ti2397.pdf`), vector, all charts: built, see the new films above.
   - *For checking what we have:* Vision3 200T is the film in ECN-2 Module 8 (density against time and temperature), so the push model can be checked with it.
-  - *Not made, because a close relative is in the library:* EXR 50D (5245), Vision2 500T (5218), 5230 500T, 5274 (a scan), Plus-X 5231, Provia 400F, and most Polaroids (72, 59, 559, 809, P100, Studio, 804).
+  - *Not made, because a close relative is in the library:* 5274 (a scan) and most Polaroids (72, 59, 559, 809, P100, Studio, 804).
     None of the Polaroid sheets has dye spectra. SX-70 Time-Zero, 611 and 689 have no charts.
   - *Not in it:* Portra, infrared films, Ilfochrome, still-photo papers.
-- **Agfa, what is left:** CP30, a print film (its sheet is there; it needs a kind of output that the app doesn't have, like Kodak 2383), and Agfaortho 25 (its sheet isn't in `datasheets/`; [a copy](https://www.bonavolta.ch/hobby/files/AgfaOrtho25.pdf)).
-- **XP2 Super**: its sheet has a tone curve and a spectrogram, but it is a B&W film whose image is dye. The engine takes any film with dye for a colour film, so this needs a change there first.
+- **Agfa, what is left:** CP30, a cinema print film. It can be made as Kodak 2383 is.
+- **New films, developers and papers (built 2027-01-01, from the user's 306 sheets in `datasheets/new_stocks`).**
+  - *Where they are.* One module per maker or kind in `tools/films/`, with the sheets' frames and curves, the film tables and the limits of the checks (`OFF`, each with its
+    reason). `FILM_GROUPS=konica` limits a tool to some of them. What was measured and what is assumed for each preset is in `docs/preset-sources.md`.
+  - *Same film, one preset.* Two sheets within 0.03 D in tone (speed lined up) and with the same sensitivities make one preset, whose source text names the others. So these have none of
+    their own: Supra 200, Elite Color 200 and 400, Royal Gold 200 (2002) and 400 (1998), HD 400, Gold 100, Ultra Max 800, MAX 800, the 2002 Advantix films, Law Enforcement 100/400/800,
+    NPZ 800, Trebi 100C and 400, AgfaPhoto CT Precisa 100, Vista Plus 200 and APS Star 200, Edge 7 paper. The traces of most are kept in `tools/film_data`.
+  - *B&W films with a dye image* (T400 CN, BW400CN, XP2 Super; `tools/make_chromogenic_stocks.py`) needed no change in the engine: one emulsion whose dye is given as a curve, a
+    fixed tint for the base, and B&W scanning. XP2's grain and dye are T400 CN's.
+  - *Cinema prints* (Kodak 2383 and 2393) are made as papers on a clear base, with the outputs `print-2383` and `print-2393`. They are seen in D50 light, not a projector's.
+    The print's own grain and sharpness aren't simulated, as with all papers.
+  - *Slides printed directly:* Ilfochrome and Radiance III. Ilfochrome's only sheet with curves is for a micrographic film, and stands for the paper.
+  - *Harman Red* is Phoenix 200 exposed through its base. The blue that its red-sensitive layer records and the speed of the blue-sensitive layer are from Red's own sheet.
+  - *Very fast slides* (Ektachrome P1600, ScotchChrome 640T) have larger grains (1.5 instead of 0.6 of the ISO 400 negatives') that need 10 photons instead of 4: with the usual
+    ones, no number of grains gave the sheet's speed and granularity.
+  - *Slide speeds are the sheets' own curves'*, which for fast films is less or more than on the box (P1600: 1250; Sensia 200: 285).
+  - *Developers only with curves.* A developer that a sheet gives only times for would look like the one whose curve it borrows. So there is no Kentmere Film Developer, Kentmere
+    Monobath, ILFOTEC RT RAPID or ADOX HR-DEV.
+  - *Left out, no curves on the sheet or not to be followed:* PAN 100 and 400, CHS 100 II, CMS 20, RPX 25, Rollei Ortho 25, Retro 400S, Washi, SPUR, Vision 200T 5274, Harman Azure, Fomabrom
+    (the file isn't a PDF), Ektagraphic HC and 5302 (0.1 D off at the top of the curve), Minicopy HR II (a document film: ordinary pictures would be black).
 - **Left from Phase 6**, for the correctness phase, each waiting for data that we don't have:
   - *Print optics:* halation in the paper, a paper MTF from a sheet and the enlarger's lens are left out, because no sheet has figures and invented
     softness is against the rules. (The paper's `optics.mtf` switch works, with the derived curve.)
@@ -362,7 +380,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   | `pan-f-plus-style` | 0.013 / 0.001 D | 50 (assumed) / 50 | 8 (assumed) / 8.1 |
 
   - Ilford's sheets have only relative exposures, no granularity and no MTF. Delta 3200's ISO of 1000 is the sheet's figure for ID-11, used here for DD-X.
-    It is metered at 3200, like the box. A granularity of 18 is often quoted for T-MAX P3200, but was not found in a Kodak document.
+    It is metered at 3200, like the box. The granularity of 18 is T-MAX P3200's (Kodak F-4001), borrowed.
   - Velvia 100's sheet gives its granularity at a gross density of 1.0; taken as net. 250D's blue layer has an edge effect of 0.07 on the sheet and
     0.125 here: that much comes from the developer's exhaustion alone, with the coupler at its smallest.
   - New developers `ilfotec-ddx-standard` and `microfine-standard`, with the same assumed chemistry as the others.

@@ -242,7 +242,11 @@ class ResponseEditor(QWidget):
     def _estimate(self):
         t = self.doc.target(self.kind)
         process = str(t.get(("process_type",)) if t else "")
-        return estimate_curve(self._layer(), reversal=process.endswith("_reversal"))
+        reversal = process.endswith("_reversal")
+        if process.endswith("_paper"):  # some print slides directly: their developer tells
+            dev = self.doc.library.get(str((t.get(("developers",)) or [""])[0]))
+            reversal = dev is not None and bool(dev.data.get("reversal"))
+        return estimate_curve(self._layer(), reversal=reversal)
 
     def _overlays(self):
         x, d = self._estimate()

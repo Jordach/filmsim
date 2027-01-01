@@ -240,7 +240,26 @@
    "rodinal-1-50",
    "g74c-standard",
    "orwo-1183-standard",
-   "d97-standard"
+   "d97-standard",
+   "d19-1-2",
+   "d19-standard",
+   "dektol-standard",
+   "dk20-standard",
+   "dk50-standard",
+   "fx39-standard",
+   "hc110-dilution-d",
+   "hc110-dilution-e",
+   "hc110-dilution-f",
+   "iso-7829-standard",
+   "perceptol-standard",
+   "phenisol-standard",
+   "pq-universal-standard",
+   "retro-special-standard",
+   "silvermax-standard",
+   "technidol-standard",
+   "tmax-rs-standard",
+   "versamat-641",
+   "versamat-885"
   ],
   "tags": [
    "B&W",
@@ -4328,13 +4347,19 @@
   ]
  },
  "kodak-2383-style": {
-  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Color Print Film 2383 H-1-2383t; grain is estimated"
+  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Color Print Film 2383 H-1-2383t; grain is estimated",
+  "developers": [
+   "ecp2-standard"
+  ]
  },
  "print-2383": {
   "notes": "Printed on Kodak 2383, the film for cinema prints"
  },
  "kodak-2393-style": {
-  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Premier Color Print Film 2393 H-1-2393t; grain is estimated"
+  "notes": "ECP-2, cinema print film, based on datasheet Kodak Vision Premier Color Print Film 2393 H-1-2393t; grain is estimated",
+  "developers": [
+   "ecp2-standard"
+  ]
  },
  "print-2393": {
   "notes": "Printed on Kodak 2393, the film for cinema prints"

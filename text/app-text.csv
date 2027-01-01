@@ -801,32 +801,32 @@ app,gui/panels/stock.py line 180,Response (characteristic curve),,t13b64588
 app,gui/panels/stock.py line 193,MTF (switched on above the layers),,tb3d744e8
 app,gui/panels/stock.py line 199,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
 app,gui/panels/stock.py line 229,log₁₀ H (lux·s),,t1bff0fd6
-app,gui/panels/stock.py line 264,"Dashed: this layer on its own
+app,gui/panels/stock.py line 268,"Dashed: this layer on its own
 ",,taf7abd3d
-app,gui/panels/stock.py line 265,Emergent mode: the curve comes from the grains,,tf8d7cd07
-app,gui/panels/stock.py line 267,Target mode: grains are fitted to these points,,tc8c6702c
-app,gui/panels/stock.py line 283,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
-app,gui/panels/stock.py line 306,Toggle grain clumping,,t6faba818
-app,gui/panels/stock.py line 317,Dye spectral density,,t731f2726
-app,gui/panels/stock.py line 318,Masking coupler (orange mask),,ta601a6f7
-app,gui/panels/stock.py line 325,Mask spectral density,,t7671d0c7
-app,gui/panels/stock.py line 342,Toggle masking coupler,,t4684ef8e
-app,gui/panels/stock.py line 375,Population {pid} sensitised response,,t01d0f59c
-app,gui/panels/stock.py line 387,Population '{self.pid}' has its own spectral sensitivity,,taf632864
-app,gui/panels/stock.py line 400,Toggle population sensitivity,,t3322f030
-app,gui/panels/stock.py line 414,accurate light path,,tc8d58bd7
-app,gui/panels/stock.py line 415,exposed through the base (redscale),,t9183d6d1
-app,gui/panels/stock.py line 465,exposure time on film,,td122ead0
-app,gui/panels/stock.py line 479,MTF on (all layers),,tbbfa5684
-app,gui/panels/stock.py line 528,Film format (session): sets the grain scale,,ta3c9c087
-app,gui/panels/stock.py line 530,Stock && base,,t7e0f02c8
-app,gui/panels/stock.py line 563,Add {role} layer,,t870314c9
-app,gui/panels/stock.py line 572,Duplicate layer {lid},,te981079d
-app,gui/panels/stock.py line 580,Delete layer {lid},,t38e1522b
-app,gui/panels/stock.py line 585,Move layer {lid},,tecf795e7
-app,gui/panels/stock.py line 619,No film simulation. {mode_txt},,tb7ac13d4
-app,gui/panels/stock.py line 621,"No valid stock: pick one, or fix the errors",,t877105cc
-app,gui/panels/stock.py line 626,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
+app,gui/panels/stock.py line 269,Emergent mode: the curve comes from the grains,,tf8d7cd07
+app,gui/panels/stock.py line 271,Target mode: grains are fitted to these points,,tc8c6702c
+app,gui/panels/stock.py line 287,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
+app,gui/panels/stock.py line 310,Toggle grain clumping,,t6faba818
+app,gui/panels/stock.py line 321,Dye spectral density,,t731f2726
+app,gui/panels/stock.py line 322,Masking coupler (orange mask),,ta601a6f7
+app,gui/panels/stock.py line 329,Mask spectral density,,t7671d0c7
+app,gui/panels/stock.py line 346,Toggle masking coupler,,t4684ef8e
+app,gui/panels/stock.py line 379,Population {pid} sensitised response,,t01d0f59c
+app,gui/panels/stock.py line 391,Population '{self.pid}' has its own spectral sensitivity,,taf632864
+app,gui/panels/stock.py line 404,Toggle population sensitivity,,t3322f030
+app,gui/panels/stock.py line 418,accurate light path,,tc8d58bd7
+app,gui/panels/stock.py line 419,exposed through the base (redscale),,t9183d6d1
+app,gui/panels/stock.py line 469,exposure time on film,,td122ead0
+app,gui/panels/stock.py line 483,MTF on (all layers),,tbbfa5684
+app,gui/panels/stock.py line 532,Film format (session): sets the grain scale,,ta3c9c087
+app,gui/panels/stock.py line 534,Stock && base,,t7e0f02c8
+app,gui/panels/stock.py line 567,Add {role} layer,,t870314c9
+app,gui/panels/stock.py line 576,Duplicate layer {lid},,te981079d
+app,gui/panels/stock.py line 584,Delete layer {lid},,t38e1522b
+app,gui/panels/stock.py line 589,Move layer {lid},,tecf795e7
+app,gui/panels/stock.py line 623,No film simulation. {mode_txt},,tb7ac13d4
+app,gui/panels/stock.py line 625,"No valid stock: pick one, or fix the errors",,t877105cc
+app,gui/panels/stock.py line 630,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d

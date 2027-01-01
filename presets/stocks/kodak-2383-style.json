@@ -8,6 +8,7 @@
   "inherits": null,
   "kind": "paper",
   "process_type": "colour_paper",
+  "developers": ["ecp2-standard"],
   "box_iso": 100,
   "base": {
     "material": "polyester (ESTAR)",

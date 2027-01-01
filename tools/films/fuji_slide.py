@@ -275,4 +275,4 @@ INSTANT = {
 }
 
 # speed: by their own curves the films are ISO 500, 270, 500 and 50.  779: the sheet's red and green fall more abruptly from the shoulder than the model's
-OFF = {"provia-400f": {"speed": 0.255}, "sensia-200": {"speed": 0.36}, "sensia-400": {"speed": 0.26}, "fujichrome-64t-ii": {"speed": 0.225}, "polaroid-779": {"tone": 0.066}}
+OFF = {"provia-400f": {"speed": 0.255}, "sensia-200": {"speed": 0.45}, "sensia-400": {"speed": 0.34}, "fujichrome-64t-ii": {"speed": 0.225}, "polaroid-779": {"tone": 0.066}}

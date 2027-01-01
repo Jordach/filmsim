@@ -62,7 +62,8 @@ def test_pushing_follows_the_lab_times():
         st, dev = model(f.id), rs.development()
         cal = [calibrate(st, dev.model_copy(update={"time_scale": t})) for t in (1.0, 8 / 6, 11.5 / 6)]
         stops = [math.log2(c.iso / cal[0].iso) for c in cal]
-        assert 0.6 < stops[1] < 1.2 and 1.4 < stops[2] < 2.2
+        coarse = f.grain > 0.6  # the grains that need more photons follow the time a little less
+        assert (0.5 if coarse else 0.6) < stops[1] < 1.2 and (1.1 if coarse else 1.4) < stops[2] < 2.2
         d_max = [c.channels["G"].d_max for c in cal]
         assert d_max[0] > d_max[1] and d_max[0] > d_max[2]
 

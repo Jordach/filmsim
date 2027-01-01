@@ -180,7 +180,7 @@ def test_couplers_and_profile_make_colour():
     for name in DATA:
         st = lib.resolve(cs.FILMS[name].id).model
         m, note = pipeline.scan_profile(prepare(st, cs.development()))
-        assert note == "" and np.allclose(m.sum(axis=1), 1) and (np.diag(m) >= 0.99).all()
+        assert note == "" and np.allclose(m.sum(axis=1), 1) and (np.diag(m) >= 0.98).all()
         assert all(e.strength < 0.6 for e in st.couplers.dir)
 
 

@@ -145,7 +145,7 @@ ILFORD = {
     "fp4-plus": (125, 10.0),  # as Kodak gives for Plus-X, a cubic film of the same speed
     "sfx-200": (200, 17.0),  # as Kodak gives for Tri-X 400
     "hie": (50, 18.0),  # the exposure index with a No. 25 filter, from the sheet, as is the granularity
-    "delta-3200": (1000, 18.0),  # a guess: often quoted for T-MAX P3200, not confirmed. The sheet's ISO speed is for ID-11
+    "delta-3200": (1000, 18.0),  # T-MAX P3200's (Kodak F-4001). The sheet's ISO speed is for ID-11
 }
 
 

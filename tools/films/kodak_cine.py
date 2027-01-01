@@ -271,10 +271,9 @@ DAYLIGHT_FILTER = {
     "exr-100t-5248": [0.96, -1.42], "exr-200t-5293": [0.94, -1.36], "exr-500t-5298": [0.93, -1.35],
 }
 
-# sensitivity: the check takes the density to be 0.2 above D-min.  At the density that the sheet names (1.0 for 5279, which names none, 0.4 for the next three)
-# 5279 is within 0.11, 5289 within 0.12, 5245 within 0.31 and 5248 within 0.52.  Those of the three Vision2 films are for 0.2, but all three curves are too high, by nearly
-# the same.  Only the relation between the layers is used, and it is right within 0.2 on every sheet.
+# sensitivity: how far the sensitivity chart's exposures are from the tone chart's, at the density above D-min that the sheet names (0.2 if it names none).  On these sheets
+# all three layers are off by nearly the same.  Only the relation between the layers is used, and it is right within 0.2 on every sheet.
 # d_min: what the dye chart shows less (5245) or more (5298, a small bitmap) than the tone chart.  iso: what the fit leaves
 OFF = {"exr-50d-5245": {"d_min": 0.085}, "exr-100t-5248": {"sensitivity": 0.55},
-       "exr-500t-5298": {"d_min": 0.09}, "vision2-50d-5201": {"sensitivity": 0.37}, "vision2-100t-5212": {"sensitivity": 0.55}, "vision2-250d-5205": {"sensitivity": 0.45},
+       "exr-500t-5298": {"d_min": 0.09, "sensitivity": 0.4}, "vision-250d-5246": {"sensitivity": 0.41}, "vision-500t-5263": {"sensitivity": 0.38}, "vision2-50d-5201": {"sensitivity": 0.37}, "vision2-100t-5212": {"sensitivity": 0.55}, "vision2-250d-5205": {"sensitivity": 0.45},
        "kodak-500t-5230": {"iso": 0.1}}

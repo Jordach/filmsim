@@ -9,7 +9,7 @@
   "kind": "film",
   "process_type": "colour_negative",
   "developers": ["c41-standard"],
-  "tags": ["Colour", "Street", "Warm", "Moody", "High contrast"],
+  "tags": ["Colour", "Street", "Moody", "Vivid", "High contrast", "Coarse grain", "Unusual colours"],
   "box_iso": 125,
   "base": {
     "material": "triacetate",
