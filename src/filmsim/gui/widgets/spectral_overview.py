@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QLabel, QVBoxLayout, QWidget
 
 from ... import spectral
-from ...settings import spectral_grid
+from ...settings import display, spectral_grid
 from ..document import Document
 from .layer_stack import DYE_COLOURS
 
@@ -41,6 +41,7 @@ class SpectralOverview(QWidget):
         lay.addWidget(note)
         self.curves: dict[str, pg.PlotDataItem] = {}
         self.data: dict[str, np.ndarray] = {}
+        self.log_scale.setChecked(display().log_sensitivity)
         self.refresh()
 
     def _set_log(self, on: bool) -> None:

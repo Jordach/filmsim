@@ -1,4 +1,5 @@
-"""App-level settings: spectral grid, data overrides, preset search paths, use of the processor and graphics card, export.
+"""App-level settings: spectral grid, data overrides, preset search paths, use of the processor and graphics card,
+export, what new images start with, theme.
 
 They belong to the computer and are kept in ``config.json`` in the user's data folder.
 """
@@ -75,29 +76,63 @@ class Export:
     size: int = 1  # what the export windows start with: pixels per sensor pixel along each edge, one of SIZE_CHOICES
 
 
+@dataclass(frozen=True)
+class NewImages:
+    """What images without a sidecar start with.  It is copied into the sidecar, so a change never reaches an older image."""
+
+    preset: str = "session-example"  # session preset, if none is in use yet
+    preview_scale: float = 0.0  # also when a preset is applied; 0: as in the preset
+    artist: str = ""  # for presets that don't name one
+    copyright: str = ""  # likewise
+
+
+THEMES = ("system", "light", "dark")
+
+
+@dataclass(frozen=True)
+class Display:
+    """Kept at the top level of the file, where the theme has always been."""
+
+    theme: str = "system"  # of the windows: one of THEMES
+    log_sensitivity: bool = False  # the charts of sensitivity start with a logarithmic scale
+
+
+Part = Performance | Export | NewImages | Display
+
 EXPORT_CHOICES = ("jpg", "png", "tif")
 GRAIN_CHOICES = ("image", "analytic_preview", "monte_carlo")
 SIZE_CHOICES = (1, 2)
 JPEG_QUALITY = (1, 100)
 PNG_COMPRESSION = (0, 9)
+PREVIEW_SCALE = (0.05, 1.0)
+METADATA_LENGTH = 500  # of artist and copyright, as in the schema
 
 
 def _whole(v, span: tuple[int, int], default: int) -> int:
     return v if type(v) is int and span[0] <= v <= span[1] else default
 
 
+def _text(v, longest: int) -> str:
+    return v.strip() if isinstance(v, str) and len(v) <= longest else ""
+
+
 @cache
-def _preferences(_path: Path) -> tuple[Performance, Export]:
+def _preferences(_path: Path) -> tuple[Performance, Export, NewImages, Display]:
     """What doesn't make sense in the file counts as its default."""
     data = _config()
-    p, x = (v if isinstance(v, dict) else {} for v in (data.get("performance"), data.get("export")))
+    p, x, n = (v if isinstance(v, dict) else {} for v in (data.get("performance"), data.get("export"), data.get("new_images")))
     d = Export()
+    scale = n.get("preview_scale")
     return (
         Performance(_whole(p.get("threads"), (0, 1 << 16), 0), *(p[k] if isinstance(p.get(k), bool) else getattr(Performance, k) for k in ("gpu", "own_demosaic"))),
         Export(x["format"] if x.get("format") in EXPORT_CHOICES else d.format, x["folder"] if isinstance(x.get("folder"), str) else d.folder,
                _whole(x.get("jpeg_quality"), JPEG_QUALITY, d.jpeg_quality), _whole(x.get("png_compression"), PNG_COMPRESSION, d.png_compression),
                x["grain"] if x.get("grain") in GRAIN_CHOICES else d.grain,
                _whole(x.get("size"), (SIZE_CHOICES[0], SIZE_CHOICES[-1]), d.size)),
+        NewImages(_text(n.get("preset"), 1000) or NewImages.preset,
+                  float(scale) if type(scale) in (int, float) and PREVIEW_SCALE[0] <= scale <= PREVIEW_SCALE[1] else 0.0,
+                  _text(n.get("artist"), METADATA_LENGTH), _text(n.get("copyright"), METADATA_LENGTH)),
+        Display(data["theme"] if data.get("theme") in THEMES else Display.theme, data.get("log_sensitivity") is True),
     )
 
 
@@ -111,9 +146,23 @@ def export() -> Export:
     return _preferences(_config_path())[1]
 
 
-def save_preferences(*parts: Performance | Export) -> None:
+def new_images() -> NewImages:
+    """As ``performance``."""
+    return _preferences(_config_path())[2]
+
+
+def display() -> Display:
+    """As ``performance``."""
+    return _preferences(_config_path())[3]
+
+
+def save_preferences(*parts: Part) -> None:
     """ValueError if the file can't be understood: it isn't overwritten then."""
-    _save({"performance" if isinstance(p, Performance) else "export": asdict(p) for p in parts})
+    names = {Performance: "performance", Export: "export", NewImages: "new_images"}
+    data: dict = {}
+    for p in parts:
+        data.update(asdict(p) if isinstance(p, Display) else {names[type(p)]: asdict(p)})
+    _save(data)
     _preferences.cache_clear()
 
 
@@ -126,20 +175,6 @@ def window() -> dict:
 def save_window(state: dict) -> None:
     """As ``save_preferences``."""
     _save({"window": state})
-
-
-THEMES = ("system", "light", "dark")
-
-
-def theme() -> str:
-    """Of the windows: one of THEMES."""
-    t = _config().get("theme")
-    return t if t in THEMES else "system"
-
-
-def save_theme(theme: str) -> None:
-    """As ``save_preferences``."""
-    _save({"theme": theme})
 
 
 def last_folder() -> str:

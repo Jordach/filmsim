@@ -250,7 +250,7 @@ class BatchWindow(QDialog):
             it = self.list.topLevelItem(i)
             it.setText(1, SETTINGS_TEXT[sidecar.state_in(self.main.library, it.data(0, PATH), looks)])
         self.main.strip.refresh_marks()
-        cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.DEFAULT_SESSION
+        cur = self.preset.currentData() or self.main.doc.session_entry.data.get("based_on") or sidecar.start_preset(self.main.library)
         self.preset.clear()
         lib = self.main.library
         fill_combo(self.preset, lib, [e for e in lib.by_type("session") if e.path is not None])

@@ -31,4 +31,4 @@ def tint_buttons(dock: QDockWidget) -> None:
 
 def apply(theme: str | None = None) -> None:
     """``theme``: one of ``settings.THEMES``, or None for the saved one."""
-    QGuiApplication.styleHints().setColorScheme(SCHEMES[theme or settings.theme()])
+    QGuiApplication.styleHints().setColorScheme(SCHEMES[theme or settings.display().theme])

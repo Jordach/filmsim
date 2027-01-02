@@ -394,6 +394,8 @@ class RenderController(QObject):
         start = None
         if self.start_preset is not None and any(not sidecar.sidecar_path(p).exists() for p in paths):
             start = self.doc.library.resolve(self.start_preset(), validate=False).model
+            if start is not None and (scale := settings.new_images().preview_scale):
+                start = start.model_copy(update={"render": start.render.model_copy(update={"preview_scale": scale})})
         self.ahead_token = CancelToken()
         for p in paths:
             self.ahead_pool.start(ReadAheadJob(p, start, self.cache, self.ahead_token))

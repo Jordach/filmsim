@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
+from PySide6.QtGui import QAction, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -66,13 +66,14 @@ KIND_TAB = {"stock": TAB_STOCK, "paper_stock": TAB_OUTPUT, "development": TAB_DE
 
 def untitled_session(lib: Library) -> PresetEntry:
     sid = lib.unique_id("untitled-session")
-    base = lib.get("session-example")
+    base = lib.get(sidecar.start_preset(lib))
     if base is not None and base.type == "session":
         data = copy.deepcopy(base.data)
-        data.update({"id": sid, "name": "Untitled session", "inherits": None})
+        data.update({"id": sid, "name": "Untitled session"})
         data.setdefault("input", {})["path"] = None
     else:
         data = new_preset("session", sid, "Untitled session")
+    sidecar.use_preview_scale(data)
     e = new_entry(data)
     e.saved_text = jsonio.format_preset(e.data)  # clean until edited
     lib.add(e)
@@ -265,16 +266,6 @@ class MainWindow(QMainWindow):
             v.addAction(d.toggleViewAction())
         v.addAction("Problems", self.problems.open)
         v.addAction("Reset layout", self.reset_layout)
-        v.addSeparator()
-        themes = v.addMenu("Theme")
-        self.theme_acts = QActionGroup(self)  # one at a time
-        for name, text in theme.LABELS.items():
-            act = self.theme_acts.addAction(text)
-            act.setCheckable(True)
-            act.setData(name)
-            act.setChecked(name == settings.theme())
-            act.triggered.connect(lambda _=False, name=name: self.set_theme(name))
-            themes.addAction(act)
         self.act_refresh.setToolTip("Render the preview again, reading the image from disk (F5)")
         p = m.addMenu("&Presets")
         p.addAction("Find preset", self.find_preset, QKeySequence.StandardKey.Find)
@@ -309,13 +300,6 @@ class MainWindow(QMainWindow):
         tb.addAction(ses)
         self.addToolBar(tb)
 
-    def set_theme(self, name: str) -> None:
-        theme.apply(name)
-        try:
-            settings.save_theme(name)
-        except (OSError, ValueError) as e:
-            self.statusBar().showMessage(f"Could not save the theme: {e}", 10000)
-
     def changeEvent(self, ev) -> None:  # noqa: N802
         super().changeEvent(ev)
         if ev.type() == QEvent.Type.PaletteChange and hasattr(self, "renderer"):  # not while the window is being made
@@ -328,7 +312,7 @@ class MainWindow(QMainWindow):
             theme.tint_buttons(d)
 
     def open_preferences(self) -> None:
-        dlg = PreferencesDialog(self)
+        dlg = PreferencesDialog(self, self.library)
         done = dlg.exec()
         if done and dlg.export_changed:
             self._last_export_dir = ""
@@ -337,9 +321,27 @@ class MainWindow(QMainWindow):
             if size.currentData() == dlg.before[1].size:
                 size.setCurrentIndex(size.findData(settings.export().size))
             self.render_panel.refresh()
+        if done and settings.display() != (before := dlg.before[3]):
+            if settings.display().theme != before.theme:
+                theme.apply()
+            for p in (self.stock_panel, self.output_panel.paper_panel):
+                if p.overview.log_scale.isChecked() == before.log_sensitivity:  # or something else was chosen there
+                    p.overview.log_scale.setChecked(settings.display().log_sensitivity)
+        if done and settings.new_images() != dlg.before[2]:
+            self._use_new_start()
         if done and dlg.performance_changed:
             self.renderer.schedule()  # the picture stays the same, but a slow render may now be a quick one
         dlg.deleteLater()
+
+    def _use_new_start(self) -> None:
+        """Without an image or edits, the test chart shows what the next image starts with."""
+        cur = self.doc.session_entry
+        if cur.image is None and cur.path is None and not cur.dirty:
+            self._switch_session(untitled_session(self.library).id)
+            self.library.remove(cur.id)
+            self.browser.refresh()
+        else:
+            self.renderer.read_ahead()
 
     # ------------------------------------------------------------ refresh
 
@@ -486,6 +488,7 @@ class MainWindow(QMainWindow):
                 sidecar.use_file_lens(data, image)
             else:
                 data = sidecar.from_preset(data, self.library, image)
+            sidecar.use_author(data)
             new = sidecar.new_sidecar(image, data)
         sidecar.add_unique(self.library, new)
         self._switch_session(new.id)
@@ -529,13 +532,13 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Copy settings", "\n".join(f"{i.image.name}: {i.message}" for i in failed[:10]))
 
     def _start_preset(self) -> str:
-        """Session preset for an image without a sidecar: the one in use."""
+        """Session preset for an image without a sidecar: the one in use, or else that of the preferences."""
         cur = self.doc.session_entry
         pid = cur.data.get("based_on") if cur.image is not None else cur.id if cur.path is not None else None
         if pid is not None and self.library.get(pid) is not None:
             return pid
-        if self.library.get(sidecar.DEFAULT_SESSION) is not None:
-            return sidecar.DEFAULT_SESSION
+        if self.library.get(pid := sidecar.start_preset(self.library)) is not None:
+            return pid
         return untitled_session(self.library).id
 
     def close_image(self) -> None:

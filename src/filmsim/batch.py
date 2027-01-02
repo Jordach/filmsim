@@ -139,6 +139,7 @@ def apply_preset(lib: Library, images: list[Path], preset_id: str, overwrite: bo
             data = sidecar.rebase(old.data, preset_id, lib, image)
         else:
             data = sidecar.from_preset(sidecar.blank(image, preset_id), lib, image)
+            sidecar.use_author(data)
         lib.save(sidecar.new_sidecar(image, data))
         return Item(image, DONE)
 
@@ -152,7 +153,9 @@ def copy_settings(lib: Library, source: dict, images: list[Path]) -> Report:
     """
     origin = source.get("based_on") or ""
     if preset_problem(lib, origin):
-        origin = sidecar.DEFAULT_SESSION
+        origin = sidecar.start_preset(lib)
+        if preset_problem(lib, origin):
+            origin = sidecar.DEFAULT_SESSION
     fresh: list[dict] = []  # made when the first image needs it, the same for all
 
     def one(image: Path) -> Item:
@@ -171,6 +174,7 @@ def copy_settings(lib: Library, source: dict, images: list[Path]) -> Report:
                 fresh.append(sidecar.freeze(sidecar.blank(image, origin), lib))
             data = sidecar.bind({**copy.deepcopy(fresh[0]), "name": image.name}, image)
             sidecar.use_file_lens(data, image)
+            sidecar.use_author(data)
             data["start"] = sidecar.fingerprint(data)
         lib.save(sidecar.new_sidecar(image, sidecar.with_look_of(data, source)))
         return Item(image, DONE)

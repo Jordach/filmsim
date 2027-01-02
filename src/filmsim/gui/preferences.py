@@ -1,6 +1,6 @@
-"""Preferences: how this computer does the work, and how files are written.
+"""Preferences: the windows, what new images start with, how this computer does the work, and how files are written.
 
-Nothing here is part of a picture's look, so nothing here is stored with one.
+What new images start with is copied into their sidecars.  Nothing else here is stored with a picture.
 """
 
 from __future__ import annotations
@@ -27,8 +27,12 @@ from PySide6.QtWidgets import (
 )
 
 from .. import parallel, settings
+from ..presets.library import Library
+from ..presets.sidecar import DEFAULT_SESSION
 from ..sim import gpu
-from .widgets.form import CHOICE_LABELS
+from . import theme
+from .panels.common import fill_combo
+from .widgets.form import CHOICE_LABELS, PreciseSpinBox
 
 
 class _Signals(QObject):
@@ -51,6 +55,68 @@ def _note(text: str) -> QLabel:
     lab.setWordWrap(True)
     lab.setStyleSheet("color: #888;")
     return lab
+
+
+class GeneralPage(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        form = QFormLayout(self)
+        self.theme = QComboBox()
+        for name, text in theme.LABELS.items():
+            self.theme.addItem(text, name)
+        form.addRow("Theme", self.theme)
+        self.log_sensitivity = QCheckBox("Logarithmic scale, as in datasheets")
+        form.addRow("Sensitivity charts", self.log_sensitivity)
+        form.addRow(_note("The charts on the Spectral pages start with this scale"))
+
+    def show_values(self, d: settings.Display) -> None:
+        self.theme.setCurrentIndex(self.theme.findData(d.theme))
+        self.log_sensitivity.setChecked(d.log_sensitivity)
+
+    def values(self) -> settings.Display:
+        return settings.Display(self.theme.currentData(), self.log_sensitivity.isChecked())
+
+
+class NewImagesPage(QWidget):
+    def __init__(self, library: Library) -> None:
+        super().__init__()
+        form = QFormLayout(self)
+        self.preset = QComboBox()
+        self.preset.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.preset.setMinimumContentsLength(24)
+        fill_combo(self.preset, library, [e for e in library.by_type("session") if e.path is not None])
+        form.addRow("Session preset", self.preset)
+        form.addRow(_note("The first image opened starts with this preset, later ones with the preset in use. "
+                          "To change any other default, save your settings as a session preset and choose it here"))
+        self.preview_scale = PreciseSpinBox()
+        lo, hi = settings.PREVIEW_SCALE
+        self.preview_scale.setDecimals(3)
+        self.preview_scale.setRange(0.0, hi)
+        self.preview_scale.setSingleStep(lo)
+        self.preview_scale.setSpecialValueText("As in the preset")
+        form.addRow("Preview scale", self.preview_scale)
+        form.addRow(_note("Also used when a preset is applied. 1 = full resolution, smaller is faster"))
+        self.artist, self.copyright = QLineEdit(), QLineEdit()
+        for text, w in (("Artist", self.artist), ("Copyright", self.copyright)):
+            w.setMaxLength(settings.METADATA_LENGTH)
+            form.addRow(text, w)
+        form.addRow(_note("Written into JPEG exports, unless the preset has its own. Blank = from the RAW"))
+        form.addRow(_note("Images opened before keep their settings"))
+
+    def show_values(self, n: settings.NewImages) -> None:
+        i = self.preset.findData(n.preset)
+        if i < 0:  # keep it: its folder may only be missing for now
+            self.preset.addItem(f"{n.preset} (not found)", n.preset)
+            i = self.preset.count() - 1
+        self.preset.setCurrentIndex(i)
+        self.preview_scale.setValue(n.preview_scale)
+        self.artist.setText(n.artist)
+        self.copyright.setText(n.copyright)
+
+    def values(self) -> settings.NewImages:
+        scale = self.preview_scale.value()
+        return settings.NewImages(self.preset.currentData() or DEFAULT_SESSION, max(scale, settings.PREVIEW_SCALE[0]) if scale else 0.0,
+                                  self.artist.text().strip(), self.copyright.text().strip())
 
 
 class PerformancePage(QWidget):
@@ -170,28 +236,33 @@ class ExportPage(QWidget):
 
 
 class PreferencesDialog(QDialog):
-    def __init__(self, parent: QWidget | None = None):
+    def __init__(self, parent: QWidget | None = None, library: Library | None = None):
         super().__init__(parent)
         self.setWindowTitle("Preferences")
         self.setMinimumWidth(460)
-        self.before = settings.performance(), settings.export()
+        self.before = settings.performance(), settings.export(), settings.new_images(), settings.display()
         self.performance, self.export = PerformancePage(), ExportPage()
+        self.new_images, self.general = NewImagesPage(Library() if library is None else library), GeneralPage()
         self._show(*self.before)
         tabs = QTabWidget()
+        tabs.addTab(self.general, "General")
+        tabs.addTab(self.new_images, "New images")
         tabs.addTab(self.performance, "Performance")
         tabs.addTab(self.export, "Export")
         B = QDialogButtonBox.StandardButton
         self.buttons = QDialogButtonBox(B.Ok | B.Cancel | B.RestoreDefaults)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        self.buttons.button(B.RestoreDefaults).clicked.connect(lambda: self._show(settings.Performance(), settings.Export()))
+        self.buttons.button(B.RestoreDefaults).clicked.connect(lambda: self._show(settings.Performance(), settings.Export(), settings.NewImages(), settings.Display()))
         lay = QVBoxLayout(self)
         lay.addWidget(tabs)
         lay.addWidget(self.buttons)
 
-    def _show(self, performance: settings.Performance, export: settings.Export) -> None:
+    def _show(self, performance: settings.Performance, export: settings.Export, new_images: settings.NewImages, display: settings.Display) -> None:
         self.performance.show_values(performance)
         self.export.show_values(export)
+        self.new_images.show_values(new_images)
+        self.general.show_values(display)
 
     @property
     def performance_changed(self) -> bool:
@@ -202,7 +273,7 @@ class PreferencesDialog(QDialog):
         return settings.export() != self.before[1]
 
     def accept(self) -> None:
-        new = self.performance.values(self.before[0]), self.export.values()
+        new = self.performance.values(self.before[0]), self.export.values(), self.new_images.values(), self.general.values()
         if new[1].folder and not Path(new[1].folder).is_dir():
             QMessageBox.warning(self, "Preferences", f"There is no folder {new[1].folder}")
             return

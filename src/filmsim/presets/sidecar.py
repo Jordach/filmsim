@@ -23,14 +23,14 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..schema.models import PRESET_TYPES, SCHEMA_VERSION, SHARED_METADATA, Metadata
-from ..settings import spectral_grid
+from ..settings import NewImages, new_images, spectral_grid
 from . import jsonio
 from .library import Library, PresetEntry, new_entry, patiently
 from .migrate import migrate
 from .session import COPY_TYPES, SessionResolution, merged_overrides, resolve_session
 
 SUFFIX = ".rdv"
-DEFAULT_SESSION = "session-example"  # what an image without a sidecar starts from
+DEFAULT_SESSION = NewImages.preset  # what an image without a sidecar starts from, unless the preferences name another
 KEPT = ("schema_version", "type", "id", "name", "group", "notes")  # describe the image, not the look
 PARTS = ("stock", "development", "output")
 LABELS = ("schema_version", "id", "name", "group", "notes", "inherits", "film_format", "tags", "metadata")  # don't change the picture by themselves
@@ -189,10 +189,30 @@ def use_file_lens(data: dict, image: Path) -> None:
         lens["focal_length_mm"] = mm
 
 
+def start_preset(lib: Library) -> str:
+    """The session preset for images without a sidecar: that of the preferences, if it still exists."""
+    pid = new_images().preset
+    e = lib.get(pid)
+    return pid if e is not None and e.type == "session" else DEFAULT_SESSION
+
+
+def use_preview_scale(data: dict) -> None:
+    """The preferences' preview scale, if they have one.  It isn't part of the picture."""
+    if (scale := new_images().preview_scale) and isinstance(data.setdefault("render", {}), dict):
+        data["render"]["preview_scale"] = scale
+
+
+def use_author(data: dict) -> None:
+    """The preferences' artist and copyright for a new image, where its preset has none."""
+    own = {k: getattr(new_images(), k) or None for k in SHARED_METADATA}
+    data["metadata"] = join_metadata({**(data.get("metadata") or {}), **own}, data.get("metadata"))
+
+
 def from_preset(data: dict, lib: Library, image: Path) -> dict:
     """``freeze`` for settings that come straight from a preset, with the lens of ``image``: remembers them as the start."""
     out = freeze(data, lib)
     use_file_lens(out, image)
+    use_preview_scale(out)
     out["start"] = fingerprint(out)
     return out
 
@@ -246,6 +266,9 @@ def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
     if isinstance(lens, dict) and lens.get("correction") == "embedded":  # this image's lens: others get their own, if they have a profile
         lens.update(correction="none", focal_length_mm=None)
     out["metadata"] = join_metadata(None, out.get("metadata"))
+    for k in SHARED_METADATA:  # the preferences add it anyway, and presets are shared with others
+        if out["metadata"][k] == (getattr(new_images(), k) or None):
+            out["metadata"][k] = None
     out["presets"] = {k: v for k, v in (out.get("presets") or {}).items() if k in own_copies}
     return out
 

@@ -10,13 +10,14 @@ import pytest
 from PIL import Image
 from PySide6.QtWidgets import QDialogButtonBox, QFileDialog, QMessageBox
 
-from filmsim import parallel, settings
+from filmsim import batch, parallel, settings
 from filmsim.gui import main_window, preferences, render_controller
 from filmsim.io.export import save_image
+from filmsim.presets import sidecar
 from filmsim.presets.library import Library
 from filmsim.render import physical, tiles
 from filmsim.render.interface import CancelToken
-from filmsim.settings import Export, Performance
+from filmsim.settings import Display, Export, NewImages, Performance
 from filmsim.sim import gpu
 from test_tiles import picture, session
 
@@ -372,3 +373,96 @@ def test_the_export_size_is_a_default_for_both_windows(win, monkeypatch, config)
 def test_nonsense_export_sizes_mean_the_default(config, size):
     config.write_text(json.dumps({"export": {"size": size}}), encoding="utf-8")
     assert settings.export().size == 1
+
+
+# ---------------------------------------------------------------- new images and windows
+
+
+def raster(folder, *names):
+    for n in names:
+        save_image(folder / n, np.full((20, 30, 3), 0.5, np.float32))
+    return [folder / n for n in names]
+
+
+def stored(image):
+    return json.loads(sidecar.sidecar_path(image).read_text(encoding="utf-8"))
+
+
+def fill_new_images(d):
+    n = d.new_images
+    n.preset.setCurrentIndex(n.preset.findData("session-bw-example"))
+    n.preview_scale.setValue(0.25)
+    n.artist.setText(" Ann ")
+
+
+@pytest.mark.parametrize("bad", [7, {"preset": 3, "preview_scale": 2, "artist": 5, "copyright": "x" * 501}, {"preset": "", "preview_scale": True}, {"preview_scale": "0.5"}])
+def test_nonsense_for_new_images_means_the_defaults(config, bad):
+    config.write_text(json.dumps({"new_images": bad, "theme": 1, "log_sensitivity": "yes"}), encoding="utf-8")
+    assert settings.new_images() == NewImages() and settings.display() == Display()
+
+
+def test_new_images_start_with_the_preferences_and_others_keep_theirs(win, monkeypatch, tmp_path):
+    a, b, c = raster(tmp_path, "a.tif", "b.tif", "c.tif")
+    assert win.open_image(str(a))
+    before = stored(a)
+    assert before["based_on"] == "session-example" and before["metadata"]["artist"] is None
+    win.close_image()
+    change(monkeypatch, win, fill_new_images)
+    assert settings.new_images() == NewImages("session-bw-example", 0.25, "Ann", "")
+    s = win.doc.sres.resolved.session  # the test chart shows it already
+    assert (s.film.stock, s.render.preview_scale) == (win.library.get("session-bw-example").data["film"]["stock"], 0.25)
+    assert win.open_image(str(b))
+    d = stored(b)
+    assert (d["based_on"], d["render"]["preview_scale"], d["metadata"]["artist"], d["metadata"]["copyright"]) == ("session-bw-example", 0.25, "Ann", None)
+    assert sidecar.state(b)[0] == sidecar.OPENED
+    assert win.open_image(str(a)) and stored(a) == before
+    batch.apply_preset(win.library, [c], "session-example")
+    assert (stored(c)["render"]["preview_scale"], stored(c)["metadata"]["artist"]) == (0.25, "Ann")
+
+
+def test_a_preset_in_use_comes_before_the_preferred_one(win, tmp_path):
+    a, b = raster(tmp_path, "a.tif", "b.tif")
+    assert win.open_image(str(a))
+    settings.save_preferences(NewImages("session-bw-example"))
+    assert win.open_image(str(b)) and stored(b)["based_on"] == "session-example"
+
+
+def test_edits_made_without_an_image_survive_a_change(win, monkeypatch):
+    win.doc.set_session_value(("input", "exposure_offset_ev"), 1.0)
+    change(monkeypatch, win, fill_new_images)
+    assert win.doc.sres.resolved.session.input.exposure_offset_ev == 1.0
+
+
+def test_the_artist_is_for_new_images_without_one(tmp_path):
+    lib, (a, b) = Library(), raster(tmp_path, "a.tif", "b.tif")
+    batch.apply_preset(lib, [a], "session-example")
+    settings.save_preferences(NewImages(artist="Ann", copyright="Ann 2027"))
+    batch.apply_preset(lib, [a], "session-bw-example")  # it has settings already
+    assert stored(a)["metadata"]["artist"] is None
+    lib.add(sidecar.PresetEntry("bos", "session", {"schema_version": 1, "type": "session", "id": "bos", "name": "", "inherits": "session-example", "metadata": {"artist": "Bo"}}))
+    batch.apply_preset(lib, [b], "bos")
+    m = stored(b)["metadata"]
+    assert (m["artist"], m["copyright"]) == ("Bo", "Ann 2027")
+    made = sidecar.as_preset(stored(b), "new", [])["metadata"]
+    assert (made["artist"], made["copyright"]) == ("Bo", None)  # the preferences' stays out of presets
+
+
+def test_a_preset_that_is_gone(dialog, tmp_path):
+    settings.save_preferences(NewImages("was-mine"))
+    assert sidecar.start_preset(Library()) == "session-example"
+    d = dialog()
+    assert d.new_images.preset.currentText() == "was-mine (not found)"
+    d.accept()
+    assert settings.new_images().preset == "was-mine"
+    d.buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).click()
+    assert d.new_images.values() == NewImages()
+
+
+def test_the_charts_start_with_the_chosen_scale(win, monkeypatch):
+    film, paper = win.stock_panel.overview.log_scale, win.output_panel.paper_panel.overview.log_scale
+    paper.setChecked(True)
+    change(monkeypatch, win, lambda d: d.general.log_sensitivity.setChecked(True))
+    assert film.isChecked() and paper.isChecked()
+    film.setChecked(False)  # chosen here, so it stays
+    change(monkeypatch, win, lambda d: d.export.quality.setValue(70))
+    assert not film.isChecked()

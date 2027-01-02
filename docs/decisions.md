@@ -270,6 +270,12 @@ the file is the history, by phase. Where they disagree, this section wins.
     take 15, 26 and 67 MB; PNG 0, 6 and 9 take 120, 65 and 61 MB in 0.8, 2.5 and 8.6 s.
   - *Grain for exports* (user, 2026-12-23): as set for each image (default), always analytic or always Monte Carlo, for the export and batch windows. The command line has `--grain` instead, also for
     `batch export`. The Render tab has the export button and says which grain it will use. The app shows `analytic_preview` as "Analytic", since exports use it too; files keep the old name.
+  - *General* and *New images* (2027-01-02; the user asked for default settings to move here, the choice of them is not judged yet). General: theme, and whether the sensitivity charts start with a logarithmic scale. New images: session preset (for the first image; later ones
+    take the preset in use, as before), preview scale, artist and copyright. They are copied into a new sidecar, so images opened before don't change. Also for batches and the command line.
+    - The preview scale is used when a preset is applied too, since it is about the computer; by default it is the preset's. A preset's own artist and copyright go before the preferences',
+      and the preferences' aren't saved into presets, which may be shared.
+    - All other settings of a picture have one place for their defaults, the session preset. To change one, save a session preset and choose it there. What was left out on purpose: the batch
+      window's "replace" boxes (a default could overwrite work) and where edits go (image or preset file).
 - **Export size 1x or 2x** (user, 2026-12-26): on the Render tab and in the batch window, default in the preferences (`Export.size`), `--scale 2` on the command line. Previews stay at 1 or less.
   - The film is scanned at half the µm per pixel: finer grain, no more detail of the scene. Same grains as at 1x with Monte Carlo.
   - The batch window has size and grain choices that start from the preferences and hold for its exports only (user, 2026-12-26). The images' own settings stay.
@@ -890,7 +896,7 @@ saving a JPEG 0.7 → 0.3, in Display P3 2.5 → 0.8; the window waited 0.43 for
 - **Development hardly gained** (5.8 → 5.6 at full size). The explanation first given here (threads blocked by temporary arrays) was mostly wrong, see "Faster development of colour film" above.
 
 ### Dark theme (user request, 2026-12-24)
-- *View › Theme*: follow system (default), light or dark. It applies at once and is kept in `config.json` (`theme`), for the computer and not the image.
+- *Edit › Preferences… › General* (until 2027-01-02 *View › Theme*): follow system (default), light or dark. It applies at once and is kept in `config.json` (`theme`), for the computer and not the image.
 - Qt draws it (`setColorScheme`). New widgets should take their colours from the palette, or use ones that can be read on both, such as `ERROR` and `WARNING` in `gui/theme.py`.
 
 ### Histogram (user request, 2026-12-24)

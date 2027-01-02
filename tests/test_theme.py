@@ -5,9 +5,10 @@ import json
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication, QPalette
+from PySide6.QtWidgets import QMessageBox
 
 from filmsim import settings
-from filmsim.gui import theme
+from filmsim.gui import preferences, theme
 from filmsim.gui.main_window import MainWindow
 
 
@@ -35,12 +36,26 @@ def window(qtbot):
     return make
 
 
-def test_the_theme_is_applied_and_remembered(asked, window):
-    w = window()
-    assert w.theme_acts.checkedAction().data() == "system"
-    next(a for a in w.theme_acts.actions() if a.data() == "dark").trigger()
-    assert asked == [Qt.ColorScheme.Dark] and settings.theme() == "dark"
-    assert window().theme_acts.checkedAction().data() == "dark"
+def choose(monkeypatch, w, name):
+    """In the preferences, then OK."""
+    def fill(d):
+        box = d.general.theme
+        shown = box.currentData()
+        box.setCurrentIndex(box.findData(name))
+        d.accept()
+        seen.append(shown)
+        return d.result()
+
+    seen = []
+    monkeypatch.setattr(preferences.PreferencesDialog, "exec", fill)
+    w.act_preferences.trigger()
+    return seen[0]
+
+
+def test_the_theme_is_applied_and_remembered(asked, window, monkeypatch):
+    assert choose(monkeypatch, window(), "dark") == "system"
+    assert asked == [Qt.ColorScheme.Dark] and settings.display().theme == "dark"
+    assert choose(monkeypatch, window(), "dark") == "dark" and len(asked) == 1
     theme.apply()  # as at the next start
     assert asked[-1] == Qt.ColorScheme.Dark
 
@@ -50,16 +65,19 @@ def test_nonsense_means_the_systems_theme():
     p.parent.mkdir(parents=True, exist_ok=True)
     for v in ("purple", 3, ["dark"]):
         p.write_text(json.dumps({"theme": v}), encoding="utf-8")
-        assert settings.theme() == "system"
+        settings._preferences.cache_clear()
+        assert settings.display().theme == "system"
 
 
-def test_a_file_that_cannot_be_saved_is_reported(asked, window):
+def test_a_theme_that_cannot_be_saved_is_reported(asked, window, monkeypatch):
+    said = []
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a: said.append(a[2])))
     w = window()
     p = settings.user_data_dir() / "config.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("{oops", encoding="utf-8")
-    w.set_theme("dark")
-    assert asked == [Qt.ColorScheme.Dark] and "Could not save" in w.statusBar().currentMessage()
+    choose(monkeypatch, w, "dark")
+    assert not asked and "Could not save" in said[0]
 
 
 def test_the_preset_list_follows_new_colours(window, qtbot):
