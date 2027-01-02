@@ -67,7 +67,6 @@ the file is the history, by phase. Where they disagree, this section wins.
 
 ### To do
 
-- **JPEG exports should keep the RAW's metadata** (user, 2026-12-27), for a later release: camera, lens, exposure and date. Now they have none.
 - **After the release** (user, 2026-12-27): a guide to each tab (Input, Stock, Development, Output, Render), filled out over time, and a Claude skill for other people.
   The long README had notes on the window to start from: `git show 5042675:README.md`.
 - **Faster previews and exports**: ranked list in `reports/Render and export speed options.md`. Built: the quick gains, faster Monte Carlo grain as a preference, and keeping the developed film, see below.
@@ -321,8 +320,16 @@ the file is the history, by phase. Where they disagree, this section wins.
 - **Thumbnails work as in a file manager** (user, 2026-12-24): a click selects, a double click or Enter opens. A frame shows which image is open, because the selection no longer does.
 - **Copy settings between images** (user, 2026-12-24): the right-click menu of the thumbnails gives the selected images all settings of the open image, except those on the Input tab. Variation and render seeds
   are copied too. An image that was never opened gets the Input settings of the preset the open image started from. It asks first.
+- **JPEG exports keep the RAW's metadata** (user, 2026-12-27 and 2027-01-02): camera, lens, exposure and date, editable under *Metadata* on the Output tab. Code: `io/metadata.py`.
+  - A blank field uses the RAW's value, shown in grey. What is typed is stored in the sidecar (`metadata`), the RAW's own values are not.
+  - Some fields follow presets and copied settings, some don't, as on the Input tab (user). Artist and copyright do; if the preset or the other image has none, the image keeps its own.
+    Camera, lens, focal length, aperture, exposure time, ISO and date stay with their image, also when a preset is applied. Without an image they can't be edited.
+  - Metadata doesn't change the picture, so it doesn't mark an image as adjusted.
+  - Also kept, without a field: exposure compensation and program, metering, flash, time zone, 35 mm focal length. Left out: position, serial numbers, maker's notes.
+  - Read from RAF, CR3 and RAWs built like a TIFF file (also ORF and RW2), and from JPEG, PNG and TIFF. Only RAF was tested with real files. Others (X3F, MRW) give nothing, but the fields can be typed.
+  - PNG and TIFF exports have no metadata.
 - **Exports are named after the image** (user, 2026-12-24): `DSCF0437.RAF` gives `DSCF0437.jpg`, in batches and as the suggestion of the single export.
-  A batch never replaces the camera's own JPEG of the same name (it has the camera's maker in its EXIF data, exports don't), and nothing replaces the image itself.
+  A batch never replaces the camera's own JPEG of the same name (it has the camera's maker in its EXIF data; exports have it too, but name filmsim as the software), and nothing replaces the image itself.
 - **Thumbnails mark adjusted images** (user, 2026-12-24) with a dot; names in bold for any image with a sidecar said little, because opening writes one.
   A sidecar keeps a fingerprint of the settings as copied from the preset (`start`), so later changes to the preset don't count. Names and the preview scale don't count either, and undoing everything takes the dot away.
   Sidecars from before that are compared with their preset, without the copies of film, development and output.

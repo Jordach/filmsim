@@ -340,5 +340,5 @@ class ImageStrip(QWidget):
             text = f"Copy settings of {self._current.name} to {others[0].name if len(others) == 1 else f'{len(others)} images'}"
         a = m.addAction(text, lambda: self.copy_requested.emit(others))
         a.setEnabled(self._current is not None and bool(others))
-        a.setToolTip("All settings of the open image, except those on the Input tab")
+        a.setToolTip("All settings of the open image, except the Input tab and the camera, lens, exposure and date in the metadata")
         return m

@@ -250,6 +250,7 @@ class FieldEditor(QWidget):
     """One scalar field of an edit target at ``path``."""
 
     LABEL_WIDTH = 150
+    BLANK_IS_NONE = False  # the editor itself can show None, so no box to switch the value on
 
     def __init__(
         self,
@@ -279,7 +280,7 @@ class FieldEditor(QWidget):
         self.name.setToolTip(self.meta.description)
         lay.addWidget(self.name)
         self.enable: QCheckBox | None = None
-        if self.optional and self.annotation is not str:
+        if self.optional and self.annotation is not str and not self.BLANK_IS_NONE:
             self.enable = QCheckBox()
             self.enable.setToolTip("Set a value (unchecked = null)")
             self.enable.toggled.connect(self._toggle_enabled)

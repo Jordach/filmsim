@@ -75,19 +75,27 @@ def lens_distortion(path: str | Path) -> tuple[np.ndarray, np.ndarray] | None:
         return None
 
 
+def camera_jpeg(path: str | Path) -> bytes | None:
+    """The start of the camera's JPEG inside the RAF, with its EXIF data."""
+    with open(path, "rb") as fh:
+        head = fh.read(108)
+        if not head.startswith(MAGIC):
+            return None
+        at, size = struct.unpack(">II", head[84:92])
+        fh.seek(at)
+        return fh.read(min(size, JPEG_HEAD))
+
+
 def _exif(path: str | Path) -> dict:
     """Of the camera's JPEG inside the RAF, empty if there is none."""
     from PIL import Image
 
     try:
-        with open(path, "rb") as fh:
-            head = fh.read(108)
-            if not head.startswith(MAGIC):
-                return {}
-            at, size = struct.unpack(">II", head[84:92])
-            fh.seek(at)
-            with Image.open(io.BytesIO(fh.read(min(size, JPEG_HEAD)))) as im:
-                return dict(im.getexif().get_ifd(EXIF_IFD))
+        data = camera_jpeg(path)
+        if data is None:
+            return {}
+        with Image.open(io.BytesIO(data)) as im:
+            return dict(im.getexif().get_ifd(EXIF_IFD))
     except (OSError, ValueError, TypeError, ZeroDivisionError, SyntaxError, struct.error):
         return {}
 

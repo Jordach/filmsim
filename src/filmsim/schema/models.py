@@ -735,6 +735,24 @@ class Render(Base):
     seed: int = F(1234, ge=0, desc="Grain seed")
 
 
+class Metadata(Base):
+    """What a JPEG export says about the picture.  None = as in the RAW file."""
+
+    camera_make: str | None = F(None, max_length=200, desc="Maker of the camera, blank = from the RAW")
+    camera_model: str | None = F(None, max_length=200, desc="Camera model, blank = from the RAW")
+    lens: str | None = F(None, max_length=200, desc="Name of the lens, blank = from the RAW")
+    focal_length_mm: float | None = F(None, unit="mm", gt=0, le=1e7, desc="Focal length, blank = from the RAW")
+    aperture: float | None = F(None, gt=0, le=1e7, desc="Aperture as an f-number, blank = from the RAW")
+    exposure_time_s: float | None = F(None, unit="s", gt=0, le=1e7, desc="Exposure time of the camera, e.g. 1/250, blank = from the RAW")
+    iso: int | None = F(None, ge=1, le=10_000_000, desc="ISO the camera was set to, blank = from the RAW")
+    date: str | None = F(None, pattern=r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$", desc="When the picture was taken, e.g. 2026-08-23 09:52:01, blank = from the RAW")
+    artist: str | None = F(None, max_length=500, desc="Who took the picture, blank = from the RAW. Can come from a preset, and is copied with the settings")
+    copyright: str | None = F(None, max_length=500, desc="Copyright notice, blank = from the RAW. Can come from a preset, and is copied with the settings")
+
+
+SHARED_METADATA = ("artist", "copyright")  # can come from a preset or another image; the rest is about one picture
+
+
 class Session(Base):
     schema_version: int = F(SCHEMA_VERSION, ge=1)
     type: Literal["session"] = "session"
@@ -748,6 +766,7 @@ class Session(Base):
     output: str = F(..., desc="Output preset id")
     overrides: Overrides = F(default_factory=Overrides)
     render: Render = F(default_factory=Render)
+    metadata: Metadata = F(default_factory=Metadata)
     based_on: str | None = F(None, desc="The session preset these settings were copied from")
     start: str | None = F(None, desc="Fingerprint of the settings as copied, shows whether the image was adjusted since")
     presets: PresetCopies = F(default_factory=PresetCopies, desc="Copies of the presets in use, later preset changes don't affect the image's changes")

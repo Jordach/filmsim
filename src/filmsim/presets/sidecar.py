@@ -22,7 +22,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..schema.models import PRESET_TYPES, SCHEMA_VERSION
+from ..schema.models import PRESET_TYPES, SCHEMA_VERSION, SHARED_METADATA, Metadata
 from ..settings import spectral_grid
 from . import jsonio
 from .library import Library, PresetEntry, new_entry, patiently
@@ -33,7 +33,7 @@ SUFFIX = ".rdv"
 DEFAULT_SESSION = "session-example"  # what an image without a sidecar starts from
 KEPT = ("schema_version", "type", "id", "name", "group", "notes")  # describe the image, not the look
 PARTS = ("stock", "development", "output")
-LABELS = ("schema_version", "id", "name", "group", "notes", "inherits", "film_format", "tags")  # don't change the picture by themselves
+LABELS = ("schema_version", "id", "name", "group", "notes", "inherits", "film_format", "tags", "metadata")  # don't change the picture by themselves
 
 
 # ---------------------------------------------------------------- file names
@@ -149,6 +149,14 @@ def _keep_camera(inp: Any, lib: Library) -> None:
         inp["camera_ssf_curves"] = curves
 
 
+def join_metadata(own: Any, look: Any) -> dict:
+    """Camera, lens, exposure and date of ``own``; artist and copyright of ``look``, or of ``own`` if it has none."""
+    own, look = (m if isinstance(m, dict) else {} for m in (own, look))
+    out = {k: own.get(k) for k in Metadata.model_fields}
+    out.update({k: look[k] for k in SHARED_METADATA if look.get(k) is not None})
+    return out
+
+
 def freeze(data: dict, lib: Library) -> dict:
     """Session data that may inherit → the same look, complete and standing alone."""
     sres = _resolve(lib, data)
@@ -158,6 +166,7 @@ def freeze(data: dict, lib: Library) -> dict:
     out["based_on"] = data.get("inherits") or data.get("based_on")
     out["overrides"] = {k: merged_overrides(sres.session, k) for k in PARTS}
     out["presets"] = copy.deepcopy(sres.copies)
+    out["metadata"] = join_metadata(data.get("metadata"), out.get("metadata"))
     sync(out, lib)
     return out
 
@@ -203,15 +212,20 @@ def blank(image: Path, preset_id: str) -> dict:
 
 
 def rebase(data: dict, preset_id: str, lib: Library, image: Path) -> dict:
-    """The sidecar with ``preset_id`` applied afresh: only what identifies the image stays."""
+    """The sidecar with ``preset_id`` applied afresh: only what identifies the image stays, and its metadata."""
     out = {k: copy.deepcopy(data[k]) for k in KEPT if k in data}
-    return from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib, image)
+    out = from_preset({**out, "inherits": preset_id, "input": {"path": data["input"]["path"]}}, lib, image)
+    out["metadata"] = join_metadata(data.get("metadata"), out.get("metadata"))
+    return out
 
 
 def with_look_of(data: dict, source: dict) -> dict:
-    """The sidecar ``data`` with all settings of the sidecar ``source``, apart from those of the Input tab."""
+    """The sidecar ``data`` with all settings of the sidecar ``source``, apart from those of the Input tab.
+
+    Of the metadata, only artist and copyright are taken."""
     out = {k: v for k, v in copy.deepcopy(source).items() if k not in KEPT}
     out.update({k: copy.deepcopy(data[k]) for k in (*KEPT, "input") if k in data})
+    out["metadata"] = join_metadata(data.get("metadata"), source.get("metadata"))
     if isinstance(data.get("start"), str) and data["start"] == fingerprint(data):  # not adjusted, and another lens is no adjustment
         lens = (source.get("input") or {}).get("lens")
         if fingerprint({**out, "input": {**out["input"], "lens": lens}}) == out.get("start"):
@@ -231,6 +245,7 @@ def as_preset(data: dict, preset_id: str, own_copies: list[str]) -> dict:
     lens = out["input"].get("lens")
     if isinstance(lens, dict) and lens.get("correction") == "embedded":  # this image's lens: others get their own, if they have a profile
         lens.update(correction="none", focal_length_mm=None)
+    out["metadata"] = join_metadata(None, out.get("metadata"))
     out["presets"] = {k: v for k, v in (out.get("presets") or {}).items() if k in own_copies}
     return out
 

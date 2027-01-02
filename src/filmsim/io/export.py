@@ -32,13 +32,14 @@ def _codes(rgb: np.ndarray, colourspace: str, kind: type) -> np.ndarray:
     return out
 
 
-def save_image(path: str | Path, rgb: np.ndarray, colourspace: str = "sRGB") -> Path:
+def save_image(path: str | Path, rgb: np.ndarray, colourspace: str = "sRGB", exif: bytes = b"") -> Path:
     """Save sRGB-encoded float RGB in [0, 1], converted to ``colourspace``.
 
     The matching ICC profile is embedded.
 
     PNG is 8-bit and lossless.  JPEG uses 4:4:4 chroma (no subsampling), so
     fine grain survives.  TIFF is 16-bit.  JPEG quality and PNG compression come from the preferences.
+    ``exif``: for a JPEG, see ``metadata.exif_block``.
     """
     p = Path(path)
     ext = p.suffix.lower()
@@ -55,7 +56,7 @@ def save_image(path: str | Path, rgb: np.ndarray, colourspace: str = "sRGB") -> 
 
         im = Image.fromarray(_codes(rgb, colourspace, np.uint8), "RGB")
         if EXPORT_FORMATS[ext] == "JPEG":
-            im.save(p, "JPEG", quality=settings.export().jpeg_quality, subsampling=0, icc_profile=icc)  # optimize=True fails on grainy images
+            im.save(p, "JPEG", quality=settings.export().jpeg_quality, subsampling=0, icc_profile=icc, exif=exif)  # optimize=True fails on grainy images
         else:
             im.save(p, "PNG", optimize=False, compress_level=settings.export().png_compression, icc_profile=icc)
     except OSError as e:

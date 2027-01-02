@@ -540,6 +540,160 @@
       "title": "LensProfile",
       "type": "object"
     },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "What a JPEG export says about the picture.  None = as in the RAW file.",
+      "properties": {
+        "camera_make": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maker of the camera, blank = from the RAW",
+          "title": "Camera Make"
+        },
+        "camera_model": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Camera model, blank = from the RAW",
+          "title": "Camera Model"
+        },
+        "lens": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the lens, blank = from the RAW",
+          "title": "Lens"
+        },
+        "focal_length_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Focal length, blank = from the RAW",
+          "title": "Focal Length Mm",
+          "unit": "mm"
+        },
+        "aperture": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Aperture as an f-number, blank = from the RAW",
+          "title": "Aperture"
+        },
+        "exposure_time_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exposure time of the camera, e.g. 1/250, blank = from the RAW",
+          "title": "Exposure Time S",
+          "unit": "s"
+        },
+        "iso": {
+          "anyOf": [
+            {
+              "maximum": 10000000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO the camera was set to, blank = from the RAW",
+          "title": "Iso"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the picture was taken, e.g. 2026-08-23 09:52:01, blank = from the RAW",
+          "title": "Date"
+        },
+        "artist": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who took the picture, blank = from the RAW. Can come from a preset, and is copied with the settings",
+          "title": "Artist"
+        },
+        "copyright": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Copyright notice, blank = from the RAW. Can come from a preset, and is copied with the settings",
+          "title": "Copyright"
+        }
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
     "Noise": {
       "additionalProperties": false,
       "properties": {
@@ -868,6 +1022,9 @@
     },
     "render": {
       "$ref": "#/$defs/Render"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
     },
     "based_on": {
       "anyOf": [

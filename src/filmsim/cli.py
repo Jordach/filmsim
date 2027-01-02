@@ -134,6 +134,8 @@ def _print_issues(issues) -> bool:
 def cmd_render(args: argparse.Namespace) -> int:
     import numpy as np
 
+    from .batch import save_picture
+    from .io.export import save_image
     from .io.raw import chart_source, load_image, needs_full_size
     from .presets.session import resolve_session
     from .render.interface import CancelToken, Rect
@@ -171,17 +173,11 @@ def cmd_render(args: argparse.Namespace) -> int:
     if why:
         print(f"PLACEHOLDER RENDER ({why}): not a simulation", file=sys.stderr)
     print(out.note, file=sys.stderr)
-    _save_image(Path(args.out), out.data, rs.output.colourspace)
+    save_picture(Path(args.out), rs, p if path else None, out.data)
     if args.before and out.before is not None:
-        _save_image(Path(args.before), out.before)
+        save_image(Path(args.before), out.before)
     print(f"wrote {args.out} ({out.data.shape[1]}x{out.data.shape[0]})")
     return 0 if np.isfinite(out.data).all() else 1
-
-
-def _save_image(path: Path, rgb, colourspace: str = "sRGB") -> None:
-    from .io.export import save_image
-
-    save_image(path, rgb, colourspace=colourspace)
 
 
 def cmd_batch(args: argparse.Namespace) -> int:

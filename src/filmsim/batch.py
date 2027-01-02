@@ -22,6 +22,7 @@ import numpy as np
 
 from . import parallel
 from .io.export import EXPORT_FORMATS, ExportError, save_image
+from .io.metadata import exif_block, is_export
 from .io.raw import RASTER_EXTS, RAW_EXTS, Source, chart_source, needs_full_size, open_source
 from .presets import sidecar
 from .presets.library import Library, load_file
@@ -214,7 +215,7 @@ def render_file(rs: ResolvedSession, image: str | Path | None, out: str | Path, 
     data, why = _render(rs, img, roots, scale, cancel)
     del img
     cancel.begin("save")
-    _save(rs, data, out)
+    _save(rs, image, data, out)
     return data.shape[:2], why
 
 
@@ -251,11 +252,18 @@ def _render(rs: ResolvedSession, img: LinearImage, roots, scale: float, cancel: 
     return data, why
 
 
-def _save(rs: ResolvedSession, data: np.ndarray, out: str | Path) -> None:
+def save_picture(path: Path, rs: ResolvedSession, image: str | Path | None, data: np.ndarray) -> None:
+    """``save_image`` with the metadata of ``image`` and of its settings, if it is a JPEG."""
+    space = rs.output.colourspace
+    jpeg = EXPORT_FORMATS.get(path.suffix.lower()) == "JPEG"
+    save_image(path, data, colourspace=space, exif=exif_block(image, rs.session.metadata, data.shape[:2], space == "sRGB") if jpeg else b"")
+
+
+def _save(rs: ResolvedSession, image: str | Path | None, data: np.ndarray, out: str | Path) -> None:
     out = Path(out)
     tmp = out.with_name(f".{out.stem}.part{out.suffix}")  # a failure leaves no half-written picture
     try:
-        save_image(tmp, data, colourspace=rs.output.colourspace)
+        save_picture(tmp, rs, image, data)
         os.replace(tmp, out)
     except OSError as e:
         raise ExportError(f"cannot write {out.name}: {e}") from e
@@ -272,12 +280,15 @@ def same_file(a: Path, b: Path) -> bool:
 
 
 def from_camera(picture: Path) -> bool:
-    """Was it taken by a camera (which says so in it), and not made here?  A RAW's JPEG has the name of its export."""
+    """Was it taken by a camera (which says so in it), and not made here?  A RAW's JPEG has the name of its export.
+
+    Exports keep the camera's name, but say that they are from filmsim."""
     from PIL import Image
 
     try:
         with Image.open(picture) as im:
-            return bool(im.getexif().get(MAKE))
+            made = bool(im.getexif().get(MAKE))
+        return made and not is_export(picture)
     except (OSError, ValueError, SyntaxError):
         return False
 
@@ -388,7 +399,7 @@ def export(lib: Library, images: list[Path], folder: str | Path, ext: str = ".jp
                 settle(behind - 1)
                 cancel.check()
                 cancel.begin("save")
-                saving.append((Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else "")), saver.submit(_save, rs, data, out)))
+                saving.append((Item(image, DONE, out.name + (f" (placeholder render, not a simulation: {why})" if why else "")), saver.submit(_save, rs, image, data, out)))
                 del data
             settle()
         except Cancelled:

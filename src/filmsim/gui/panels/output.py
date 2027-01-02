@@ -21,6 +21,7 @@ from ...schema.models import MaskManual, Output, Print, Scan
 from ..document import Document
 from ..widgets.form import ModelForm
 from .common import RefCombo, refresh_tree, scrolled
+from .metadata import MetadataBox
 from .stock import ModeSwitch, StockPanel
 
 PAGE_SETTINGS, PAGE_PAPER = range(2)
@@ -82,6 +83,8 @@ class OutputPanel(QWidget):
         pl.addWidget(ModelForm(doc, "output", Print, ("print",), exclude=("paper_stock", "paper_development")))
         lay.addWidget(self.print_box)
         doc.register("output", ("print",), self.print_box)
+        self.metadata = MetadataBox(doc)
+        lay.addWidget(self.metadata)
         lay.addStretch(1)
         self.pages.addTab(scrolled(self.settings_page), "Settings")
         self.paper_panel = StockPanel(doc, "paper_stock")
@@ -121,6 +124,7 @@ class OutputPanel(QWidget):
         t.apply(f"Output mode > {mode}", fn)
 
     def refresh(self) -> None:
+        self.metadata.refresh()
         t = self.doc.target("output")
         for w in (self.scan_box, self.print_box, self.scan_rb, self.print_rb):
             w.setEnabled(t is not None)

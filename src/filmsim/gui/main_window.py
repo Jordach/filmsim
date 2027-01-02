@@ -479,7 +479,8 @@ class MainWindow(QMainWindow):
             moved = pending
             data = sidecar.blank(image, self._start_preset())
             if moved:
-                data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": ""}, image)
+                data = sidecar.bind({**copy.deepcopy(cur.data), "name": image.name, "notes": "",
+                                     "metadata": sidecar.join_metadata(None, cur.data.get("metadata"))}, image)
             if moved:  # the edits are already in, so this isn't a preset's look
                 data = sidecar.freeze(data, self.library)
                 sidecar.use_file_lens(data, image)
@@ -501,7 +502,7 @@ class MainWindow(QMainWindow):
         return True
 
     def copy_settings(self, images: list[Path]) -> None:
-        """Give ``images`` the open image's settings, except those on the Input tab."""
+        """Give ``images`` the open image's settings, except those on the Input tab and the metadata of each picture."""
         self._finish_typing()
         e = self.doc.session_entry
         images = [p for p in images if e.image is None or not batch.same_file(p, e.image)]
@@ -956,7 +957,7 @@ class MainWindow(QMainWindow):
                 self.inspector.setCurrentIndex(TAB_STOCK)
             elif path[:2] == ("film", "development"):
                 self.inspector.setCurrentIndex(TAB_DEV)
-            elif path[:1] == ("output",):
+            elif path[:1] in (("output",), ("metadata",)):
                 self.inspector.setCurrentIndex(TAB_OUTPUT)
             elif path[:1] == ("render",):
                 self.inspector.setCurrentIndex(TAB_RENDER)
