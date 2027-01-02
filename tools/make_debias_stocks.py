@@ -13,6 +13,8 @@ Three things give a film its own colours and tones, and each is made neutral her
   light that came in.  All colour layers have the same grains, so greys stay grey at every exposure.
 
 The number of grains then sets the granularity, which is chosen (``Film.rms``) and not measured.
+
+The ECN-2 and K-14 films (``REMJET``) are the C-41 and E-6 ones on a base with remjet, as real films for those processes have.
 """
 
 from __future__ import annotations
@@ -69,6 +71,12 @@ FILMS = (
     Film("generic-pan-debias-100", "Generic pan debias 100", "bw_negative", "d76-standard", 3.0, 0.6, 7.5, (0.8, 0.5, 0.35, 0.28), (10.0, 4.0, 2.0, 1.0), 90.0),
     Film("generic-debias-100", "Generic debias 100", "colour_negative", "c41-standard", 3.2, 0.6, 5.0, (0.85, 0.55, 0.38, 0.28), (12.0, 5.0, 2.5, 1.5), 200.0, 1.4, (8.0, 3.0, 1.0, 0.0)),
     Film("generic-debias-slide-100", "Generic debias slide 100", "colour_reversal", "e6-standard", 3.8, 1.0, 8.0, (0.6, 0.45, 0.35, 0.28), (1.0, 1.0, 1.0, 1.0), 25.0, 2.0),
+)
+
+# (id, name, the film with the same layers, development).  C-41 and ECN-2 have the same values, E-6 and K-14 too, so the grains fit both
+REMJET = (
+    ("generic-debias-ecn2-100", "Generic debias ECN-2 100", "generic-debias-100", "ecn2-standard"),
+    ("generic-debias-k14-100", "Generic debias K-14 100", "generic-debias-slide-100", "k14-standard"),
 )
 
 
@@ -214,16 +222,25 @@ def fitted(film: Film) -> dict:
     return stock
 
 
+def with_remjet(pid: str, name: str, like: str) -> dict:
+    """The film ``like``, from its file, with remjet instead of a dyed base."""
+    stock = json.loads((ROOT / f"presets/stocks/{like}.json").read_text(encoding="utf-8")) | {"id": pid, "name": name}
+    stock["base"]["antihalation"] = {"type": "remjet", "strength": 0.99}  # as Kodachrome and Vision3
+    return stock
+
+
 def main() -> None:
-    for film in FILMS if len(sys.argv) < 2 else [f for f in FILMS if f.id in sys.argv]:
-        stock = fitted(film)
-        write_atomic(ROOT / "presets/stocks" / f"{film.id}.json", format_preset(stock))
+    jobs = [(f.id, f.development, lambda f=f: fitted(f)) for f in FILMS]
+    jobs += [(pid, dev, lambda a=(pid, name, like): with_remjet(*a)) for pid, name, like, dev in REMJET]
+    for pid, dev_id, make in jobs if len(sys.argv) < 2 else [j for j in jobs if j[0] in sys.argv]:
+        stock = make()
+        write_atomic(ROOT / "presets/stocks" / f"{pid}.json", format_preset(stock))
         clear_cache()
-        dev = development(film.development)
+        dev = development(dev_id)
         cal = calibrate(Stock.model_validate(stock), dev)
         stops = np.arange(-7, 5)
         y, gamma = scanned(stock, dev, stops)
-        print(film.id, "ISO", round(cal.iso), "RMS", round(cal.rms_granularity * 1000, 1), "gradient", gamma.round(3), "D", round(cal.d_min, 2), round(cal.d_max, 2))
+        print(pid, "ISO", round(cal.iso), "RMS", round(cal.rms_granularity * 1000, 1), "gradient", gamma.round(3), "D", round(cal.d_min, 2), round(cal.d_max, 2))
         print("  stops off:", dict(zip(stops.tolist(), np.log2(np.maximum(y[:, 1], 1e-6) / (0.18 * 2.0**stops)).round(2).tolist(), strict=True)))
         print("  ", [(p["mean_diameter_um"], p["log_sigma"], p["per_um2"], p["quantum_efficiency"]) for p in stock["layers"][0]["grain"]["populations"]])
 
