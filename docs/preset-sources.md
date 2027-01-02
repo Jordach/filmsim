@@ -550,11 +550,11 @@ Developer: e6-standard. Illustrative starter values. Not calibrated to any real 
 
 ### generic-debias-100
 
-Developer: c41-standard. Not a real film and not possible as one. Made by `tools/make_debias_stocks.py` to give back the RAW's colours and tones with a fine-grained negative's grain. Sensitivities are solved from the CIE observer; the dyes each stop one third of the spectrum; the grains are fitted until the neutral scan returns the light that came in, with a gradient of 0.6. The matrix in the scan profile acts on light and separates the layers. The granularity of 5 is chosen, near Ektar 100's.
+Developer: c41-standard or ecn2-standard (fitted in c41-standard, the results are the same). Not a real film and not possible as one. Made by `tools/make_debias_stocks.py` to give back the RAW's colours and tones with a fine-grained negative's grain. Sensitivities are solved from the CIE observer; the dyes each stop one third of the spectrum; the grains are fitted until the neutral scan returns the light that came in, with a gradient of 0.6. The matrix in the scan profile acts on light and separates the layers. The granularity of 5 is chosen, near Ektar 100's.
 
 ### generic-debias-slide-100
 
-Developer: e6-standard. As generic-debias-100, with a gradient of 1 instead of a slide film's usual 1.5 to 2, so that the slide itself has the tones of the scene. The granularity of 8 is chosen, near that of ordinary ISO 100 slide films.
+Developer: e6-standard or k14-standard (fitted in e6-standard, the results are the same). As generic-debias-100, with a gradient of 1 instead of a slide film's usual 1.5 to 2, so that the slide itself has the tones of the scene. The granularity of 8 is chosen, near that of ordinary ISO 100 slide films.
 
 ### generic-pan-debias-100
 

@@ -4,11 +4,11 @@
   "id": "generic-debias-100",
   "name": "Generic debias 100",
   "group": "Generic",
-  "notes": "C-41, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "notes": "C-41 / ECN-2, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
   "inherits": null,
   "kind": "film",
   "process_type": "colour_negative",
-  "developers": ["c41-standard"],
+  "developers": ["c41-standard", "ecn2-standard"],
   "tags": ["Colour", "Everyday", "Fine grain"],
   "box_iso": 100,
   "base": {

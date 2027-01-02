@@ -17,7 +17,7 @@ from filmsim.sim.positive import LUMA
 from test_tiles import session
 
 PAN, NEGATIVE, SLIDE = "generic-pan-debias-100", "generic-debias-100", "generic-debias-slide-100"
-COLOUR = [(NEGATIVE, "c41-standard"), (SLIDE, "e6-standard")]
+COLOUR = [(NEGATIVE, "c41-standard"), (NEGATIVE, "ecn2-standard"), (SLIDE, "e6-standard"), (SLIDE, "k14-standard")]
 SIDE = 48
 # linear sRGB, below where the scan's shoulder starts: skin, sky, leaf, orange, blue, green, red, yellow, magenta, cyan
 COLOURS = np.array([[0.4, 0.24, 0.18], [0.12, 0.2, 0.34], [0.1, 0.15, 0.06], [0.5, 0.2, 0.03], [0.04, 0.05, 0.3], [0.06, 0.29, 0.07], [0.43, 0.04, 0.05],
@@ -38,6 +38,11 @@ def patches(lib, film, dev, colours, method="jakob_hanika", um_per_px=20.0):
     out = PhysicalRenderer(lib.curve_roots).render(rs, LinearImage(img.copy(), np.zeros(img.shape[:2], bool)), None, 1.0, CancelToken()).data
     got = out.reshape(SIDE, len(colours), SIDE, 3)[12:-12, :, 12:-12].mean(axis=(0, 2))
     return linear_to_srgb(np.asarray(colours, np.float32)), got
+
+
+def test_the_colour_films_list_their_developers(lib):
+    for film in (NEGATIVE, SLIDE):
+        assert lib.resolve(film).model.developers == [d for f, d in COLOUR if f == film]
 
 
 @pytest.mark.parametrize("method", ["jakob_hanika", "smits"])
@@ -63,7 +68,8 @@ def test_every_bw_developer_gives_the_luminance(lib):
         np.testing.assert_allclose(got, linear_to_srgb((COLOURS @ LUMA.astype(np.float32))[:, None]).repeat(3, 1), atol=0.015)
 
 
-@pytest.mark.parametrize("film,dev,rms", [(PAN, "d76-standard", 7.5), (NEGATIVE, "c41-standard", 5.0), (SLIDE, "e6-standard", 8.0)])
+@pytest.mark.parametrize("film,dev,rms", [(PAN, "d76-standard", 7.5), (NEGATIVE, "c41-standard", 5.0), (NEGATIVE, "ecn2-standard", 5.0),
+                                          (SLIDE, "e6-standard", 8.0), (SLIDE, "k14-standard", 8.0)])
 def test_grain_is_that_of_a_film_of_iso_100(lib, film, dev, rms):
     assert calibrate(lib.resolve(film).model, lib.resolve(dev).model).rms_granularity * 1000 == pytest.approx(rms, rel=0.03)
 

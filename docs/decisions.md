@@ -154,7 +154,7 @@ the file is the history, by phase. Where they disagree, this section wins.
   - Picking the middle moves everything, so darkest and brightest spots picked before on the same image are set again, unless the slider was changed since. The spots are not stored in the sidecar, only the settings are.
   - Highlights and shadows only go from -2 to +4. If that is not enough, the slider stops at its end and the status bar says so.
 - **Neutral ("debias") films** (user's request, built 2026-12-26, `tools/make_debias_stocks.py`): ordinary grain and development, with the RAW's own colours and tones.
-  `generic-pan-debias-100` for any B&W negative developer, `generic-debias-100` for C-41, `generic-debias-slide-100` for E-6.
+  `generic-pan-debias-100` for any B&W negative developer, `generic-debias-100` for C-41 and ECN-2, `generic-debias-slide-100` for E-6 and K-14.
 
   | Film | Tones, stops off the input | Mean ΔE: ColorChecker / two RAFs | RMS granularity |
   |---|---|---|---|
@@ -170,6 +170,8 @@ the file is the history, by phase. Where they disagree, this section wins.
   - *Rated 100, but not by the ISO rule:* straight shadows need a toe far below mid-grey, so `calibrate` reports ISO 2000 to 3000 for the negatives. They are metered at 100.
   - *Limits:* pushing gives C-41's usual colour cast. B&W reversal gives a flat, weak slide, because the pan film has a negative's contrast. Silver grain scans up to 6/255 too bright at full resolution, as with Acros.
   - The grain (granularity, sizes) is chosen, not measured.
+  - *ECN-2 and K-14* (user's request, 2027-01-02) are listed as developers of the same two films. Their presets have the same values as C-41's and E-6's, so the picture is the same.
+    Only *Development variation* differs, as it depends on the normal development time. The films keep their dyed base, so there is no remjet.
 - **Upsampling methods `smits`, `jakob_hanika` and `camera_ssf`** (built 2026-12-23, `sim/upsample.py`). `smooth` was the default until Phase 8. No field is marked "no preview" any more.
   - *The same for all:* greys are flat, so metering and neutral tones don't change, and exposure is proportional to the light, so exposure never shifts a colour. All are flat beyond 400 and 700 nm.
   - *Smits:* the seven spectra are solved for our light and observer, not taken from the paper's table, which is for other primaries.
