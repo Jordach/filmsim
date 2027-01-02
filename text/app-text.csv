@@ -135,8 +135,10 @@ preset notes,stocks: galerie-4-style,"B&W paper, based on datasheet Ilford Ilfob
 preset notes,stocks: generic-bw-pan-400,"B&W, not based on a real film",,generic-bw-pan-400
 preset notes,stocks: generic-colour-neg-400,"C-41, not based on a real film",,generic-colour-neg-400
 preset notes,stocks: generic-colour-reversal-100,"E-6, not based on a real film",,generic-colour-reversal-100
-preset notes,stocks: generic-debias-100,"C-41 / ECN-2, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-100
-preset notes,stocks: generic-debias-slide-100,"E-6 / K-14, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-slide-100
+preset notes,stocks: generic-debias-100,"C-41, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-100
+preset notes,stocks: generic-debias-ecn2-100,"ECN-2, remjet backing, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-ecn2-100
+preset notes,stocks: generic-debias-k14-100,"K-14, remjet backing, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-k14-100
+preset notes,stocks: generic-debias-slide-100,"E-6, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",,generic-debias-slide-100
 preset notes,stocks: generic-pan-debias-100,"Any B&W developer, records brightness as the camera did, for grain without a film's own tones; not based on a real film",,generic-pan-debias-100
 preset notes,stocks: generic-ra4-paper,"RA-4, not based on a real paper",,generic-ra4-paper
 preset notes,stocks: generic-vc-bw-paper,"B&W paper, not based on a real paper; contrast is set by the enlarger's filter",,generic-vc-bw-paper

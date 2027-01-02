@@ -201,9 +201,19 @@
   ]
  },
  "generic-debias-100": {
-  "notes": "C-41 / ECN-2, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "notes": "C-41, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
   "developers": [
-   "c41-standard",
+   "c41-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "generic-debias-ecn2-100": {
+  "notes": "ECN-2, remjet backing, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "developers": [
    "ecn2-standard"
   ],
   "tags": [
@@ -212,11 +222,21 @@
    "Fine grain"
   ]
  },
- "generic-debias-slide-100": {
-  "notes": "E-6 / K-14, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+ "generic-debias-k14-100": {
+  "notes": "K-14, remjet backing, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
   "developers": [
-   "e6-standard",
    "k14-standard"
+  ],
+  "tags": [
+   "Colour",
+   "Everyday",
+   "Fine grain"
+  ]
+ },
+ "generic-debias-slide-100": {
+  "notes": "E-6, keeps the camera's colours and tones, for grain without a film's own look; not based on a real film",
+  "developers": [
+   "e6-standard"
   ],
   "tags": [
    "Colour",
