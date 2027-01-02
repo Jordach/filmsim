@@ -388,6 +388,19 @@
           "title": "Exposure Offset Ev",
           "unit": "EV"
         },
+        "offset_changes_film_time": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Works out the exposure time on film from the camera's exposure time and ISO, the film's ISO and the exposure offset, long exposures then lose speed as on real film",
+          "title": "Offset Changes Film Time"
+        },
         "white_balance": {
           "anyOf": [
             {

@@ -21,7 +21,7 @@ from numba import njit, prange
 from .. import fast, parallel, settings
 from ..render.interface import LinearImage
 from ..sim.white_balance import NEUTRAL_K, WhiteBalance, light_gains, neutral_gains
-from . import xtrans
+from . import metadata, xtrans
 from .raf import lens_distortion, sensor_width
 
 RAW_EXTS = {".arw", ".cr2", ".cr3", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".dng", ".srw", ".3fr", ".iiq", ".x3f", ".erf", ".kdc", ".mrw", ".raw", ".rwl"}
@@ -112,10 +112,14 @@ def open_source(path: str | Path, half_size: bool = True) -> Source:
         raise ImageLoadError(f"file not found: {p}")
     ext = p.suffix.lower()
     if ext in RAW_EXTS:
-        return RawSource(p, half_size)
-    if ext in RASTER_EXTS:
-        return _open_raster(p)
-    raise ImageLoadError(f"unsupported file type {ext!r}")
+        src = RawSource(p, half_size)
+    elif ext in RASTER_EXTS:
+        src = _open_raster(p)
+    else:
+        raise ImageLoadError(f"unsupported file type {ext!r}")
+    said = metadata.in_file(p)
+    src.exposure_time_s, src.iso = said.get("exposure_time_s"), said.get("iso")
+    return src
 
 
 def _spot(shape: tuple[int, ...], x: float, y: float) -> tuple[slice, slice]:
@@ -141,6 +145,8 @@ class Source:
     """An image as decoded, before any setting: linear sRGB, or camera RGB for RAWs."""
 
     is_raw = False
+    exposure_time_s: float | None = None
+    iso: float | None = None
     lens_profile: tuple[np.ndarray, np.ndarray] | None = None
     from_xyz = np.linalg.inv(SRGB_TO_XYZ)  # XYZ → the channels the filter acts on
 
@@ -186,7 +192,8 @@ class Source:
         if (g != 1.0).any():
             data = data * g.astype(np.float32)
         return LinearImage(data, self.clipped, self.name, wb.mode, False,
-                           reference=None if data is self.data else self.data, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz)
+                           reference=None if data is self.data else self.data, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz,
+                           exposure_time_s=self.exposure_time_s, iso=self.iso)
 
 
 def _camera_to_srgb(raw) -> np.ndarray:
@@ -315,7 +322,8 @@ class RawSource(Source):
         # half_size output is ceil(sensor / 2); measure the scale on the long edge
         return LinearImage(data, self.clipped, self.name, wb.mode, True, 0.5 if self.half_size else 1.0,
                            self.before() if with_reference and not plain else None, self.lens_profile, self.focal,
-                           self.lens_name, self.sensor_mm, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz, camera_to_srgb=self.to_srgb)
+                           self.lens_name, self.sensor_mm, wb_gains=tuple(g / g[1]), wb_from_xyz=self.from_xyz, camera_to_srgb=self.to_srgb,
+                           exposure_time_s=self.exposure_time_s, iso=self.iso)
 
     def _filtered(self, wb: WhiteBalance, g: np.ndarray, highlights: str) -> np.ndarray:
         if highlights != "none" and self.to_srgb is None:

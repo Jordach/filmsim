@@ -3,21 +3,49 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QScrollArea, QWidget
 
+from ...io import metadata
 from ...presets.groups import grouped
 from ...presets.library import Library, PresetEntry
 from ...presets.paths import IdPath
 from ..document import Document
 
-REFRESHABLE = ("FieldEditor", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
+REFRESHABLE = ("FieldEditor", "FilmTimeField", "PointsEditor", "SpectralCurveEditor", "PopulationTable", "CouplerMatrix",
                "SpectralOverview", "RefCombo", "WhiteBalanceEditor", "LensEditor", "VariationRow")
 
 
 ITEM_FLAGS = Qt.ItemDataRole.UserRole - 1  # where Qt's standard item model keeps an item's flags
+
+
+def image_of(doc: Document) -> Path | None:
+    """The image the session is for."""
+    e = doc.session_entry
+    if e.image is not None:
+        return e.image
+    path = (doc.sres.session.data.get("input") or {}).get("path")
+    if not path:
+        return None
+    return e.path.parent / path if e.path is not None else Path(path)  # an absolute path stays as it is
+
+
+def metadata_of(image: Path | None) -> dict[str, Any]:
+    """What the image itself says, read again only when the file has changed."""
+    try:
+        return _metadata_of(image, image.stat().st_mtime_ns) if image is not None else {}
+    except OSError:
+        return {}
+
+
+@lru_cache(maxsize=4)
+def _metadata_of(image: Path, _changed: int) -> dict[str, Any]:
+    return metadata.in_file(image)
 
 
 def refresh_tree(root: QWidget) -> None:

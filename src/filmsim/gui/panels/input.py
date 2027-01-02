@@ -38,8 +38,10 @@ class InputPanel(QWidget):
         lay.addWidget(self.wb)
         self.exposure = ExposurePickers(doc)
         lay.addWidget(self.exposure.buttons["middle"])
-        lay.addWidget(ModelForm(doc, "session", Input, ("input",),
-                                exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", "tone", "spectral_upsampling")))
+        form = ModelForm(doc, "session", Input, ("input",), labels={"offset_changes_film_time": " "},
+                         exclude=("path", *WB_FIELDS, "camera_spectral_sensitivity", "camera_ssf_curves", "lens", "tone", "spectral_upsampling"))
+        form.editors["offset_changes_film_time"].editor.setText("also affects film exposure time")
+        lay.addWidget(form)
         self.lens = LensEditor(doc)
         lay.addWidget(self.lens)
         tone = QGroupBox("tone")

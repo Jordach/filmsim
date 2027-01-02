@@ -103,6 +103,8 @@ class LinearImage:
     # and XYZ → the channels they act on
     wb_gains: tuple[float, float, float] = (1.0, 1.0, 1.0)
     wb_from_xyz: np.ndarray | None = None
+    exposure_time_s: float | None = None  # of the camera, as recorded in the file
+    iso: float | None = None
     camera_to_srgb: np.ndarray | None = None  # RAWs: the matrix that made ``data`` from camera RGB
 
     # the last preview's input (settings, ``FilmInput``): most edits leave it alone

@@ -174,6 +174,12 @@ class PhysicalRenderer:
         notes.extend(film_in.notes)
         if stock.process_type == "passthrough":
             return self._passthrough(rs, film_in, px_um, (ox, oy), image.full_hw, scale, cancel, card)
+        if s.input.offset_changes_film_time:
+            seconds = reciprocity.film_time(s, stock, dev, image.exposure_time_s, image.iso)
+            if seconds is None:
+                notes.append("the camera's exposure time or ISO is unknown, the exposure offset doesn't change the time on film")
+            else:
+                s = s.model_copy(update={"film": s.film.model_copy(update={"exposure_time_s": seconds})})
         film_in.lin, n = daylight_filter(lin, s.input, stock)
         lin = None  # film_in has the only one, to let go of it in time
         if n:

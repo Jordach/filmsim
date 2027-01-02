@@ -590,6 +590,7 @@ tooltip,Tone.saturation,Saturation before the film,,t8d993444
 tooltip,Tone.hue,Hue shift before the film simulation,,t1a1066d6
 tooltip,Input.path,RAW (or TIFF/PNG) file,,t64a5f153
 tooltip,Input.exposure_offset_ev,Exposure offset applied to the current image,,tde34d428
+tooltip,Input.offset_changes_film_time,"Works out the exposure time on film from the camera's exposure time and ISO, the film's ISO and the exposure offset, long exposures then lose speed as on real film",,tda149994
 tooltip,Input.white_balance,"Filter in front of the film, none = no filter, as_shot = the camera's white balance, temperature = temperature and tint, custom = multipliers or the neutral picker",,t1ac1e5cc
 tooltip,Input.custom_wb,"RGB multipliers for custom white balance, relative to daylight",,t3b827af4
 tooltip,Input.wb_temperature_k,"Colour temperature that becomes neutral, 6500 = no filter; lower is cooler/blue, higher is warmer/red",,t38770397
@@ -756,8 +757,8 @@ app,gui/main_window.py line 929,"The overrides have errors:
 ",,te6bba164
 app,gui/main_window.py line 942,Overrides > preset {pid},,tdea975d6
 app,gui/main_window.py line 1014,Save changes before closing?,,tb952c472
-app,gui/panels/common.py line 90,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
-app,gui/panels/common.py line 101,Choose {self.ptype} {v},,te57d955a
+app,gui/panels/common.py line 118,{cur} ({('only in this image' if held else 'missing')}),,t8b3f6396
+app,gui/panels/common.py line 129,Choose {self.ptype} {v},,te57d955a
 app,gui/panels/development.py line 28,match published curves,,t405f7d84
 app,gui/panels/development.py line 37,Per-layer overrides (layers of the current stock),,taac330be
 app,gui/panels/development.py line 48,Nothing to vary without a development,,tc549c952
@@ -765,81 +766,83 @@ app,gui/panels/development.py line 49,"Developed {variation.describe_time(stock,
 app,gui/panels/development.py line 67,No valid stock selected,,t7948e93e
 app,gui/panels/development.py line 69,{lid} (not in stock!),,ta1b719ba
 app,gui/panels/development.py line 85,". Any developer still works, by the general model",,t29a5bf4b
-app,gui/panels/input.py line 57,camera SSF file,,t21c064e3
-app,gui/panels/input.py line 65,CSV (*.csv);;All files (*),,t2ccc3766
-app,gui/panels/input.py line 65,Camera spectral sensitivity,,t4f0c792f
-app,gui/panels/input.py line 71,Set camera SSF,,tfa721f38
-app,gui/panels/input.py line 90,"Click the darkest part of the picture, sets shadows so that it becomes nearly black",,t4c7c2e98
-app,gui/panels/input.py line 91,"Click something of middle brightness, sets the exposure offset so that it becomes mid-grey",,t341ee90a
-app,gui/panels/input.py line 92,"Click the brightest part of the picture, sets highlights so that it becomes white",,t8901e8bb
-app,gui/panels/input.py line 93,Pick middle exposure…,,t6e4abd24
-app,gui/panels/input.py line 102,"{tip}, pressing Escape or right clicking to cancel",,t147226a5
-app,gui/panels/input.py line 118,Exposure offset is at its limit of {ev:+g} EV,,t88fcb987
-app,gui/panels/input.py line 128,"That spot is darker than mid-grey, pick a brighter one or pick middle exposure first",,t161c9a16
-app,gui/panels/input.py line 129,"That spot is brighter than mid-grey, pick a darker one or pick middle exposure first",,tacdef1af
-app,gui/panels/input.py line 134,"{key.capitalize()} is at its limit of {n:+g}, the {k} spot is still too {('dark' if (want > n) == (k == 'brightest') else 'bright')}",,tbb4c97a3
-app,gui/panels/input.py line 169,Choose a lens profile from a Lensfun database,,t440622f6
-app,gui/panels/input.py line 184,"Use the focal length and sensor width in metadata, turns on correction if it is off",,tea35ae67
-app,gui/panels/input.py line 218,No lens chosen,,t5f48fe6f
-app,gui/panels/input.py line 227,"Nothing corrected yet, choose a lens, or set k1 or k2",,t3cb63e52
-app,gui/panels/input.py line 233,Corrects {abs(d):.2%} {kind} at the corner,,tdad6c67e
-app,gui/panels/input.py line 244,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
-app,gui/panels/input.py line 244,No focal length in metadata,,tac73d7ce
-app,gui/panels/input.py line 245,Use {focal:g} mm,,t8aceaf79
-app,gui/panels/input.py line 265,Focal length from file,,t972296ed
-app,gui/panels/input.py line 291,white balance (filter in front of the film),,tfffcf8cf
-app,gui/panels/input.py line 299,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
-app,gui/panels/input.py line 302,Set the temperature and tint of a light source,,t540240f3
-app,gui/panels/input.py line 307,{name} ({k:g} K),,t98730695
-app,gui/panels/input.py line 314,multipliers R G B,,te40547e3
-app,gui/panels/input.py line 316,Daylight on tungsten film,,t28affffa
-app,gui/panels/input.py line 327,Edit as temperature,,t316eaaa3
-app,gui/panels/input.py line 328,Convert the filter to temperature and tint,,td6009133
-app,gui/panels/input.py line 359,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
-app,gui/panels/input.py line 380,Custom white balance,,tc221cba0
-app,gui/panels/input.py line 382,White balance {mode},,td2735d35
-app,gui/panels/input.py line 387,White balance for {self.sources.itemText(i)},,t530a2fd9
-app,gui/panels/input.py line 392,White balance as temperature,,tf561bead
+app,gui/panels/input.py line 43,also affects film exposure time,,t6be5b679
+app,gui/panels/input.py line 59,camera SSF file,,t21c064e3
+app,gui/panels/input.py line 67,CSV (*.csv);;All files (*),,t2ccc3766
+app,gui/panels/input.py line 67,Camera spectral sensitivity,,t4f0c792f
+app,gui/panels/input.py line 73,Set camera SSF,,tfa721f38
+app,gui/panels/input.py line 92,"Click the darkest part of the picture, sets shadows so that it becomes nearly black",,t4c7c2e98
+app,gui/panels/input.py line 93,"Click something of middle brightness, sets the exposure offset so that it becomes mid-grey",,t341ee90a
+app,gui/panels/input.py line 94,"Click the brightest part of the picture, sets highlights so that it becomes white",,t8901e8bb
+app,gui/panels/input.py line 95,Pick middle exposure…,,t6e4abd24
+app,gui/panels/input.py line 104,"{tip}, pressing Escape or right clicking to cancel",,t147226a5
+app,gui/panels/input.py line 120,Exposure offset is at its limit of {ev:+g} EV,,t88fcb987
+app,gui/panels/input.py line 130,"That spot is darker than mid-grey, pick a brighter one or pick middle exposure first",,t161c9a16
+app,gui/panels/input.py line 131,"That spot is brighter than mid-grey, pick a darker one or pick middle exposure first",,tacdef1af
+app,gui/panels/input.py line 136,"{key.capitalize()} is at its limit of {n:+g}, the {k} spot is still too {('dark' if (want > n) == (k == 'brightest') else 'bright')}",,tbb4c97a3
+app,gui/panels/input.py line 171,Choose a lens profile from a Lensfun database,,t440622f6
+app,gui/panels/input.py line 186,"Use the focal length and sensor width in metadata, turns on correction if it is off",,tea35ae67
+app,gui/panels/input.py line 220,No lens chosen,,t5f48fe6f
+app,gui/panels/input.py line 229,"Nothing corrected yet, choose a lens, or set k1 or k2",,t3cb63e52
+app,gui/panels/input.py line 235,Corrects {abs(d):.2%} {kind} at the corner,,tdad6c67e
+app,gui/panels/input.py line 246,"File: {name or 'unnamed lens'}, {focal:g} mm",,t4cb4e65a
+app,gui/panels/input.py line 246,No focal length in metadata,,tac73d7ce
+app,gui/panels/input.py line 247,Use {focal:g} mm,,t8aceaf79
+app,gui/panels/input.py line 267,Focal length from file,,t972296ed
+app,gui/panels/input.py line 293,white balance (filter in front of the film),,tfffcf8cf
+app,gui/panels/input.py line 301,"Click something in the picture that should be grey, pressing Escape or right clicking to cancel",,tb2f97dda
+app,gui/panels/input.py line 304,Set the temperature and tint of a light source,,t540240f3
+app,gui/panels/input.py line 309,{name} ({k:g} K),,t98730695
+app,gui/panels/input.py line 316,multipliers R G B,,te40547e3
+app,gui/panels/input.py line 318,Daylight on tungsten film,,t28affffa
+app,gui/panels/input.py line 329,Edit as temperature,,t316eaaa3
+app,gui/panels/input.py line 330,Convert the filter to temperature and tint,,td6009133
+app,gui/panels/input.py line 361,"Filter: red ×{r:.2f}, blue ×{b:.2f}, makes light of about {self.light[0]:.0f} K, tint {self.light[1]:+.0f}, neutral",,t31a9e9ee
+app,gui/panels/input.py line 382,Custom white balance,,tc221cba0
+app,gui/panels/input.py line 384,White balance {mode},,td2735d35
+app,gui/panels/input.py line 389,White balance for {self.sources.itemText(i)},,t530a2fd9
+app,gui/panels/input.py line 394,White balance as temperature,,tf561bead
 app,gui/panels/metadata.py line 54,"Written into JPEG exports, grey values are from the RAW",,tc3903608
 app,gui/panels/output.py line 124,Output mode > {mode},,tca876d37
 app,gui/panels/output.py line 132,No valid output preset,,t96690922
 app,gui/panels/render.py line 34,"Monte Carlo draws every grain at the chosen resolution. Only exported images use it, as fast previews use analytic mode.",,tcbaab9e6
 app,gui/panels/render.py line 61," for every image, as set in Edit > Preferences",,t51ec746f
 app,gui/panels/render.py line 62,Exports with {CHOICE_LABELS[g]} grain{why},,td409c610
-app,gui/panels/stock.py line 88,Reset to parent,,t69fd60ba
-app,gui/panels/stock.py line 105,"from {t.provenance(self.path + ('mode',))}",,t213d3905
-app,gui/panels/stock.py line 111,{self.path[-1]} > {mode},,t9ec0b23f
-app,gui/panels/stock.py line 155,Select a layer:,,t3eae863e
-app,gui/panels/stock.py line 180,Response (characteristic curve),,t13b64588
-app,gui/panels/stock.py line 193,MTF (switched on above the layers),,tb3d744e8
-app,gui/panels/stock.py line 199,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
-app,gui/panels/stock.py line 229,log₁₀ H (lux·s),,t1bff0fd6
-app,gui/panels/stock.py line 268,"Dashed: this layer on its own
+app,gui/panels/stock.py line 89,Reset to parent,,t69fd60ba
+app,gui/panels/stock.py line 106,"from {t.provenance(self.path + ('mode',))}",,t213d3905
+app,gui/panels/stock.py line 112,{self.path[-1]} > {mode},,t9ec0b23f
+app,gui/panels/stock.py line 156,Select a layer:,,t3eae863e
+app,gui/panels/stock.py line 181,Response (characteristic curve),,t13b64588
+app,gui/panels/stock.py line 194,MTF (switched on above the layers),,tb3d744e8
+app,gui/panels/stock.py line 200,Spacer: makes the layers below softer when MTF is derived,,t74bd145b
+app,gui/panels/stock.py line 230,log₁₀ H (lux·s),,t1bff0fd6
+app,gui/panels/stock.py line 269,"Dashed: this layer on its own
 ",,taf7abd3d
-app,gui/panels/stock.py line 269,Emergent mode: the curve comes from the grains,,tf8d7cd07
-app,gui/panels/stock.py line 271,Target mode: grains are fitted to these points,,tc8c6702c
-app,gui/panels/stock.py line 287,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
-app,gui/panels/stock.py line 310,Toggle grain clumping,,t6faba818
-app,gui/panels/stock.py line 321,Dye spectral density,,t731f2726
-app,gui/panels/stock.py line 322,Masking coupler (orange mask),,ta601a6f7
-app,gui/panels/stock.py line 329,Mask spectral density,,t7671d0c7
-app,gui/panels/stock.py line 346,Toggle masking coupler,,t4684ef8e
-app,gui/panels/stock.py line 379,Population {pid} sensitised response,,t01d0f59c
-app,gui/panels/stock.py line 391,Population '{self.pid}' has its own spectral sensitivity,,taf632864
-app,gui/panels/stock.py line 404,Toggle population sensitivity,,t3322f030
-app,gui/panels/stock.py line 418,accurate light path,,tc8d58bd7
-app,gui/panels/stock.py line 419,exposed through the base (redscale),,t9183d6d1
-app,gui/panels/stock.py line 469,exposure time on film,,td122ead0
-app,gui/panels/stock.py line 483,MTF on (all layers),,tbbfa5684
-app,gui/panels/stock.py line 532,Film format (session): sets the grain scale,,ta3c9c087
-app,gui/panels/stock.py line 534,Stock && base,,t7e0f02c8
-app,gui/panels/stock.py line 567,Add {role} layer,,t870314c9
-app,gui/panels/stock.py line 576,Duplicate layer {lid},,te981079d
-app,gui/panels/stock.py line 584,Delete layer {lid},,t38e1522b
-app,gui/panels/stock.py line 589,Move layer {lid},,tecf795e7
-app,gui/panels/stock.py line 623,No film simulation. {mode_txt},,tb7ac13d4
-app,gui/panels/stock.py line 625,"No valid stock: pick one, or fix the errors",,t877105cc
-app,gui/panels/stock.py line 630,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
+app,gui/panels/stock.py line 270,Emergent mode: the curve comes from the grains,,tf8d7cd07
+app,gui/panels/stock.py line 272,Target mode: grains are fitted to these points,,tc8c6702c
+app,gui/panels/stock.py line 288,Gathers some of the grains into clumps. Maximum density stays the same,,t1ae54ca4
+app,gui/panels/stock.py line 311,Toggle grain clumping,,t6faba818
+app,gui/panels/stock.py line 322,Dye spectral density,,t731f2726
+app,gui/panels/stock.py line 323,Masking coupler (orange mask),,ta601a6f7
+app,gui/panels/stock.py line 330,Mask spectral density,,t7671d0c7
+app,gui/panels/stock.py line 347,Toggle masking coupler,,t4684ef8e
+app,gui/panels/stock.py line 380,Population {pid} sensitised response,,t01d0f59c
+app,gui/panels/stock.py line 392,Population '{self.pid}' has its own spectral sensitivity,,taf632864
+app,gui/panels/stock.py line 405,Toggle population sensitivity,,t3322f030
+app,gui/panels/stock.py line 419,accurate light path,,tc8d58bd7
+app,gui/panels/stock.py line 420,exposed through the base (redscale),,t9183d6d1
+app,gui/panels/stock.py line 459,exposure time on film,,td122ead0
+app,gui/panels/stock.py line 484,"Follows the exposure offset, see the Input tab",,t374454ea
+app,gui/panels/stock.py line 519,MTF on (all layers),,tbbfa5684
+app,gui/panels/stock.py line 568,Film format (session): sets the grain scale,,ta3c9c087
+app,gui/panels/stock.py line 570,Stock && base,,t7e0f02c8
+app,gui/panels/stock.py line 603,Add {role} layer,,t870314c9
+app,gui/panels/stock.py line 612,Duplicate layer {lid},,te981079d
+app,gui/panels/stock.py line 620,Delete layer {lid},,t38e1522b
+app,gui/panels/stock.py line 625,Move layer {lid},,tecf795e7
+app,gui/panels/stock.py line 659,No film simulation. {mode_txt},,tb7ac13d4
+app,gui/panels/stock.py line 661,"No valid stock: pick one, or fix the errors",,t877105cc
+app,gui/panels/stock.py line 666,"base · {t.get(('base', 'material'), '')} · {t.get(('base', 'thickness_um'), '?')} µm",,tbae16143
 app,gui/preferences.py line 63,Automatic (all {n}),,t8439da96
 app,gui/preferences.py line 64,1 switches threading/multiple CPU cores off,,t267811a8
 app,gui/preferences.py line 66,"More threads will typically decrease export times, fewer threads save battery",,tbb42482d
@@ -1077,9 +1080,9 @@ message,io/raf.py line 72,{e}{2 * cnt}i,,t14127a15
 message,io/raw.py line 35,"That spot is overexposed, please pick a darker one",,t63e5bf62
 message,io/raw.py line 36,"That spot is too dark, please pick a brighter one",,ta35a00f3
 message,io/raw.py line 112,file not found: {p},,t2192e899
-message,io/raw.py line 118,unsupported file type {ext!r},,t50d3775d
-message,io/raw.py line 196,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
-message,io/raw.py line 251,cannot decode RAW {self.path.name}: {e},,t89550ae3
+message,io/raw.py line 119,unsupported file type {ext!r},,t50d3775d
+message,io/raw.py line 203,"no camera colour matrix, so highlights cannot be reconstructed",,tb7df332e
+message,io/raw.py line 258,cannot decode RAW {self.path.name}: {e},,t89550ae3
 message,io/xtrans.py line 39,not an X-Trans pattern,,tcdf6bad8
 message,io/xtrans.py line 358,picture too small,,t5202eaf7
 message,log.py line 60,no log file: %s,,tfea572b4
@@ -1166,29 +1169,30 @@ message,render/physical.py line 72,stock has no emulsion layer,,t65dfffde
 message,render/physical.py line 74,a colour screen needs a silver image behind it,,t05d3ed7e
 message,render/physical.py line 116,"graphics card failed, using the CPU: %s",,t4f69ea38
 message,render/physical.py line 148,"graphics card failed, starting again on the CPU: %s",,t84041848
-message,render/physical.py line 206,No. {stock.lens_filter} filter,,t9cc57474
-message,render/physical.py line 211,this film sees almost nothing through the filter,,t69c4a7b3
-message,render/physical.py line 213,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
-message,render/physical.py line 216,infrared is estimated from colour,,t2dc47386
-message,render/physical.py line 220,", without halation",,t0d11c5a0
-message,render/physical.py line 220,exposed through the base,,t63991848
-message,render/physical.py line 224,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
-message,render/physical.py line 230,light from outside the region is not included,,t1603905d
-message,render/physical.py line 235,its driver gives another picture than the CPU,,t53717dfd
-message,render/physical.py line 264,"grain is too fine for this preview scale, raise it",,t6d599e67
-message,render/physical.py line 275,seen through a screen of {mosaic.grain_um:g} µm grains,,tbcb95ae2
-message,render/physical.py line 286,printed from a scan of the film,,t6e70af14
-message,render/physical.py line 294,reversal stock developed as a negative,,tad7fd0a6
-message,render/physical.py line 296,negative stock reversal-processed,,t9db6338c
-message,render/physical.py line 298,Monte Carlo grain,,tda77a321
-message,render/physical.py line 302,"{ENGINE_LABEL} · {('colour' if fm.is_colour or mosaic else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,ta8754421
-message,render/physical.py line 402,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
-message,render/physical.py line 405,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
-message,render/physical.py line 450,halation in paper is not simulated,,t8d41c3ae
-message,render/physical.py line 452,this combination gives a negative print,,tb70b68ad
-message,render/physical.py line 454,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
-message,render/physical.py line 465,scanned as ordinary C-41 film,,tbdc7903b
-message,render/physical.py line 491,plate seen by reflected light,,tf98407dd
+message,render/physical.py line 180,"the camera's exposure time or ISO is unknown, the exposure offset doesn't change the time on film",,t8137676e
+message,render/physical.py line 212,No. {stock.lens_filter} filter,,t9cc57474
+message,render/physical.py line 217,this film sees almost nothing through the filter,,t69c4a7b3
+message,render/physical.py line 219,exposure {math.log2(gain):+.1f} stops for the filter,,t94c399d2
+message,render/physical.py line 222,infrared is estimated from colour,,t2dc47386
+message,render/physical.py line 226,", without halation",,t0d11c5a0
+message,render/physical.py line 226,exposed through the base,,t63991848
+message,render/physical.py line 230,{m.id} {h * m.pops[0].halation_ratio:.1%},,t5e158ea7
+message,render/physical.py line 236,light from outside the region is not included,,t1603905d
+message,render/physical.py line 241,its driver gives another picture than the CPU,,t53717dfd
+message,render/physical.py line 270,"grain is too fine for this preview scale, raise it",,t6d599e67
+message,render/physical.py line 281,seen through a screen of {mosaic.grain_um:g} µm grains,,tbcb95ae2
+message,render/physical.py line 292,printed from a scan of the film,,t6e70af14
+message,render/physical.py line 300,reversal stock developed as a negative,,tad7fd0a6
+message,render/physical.py line 302,negative stock reversal-processed,,t9db6338c
+message,render/physical.py line 304,Monte Carlo grain,,tda77a321
+message,render/physical.py line 308,"{ENGINE_LABEL} · {('colour' if fm.is_colour or mosaic else 'B&W')} · {grain} · {fmt.label} film ({max(fmt.width_mm, fmt.height_mm):g}×{min(fmt.width_mm, fmt.height_mm):g} mm) · {px_um:.1f} µm/px",,ta8754421
+message,render/physical.py line 408,"{ENGINE_LABEL} · paper only, no film",,tdfe2d824
+message,render/physical.py line 411,NO SIMULATION · passthrough: the picture as it came in,,tca62b732
+message,render/physical.py line 456,halation in paper is not simulated,,t8d41c3ae
+message,render/physical.py line 458,this combination gives a negative print,,tb70b68ad
+message,render/physical.py line 460,a metal plate can't be printed; shown as if it was a glass plate,,tf1d751c9
+message,render/physical.py line 471,scanned as ordinary C-41 film,,tbdc7903b
+message,render/physical.py line 497,plate seen by reflected light,,tf98407dd
 message,render/placeholder.py line 158,print stage has no preview effect yet,,tcbb730b6
 message,settings.py line 182,{path} doesn't hold settings,,tbf4cbcdf
 message,sim/calibrate.py line 222,positive (reversal) curve: speed from 0.1 below D-max,,tabd82c2f
@@ -1227,8 +1231,8 @@ message,sim/published.py line 72,This development doesn't name its developer,,t7
 message,sim/published.py line 73,"{why}, so the film's {usable[0].developer} curves stand in. It has curves for {has}",,tf0ecad19
 message,sim/published.py line 90,"; outside that, the general model takes over",,t42a40de8
 message,sim/published.py line 91,{pub.developer} for {t:.3g} min (published: {span} min{out}),,tb1dc013a
-message,sim/reciprocity.py line 41,no reciprocity data for this film,,tfd10b59d
-message,sim/reciprocity.py line 46,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
+message,sim/reciprocity.py line 57,no reciprocity data for this film,,tfd10b59d
+message,sim/reciprocity.py line 62,no reciprocity data for this film beyond {last[0]:g} s,,t52989e7c
 message,sim/scan.py line 149,stock curve is nearly flat; inversion uses γ = 0.05,,t1e25285a
 message,sim/upsample.py line 248,no spectrum found for a primary colour,,tac81b1ab
 message,sim/upsample.py line 316,a channel sees no light,,t8f5a0a58

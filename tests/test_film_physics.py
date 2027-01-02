@@ -101,3 +101,35 @@ def test_condenser_matches_kodaks_table(lib):
     q = -np.log10(condenser(10.0**-d, fast, 0.0)) / d
     assert q == pytest.approx([1.64, 1.49, 1.40, 1.37, 1.27], abs=0.06)  # Tuttle 1926
     assert np.array_equal(condenser(10.0**-d, fast, 1.0), 10.0**-d)
+
+
+def test_film_time_follows_the_exposure_offset(lib):
+    renderer = PhysicalRenderer(lib.curve_roots)
+
+    def session(linked=True, ev=0.0, typed=None, **meta):
+        d = copy.deepcopy(lib.get("session-example").data) | {"id": "t", "metadata": meta}
+        d["film"] |= {"stock": "velvia-50-style", "development": "e6-standard", "exposure_time_s": typed}
+        d["input"] |= {"offset_changes_film_time": linked, "exposure_offset_ev": ev}
+        return resolve_session(lib.view([new_entry(d)]), "t").resolved
+
+    def seconds(camera=(0.1, 6400), push=0.0, **kw):
+        rs = session(**kw)
+        return reciprocity.film_time(rs.session, rs.stock, rs.development.model_copy(update={"push_pull_stops": push}), *camera)
+
+    assert seconds(linked=False) is None and seconds(camera=(0.1, None)) is None and seconds(camera=(None, 100)) is None
+    assert seconds() == pytest.approx(12.8) and seconds(ev=2.0) == pytest.approx(51.2) and seconds(ev=-1.0) == pytest.approx(6.4)
+    assert seconds(push=1.0) == pytest.approx(6.4)  # exposed as a film of ISO 100
+    assert seconds(exposure_time_s=0.2, iso=800) == pytest.approx(3.2)  # typed, goes before the image's
+    assert seconds(camera=(3600, 6400), ev=12.0) == reciprocity.LONGEST
+
+    def render(camera, **kw):
+        im = LinearImage(np.full((24, 24, 3), 0.18, np.float32), np.zeros((24, 24), bool), exposure_time_s=camera[0], iso=camera[1])
+        out = renderer.render(session(**kw), im, None, 1.0, CancelToken())
+        return out.data, out.note
+
+    dark, note = render((0.1, 6400))
+    assert "reciprocity" in note and np.array_equal(dark, render((None, None), linked=False, typed=12.8)[0])
+    assert np.array_equal(dark, render((0.1, 6400), typed=1000.0)[0])  # what was typed waits
+    assert (dark < render((0.1, 6400), linked=False)[0]).all()
+    same, note = render((None, None), typed=12.8)
+    assert "is unknown" in note and np.array_equal(same, dark)

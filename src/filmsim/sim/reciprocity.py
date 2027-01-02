@@ -19,7 +19,10 @@ import math
 
 import numpy as np
 
-from ..schema.models import Stock
+from ..schema.models import Development, Session, Stock
+from .develop import exposure_scale
+
+LONGEST = 100_000.0  # s, as for the typed time
 
 
 def stops_lost(points: list[tuple[float, float]], seconds: float) -> float:
@@ -30,6 +33,19 @@ def stops_lost(points: list[tuple[float, float]], seconds: float) -> float:
     if t > x[-1] and len(x) > 1 and y[-1] > 0:
         return float(y[-1] + max((y[-1] - y[-2]) / (x[-1] - x[-2]), 0.0) * (t - x[-1]))
     return float(np.interp(t, x, y))
+
+
+def film_time(session: Session, stock: Stock, dev: Development, camera_s: float | None, camera_iso: float | None) -> float | None:
+    """How long the film is exposed at the camera's aperture, if that follows the exposure offset.
+
+    The film needs more time than the camera if it is slower, and every stop of exposure offset
+    doubles it.  Time and ISO typed as metadata go before the image's own.  None: it doesn't
+    follow, or the camera's time or ISO is unknown.
+    """
+    camera_s, camera_iso = session.metadata.exposure_time_s or camera_s, session.metadata.iso or camera_iso
+    if not session.input.offset_changes_film_time or not camera_s or not camera_iso:
+        return None
+    return min(camera_s * camera_iso / stock.box_iso * exposure_scale(dev) * 2.0**session.input.exposure_offset_ev, LONGEST)
 
 
 def apply(phis: list[list[np.ndarray]], ids: list[str], stock: Stock, seconds: float | None) -> tuple[list[list[np.ndarray]], str]:

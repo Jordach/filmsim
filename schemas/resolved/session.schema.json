@@ -224,6 +224,12 @@
           "type": "number",
           "unit": "EV"
         },
+        "offset_changes_film_time": {
+          "default": false,
+          "description": "Works out the exposure time on film from the camera's exposure time and ISO, the film's ISO and the exposure offset, long exposures then lose speed as on real film",
+          "title": "Offset Changes Film Time",
+          "type": "boolean"
+        },
         "white_balance": {
           "default": "none",
           "description": "Filter in front of the film, none = no filter, as_shot = the camera's white balance, temperature = temperature and tint, custom = multipliers or the neutral picker",

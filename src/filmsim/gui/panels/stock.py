@@ -42,6 +42,7 @@ from ...schema.models import (
     Sensitivity,
     Stock,
 )
+from ...sim import reciprocity
 from .. import theme
 from ..document import Document
 from ..widgets.coupler_matrix import CouplerMatrix
@@ -53,7 +54,7 @@ from ..widgets.population_table import PopulationTable
 from ..widgets.spectral_editor import SpectralCurveEditor
 from ..widgets.spectral_overview import SpectralOverview
 from ..widgets.variation import VariationRow
-from .common import RefCombo, refresh_tree, scrolled
+from .common import RefCombo, image_of, metadata_of, refresh_tree, scrolled
 
 DEFAULT_MTF = [[2, 1.02], [10, 0.95], [20, 0.8], [40, 0.5], [80, 0.2]]
 
@@ -451,6 +452,40 @@ class BaseEditor(QWidget):
         self.screen.setVisible(t is not None and t.get(("screen",)) is not None)
 
 
+class FilmTimeField(FieldEditor):
+    """Shows the time worked out from the camera's, and can't be edited, while it follows the exposure offset."""
+
+    def __init__(self, doc: Document):
+        super().__init__(doc, "session", ("film", "exposure_time_s"), Film, "exposure_time_s", "exposure time on film")
+
+    def _make_editor(self) -> QWidget:
+        w = super()._make_editor()
+        w.spin.setMinimum(1e-6)  # a hundredth of the step is too long for an ordinary exposure
+        return w
+
+    def refresh(self) -> None:
+        super().refresh()
+        rs = self.doc.sres.resolved
+        seconds = None
+        if rs is not None and rs.session.input.offset_changes_film_time:
+            said = metadata_of(image_of(self.doc))
+            seconds = reciprocity.film_time(rs.session, rs.stock, rs.development, said.get("exposure_time_s"), said.get("iso"))
+        self.enable.setEnabled(seconds is None)
+        if seconds is None:
+            return
+        for w in (self.enable, self.editor, *self.editor.findChildren(QWidget)):
+            w.blockSignals(True)
+        self.enable.setChecked(True)
+        self.editor.setValue(float(f"{seconds:.3g}"))
+        for w in (self.enable, self.editor, *self.editor.findChildren(QWidget)):
+            w.blockSignals(False)
+        self.editor.setEnabled(False)
+        self.reset_btn.setVisible(False)
+        tip = "Follows the exposure offset, see the Input tab"
+        self.setToolTip(tip)
+        self.name.setToolTip(tip)
+
+
 class StockPanel(QWidget):
     """Editor for the film (``stock``, the Stock tab) or the print's paper (``paper_stock``, on the Output tab)."""
 
@@ -466,7 +501,8 @@ class StockPanel(QWidget):
             lay.addWidget(self.film_ref)
             self.variation = VariationRow(doc, "stock_variation", "manufacturing variation", lambda _seed: "")
             lay.addWidget(self.variation)
-            lay.addWidget(FieldEditor(doc, "session", ("film", "exposure_time_s"), Film, "exposure_time_s", "exposure time on film"))
+            self.film_time = FilmTimeField(doc)
+            lay.addWidget(self.film_time)
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.note.setStyleSheet("color: #888;")
@@ -634,6 +670,7 @@ class StockPanel(QWidget):
         if self.film_ref is not None:
             self.film_ref.refresh()
             self.variation.refresh()
+            self.film_time.refresh()
         self.mtf_field.refresh()
         self.overview.refresh()
         self.couplers.refresh()

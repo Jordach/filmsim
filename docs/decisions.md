@@ -134,6 +134,12 @@ the file is the history, by phase. Where they disagree, this section wins.
   The package also has the source code, the library versions it was tested with and a guide to run it with Python, as a last resort. Python has to be below 3.16, because of the PySide6 cap.
 - **The exposure offset slider goes to ±10 EV** (user, 2026-12-26), it was ±5: some films take a great deal of light, 5 stops are too few for an underexposed RAW, and gamma flattens fine contrast.
   Typing a number still goes to ±12.
+- **"Also affects film exposure time"** (user, 2027-01-02), a tick box under the exposure offset (`input.offset_changes_film_time`), off by default. The time on film is then
+  camera time × camera ISO ÷ film ISO × 2^exposure offset (`film_time` in `sim/reciprocity.py`), at the same aperture. Push and pull count as another film ISO.
+  The camera's ISO is needed because the RAW's mid-grey always lands on the film's: 1/10 s at ISO 6400 is more than 10 s on an ISO 50 film.
+  - The Stock tab shows that time and can't edit it. A time typed there before is kept, and used again without the tick or if the image has no time or ISO.
+  - Time and ISO typed under *Metadata* are used instead of the RAW's, so then they do change the picture.
+  - The offset isn't raised to make up for the lost speed. Not counted: filters on the lens, brightness under tone, and Fujifilm's DR modes, which underexpose the RAW.
 - **Highlights and shadows sliders** (user, 2026-12-26), under tone on the Input tab (`input.tone.highlights`, `input.tone.shadows`), as on Fujifilm cameras: -2 to +4 in steps of 0.5, 0 = unchanged,
   plus is harder (brighter highlights, darker shadows), minus is softer. They act before the film, after exposure, contrast and gamma, each on its own side of mid-grey, which stays fixed.
   Fujifilm publishes no curves, so the strength is our choice (`SIDE_STEP` in `sim/tone.py`): white moves -0.5 stop at -2 and +1.1 stops at +4. The camera bends a finished picture between fixed
@@ -906,7 +912,7 @@ sidecars store settings, not the engine.
 - **Density of dye in clouds.** Dye in clouds takes less light than the same dye spread evenly. The renderer knew this, the fits and their tests didn't, so slides rendered 0.1 to 0.8 D too light in the blacks (by the older estimate, 0.6 by the present one)
   (worst: Ektachrome 64T and 100D). `film_spectrum` in the tools now includes it, and all colour films were fitted again.
 - **Light:** the scene is CIE daylight D65, the light box D50, the sheets' daylight D55, instead of blackbodies.
-- **Reciprocity failure:** `stock.reciprocity` from the makers' tables, used when the image has an "exposure time on film". Empty means no loss. It isn't taken from the RAW: that is the camera's time, not the film's.
+- **Reciprocity failure:** `stock.reciprocity` from the makers' tables, used when the image has an "exposure time on film". Empty means no loss. It isn't taken from the RAW by default: that is the camera's time, not the film's. See *also affects film exposure time*.
 - **Development time:** contrast grows as published, per kind of image (`GROWTH` in `sim/develop.py`). C-41 push 1 is 3:45, as Kodak says; it was 4:13.
 - **Halation** by Fresnel's formula for each base, with thickness and antihalation from the sheets. **Light scatter** of films without an MTF chart comes from a relative or a published figure (`scatter_um`).
 - **Condenser enlarger:** Kodak's curve of 1926 (Tuttle) in place of the factor 1.2.

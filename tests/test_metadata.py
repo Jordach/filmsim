@@ -13,6 +13,7 @@ from PIL.TiffImagePlugin import IFDRational as Q
 from filmsim import batch
 from filmsim.io import metadata
 from filmsim.io.export import save_image
+from filmsim.io.raw import open_source
 from filmsim.presets import sidecar
 from filmsim.presets.library import Library
 from filmsim.schema.models import Metadata
@@ -207,3 +208,31 @@ def test_output_tab(win, photos):  # noqa: F811
     assert w.open_image(str(photos / "a.tif"))  # the next image has its own
     w.output_panel.refresh()
     assert lens.editor.text() == "" == lens.editor.placeholderText()
+
+
+def test_film_time_follows_the_exposure_offset(win, photos):  # noqa: F811
+    f, w = photos / "c.jpg", win
+    Image.new("RGB", (60, 40), (120, 120, 120)).save(f, exif=camera_exif())  # 1/250 s, ISO 400
+    source = open_source(f)
+    assert (source.develop().exposure_time_s, source.develop().iso) == (1 / 250, 400)
+    assert w.open_image(str(f))
+    iso = w.doc.sres.resolved.stock.box_iso
+    tick, time = w.doc.lookup("session", ("input", "offset_changes_film_time")), w.doc.lookup("session", ("film", "exposure_time_s"))
+
+    def shown():
+        w.stock_panel.refresh()
+        return time.editor.value() if time.enable.isChecked() else None, time.enable.isEnabled()
+
+    assert shown() == (None, True)
+    tick.editor.click()
+    assert w.doc.sres.resolved.session.input.offset_changes_film_time
+    assert shown() == (pytest.approx(0.004 * 400 / iso, rel=0.01), False)
+    w.doc.set_session_value(("input", "exposure_offset_ev"), 3.0)
+    assert shown() == (pytest.approx(0.032 * 400 / iso, rel=0.01), False) and not time.editor.isEnabled()
+    assert w.doc.sres.resolved.session.film.exposure_time_s is None  # only shown
+    tick.editor.click()
+    assert shown() == (None, True)
+    tick.editor.click()
+    assert w.open_image(str(photos / "a.tif"))  # says nothing of its exposure
+    w.doc.set_session_value(("input", "offset_changes_film_time"), True)
+    assert shown() == (None, True)
